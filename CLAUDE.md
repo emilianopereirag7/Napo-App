@@ -62,7 +62,7 @@ Principios innegociables:
 13. Datos de capitalización/P/E/dividendos desde una fuente licenciada, para dimensionar el mosaico por market cap.
 14. Pasar de Streamlit Community Cloud a un hosting que no se duerma si el tráfico lo justifica.
 15. Tests automáticos básicos (formatos, filtros de actualidad, estadísticas) y CI en GitHub.
-16. Video de presentación (el dueño lo graba/narra; entregar guion y textos en pantalla).
+16. Video de presentación (el dueño lo graba/narra; entregar guion y textos en pantalla). — *Guion entregado en `GUION_VIDEO.md` (60 s + corte de 15 s, texto de publicación y links con utm).*
 
 ## Antes de cada commit
 - `python3 -m pyflakes app.py napo_*.py` (no debe haber «undefined name») y abrir todas las secciones con la app corriendo.
