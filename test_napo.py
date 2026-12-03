@@ -392,5 +392,11 @@ def test_rendimiento_acumulado():
     assert list(r.columns) == ["A", "B"]
     assert r.iloc[0].tolist() == [0.0, 0.0]
     assert r["A"].iloc[-1] == pytest.approx((120 / 110 - 1) * 100) and r["B"].iloc[-1] == pytest.approx(-10.0)
-    assert len(grafico_comparacion(r).data) == 2
+    figura = grafico_comparacion(r)
+    assert [t.name for t in figura.data if t.showlegend is not False] == ["A", "B"]  # + un punto final por serie
+    from napo_graficos import metricas_comparacion
+
+    m = {x["nombre"]: x for x in metricas_comparacion(r)}
+    assert m["B"]["rendimiento"] == pytest.approx(-10.0) and m["B"]["mejor"] == pytest.approx(20.0)
+    assert m["B"]["caida_max"] == pytest.approx((45 / 60 - 1) * 100)
     assert rendimiento_acumulado({}).empty

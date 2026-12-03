@@ -128,7 +128,7 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     if frases:
         texto_voz = preparar_para_voz(
             "Hola. Este es el mercado de hoy, en un minuto. " + " ".join(voz)
-            + " Estos datos pueden tener demora, y son información: no una recomendación. Esto fue NAPO."
+            + " Esto fue NAPO."  # la aclaración de demora y de que no es recomendación queda escrita en la tarjeta
         )
     return {"frases": frases, "voz": texto_voz}
 
@@ -184,7 +184,7 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
 
     texto_voz = preparar_para_voz(
         "Hola. Estos son tus activos hoy. " + " ".join(voz)
-        + " Datos con posible demora. Información, no recomendación. Esto fue NAPO."
+        + " Esto fue NAPO."
     )
     return {"frases": frases, "voz": texto_voz}
 

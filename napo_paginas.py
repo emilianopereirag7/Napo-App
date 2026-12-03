@@ -24,7 +24,9 @@ from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_v
 from napo_actualidad import render_actualidad_de_activos, render_ultimas_noticias
 from napo_actualidad_datos import cargar_actualidad_publicada
 from napo_resumen import armar_resumen, armar_resumen_activos, audio_resumen, resumen_html
-from napo_graficos import grafico_comparacion, grafico_heatmap, grafico_precio, leyenda_heatmap_html, rendimiento_acumulado
+from napo_graficos import (
+    grafico_comparacion, grafico_heatmap, grafico_precio, leyenda_heatmap_html, metricas_comparacion, rendimiento_acumulado,
+)
 from napo_reportes import obtener_audio, reportes_configurados
 from napo_shorts import url_video
 
@@ -152,13 +154,13 @@ def tab_explorador(precios, reportes):
     if resumen is not None:
         st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
         st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)
-        _bloque_comparar(ticker_sel, info, df_activo)
         st.markdown(titulo_app("Gráfico interactivo"), unsafe_allow_html=True)
         grafico_tradingview(info["yahoo"])
         st.caption(
             "Gráfico interactivo de TradingView (indicadores, dibujo y zoom). Los datos de acciones argentinas "
             "pueden tener demora. NAPO no es parte de TradingView ni recomienda operar."
         )
+        _bloque_comparar(ticker_sel, info, df_activo)
 
     st.markdown(titulo_app("Último reporte táctico"), unsafe_allow_html=True)
     propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]
@@ -169,6 +171,29 @@ def tab_explorador(precios, reportes):
 
 
 REFERENCIAS = {"Merval (en pesos)": "^MERV", "S&P 500 (en dólares)": "^GSPC"}
+
+
+def _tabla_comparacion_html(metricas: list[dict], periodo: str) -> str:
+    """Tabla de rendimiento debajo del gráfico (en celular se desliza de costado; el nombre queda fijo)."""
+    def pct(v, color=False):
+        if v is None:
+            return '<span class="napo-nd">s/d</span>'
+        texto = f"{v:+.1f}%".replace(".", ",")
+        clase = ("napo-up" if v >= 0 else "napo-down") if color else ""
+        return f'<span class="{clase}">{texto}</span>'
+
+    filas = "".join(
+        f'<tr><td class="nom"><i style="background:{m["color"]}"></i>{html.escape(m["nombre"])}</td>'
+        f'<td>{pct(m["rendimiento"], True)}</td><td>{pct(m["mejor"])}</td><td>{pct(m["peor"])}</td>'
+        f'<td>{"s/d" if m["volatilidad"] is None else fmt_numero(m["volatilidad"], 1) + "%"}</td><td>{pct(m["caida_max"])}</td></tr>'
+        for m in metricas
+    )
+    return (
+        '<div class="napo-cmp-wrap"><table class="napo-cmp-tabla"><thead><tr>'
+        f'<th>Activo</th><th>Rendimiento {html.escape(periodo)}</th><th>Mejor momento</th><th>Peor momento</th>'
+        '<th>Volatilidad anual</th><th>Caída máxima</th></tr></thead>'
+        f'<tbody>{filas}</tbody></table></div>'
+    )
 PERIODOS_COMPARAR = {"1M": 31, "3M": 92, "6M": 183, "1A": 366}
 
 
@@ -203,7 +228,8 @@ def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
     if rend.empty or rend.shape[1] < 2:
         st.caption("No hay datos suficientes para comparar en este período. Probá con otro período o con otra referencia.")
         return
-    st.plotly_chart(grafico_comparacion(rend), use_container_width=True, config={"displayModeBar": False})
+    st.plotly_chart(grafico_comparacion(rend), use_container_width=True, config={"displayModeBar": False, "scrollZoom": False})
+    st.markdown(_tabla_comparacion_html(metricas_comparacion(rend), periodo), unsafe_allow_html=True)
     st.caption(
         "Cuánto subió o bajó cada uno desde el primer día del período (todos arrancan en 0%). "
         "El activo y el Merval están en pesos y el S&P 500 en dólares: con inflación y devaluación, lo que cotiza "

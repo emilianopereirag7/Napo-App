@@ -214,35 +214,79 @@ def rendimiento_acumulado(series: dict) -> pd.DataFrame:
     return (df / df.iloc[0] - 1) * 100
 
 
+def _rgba(hex_color: str, alfa: float) -> str:
+    h = hex_color.lstrip("#")
+    return f"rgba({int(h[0:2], 16)}, {int(h[2:4], 16)}, {int(h[4:6], 16)}, {alfa})"
+
+
 def grafico_comparacion(rend: pd.DataFrame):
-    """Líneas de rendimiento acumulado (una sola escala, en %), con etiqueta al final de cada línea."""
+    """Rendimiento acumulado, estilo terminal: activo destacado con sombreado, referencias más finas,
+    mira en cruz, punto y etiqueta del valor final de cada línea (sin pisarse). Una sola escala, en %."""
     fig = go.Figure()
+    finales = []
     for i, nombre in enumerate(rend.columns):
         color = COLORES_COMPARACION[i % len(COLORES_COMPARACION)]
         serie = rend[nombre]
+        principal = i == 0
         fig.add_trace(go.Scatter(
             x=serie.index, y=serie.values, mode="lines", name=nombre,
-            line=dict(color=color, width=2),
-            hovertemplate=f"{nombre}: %{{y:+.1f}}%<extra></extra>",
+            line=dict(color=color, width=2.6 if principal else 1.7, shape="spline", smoothing=0.3),
+            fill="tozeroy" if principal else None, fillcolor=_rgba(color, 0.10) if principal else None,
+            hovertemplate=f"<b>{nombre}</b> %{{y:+.2f}}%<extra></extra>",
         ))
-        final = float(serie.iloc[-1])
-        fig.add_annotation(  # etiqueta directa al final de la línea (texto en color de texto, no de la serie)
-            x=serie.index[-1], y=final, text=f"{final:+.1f}%".replace(".", ","), showarrow=False,
-            xanchor="left", xshift=6, font=dict(color=TEXT_PRIMARY, size=12),
+        fig.add_trace(go.Scatter(  # punto final, con aro del color del fondo para separarlo de la línea
+            x=[serie.index[-1]], y=[serie.iloc[-1]], mode="markers", showlegend=False, hoverinfo="skip",
+            marker=dict(size=9, color=color, line=dict(color=BG_DARK, width=2)),
+        ))
+        finales.append((float(serie.iloc[-1]), color, serie.index[-1]))
+
+    # Etiquetas del valor final: si dos quedan muy cerca, se separan para que no se pisen.
+    rango = float(rend.max().max() - rend.min().min()) or 1.0
+    ultimo_y = None
+    for valor, color, x in sorted(finales, key=lambda f: f[0], reverse=True):
+        y = valor if ultimo_y is None or ultimo_y - valor >= rango * 0.07 else ultimo_y - rango * 0.07
+        ultimo_y = y
+        fig.add_annotation(
+            x=x, y=y, text=f"<b>{valor:+.1f}%</b>".replace(".", ","), showarrow=False, xanchor="left", xshift=10,
+            font=dict(color=TEXT_PRIMARY, size=12), bgcolor=BG_CARD_ALT, bordercolor=color, borderwidth=1.5, borderpad=3,
         )
-    fig.add_hline(y=0, line=dict(color=BORDER_SUBTLE, width=1))
+    fig.add_hline(y=0, line=dict(color="#475569", width=1, dash="dot"))
+    eje = dict(showspikes=True, spikemode="across", spikesnap="cursor", spikedash="dot",
+               spikecolor="#64748B", spikethickness=1)
     fig.update_layout(
-        height=340,
-        margin=dict(l=10, r=58, t=36, b=10),  # a la derecha, lugar para la etiqueta final de cada línea
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(color=TEXT_SECONDARY, size=12),
+        height=420,
+        margin=dict(l=8, r=74, t=40, b=8),  # a la derecha, lugar para las etiquetas finales
+        paper_bgcolor=BG_DARK,  # fondo real (no transparente): así la mira en cruz no sale con borde blanco
+        plot_bgcolor=BG_DARK,
+        font=dict(family="Inter, sans-serif", color=TEXT_SECONDARY, size=12),
         hovermode="x unified",
         separators=",.",
-        hoverlabel=dict(bgcolor=BG_CARD_ALT, bordercolor=BORDER_SUBTLE, font=dict(color=TEXT_PRIMARY)),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(color=TEXT_PRIMARY, size=12)),
-        xaxis=dict(showgrid=False, linecolor=BORDER_SUBTLE, tickformat="%d/%m", hoverformat="%d/%m/%Y"),
-        yaxis=dict(gridcolor=BORDER_SUBTLE, zeroline=False, side="left", ticksuffix="%", tickformat="+.0f"),
+        hoverlabel=dict(bgcolor=BG_CARD_ALT, bordercolor=BORDER_SUBTLE, font=dict(color=TEXT_PRIMARY, size=12)),
+        legend=dict(orientation="h", yanchor="bottom", y=1.03, x=0, font=dict(color=TEXT_PRIMARY, size=12.5),
+                    itemclick="toggleothers", itemdoubleclick="toggle"),
+        xaxis=dict(showgrid=False, linecolor=BORDER_SUBTLE, tickformat="%d/%m", hoverformat="%d/%m/%Y",
+                   range=[rend.index[0], rend.index[-1] + pd.Timedelta(days=2)], **eje),  # margen para el punto final
+        yaxis=dict(gridcolor="rgba(31, 42, 60, 0.6)", zeroline=False, side="left", ticksuffix="%",
+                   tickformat="+.0f", **eje),
+        dragmode=False,
     )
     fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])])
     return fig
+
+
+def metricas_comparacion(rend: pd.DataFrame) -> list[dict]:
+    """Por serie: rendimiento del período, mejor y peor momento, volatilidad anualizada y caída máxima."""
+    salida = []
+    for i, nombre in enumerate(rend.columns):
+        nivel = 1 + rend[nombre] / 100
+        diarios = nivel.pct_change().dropna()
+        salida.append({
+            "nombre": nombre,
+            "color": COLORES_COMPARACION[i % len(COLORES_COMPARACION)],
+            "rendimiento": float(rend[nombre].iloc[-1]),
+            "mejor": float(rend[nombre].max()),
+            "peor": float(rend[nombre].min()),
+            "volatilidad": float(diarios.std() * (252 ** 0.5) * 100) if len(diarios) >= 5 else None,
+            "caida_max": float(((nivel / nivel.cummax()) - 1).min() * 100),
+        })
+    return salida

@@ -1304,3 +1304,15 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
 .st-key-noticia_compartida, .st-key-reporte_compartido { border: 1px solid rgba(59, 130, 246, 0.45); border-radius: 22px;
     padding: 14px; margin: 4px 0 22px 0; background: rgba(37, 99, 235, 0.06); }
 .napo-compartida-t { font-size: 13px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #93C5FD; }
+
+/* ===================== RONDA 18: comparación «pro» en el Explorador ===================== */
+.napo-cmp-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; background: var(--card); margin: 4px 0 10px 0; scrollbar-width: thin; }
+.napo-cmp-tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; min-width: 620px; }
+.napo-cmp-tabla th { text-align: right; font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; color: var(--text-2);
+    padding: 11px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.napo-cmp-tabla td { text-align: right; padding: 11px 14px; font-size: 14.5px; font-weight: 700; color: var(--text); border-bottom: 1px solid rgba(31, 42, 60, 0.7); white-space: nowrap; }
+.napo-cmp-tabla tr:last-child td { border-bottom: 0; }
+.napo-cmp-tabla th:first-child, .napo-cmp-tabla td.nom { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
+.napo-cmp-tabla td.nom i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
+.napo-cmp-tabla th, .napo-cmp-tabla td { border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; }
+.napo-cmp-tabla tr { background: transparent !important; }
