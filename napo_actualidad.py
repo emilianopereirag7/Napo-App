@@ -9,12 +9,14 @@ sin cambiar la experiencia de lectura.
 from datetime import datetime, timedelta, timezone
 import copy
 import html
+import unicodedata
 from typing import Any
 
 import streamlit as st
 
 from napo_actualidad_datos import cargar_actualidad_publicada
 from napo_componentes import avatar_html, estado_vacio
+from napo_config import ACTIVOS
 from napo_secretos import secreto
 
 TZ_ARG = timezone(timedelta(hours=-3))
@@ -214,35 +216,66 @@ def ordenar_eventos(eventos: list[dict]) -> list[dict]:
     return sorted(eventos or [], key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
 
 
+def _norm(texto) -> str:
+    """Minúsculas y sin tildes, para comparar textos."""
+    t = unicodedata.normalize("NFKD", str(texto or ""))
+    return "".join(c for c in t if not unicodedata.combining(c)).casefold().strip()
+
+
+def _clave_ticker(t) -> str:
+    return str(t or "").strip().upper().removesuffix(".BA")
+
+
+def _sectores_de(evento: dict) -> set:
+    """Sectores del evento más los de los activos vinculados (así 'Bancos' encuentra la noticia de GGAL)."""
+    sec = {_norm(x) for x in evento.get("sectors", [])}
+    for t in evento.get("related_tickers", []):
+        info = ACTIVOS.get(_clave_ticker(t))
+        if info and info.get("sector"):
+            sec.add(_norm(info["sector"]))
+    return sec
+
+
+def activos_que_coinciden(consulta: str, maximo: int = 6) -> list[str]:
+    """Tickers cuyo símbolo o nombre coincide con lo escrito en el buscador."""
+    q = _norm(consulta)
+    if len(q) < 2:
+        return []
+    exactos = [t for t in ACTIVOS if _norm(t) == q]
+    parciales = [t for t, a in ACTIVOS.items() if t not in exactos and (_norm(t).startswith(q) or q in _norm(a["nombre"]))]
+    return (exactos + parciales)[:maximo]
+
+
 def filtrar_eventos(
     eventos: list[dict], filtro: str = "Todo el mercado", tickers_seguidos: list[str] | None = None,
     busqueda: str = "",
 ) -> list[dict]:
     """Aplica filtros editoriales; Mis activos exige vínculo explícito con un ticker."""
-    seguidos = {str(t).upper() for t in (tickers_seguidos or [])}
-    consulta = str(busqueda or "").strip().casefold()
+    seguidos = {_clave_ticker(t) for t in (tickers_seguidos or [])}
+    consulta = _norm(busqueda)
     salida = []
     for evento in ordenar_eventos(eventos):
-        tickers = {str(t).upper() for t in evento.get("related_tickers", [])}
+        tickers = {_clave_ticker(t) for t in evento.get("related_tickers", [])}
         if filtro == "Mis activos" and not (tickers & seguidos):
             continue
         if filtro == "Global" and evento.get("scope") != "global":
             continue
         paises = {str(x).strip().casefold() for x in evento.get("countries", [])}
-        sectores = {str(x).strip().casefold() for x in evento.get("sectors", [])}
+        sectores = _sectores_de(evento)
         if filtro == "Argentina" and not ({"argentina", "ar", "arg"} & paises):
             continue
-        if filtro == "Tecnología" and not ({"tecnología", "tecnologia", "technology", "tecnológico", "tecnologico"} & sectores):
+        if filtro == "Tecnología" and not ({"tecnologia", "technology", "tecnologico"} & sectores):
             continue
         if filtro not in FILTROS and filtro != "Todo el mercado":
-            if filtro.casefold() not in sectores:
+            if _norm(filtro) not in sectores:
                 continue
         if consulta:
-            texto = " ".join([
+            nombres = [ACTIVOS[_clave_ticker(t)]["nombre"] for t in evento.get("related_tickers", []) if _clave_ticker(t) in ACTIVOS]
+            texto = _norm(" ".join([
                 str(evento.get("title", "")), str(evento.get("summary", "")),
-                " ".join(evento.get("related_tickers", [])),
+                " ".join(str(t) for t in evento.get("related_tickers", [])), " ".join(nombres),
                 " ".join(evento.get("countries", [])), " ".join(evento.get("sectors", [])),
-            ]).casefold()
+            ]))
             if consulta not in texto:
                 continue
         salida.append(evento)
@@ -490,25 +523,45 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         _simulador_actualizacion(eventos)
 
     busqueda = st.text_input(
-        "Buscar en actualidad", placeholder="🔎 Buscar por empresa, ticker o tema",
+        "Buscar en actualidad", placeholder="🔎  Buscá por empresa, ticker o tema (por ejemplo NU, YPF, petróleo) y apretá Enter",
         key=f"actualidad_busqueda_{sufijo}", label_visibility="collapsed",
     )
-    sectores_presentes = sorted({str(x).strip() for e in eventos for x in e.get("sectors", []) if str(x).strip()
-                                 and str(x).strip().casefold() not in ("tecnología", "tecnologia")})
-    opciones = FILTROS + sectores_presentes
+    todos_sectores = {a["sector"] for a in ACTIVOS.values() if a.get("sector")}
+    todos_sectores |= {str(x).strip() for e in eventos for x in e.get("sectors", []) if str(x).strip()}
+    vistos, sectores = set(), []
+    for x in sorted(todos_sectores, key=_norm):  # sin repetir 'Tecnología' (ya está arriba) ni variantes con/sin tilde
+        if _norm(x) not in vistos and _norm(x) != "tecnologia":
+            vistos.add(_norm(x)); sectores.append(x)
+    opciones = FILTROS + sectores
     clave_filtro = f"actualidad_filtro_{sufijo}"
+    icono = lambda o: {"Todo el mercado": "🌐", "Mis activos": "📌", "Global": "🌎", "Argentina": "🇦🇷", "Tecnología": "💻"}.get(
+        o, _ICONO_SECTOR.get(_norm(o), "▫️"))
+    etiqueta = lambda o: f"{icono(o)} {o}"
     if hasattr(st, "pills"):
-        filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed") or "Todo el mercado"
+        filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed", format_func=etiqueta) or "Todo el mercado"
     else:
-        filtro = st.radio("Filtrar", opciones, horizontal=True, key=clave_filtro, label_visibility="collapsed")
+        filtro = st.radio("Filtrar", opciones, horizontal=True, key=clave_filtro, label_visibility="collapsed", format_func=etiqueta)
+
+    coincidencias = activos_que_coinciden(busqueda)
+    if coincidencias:
+        fichas = ""
+        for t in coincidencias:
+            n = len(filtrar_eventos(eventos, "Todo el mercado", None, t))
+            fichas += (f'<span class="napo-sug">{avatar_html(t, 26)}<b>{html.escape(t)}</b> {html.escape(ACTIVOS[t]["nombre"])}'
+                       f'<i>{n} noticia(s)</i></span>')
+        st.markdown(f'<div class="napo-sugeridos"><small>Activos que coinciden</small>{fichas}</div>', unsafe_allow_html=True)
 
     filtrados = filtrar_eventos(eventos, filtro, tickers, busqueda)
     if filtro == "Mis activos" and not tickers:
         st.info("Todavía no seguís activos. Agregalos en la sección «Mis activos» para personalizar este flujo.")
         return
     if not filtrados:
-        st.info("No hay acontecimientos publicados que coincidan con este filtro." if not es_demo
-                else "No hay acontecimientos de demostración que coincidan con este filtro.")
+        if coincidencias:
+            t = coincidencias[0]
+            estado_vacio(f"Todavía no hay noticias de {t}", f"{ACTIVOS[t]['nombre']} existe en NAPO, pero no hay acontecimientos publicados que la mencionen. "
+                         "Podés verla en el Explorador o seguirla desde «Mis activos».", "🔎")
+        else:
+            estado_vacio("Sin resultados", "No hay acontecimientos publicados que coincidan con tu búsqueda o filtro.", "🔎")
         return
 
     st.caption(f"{len(filtrados)} acontecimiento(s) · ordenados por su última actualización")
@@ -571,13 +624,13 @@ _TEMAS = [
 ]
 
 
-def _norm(texto: str) -> str:
+def _texto_tema(texto: str) -> str:
     return " " + str(texto or "").casefold() + " "
 
 
 def iconos_tema(evento: dict, maximo: int = 2) -> list[str]:
     """Hasta dos emojis que resumen de qué trata la noticia (por palabras clave y por sector)."""
-    texto = _norm(" ".join([str(evento.get("title", "")), str(evento.get("summary", "")), " ".join(evento.get("sectors", []))]))
+    texto = _texto_tema(" ".join([str(evento.get("title", "")), str(evento.get("summary", "")), " ".join(evento.get("sectors", []))]))
     iconos: list[str] = []
     for palabras, icono in _TEMAS:
         if any(p in texto for p in palabras) and icono not in iconos:

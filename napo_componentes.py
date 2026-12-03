@@ -424,6 +424,31 @@ def hero_html() -> str:
     )
 
 
+def selector_pildoras(etiqueta: str, opciones: list, key: str, default=None, format_func=None):
+    """Selector en píldoras (más lindo que el radio). Si la versión de Streamlit no tiene pills, usa radio horizontal."""
+    default = default if default is not None else opciones[0]
+    st.markdown(f'<div class="napo-etiqueta">{html.escape(etiqueta)}</div>', unsafe_allow_html=True)
+    kwargs = {"format_func": format_func} if format_func else {}
+    if hasattr(st, "pills"):
+        valor = st.pills(etiqueta, opciones, default=default, key=key, label_visibility="collapsed", **kwargs)
+    else:
+        valor = st.radio(etiqueta, opciones, horizontal=True, key=key, label_visibility="collapsed", **kwargs)
+    return valor if valor is not None else default
+
+
+def como_funciona_html(pasos) -> str:
+    tarjetas = "".join(
+        f'<div class="napo-paso"><div class="napo-paso-n">{n}</div><div class="napo-paso-ico">{ico}</div>'
+        f'<div class="napo-paso-t">{html.escape(t)}</div><div class="napo-paso-d">{html.escape(d)}</div></div>'
+        for n, ico, t, d in pasos
+    )
+    return f'<div class="napo-pasos">{tarjetas}</div>'
+
+
+def aviso_legal_html(texto: str) -> str:
+    return f'<div class="napo-legal"><b>Aviso legal</b><p>{html.escape(texto)}</p></div>'
+
+
 def saludo_html() -> str:
     return '<div class="napo-saludo"><small>Hola 👋</small><div class="napo-pt" style="font-size:22px" role="heading" aria-level="3">Tu resumen de hoy</div></div>'
 

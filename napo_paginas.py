@@ -4,15 +4,17 @@ import html
 
 import pandas as pd
 import streamlit as st
+
+from napo_secretos import secreto
 from streamlit import components
 
 from napo_seguimiento import a_csv, desde_csv, limpiar_lista, lista_vacia, resumir_activos
 from napo_componentes import (
-    avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
+    aviso_legal_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
-from napo_contenido import DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
+from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
 from napo_datos import cargar_historial, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
@@ -100,13 +102,14 @@ def tab_explorador(precios, reportes):
     """Solapa 1: radar de activos con ficha técnica y gráfico."""
     _titulo_pagina("Explorador de activos", "Elegí una empresa o ETF para ver su cotización, su gráfico y los reportes publicados.")
 
-    col_tipo, col_search, _ = st.columns([2, 3, 1])
+    col_tipo, col_search = st.columns([1.1, 1], gap="large")
     with col_tipo:
-        tipo_sel = st.radio("Mostrar", FILTROS_TIPO, horizontal=True, key="exp_tipo")
+        tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "exp_tipo", "Todos")
     opciones = [t for t, a in ACTIVOS.items() if _coincide_tipo(a["tipo"], tipo_sel)]
     with col_search:
+        st.markdown('<div class="napo-etiqueta">Buscar activo</div>', unsafe_allow_html=True)
         ticker_sel = st.selectbox(
-            "Buscar activo", opciones, key=f"exp_ticker_{tipo_sel}",  # un selector por filtro: no saltan entre sí
+            "Buscar activo", opciones, label_visibility="collapsed", key=f"exp_ticker_{tipo_sel}",  # un selector por filtro: no saltan entre sí
             index=opciones.index("YPF") if "YPF" in opciones else 0,
             format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}",
         )
@@ -175,7 +178,7 @@ def _lista_ranking(df: pd.DataFrame, columna: str, ascendente: bool, derecha, co
 def tab_ranking(precios):
     """Solapa 2: heatmap y rankings del día."""
     _titulo_pagina("Mercado hoy", "Cómo se mueven las acciones y CEDEARs, agrupados por sector.")
-    tipo_sel = st.radio("Mostrar", FILTROS_TIPO, horizontal=True, key="rank_tipo")
+    tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "rank_tipo", "Todos")
 
     df_rend = _filas_mercado(precios, tipo_sel)
     if df_rend.empty:
@@ -183,24 +186,10 @@ def tab_ranking(precios):
         return
     df_rend = df_rend.sort_values("Variación (%)", ascending=False).reset_index(drop=True)
 
-    vista, tamano_sel = st.columns([1, 1])
-    with vista:
-        modo = st.radio("Vista", ["Mosaico", "Proporcional"], horizontal=True, key="rank_vista")
-    with tamano_sel:
-        tamano_txt = st.radio("Tamaño de las celdas", ["Monto operado", "Igual tamaño"], horizontal=True, key="rank_tamano")
-    tamano = "monto" if tamano_txt == "Monto operado" else "igual"
     st.markdown(leyenda_heatmap_html(), unsafe_allow_html=True)
-    if modo == "Mosaico":
-        st.markdown(mosaico_calor_html(df_rend, tamano), unsafe_allow_html=True)
-    else:
-        try:
-            st.plotly_chart(grafico_heatmap(df_rend, tamano), config={"displayModeBar": False})
-        except Exception:
-            st.markdown(mosaico_calor_html(df_rend, tamano), unsafe_allow_html=True)
-    st.caption("Variación diaria vs. cierre anterior · Agrupado por sector · "
-               + ("Los casilleros más grandes son los de mayor monto operado del día (no la capitalización) · "
-                  if tamano == "monto" else "Todos los casilleros tienen el mismo tamaño · ")
-               + "Fuente: Yahoo Finance, con posible demora.")
+    st.markdown(mosaico_calor_html(df_rend, "monto"), unsafe_allow_html=True)
+    st.caption("Variación diaria vs. cierre anterior · Agrupado por sector · Los casilleros más grandes son los de mayor monto "
+               "operado del día (no la capitalización) · Fuente: Yahoo Finance, con posible demora.")
 
     precio = lambda r: fmt_pesos(r["Último"])
     col1, col2 = st.columns(2)
@@ -529,6 +518,11 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     tickers_seguidos = ss.get("activos_seguidos", [])
 
     st.markdown(hero_html(), unsafe_allow_html=True)
+    st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
+    video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
+    if video:
+        with st.expander("▶️ Mirá cómo funciona NAPO (1 minuto)", expanded=False):
+            st.video(video)
 
     izq, der = st.columns([1.55, 1], gap="large")
 
@@ -561,3 +555,12 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             _form_agregar("inicio")
 
     st.caption(DISCLAIMER_CARTERA)
+
+
+def tab_ayuda():
+    """Preguntas frecuentes y aviso legal."""
+    _titulo_pagina("Ayuda", "Qué es NAPO, para qué sirve y qué tener en cuenta antes de usar la información.")
+    for i, (pregunta, respuesta) in enumerate(FAQ):
+        with st.expander(pregunta, expanded=(i == 0)):
+            st.write(respuesta)
+    st.markdown(aviso_legal_html(DISCLAIMER_LARGO), unsafe_allow_html=True)

@@ -32,7 +32,7 @@ from napo_estilos import cargar_estilos
 from napo_actualidad import tab_actualidad
 from napo_eventos import registrar_visita
 from napo_paginas import (
-    tab_academia, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
+    tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
 )
 from napo_reportes import listar_reportes
 from napo_secretos import secreto
@@ -73,7 +73,7 @@ panel_operador()
 
 url_feedback = secreto("FEEDBACK_URL")
 mostrar_extras = secreto("MOSTRAR_EXTRAS", "0") == "1"  # Academia y Noticias en Shorts: ocultas hasta que tengan contenido
-nombres_solapas = ["Inicio", "Actualidad", "Explorador", "Mercado", "Mis activos", "Reportes en audio"]
+nombres_solapas = ["Inicio", "Actualidad", "Explorador", "Mercado", "Mis activos", "Reportes en audio", "Ayuda"]
 if mostrar_extras:
     nombres_solapas += ["Noticias en Shorts", "Academia NAPO"]
 if url_feedback:
@@ -93,13 +93,15 @@ with solapas[3]:
     tab_ranking(precios)
 with solapas[5]:
     tab_reportes(reportes)
-_siguiente = 6
+with solapas[6]:
+    tab_ayuda()
+_siguiente = 7
 if mostrar_extras:
-    with solapas[6]:
-        tab_noticias(shorts)
     with solapas[7]:
+        tab_noticias(shorts)
+    with solapas[8]:
         tab_academia()
-    _siguiente = 8
+    _siguiente = 9
 if url_feedback:
     with solapas[_siguiente]:
         tab_feedback(url_feedback)

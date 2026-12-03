@@ -946,3 +946,93 @@ div[data-baseweb="select"] > div { min-height: 48px; }
     .napo-ficha-p { letter-spacing: -1px; }
     .napo-tile.wide { grid-column: span 1; }
 }
+
+/* ===================== RONDA 3: tamaños reales, tipografía unificada, selectores ===================== */
+:root { --fs-xs: 12px; --fs-sm: 13.5px; --fs-md: 15.5px; --fs-lg: 20px; --fs-xl: 28px; }
+
+/* Menú principal: el texto de la solapa vive en un <p> interno, por eso antes no cambiaba */
+.stTabs [data-baseweb="tab-list"] { gap: 4px; padding: 0 4px; border-bottom: 1px solid var(--border); }
+.stTabs [data-baseweb="tab"], .stTabs button[role="tab"] { height: 60px !important; padding: 0 22px !important; }
+.stTabs [data-baseweb="tab"] p, .stTabs button[role="tab"] p,
+.stTabs [data-baseweb="tab"] [data-testid="stMarkdownContainer"] p {
+    font-size: 18px !important; font-weight: 800 !important; letter-spacing: -0.2px; margin: 0 !important; line-height: 1.2;
+}
+.stTabs [aria-selected="true"] p { color: #FFFFFF !important; }
+.stTabs [aria-selected="false"] p { color: var(--text-2) !important; }
+
+/* Tipografía única (Inter) y números tabulares: se acabó el aspecto "terminal" */
+[class^="napo-"], [class*=" napo-"] { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important; font-variant-numeric: tabular-nums; }
+.napo-section-title { font-size: var(--fs-lg) !important; font-weight: 800; letter-spacing: -0.4px; }
+div[data-testid="stCaptionContainer"] { font-size: var(--fs-sm) !important; line-height: 1.5; }
+.stMarkdown p, .stMarkdown li { font-size: var(--fs-md); line-height: 1.6; }
+div[data-testid="stExpander"] { border-radius: 16px; border: 1px solid var(--border); background: var(--card); overflow: hidden; margin-bottom: 10px; }
+div[data-testid="stExpander"] summary p { font-size: 16px; font-weight: 700; }
+.napo-act, .napo-res, .napo-per { border-radius: 18px; }
+.napo-act b, .napo-res b { letter-spacing: -0.3px; }
+
+/* Etiquetas de los selectores */
+.napo-etiqueta { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-2); margin: 4px 0 8px 2px; }
+
+/* Píldoras (st.pills) */
+[data-testid="stButtonGroup"] { gap: 8px; flex-wrap: wrap; }
+[data-testid="stButtonGroup"] button {
+    border-radius: 999px !important; padding: 9px 20px !important; min-height: 44px; font-weight: 700 !important;
+    background: var(--card) !important; border: 1px solid var(--border) !important; color: var(--text) !important;
+    transition: background .15s ease, border-color .15s ease, transform .1s ease;
+}
+[data-testid="stButtonGroup"] button p { font-size: 15px !important; font-weight: 700 !important; }
+[data-testid="stButtonGroup"] button:hover { border-color: rgba(96, 165, 250, 0.7) !important; transform: translateY(-1px); }
+[data-testid="stButtonGroup"] button[kind="pillsActive"], [data-testid="stButtonGroup"] button[aria-checked="true"],
+[data-testid="stButtonGroup"] button[aria-pressed="true"] {
+    background: linear-gradient(135deg, #2563EB, #1D4ED8) !important; border-color: #3B82F6 !important; color: #FFFFFF !important;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+}
+
+/* Buscadores y selector de activo */
+div[data-baseweb="select"] > div { background: var(--card) !important; border: 1px solid var(--border) !important; border-radius: 14px !important; min-height: 52px; font-size: 16px; }
+div[data-baseweb="select"] > div:hover, div[data-baseweb="select"] > div:focus-within { border-color: #3B82F6 !important; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18); }
+div[data-testid="stTextInput"] input { background: var(--card) !important; border: 1px solid var(--border) !important; border-radius: 14px !important; min-height: 52px; font-size: 16px; padding: 0 16px; }
+div[data-testid="stTextInput"] input:focus { border-color: #3B82F6 !important; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18); }
+div[data-testid="stTextInput"] > div > div { border: none !important; background: transparent !important; }
+
+/* Sugerencias del buscador de Actualidad */
+.napo-sugeridos { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 14px 0; }
+.napo-sugeridos small { color: var(--text-2); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+.napo-sug { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 6px 14px 6px 6px; font-size: 13.5px; color: var(--text-2); }
+.napo-sug b { color: var(--text); }
+.napo-sug i { font-style: normal; font-size: 12px; background: rgba(59, 130, 246, 0.16); color: #93C5FD; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+
+/* Barra de cotizaciones de arriba */
+.napo-ticker-wrap { background: linear-gradient(90deg, #060A13, #0D1424 50%, #060A13); border: 1px solid var(--border); border-radius: 14px; padding: 12px 20px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
+.napo-ticker-inner { font-size: 14px; letter-spacing: 0; }
+.napo-ticker-item { margin-right: 14px; padding: 5px 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 999px; color: var(--text); font-weight: 700; }
+.napo-ticker-item b { color: var(--text-2); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.8px; margin-right: 8px; font-weight: 800; }
+.napo-up { font-weight: 800; } .napo-down { font-weight: 800; }
+
+/* Panel cambiario / tarjetas de datos */
+.napo-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 12px; }
+.napo-kpi-grid .napo-card { background: linear-gradient(160deg, #15233D 0%, var(--card) 70%); border: 1px solid var(--border); border-radius: 18px; padding: 16px 16px 14px 16px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22); transition: transform .15s ease, border-color .15s ease; }
+.napo-kpi-grid .napo-card:hover { transform: translateY(-2px); border-color: rgba(96, 165, 250, 0.5); }
+.napo-kpi-grid .napo-card-label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--text-2); }
+.napo-kpi-grid .napo-card-value { font-size: 26px; font-weight: 800; letter-spacing: -0.8px; margin-top: 6px; }
+.napo-kpi-grid .napo-card-sub { font-size: 12.5px; color: var(--text-2); margin-top: 4px; }
+
+/* Cómo funciona */
+.napo-pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 6px 0 22px 0; }
+.napo-paso { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 20px 20px 18px 20px; overflow: hidden; }
+.napo-paso-n { position: absolute; right: 14px; top: 4px; font-size: 64px; font-weight: 800; color: rgba(59, 130, 246, 0.10); letter-spacing: -3px; }
+.napo-paso-ico { width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; background: rgba(37, 99, 235, 0.18); margin-bottom: 12px; }
+.napo-paso-t { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; color: var(--text); margin-bottom: 4px; }
+.napo-paso-d { font-size: 14px; line-height: 1.5; color: var(--text-2); }
+
+/* Aviso legal */
+.napo-legal { background: rgba(245, 158, 11, 0.07); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 16px; padding: 16px 20px; margin-top: 18px; }
+.napo-legal b { color: #FBBF24; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+.napo-legal p { color: var(--text-2); font-size: 14px; line-height: 1.6; margin: 6px 0 0 0; }
+
+@media (max-width: 768px) {
+    .stTabs [data-baseweb="tab"], .stTabs button[role="tab"] { height: 48px !important; padding: 0 14px !important; }
+    .stTabs [data-baseweb="tab"] p, .stTabs button[role="tab"] p { font-size: 13px !important; }
+    [data-testid="stButtonGroup"] button { padding: 7px 14px !important; min-height: 40px; }
+    .napo-ticker-item { padding: 4px 10px; }
+}
