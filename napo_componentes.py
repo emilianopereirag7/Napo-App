@@ -8,7 +8,7 @@ from napo_config import (
     BG_CARD, BG_CARD_ALT, BORDER_SUBTLE, DOLARES_PANEL, INDICES_MARQUESINA, KLEIN_BLUE_LIGHT, TEXT_PRIMARY, TEXT_SECONDARY,
     YOSHI_GREEN, YOSHI_ORANGE, YOSHI_RED,
 )
-from napo_contenido import TEXTO_BANNER, TEXTO_PIE
+from napo_contenido import GLOSARIO_DOLARES, GLOSARIO_INDICADORES, TEXTO_BANNER, TEXTO_PIE
 from napo_datos import resumen_serie, serie_activo
 from napo_logos import logo_url
 from napo_secretos import secreto
@@ -497,6 +497,12 @@ def _celda_dato(titulo, valor, nota="", clase=""):
     return f'<div><small>{html.escape(titulo)}</small><b class="{clase}">{valor}</b><span>{html.escape(nota)}</span></div>'
 
 
+def glosario_html(titulo: str, items) -> str:
+    """Desplegable nativo (<details>): funciona en celular sin JavaScript y no ocupa lugar si no se abre."""
+    filas = "".join(f"<div><b>{html.escape(t)}</b><span>{html.escape(d)}</span></div>" for t, d in items)
+    return f'<details class="napo-glosario"><summary>📘 {html.escape(titulo)}</summary><div class="napo-glosario-c">{filas}</div></details>'
+
+
 def estadisticas_html(e: dict, rango_largo: bool) -> str:
     """Bloques de datos del explorador: hoy, rendimiento, rango, tendencia y riesgo."""
     if not e:
@@ -558,7 +564,8 @@ def estadisticas_html(e: dict, rango_largo: bool) -> str:
         f'<div class="napo-bloque">{rango}</div>'
         f'<div class="napo-bloque"><div class="napo-bloque-t">Tendencia y riesgo</div><div class="napo-ficha-datos">{tendencia}</div>'
         '<div class="napo-bloque-nota">Indicadores calculados por NAPO sobre precios de cierre diarios. Son descriptivos: '
-        'no anticipan lo que va a pasar ni constituyen una recomendación.</div></div>'
+        'no anticipan lo que va a pasar ni constituyen una recomendación.</div>'
+        + glosario_html("¿Qué significan estos datos? Explicado simple", GLOSARIO_INDICADORES) + '</div>'
         '</div>'
     )
 

@@ -139,3 +139,34 @@ QUIENES_SOMOS_BETA = (
     "Estamos en beta y lo construimos a la vista. Si ves un error, una fuente que falta o algo que no se entiende, "
     "avisanos: cada comentario cambia el producto."
 )
+
+
+# ================================================================ Glosario en contexto (para principiantes)
+# Explicaciones cortas que aparecen al lado de cada dato. Lenguaje llano: describen, no recomiendan.
+
+GLOSARIO_INDICADORES = [
+    ("Volumen", "Cuántos papeles (acciones o CEDEARs) cambiaron de mano en el día. Si está muy por encima de su promedio, "
+                "ese día hubo más interés de lo habitual."),
+    ("Monto operado", "Plata que se movió con ese activo en el día (precio × volumen). Sirve para comparar qué tan operado es."),
+    ("Rendimiento", "Cuánto subió o bajó el precio en cada período. Es historia: no dice nada de lo que va a pasar."),
+    ("Rango de 52 semanas", "El precio más bajo y el más alto del último año, y dónde está hoy entre esos dos extremos."),
+    ("Media de 20, 50 y 200 ruedas", "El precio promedio de las últimas 20, 50 o 200 jornadas. Si el precio está por encima de la "
+                                     "media, en ese plazo viene más alto que su promedio; por debajo, más bajo."),
+    ("RSI (14)", "Índice de fuerza relativa, de 0 a 100: compara las subas y las bajas de las últimas 14 ruedas. Arriba de 70 "
+                 "suele leerse como que subió mucho y rápido; abajo de 30, que bajó mucho y rápido. No es una señal de compra o venta."),
+    ("Volatilidad", "Cuánto se mueve el precio de un día a otro, expresado en un año. Más volatilidad = movimientos más bruscos, "
+                    "para arriba y para abajo."),
+    ("Caída máxima", "La peor baja desde un máximo dentro del período. Da una idea de cuánto puede llegar a caer en una mala racha."),
+    ("Ruedas en suba", "De las últimas 30 jornadas, en cuántas cerró más alto que el día anterior."),
+]
+
+GLOSARIO_DOLARES = [
+    ("Dólar Oficial", "El que se opera en los bancos y en el mercado de cambios regulado. Es la referencia para el comercio exterior."),
+    ("Dólar MEP", "Se obtiene comprando un bono en pesos y vendiéndolo en dólares en el mercado local. Es legal y los dólares "
+                  "quedan en una cuenta en Argentina."),
+    ("Dólar CCL", "Contado con liquidación: como el MEP, pero los dólares se reciben en una cuenta del exterior. Es la referencia "
+                  "de precio de los CEDEARs."),
+    ("Dólar Blue", "El del mercado informal. Se informa como referencia; no es una operación regulada."),
+    ("Riesgo País", "Cuánto más interés que Estados Unidos le piden a la Argentina para prestarle, medido en puntos básicos "
+                    "(100 pb = 1%). Más bajo = el mercado ve menos riesgo."),
+]
