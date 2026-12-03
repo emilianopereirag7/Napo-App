@@ -1213,3 +1213,8 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
     .napo-canal-btns { width: 100%; }
     .napo-canal-btn { flex: 1 1 auto; justify-content: center; }
 }
+
+/* ===================== RONDA 10: Mis activos guardado en el link (P1 #7) ===================== */
+.napo-tip { background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); color: var(--text-2);
+    border-radius: 12px; padding: 9px 12px; font-size: 13.5px; line-height: 1.5; margin: -4px 0 8px 0; }
+.napo-tip b { color: var(--text); }

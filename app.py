@@ -32,7 +32,7 @@ from napo_estilos import cargar_estilos
 from napo_actualidad import tab_actualidad
 from napo_eventos import registrar, registrar_cambio, registrar_visita
 from napo_paginas import (
-    inicializar_seguimiento, tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
+    guardar_lista_en_link, inicializar_seguimiento, tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
 )
 from napo_reportes import listar_reportes
 from napo_secretos import secreto
@@ -140,3 +140,4 @@ elif seccion == "Tu opinión":
     tab_feedback(url_feedback)
 
 pie_de_pagina()
+guardar_lista_en_link()

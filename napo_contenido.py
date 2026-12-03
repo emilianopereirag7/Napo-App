@@ -70,7 +70,8 @@ FAQ = [
     ("¿Los precios están en tiempo real?",
      "No siempre. Pueden tener demora respecto del mercado. Antes de operar, consultá siempre tu plataforma o broker."),
     ("¿Tengo que registrarme o dar mis datos?",
-     "No. Tu lista de «Mis activos» no se guarda en nuestros servidores. Medimos el uso de la página de forma anónima, sin datos personales."),
+     "No. Tu lista de «Mis activos» no se guarda en nuestros servidores: queda en el link de la página, así que para "
+     "conservarla alcanza con guardarlo en favoritos. Medimos el uso de la página de forma anónima, sin datos personales."),
     ("¿Cómo me comunico con ustedes?",
      "Estamos en etapa beta y tu opinión nos ayuda mucho. Si ves un error o querés sugerir algo, usá la solapa «Tu opinión» cuando esté disponible."),
 ]
@@ -126,7 +127,7 @@ METODO_BLOQUES = [
      "diarios: describen lo que ya pasó, no lo que va a pasar."),
     ("🚫", "Lo que no hacemos",
      "No recomendamos comprar ni vender. No operamos ni custodiamos dinero. No pedimos registrarte ni datos personales, "
-     "y tu lista de «Mis activos» no se guarda en nuestros servidores."),
+     "y tu lista de «Mis activos» no se guarda en nuestros servidores: vive en el link de tu página."),
 ]
 
 QUIENES_SOMOS = (

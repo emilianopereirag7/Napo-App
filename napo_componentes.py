@@ -379,11 +379,14 @@ def banner_demo():
 
 
 def pie_de_pagina():
+    # Los links recargan la página: llevan la lista de «Mis activos» para no perderla.
+    mis = ",".join(st.session_state.get("activos_seguidos", []))
+    extra = f"&amp;mis={html.escape(mis, quote=True)}" if mis else ""
     st.markdown(
         f"""
         <div class="napo-footer">
-            <div class="napo-footer-links"><a href="?s=metodologia" target="_self">Cómo trabajamos</a>
-            · <a href="?s=nosotros" target="_self">Quiénes somos</a> · <a href="?s=legal" target="_self">Aviso legal</a></div>
+            <div class="napo-footer-links"><a href="?s=metodologia{extra}" target="_self">Cómo trabajamos</a>
+            · <a href="?s=nosotros{extra}" target="_self">Quiénes somos</a> · <a href="?s=legal{extra}" target="_self">Aviso legal</a></div>
             NAPO | Panel Táctico Financiero — Menos ruido, datos duros y decisiones tácticas.<br>
             {TEXTO_PIE}
         </div>

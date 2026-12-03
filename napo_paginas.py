@@ -235,12 +235,35 @@ def inicializar_seguimiento():
     ss = st.session_state
     if "seguimiento_base" not in ss:
         legado = ss.get("cartera_base", ss.get("cartera"))
+        if legado is None:  # la lista guardada en el link: ?mis=YPF,GGAL
+            del_link = [t for t in str(st.query_params.get("mis", "")).split(",") if t.strip()]
+            legado = del_link or None
         migrada, avisos = limpiar_lista(legado, list(ACTIVOS))
         ss["seguimiento_base"] = migrada
         if avisos:
             ss["seguimiento_avisos"] = avisos
     ss.setdefault("seguimiento_v", 0)
     ss.setdefault("activos_seguidos", ss["seguimiento_base"]["ticker"].tolist())
+
+
+def guardar_lista_en_link():
+    """Deja la lista de «Mis activos» en el link (?mis=...), así sobrevive a recargas y favoritos.
+
+    Se llama al final de cada corrida de app.py, cuando ya se aplicaron todos los cambios.
+    No es un dato personal: es la misma lista que la persona ve en pantalla, y no sale de su navegador.
+    """
+    ss = st.session_state
+    if "activos_seguidos" not in ss:
+        return
+    valor = ",".join(ss["activos_seguidos"])
+    try:
+        actual = st.query_params.get("mis", "")
+        if valor and valor != actual:
+            st.query_params["mis"] = valor
+        elif not valor and "mis" in st.query_params:
+            del st.query_params["mis"]
+    except Exception:
+        pass  # si esta versión de Streamlit no deja tocar el link, la lista sigue andando durante la visita
 
 
 def _cb_agregar_activo(prefijo: str):
@@ -314,6 +337,12 @@ def tab_seguimiento(precios, reportes, dolares=None):
             "<p>Seguí las empresas, acciones, CEDEARs y ETF que te interesan. No hace falta informar cuántas unidades tenés ni cuánto pagaste.</p></div>",
             unsafe_allow_html=True,
         )
+        if ss.get("activos_seguidos"):
+            st.markdown(
+                '<div class="napo-tip">🔖 <b>Tu lista queda guardada en el link de esta página.</b> Agregala a favoritos '
+                '(o a la pantalla de inicio del celular) para volver a encontrarla. Si compartís el link, compartís la lista.</div>',
+                unsafe_allow_html=True,
+            )
     with accion:
         with st.popover("➕ Seguir un activo", use_container_width=True):
             _form_agregar("seguimiento")

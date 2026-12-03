@@ -51,7 +51,7 @@ Principios innegociables:
 6. Revisión legal (la hace una persona abogada, no Claude): disclaimers, uso de logos/marcas, términos de uso de Yahoo Finance y TradingView. Dejar el texto preparado.
 
 **P1 — producto**
-7. **Persistir «Mis activos»** entre sesiones/dispositivos (ID anónimo o login simple con Supabase), sin pedir cantidades ni montos.
+7. **Persistir «Mis activos»** entre sesiones/dispositivos (ID anónimo o login simple con Supabase), sin pedir cantidades ni montos. — *Hecho (versión sin login): la lista vive en el link `?mis=YPF,GGAL` (`guardar_lista_en_link` al final de `app.py`); sobrevive a recargas y favoritos, y se comparte con el link. Pendiente si hace falta: login para sincronizar entre dispositivos sin compartir el link.*
 8. QA completo en celular (menú, mosaico, ficha, estadísticas).
 9. Estados vacíos útiles (activo sin noticias → sugerir ver Explorador/seguir).
 10. Camino para principiantes: glosario inline (RSI, volatilidad, amplitud) y "Resumen del día en 2 minutos" con audio como pieza central.
