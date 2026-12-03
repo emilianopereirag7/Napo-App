@@ -170,6 +170,39 @@ def canal_retorno_html(variante: str = "normal") -> str:
     )
 
 
+APP_URL_POR_DEFECTO = "https://napofinanzas.streamlit.app"
+
+
+def url_app() -> str:
+    """Dirección pública de NAPO (Secret APP_URL si hay dominio propio)."""
+    url = secreto("APP_URL", APP_URL_POR_DEFECTO).rstrip("/")
+    return url if url.startswith("https://") else APP_URL_POR_DEFECTO
+
+
+def compartir_html(texto: str, parametro: str) -> str:
+    """Botones para compartir por WhatsApp, LinkedIn y X. `parametro` es, por ejemplo, «n=<id>» o «r=<id>».
+
+    Cada red lleva su utm_source: en La Cocina › Uso se ve de cuál llegó la gente.
+    """
+    from urllib.parse import quote
+
+    def enlace(red: str) -> str:
+        return f"{url_app()}/?{parametro}&utm_source={red}"
+
+    texto = " ".join(str(texto or "").split())[:200]
+    redes = [
+        ("WhatsApp", "💬", f"https://wa.me/?text={quote(texto + ' — en NAPO: ' + enlace('whatsapp'))}"),
+        ("LinkedIn", "in", f"https://www.linkedin.com/sharing/share-offsite/?url={quote(enlace('linkedin'), safe='')}"),
+        ("X", "𝕏", f"https://twitter.com/intent/tweet?text={quote(texto)}&url={quote(enlace('x'), safe='')}"),
+    ]
+    botones = "".join(
+        f'<a class="napo-share-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
+        f'aria-label="Compartir por {nombre}"><span>{icono}</span>{nombre}</a>'
+        for nombre, icono, url in redes
+    )
+    return f'<div class="napo-share"><span class="napo-share-t">Compartir</span>{botones}</div>'
+
+
 def carrusel_shorts_html(shorts) -> str:
     """Los Shorts en una fila que se desliza con el dedo."""
     return shorts_html(shorts, "napo-shorts-row")

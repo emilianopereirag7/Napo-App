@@ -16,7 +16,7 @@ from typing import Any
 import streamlit as st
 
 from napo_actualidad_datos import cargar_actualidad_publicada
-from napo_componentes import avatar_html, boton_ir, canal_retorno_html, estado_vacio
+from napo_componentes import avatar_html, boton_ir, canal_retorno_html, compartir_html, estado_vacio
 from napo_config import ACTIVOS
 from napo_eventos import registrar_cambio
 from napo_secretos import secreto
@@ -549,6 +549,8 @@ def _render_detalle(evento: dict):
     if n_corr:
         partes.append(_plural(n_corr, "corrección", "correcciones"))
     with st.expander(f"Evolución y fuentes ({' · '.join(partes)})"):
+        if not evento.get("is_demo"):
+            st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
         _render_correcciones(evento)
         paises = ", ".join(evento.get("countries", [])) or "Sin país asignado"
         activos = ", ".join(evento.get("related_tickers", [])) or "Sin activos específicos vinculados"
@@ -855,6 +857,26 @@ def _mostrar_demo():
         _render_feed(st.session_state["actualidad_demo_eventos"], tickers, "demo", es_demo=True)
 
 
+def _cerrar_destacada():
+    st.session_state.pop("_noticia_destacada", None)
+
+
+def _noticia_compartida(eventos: list[dict]):
+    """Si se entró por un link compartido (?n=<id>), esa noticia va primero, abierta."""
+    buscada = st.session_state.get("_noticia_destacada")
+    if not buscada:
+        return
+    evento = next((e for e in eventos if str(e.get("id")) == str(buscada)), None)
+    with st.container(key="noticia_compartida"):
+        st.markdown('<div class="napo-compartida-t">📨 Te compartieron esta noticia</div>', unsafe_allow_html=True)
+        if evento:
+            st.markdown(_nota_html(evento, "destacada"), unsafe_allow_html=True)
+            _render_detalle(evento)
+        else:
+            st.caption("Esa noticia ya no está disponible (puede que se haya retirado). Abajo tenés todas las demás.")
+        st.button("Ver todas las noticias", key="cerrar_compartida", on_click=_cerrar_destacada)
+
+
 def tab_actualidad(tickers_seguidos: list[str] | None = None):
     """Actualidad publicada desde Supabase, con aspecto de portal de noticias."""
     st.markdown('<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="2">Actualidad</div>'
@@ -865,6 +887,7 @@ def tab_actualidad(tickers_seguidos: list[str] | None = None):
     resultado = cargar_actualidad_publicada()
     if resultado.get("status") == "ok":
         eventos = resultado.get("events", [])
+        _noticia_compartida(eventos)
         if eventos:
             _render_feed(eventos, tickers, "publicado", es_demo=False)
         else:

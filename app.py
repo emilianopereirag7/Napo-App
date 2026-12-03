@@ -92,14 +92,23 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
     st.session_state["_enlace_leido"] = True
     origen = str(st.query_params.get("utm_source", "") or st.query_params.get("ref", "")).strip().lower()[:30]
     pedido = str(st.query_params.get("s", "")).strip().lower()
+    noticia = str(st.query_params.get("n", "")).strip()[:40]
+    reporte = str(st.query_params.get("r", "")).strip()[:12]
+    if noticia:  # link a una noticia puntual (botón «Compartir»)
+        pedido = pedido or "actualidad"
+        st.session_state["_noticia_destacada"] = noticia
+    elif reporte.isdigit():  # link a un reporte puntual
+        pedido = pedido or "reportes"
+        st.session_state["_reporte_destacado"] = int(reporte)
     if origen or pedido:  # de dónde llega la gente (por ejemplo, ?s=mercado&utm_source=instagram)
-        registrar("entrada", f"{origen or 'directo'} → {pedido or 'inicio'}")
+        que = "noticia compartida" if noticia else "reporte compartido" if reporte.isdigit() else (pedido or "inicio")
+        registrar("entrada", f"{origen or 'directo'} → {que}")
     destino = ENLACES.get(pedido)
     if destino and destino[0] in SECCIONES:
         seccion_inicial = destino[0]
         if destino[1]:
             st.session_state["_ayuda_inicial"] = destino[1]
-    for clave in ("s", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
+    for clave in ("s", "n", "r", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
         if clave in st.query_params:
             del st.query_params[clave]
 

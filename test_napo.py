@@ -340,3 +340,32 @@ def test_el_link_queda_limpio(app_sin_internet):
     assert not at.exception
     assert "s" not in at.query_params and "utm_source" not in at.query_params
     assert at.session_state["seccion"] == "Explorador" and at.session_state["activos_seguidos"] == ["YPF"]
+
+
+# ---------------------------------------------------------------- compartir
+
+def test_botones_de_compartir():
+    from urllib.parse import unquote
+
+    from napo_componentes import compartir_html
+
+    h = compartir_html("YPF publica resultados", "r=7")
+    assert "wa.me/?text=" in h and "linkedin.com/sharing" in h and "twitter.com/intent/tweet" in h
+    assert "napofinanzas.streamlit.app/?r=7&utm_source=whatsapp" in unquote(h)
+    assert "utm_source=linkedin" in unquote(h) and "utm_source=x" in unquote(h)
+
+
+def test_link_a_reporte_compartido(app_sin_internet, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    import napo_reportes
+
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: [REPORTE, dict(REPORTE, id=4, titular="Otro")])
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["r"] = "3"
+    at.query_params["utm_source"] = "whatsapp"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["seccion"] == "Reportes en audio"
+    assert any("Te compartieron este reporte" in str(m.value) for m in at.markdown)
+    assert "r" not in at.query_params

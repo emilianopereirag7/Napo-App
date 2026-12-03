@@ -1292,3 +1292,15 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
     .napo-pasos::-webkit-scrollbar { display: none; }
     .napo-paso { flex: 0 0 78%; scroll-snap-align: start; padding: 14px 16px; }
 }
+
+/* ===================== RONDA 17: compartir noticias y reportes ===================== */
+.napo-share { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 2px 0; }
+.napo-share-t { font-size: 11.5px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-2); margin-right: 4px; }
+.napo-share-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--text) !important; font-size: 13px;
+    font-weight: 700; text-decoration: none !important; }
+.napo-share-btn:hover { border-color: rgba(96, 165, 250, 0.6); background: rgba(37, 99, 235, 0.12); }
+.napo-share-btn span { font-size: 13px; }
+.st-key-noticia_compartida, .st-key-reporte_compartido { border: 1px solid rgba(59, 130, 246, 0.45); border-radius: 22px;
+    padding: 14px; margin: 4px 0 22px 0; background: rgba(37, 99, 235, 0.06); }
+.napo-compartida-t { font-size: 13px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; color: #93C5FD; }

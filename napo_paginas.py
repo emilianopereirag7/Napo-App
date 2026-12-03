@@ -10,7 +10,7 @@ from streamlit import components
 
 from napo_seguimiento import a_csv, desde_csv, limpiar_lista, lista_vacia, resumir_activos
 from napo_componentes import (
-    aviso_legal_html, boton_ir, canal_retorno_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
+    aviso_legal_html, boton_ir, canal_retorno_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
@@ -102,6 +102,7 @@ def render_reportes(lista, prefijo: str):
                     st.button("🎧 Escuchar · menos de 2 min", key=f"btn_{clave}", on_click=_marcar_audio,
                               args=(clave, rep["id"], rep["ticker"]))
             st.markdown(reporte_html(rep, "cuerpo"), unsafe_allow_html=True)
+            st.markdown(compartir_html(f"Reporte de NAPO: {rep.get('titular', '')}", f"r={rep['id']}"), unsafe_allow_html=True)
 
 
 def tab_explorador(precios, reportes):
@@ -530,6 +531,18 @@ def tab_reportes(reportes):
     if not reportes:
         estado_vacio("Todavía no hay reportes", "Publicamos los primeros muy pronto.", "📰")
         return
+
+    compartido = st.session_state.get("_reporte_destacado")
+    if compartido:
+        rep = next((r for r in reportes if r.get("id") == compartido), None)
+        with st.container(key="reporte_compartido"):
+            st.markdown('<div class="napo-compartida-t">📨 Te compartieron este reporte</div>', unsafe_allow_html=True)
+            if rep:
+                render_reportes([rep], "compartido")
+            else:
+                st.caption("Ese reporte ya no está disponible. Abajo tenés todos los demás.")
+            st.button("Ver todos los reportes", key="cerrar_rep_compartido",
+                      on_click=lambda: st.session_state.pop("_reporte_destacado", None))
 
     tickers = ["Todos"] + sorted({r["ticker"] for r in reportes})
     col_filtro, _ = st.columns([1, 2])
