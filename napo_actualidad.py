@@ -116,6 +116,12 @@ def _demo_eventos() -> list[dict[str, Any]]:
             ],
             "updates": [
                 {
+                    "id": "upd-demo-002c", "at": _hace(20), "status": "confirmada", "change_type": "correccion",
+                    "title": "Corregimos el período de los resultados",
+                    "detail": "La primera versión decía «segundo trimestre»; los resultados corresponden al tercero. Ejemplo ficticio del registro de correcciones.",
+                    "source_ids": ["src-demo-002a"],
+                },
+                {
                     "id": "upd-demo-002b", "at": _hace(34), "status": "confirmada",
                     "title": "Se publica la presentación oficial",
                     "detail": "La fuente primaria permite comprobar las cifras citadas en la noticia. Este contenido es ficticio y solo demuestra el flujo.",
@@ -409,6 +415,48 @@ def _estado_texto(estado: str) -> str:
     return f":{colores_markdown.get(color, 'gray')}[{etiqueta}]"
 
 
+def _plural(n: int, singular: str, plural: str) -> str:
+    return f"{n} {singular if n == 1 else plural}"
+
+
+def correcciones(evento: dict) -> list[dict]:
+    """Correcciones de NAPO sobre un acontecimiento, de la más nueva a la más vieja.
+
+    Cuenta las actualizaciones de tipo «correccion» y las fuentes retiradas o reemplazadas.
+    No incluye las desmentidas: esas cambian el estado del hecho, no corrigen un error nuestro.
+    """
+    salida = [
+        {"at": u.get("at"), "title": str(u.get("title") or "Corrección"), "detail": str(u.get("detail") or "")}
+        for u in evento.get("updates", []) if str(u.get("change_type", "")).lower() == "correccion"
+    ]
+    for fuente in evento.get("sources", []):
+        if fuente.get("source_status") in {"retirada", "reemplazada"}:
+            salida.append({
+                "at": fuente.get("published_at"),
+                "title": f"Fuente {fuente.get('source_status')}: {fuente.get('name', 'sin nombre')}",
+                "detail": "Dejamos de usar esta fuente para sostener la noticia.",
+            })
+    return sorted(salida, key=lambda c: _parse_fecha(c.get("at")), reverse=True)
+
+
+def _render_correcciones(evento: dict):
+    lista = correcciones(evento)
+    if not lista:
+        st.caption("✎ Registro de correcciones: sin correcciones desde su publicación.")
+        return
+    filas = "".join(
+        f'<li><b>{html.escape(_fecha_hora(c.get("at")))} · {html.escape(c["title"])}</b>'
+        + (f'<span>{html.escape(c["detail"])}</span>' if c["detail"] else "") + "</li>"
+        for c in lista
+    )
+    st.markdown(
+        f'<div class="napo-correcciones"><div class="napo-correcciones-t">✎ Registro de correcciones ({len(lista)})</div>'
+        f'<ul>{filas}</ul><div class="napo-correcciones-n">Cuando nos equivocamos, lo corregimos a la vista: '
+        f'el texto anterior no se borra del historial.</div></div>',
+        unsafe_allow_html=True,
+    )
+
+
 def _render_fuentes(evento: dict):
     fuentes = evento.get("sources", [])
     if not fuentes:
@@ -495,7 +543,12 @@ def _render_evento(evento: dict):
 def _render_detalle(evento: dict):
     """Evolución, vínculos y fuentes de un acontecimiento, dentro de un desplegable."""
     actualizaciones = sorted(evento.get("updates", []), key=lambda u: _parse_fecha(u.get("at")), reverse=True)
-    with st.expander(f"Evolución y fuentes ({len(actualizaciones)} actualización(es) · {len(evento.get('sources', []))} fuente(s))"):
+    n_corr, n_fuentes = len(correcciones(evento)), len(evento.get("sources", []))
+    partes = [_plural(len(actualizaciones), "actualización", "actualizaciones"), _plural(n_fuentes, "fuente", "fuentes")]
+    if n_corr:
+        partes.append(_plural(n_corr, "corrección", "correcciones"))
+    with st.expander(f"Evolución y fuentes ({' · '.join(partes)})"):
+        _render_correcciones(evento)
         paises = ", ".join(evento.get("countries", [])) or "Sin país asignado"
         activos = ", ".join(evento.get("related_tickers", [])) or "Sin activos específicos vinculados"
         st.caption(f"Mercado: {paises} · Activos vinculados: {activos}")
@@ -503,9 +556,10 @@ def _render_detalle(evento: dict):
         if not actualizaciones:
             st.caption("Todavía no hay actualizaciones editoriales publicadas.")
         for indice, actualizacion in enumerate(actualizaciones):
+            es_correccion = str(actualizacion.get("change_type", "")).lower() == "correccion"
             st.markdown(
                 f"**{_fecha_hora(actualizacion.get('at'))} · {html.escape(str(actualizacion.get('title', 'Actualización')))}** "
-                f"{_estado_texto(actualizacion.get('status', ''))}"
+                f"{_estado_texto(actualizacion.get('status', ''))}" + (" :violet[✎ Corrección]" if es_correccion else "")
             )
             st.write(actualizacion.get("detail", ""))
             if actualizacion.get("sources"):
@@ -576,7 +630,7 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         estado_vacio("Sin noticias para esta selección", f"No hay acontecimientos publicados con {con}. Probá quitar algún filtro o elegir «Todo el mercado».", "🔎")
         return
 
-    st.caption(f"{len(filtrados)} acontecimiento(s) · ordenados por su última actualización")
+    st.caption(f"{_plural(len(filtrados), 'acontecimiento', 'acontecimientos')} · ordenados por su última actualización")
     principal, resto = filtrados[0], filtrados[1:]
     st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
     _render_detalle(principal)
@@ -693,10 +747,14 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     else:
         fuente = "Fuente sin registrar"
     fecha_hecho = _fecha_dia(evento.get("event_date"))
+    lista_corr = correcciones(evento)
+    corregida = (f'<span class="napo-corregida">✎ Corregida {html.escape(_fecha_hora(lista_corr[0].get("at")))}</span>'
+                 if lista_corr else "")
     meta = " · ".join(x for x in (
         f"Hecho del {fecha_hecho}" if fecha_hecho else "",
         f"Actualizado {_fecha_hora(evento.get('updated_at'))}",
         fuente,
+        corregida,
     ) if x)
     chip = f'<span class="napo-chip {clase_estado}">{html.escape(etiqueta_estado)}</span>'
     titulo = html.escape(str(evento.get("title", "Sin título")))

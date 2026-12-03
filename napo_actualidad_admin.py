@@ -47,7 +47,7 @@ TIPOS_CAMBIO = {
     "confirmacion": "Confirmación",
     "respuesta_oficial": "Respuesta oficial",
     "desmentida": "Desmentida",
-    "correccion": "Corrección",
+    "correccion": "Corrección (aparece en el registro público de correcciones)",
     "cierre": "Cierre",
     "otro": "Otra actualización",
 }
