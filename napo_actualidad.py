@@ -16,7 +16,7 @@ from typing import Any
 import streamlit as st
 
 from napo_actualidad_datos import cargar_actualidad_publicada
-from napo_componentes import avatar_html, canal_retorno_html, estado_vacio
+from napo_componentes import avatar_html, boton_ir, canal_retorno_html, estado_vacio
 from napo_config import ACTIVOS
 from napo_eventos import registrar_cambio
 from napo_secretos import secreto
@@ -574,6 +574,12 @@ def _render_detalle(evento: dict):
         _render_fuentes(evento)
 
 
+def _limpiar_filtros(sufijo: str):
+    st.session_state[f"actualidad_filtro_{sufijo}"] = "Todo el mercado"
+    st.session_state[f"actualidad_activo_{sufijo}"] = "Todos los activos"
+    st.session_state[f"actualidad_busqueda_{sufijo}"] = ""
+
+
 def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: bool = False):
     if es_demo:
         _simulador_actualizacion(eventos)
@@ -618,9 +624,10 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         st.markdown(
             f'<div class="napo-sugeridos">{avatar_html(activo_sel, 34)}<b>{html.escape(activo_sel)}</b> '
             f'<span class="napo-sug-n">{html.escape(ACTIVOS[activo_sel]["nombre"])}</span>'
-            f'<i class="napo-sug-i">{len(filtrados)} noticia(s)</i></div>', unsafe_allow_html=True)
+            f'<i class="napo-sug-i">{_plural(len(filtrados), "noticia", "noticias")}</i></div>', unsafe_allow_html=True)
     if filtro == "Mis activos" and not tickers:
-        st.info("Todavía no seguís activos. Agregalos en la sección «Mis activos» para personalizar este flujo.")
+        estado_vacio("Todavía no seguís activos", "Elegí los que te interesan y este filtro te muestra solo sus noticias.", "📌")
+        boton_ir("📌 Armar mi lista", "Mis activos", f"act_ir_mis_{sufijo}")
         return
     if not filtrados:
         detalle_filtro = []
@@ -631,7 +638,8 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         if filtro != "Todo el mercado":
             detalle_filtro.append(f"el filtro «{filtro}»")
         con = " + ".join(detalle_filtro) or "tu búsqueda"
-        estado_vacio("Sin noticias para esta selección", f"No hay acontecimientos publicados con {con}. Probá quitar algún filtro o elegir «Todo el mercado».", "🔎")
+        estado_vacio("Sin noticias para esta selección", f"No hay acontecimientos publicados con {con}.", "🔎")
+        st.button("🌐 Ver todas las noticias", key=f"act_reset_{sufijo}", on_click=_limpiar_filtros, args=(sufijo,))
         return
 
     st.caption(f"{_plural(len(filtrados), 'acontecimiento', 'acontecimientos')} · ordenados por su última actualización")
@@ -806,7 +814,8 @@ def render_actualidad_de_activos(tickers: list[str], con_titulo: bool = True):
         return
     lista = eventos_de_activos(resultado.get("events", []), tickers)
     if not lista:
-        st.caption("Todavía no hay acontecimientos publicados vinculados a los activos que seguís.")
+        st.caption("Todavía no hay noticias publicadas de los activos que seguís. Cuando salga una, aparece acá.")
+        boton_ir("🗞️ Ver toda la Actualidad", "Actualidad", "seg_ir_actualidad")
         return
     for evento in lista:
         _render_evento_compacto(evento)

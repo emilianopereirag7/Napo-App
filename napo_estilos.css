@@ -1244,3 +1244,16 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
 @media (max-width: 768px) {
     [class*="st-key-repcaja_"] { padding: 14px 14px 12px 14px; }
 }
+
+/* ===================== RONDA 13: estados vacíos con acción y «Seguir» en el Explorador (P1 #9) ===================== */
+.st-key-exp_acciones { margin: -2px 0 6px 0; }
+.st-key-seg_populares { margin-top: -6px; }
+.st-key-seg_populares button { border-radius: 999px !important; font-weight: 700; }
+@media (max-width: 768px) {
+    .st-key-seg_populares [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; flex-direction: row !important; gap: 8px !important; }
+    .st-key-seg_populares [data-testid="stColumn"] { flex: 1 1 28% !important; min-width: 28% !important; width: auto !important; }
+}
+/* Acciones del Explorador: «Seguir» es la principal; el resto, en contorno */
+.st-key-exp_acciones button[kind="secondary"] { background: transparent !important; border: 1px solid rgba(96, 165, 250, 0.45) !important;
+    box-shadow: none !important; color: var(--text) !important; }
+.st-key-exp_acciones button[kind="secondary"]:hover { background: rgba(37, 99, 235, 0.12) !important; }

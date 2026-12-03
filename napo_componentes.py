@@ -52,6 +52,18 @@ def estado_vacio(titulo: str, detalle: str, icono: str = "📡"):
     )
 
 
+def _ir_a(seccion: str, extra: dict | None = None):
+    """Callback: cambia la sección del menú (y otros valores) antes de redibujar la página."""
+    st.session_state["seccion"] = seccion
+    for clave, valor in (extra or {}).items():
+        st.session_state[clave] = valor
+
+
+def boton_ir(texto: str, seccion: str, key: str, extra: dict | None = None, ancho: bool = False):
+    """Botón que lleva a otra sección (por ejemplo, de un estado vacío a donde sí hay contenido)."""
+    st.button(texto, key=key, on_click=_ir_a, args=(seccion, extra), use_container_width=ancho)
+
+
 def section_title(text: str, icon: str = ""):
     st.markdown(
         f'<div class="napo-section-title"><span class="bar"></span>{text}</div>',

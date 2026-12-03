@@ -10,7 +10,7 @@ from streamlit import components
 
 from napo_seguimiento import a_csv, desde_csv, limpiar_lista, lista_vacia, resumir_activos
 from napo_componentes import (
-    aviso_legal_html, canal_retorno_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
+    aviso_legal_html, boton_ir, canal_retorno_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
@@ -135,6 +135,19 @@ def tab_explorador(precios, reportes):
         estado_vacio("Sin precios por ahora", "No pudimos traer los precios de este activo. Probá recargar en unos minutos.", "📉")
     else:
         st.markdown(ficha_activo_html(ticker_sel, info, resumen, len(df_activo) > 150, link_oficial), unsafe_allow_html=True)
+    with st.container(key="exp_acciones"):
+        col_seguir, col_noticias, _ = st.columns([1, 1, 1.4])
+        with col_seguir:
+            if ticker_sel in st.session_state.get("activos_seguidos", []):
+                st.button(f"✓ Seguís {ticker_sel}", key="exp_dejar", on_click=_cb_dejar_de_seguir, args=(ticker_sel,),
+                          help="Tocá para dejar de seguirlo.", use_container_width=True)
+            else:
+                st.button(f"⭐ Seguir {ticker_sel}", key="exp_seguir", on_click=_cb_seguir, args=(ticker_sel,),
+                          type="primary", use_container_width=True)
+        with col_noticias:
+            boton_ir(f"🗞️ Noticias de {ticker_sel}", "Actualidad", "exp_ir_noticias",
+                     {"actualidad_activo_publicado": ticker_sel}, ancho=True)
+    if resumen is not None:
         st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
         st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)
         st.markdown(titulo_app("Gráfico interactivo"), unsafe_allow_html=True)
@@ -149,7 +162,7 @@ def tab_explorador(precios, reportes):
     if propios:
         render_reportes(propios[:1], "exp")
     else:
-        st.caption("Todavía no hay reportes de este activo.")
+        st.caption(f"Todavía no hay reportes de {ticker_sel}. Si lo seguís, los vas a ver en «Mis activos» apenas se publiquen.")
 
 
 def _filas_mercado(precios, tipo_sel: str = "Todos") -> pd.DataFrame:
@@ -246,6 +259,34 @@ def inicializar_seguimiento():
             ss["seguimiento_avisos"] = avisos
     ss.setdefault("seguimiento_v", 0)
     ss.setdefault("activos_seguidos", ss["seguimiento_base"]["ticker"].tolist())
+
+
+POPULARES = ["YPF", "GGAL", "PAMP", "MELI", "AAPL", "SPY"]  # accesos rápidos cuando la lista está vacía
+
+
+def _cb_seguir(ticker: str):
+    """Suma un activo a la lista con un toque (desde el Explorador o los accesos rápidos)."""
+    ss = st.session_state
+    inicializar_seguimiento()
+    actuales = ss["seguimiento_base"]["ticker"].tolist()
+    if ticker not in ACTIVOS or ticker in actuales:
+        return
+    combinada, _ = limpiar_lista(actuales + [ticker], list(ACTIVOS))
+    ss["seguimiento_base"] = combinada
+    ss["seguimiento_v"] = ss.get("seguimiento_v", 0) + 1
+    ss["activos_seguidos"] = combinada["ticker"].tolist()
+    ss["_toast"] = f"✅ Ahora seguís {ticker}. Lo vas a ver en «Mis activos»."
+
+
+def _cb_dejar_de_seguir(ticker: str):
+    ss = st.session_state
+    inicializar_seguimiento()
+    quedan = [t for t in ss["seguimiento_base"]["ticker"].tolist() if t != ticker]
+    combinada, _ = limpiar_lista(quedan, list(ACTIVOS))
+    ss["seguimiento_base"] = combinada
+    ss["seguimiento_v"] = ss.get("seguimiento_v", 0) + 1
+    ss["activos_seguidos"] = combinada["ticker"].tolist()
+    ss["_toast"] = f"Dejaste de seguir {ticker}."
 
 
 def guardar_lista_en_link():
@@ -409,9 +450,15 @@ def tab_seguimiento(precios, reportes, dolares=None):
         if vigente.empty:
             estado_vacio(
                 "Todavía no seguís activos",
-                "Tocá «Seguir un activo» para armar tu lista y ver sus cotizaciones, noticias y reportes en un solo lugar.",
+                "Armá tu lista y vas a ver sus cotizaciones, noticias y reportes en un solo lugar. Empezá con un toque:",
                 "📌",
             )
+            with st.container(key="seg_populares"):
+                cols = st.columns(len(POPULARES))
+                for col, ticker in zip(cols, POPULARES):
+                    with col:
+                        st.button(f"+ {ticker}", key=f"seg_pop_{ticker}", on_click=_cb_seguir, args=(ticker,),
+                                  help=ACTIVOS[ticker]["nombre"], use_container_width=True)
         else:
             registrar_una_vez("cartera", "", "_seguimiento_evento")
             filas = resumir_activos(vigente["ticker"].tolist(), precios, ACTIVOS, dolares)
