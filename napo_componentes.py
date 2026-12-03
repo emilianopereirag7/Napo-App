@@ -343,6 +343,8 @@ def pie_de_pagina():
     st.markdown(
         f"""
         <div class="napo-footer">
+            <div class="napo-footer-links"><a href="?s=metodologia" target="_self">Cómo trabajamos</a>
+            · <a href="?s=nosotros" target="_self">Quiénes somos</a> · <a href="?s=legal" target="_self">Aviso legal</a></div>
             NAPO | Panel Táctico Financiero — Menos ruido, datos duros y decisiones tácticas.<br>
             {TEXTO_PIE}
         </div>

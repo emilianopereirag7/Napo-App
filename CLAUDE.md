@@ -23,6 +23,7 @@ Principios innegociables:
 - `napo_estilos.py` (**cargador**, no tocar) ≠ `napo_estilos.css` (**estilos**). Son archivos distintos.
 - Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio).
 - Zona horaria fija Argentina (UTC-3, `TZ_ARG`).
+- Links directos a secciones (para redes): `?s=` + `inicio`, `actualidad`, `explorador`, `mercado`, `mis-activos`, `reportes`, `ayuda`, `faq`, `metodologia`, `nosotros`, `legal` (tabla `ENLACES` en `app.py`).
 
 ## Diseño (sistema visual)
 - Tema oscuro, azul Klein `#2563EB`, fuente **Inter** (números tabulares; no usar tipografía monoespaciada). Verde/rojo solo para variación.
@@ -43,8 +44,8 @@ Principios innegociables:
 ## Backlog priorizado (salió de un análisis desde marketing, CEO y usuario final)
 **P0 — contenido y confianza (lo más urgente)**
 1. Flujo editorial sostenible en La Cocina: cargar noticia + reporte + audio en pocos pasos, con plantilla, y **cola de borradores**. Meta: publicar todos los días. — *Hecho (dic-2026): cola de borradores de reportes, plantilla en blanco y lista de control antes de publicar. Falta: correr la migración v11 en Supabase.*
-2. **Registro visible de correcciones** (qué cambió y cuándo) en cada noticia, para cuidar la reputación.
-3. Dominio propio y página de "Quiénes somos / Metodología" (cómo verificamos, cómo corregimos, fuentes).
+2. **Registro visible de correcciones** (qué cambió y cuándo) en cada noticia, para cuidar la reputación. — *Hecho: etiqueta «Corregida» + registro en el detalle (actualizaciones `tipo_cambio = correccion` y fuentes retiradas).*
+3. Dominio propio y página de "Quiénes somos / Metodología" (cómo verificamos, cómo corregimos, fuentes). — *Página hecha (Ayuda › Cómo trabajamos / Quiénes somos, textos en `napo_contenido.py`). Falta: dominio propio.*
 4. **Canal de retorno**: captura de email o link a canal de WhatsApp/Telegram (sin pedir datos sensibles).
 5. Métricas de validación en `napo_eventos`: retorno a 7 días, reproducciones de audio, noticias abiertas, uso de Mis activos. Panel simple en La Cocina.
 6. Revisión legal (la hace una persona abogada, no Claude): disclaimers, uso de logos/marcas, términos de uso de Yahoo Finance y TradingView. Dejar el texto preparado.

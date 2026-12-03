@@ -1164,3 +1164,32 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
 .napo-correcciones li { color: var(--text); font-size: 14px; line-height: 1.45; margin: 4px 0; }
 .napo-correcciones li span { display: block; color: var(--text-2); font-size: 13.5px; }
 .napo-correcciones-n { color: var(--text-2); font-size: 12.5px; margin-top: 8px; }
+
+/* ===================== RONDA 8: Ayuda — Cómo trabajamos y Quiénes somos (P0 #3) ===================== */
+.napo-seccion-t { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; color: var(--text); margin: 18px 0 12px 0; }
+.napo-metodo-pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.napo-metodo-paso { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; }
+.napo-metodo-paso b { display: block; font-size: 16px; color: var(--text); margin: 10px 0 6px 0; }
+.napo-metodo-paso p, .napo-metodo-bloque p { color: var(--text-2); font-size: 14.5px; line-height: 1.55; margin: 0; }
+.napo-metodo-n { display: inline-flex; width: 30px; height: 30px; border-radius: 10px; align-items: center; justify-content: center;
+    background: rgba(37, 99, 235, 0.18); color: #93C5FD; font-weight: 800; font-size: 14px; }
+.napo-estados { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 6px 18px; }
+.napo-estado-fila { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; padding: 11px 0;
+    border-bottom: 1px solid rgba(31, 42, 60, 0.7); color: var(--text); font-size: 14.5px; line-height: 1.5; }
+.napo-estado-fila:last-child { border-bottom: 0; }
+.napo-estado-fila .napo-chip { justify-self: start; }
+.napo-metodo-bloques { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 18px; }
+.napo-metodo-bloque { display: flex; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px 18px; }
+.napo-metodo-bloque b { display: block; font-size: 16px; color: var(--text); margin-bottom: 6px; }
+.napo-metodo-ic { flex: 0 0 40px; height: 40px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.napo-quienes { background: linear-gradient(160deg, #14233F 0%, var(--card) 60%); border: 1px solid var(--border); border-radius: 22px; padding: 6px 24px 18px 24px; }
+.napo-quienes p { color: var(--text); font-size: 16px; line-height: 1.65; max-width: 760px; }
+.napo-quienes p.napo-quienes-beta { color: var(--text-2); font-size: 14.5px; }
+.napo-footer-links { margin-bottom: 8px; font-weight: 600; }
+.napo-footer-links a { color: var(--klein-light) !important; text-decoration: none; }
+.napo-footer-links a:hover { text-decoration: underline; }
+@media (max-width: 768px) {
+    .napo-estado-fila { grid-template-columns: 1fr; gap: 6px; }
+    .napo-metodo-bloques { grid-template-columns: 1fr; }
+    .napo-quienes { padding: 2px 16px 14px 16px; }
+}

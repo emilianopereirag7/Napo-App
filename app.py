@@ -80,6 +80,22 @@ if url_feedback:
     SECCIONES.append("Tu opinión")
 
 
+# Links directos a una sección, para compartir en redes: napofinanzas.streamlit.app/?s=mercado
+ENLACES = {
+    "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "explorador": ("Explorador", None),
+    "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
+    "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "metodologia": ("Ayuda", "Cómo trabajamos"),
+    "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"),
+}
+seccion_inicial = "Inicio"
+if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el menú
+    st.session_state["_enlace_leido"] = True
+    destino = ENLACES.get(str(st.query_params.get("s", "")).strip().lower())
+    if destino and destino[0] in SECCIONES:
+        seccion_inicial = destino[0]
+        if destino[1]:
+            st.session_state["_ayuda_inicial"] = destino[1]
+
 
 def _mantener_seccion():
     """Si la persona toca la sección en la que ya está, st.pills la desmarca: la volvemos a marcar."""
@@ -90,9 +106,9 @@ def _mantener_seccion():
 # Menú principal propio (no usa st.tabs): se ve igual en cualquier versión de Streamlit y solo ejecuta la sección elegida.
 with st.container(key="navprincipal"):
     if hasattr(st, "pills"):
-        seccion = st.pills("Menú", SECCIONES, default="Inicio", key="seccion", label_visibility="collapsed", on_change=_mantener_seccion)
+        seccion = st.pills("Menú", SECCIONES, default=seccion_inicial, key="seccion", label_visibility="collapsed", on_change=_mantener_seccion)
     else:
-        seccion = st.radio("Menú", SECCIONES, horizontal=True, key="seccion", label_visibility="collapsed")
+        seccion = st.radio("Menú", SECCIONES, index=SECCIONES.index(seccion_inicial), horizontal=True, key="seccion", label_visibility="collapsed")
 seccion = seccion if seccion in SECCIONES else "Inicio"
 st.session_state["_ultima_seccion"] = seccion
 
@@ -110,7 +126,7 @@ elif seccion == "Mis activos":
 elif seccion == "Reportes en audio":
     tab_reportes(reportes)
 elif seccion == "Ayuda":
-    tab_ayuda()
+    tab_ayuda(url_feedback)
 elif seccion == "Noticias en Shorts":
     tab_noticias(shorts)
 elif seccion == "Academia NAPO":

@@ -81,3 +81,60 @@ DISCLAIMER_LARGO = (
     "Los precios pueden tener demora y las fuentes externas pueden contener errores. Las decisiones son responsabilidad de cada persona; "
     "consultá a un profesional matriculado antes de invertir. Los logos y marcas pertenecen a sus titulares y se usan solo para identificar a las empresas."
 )
+
+
+# ================================================================ Metodología y Quiénes somos (sección Ayuda)
+# Solo describimos lo que la app realmente hace (por ejemplo: la base no acepta una noticia sin fuente con link,
+# y La Cocina no deja publicar algo «En verificación»). Si cambia el proceso, actualizá estos textos.
+
+METODO_PASOS = [
+    ("1", "Partimos de la fuente",
+     "Comunicados oficiales, presentaciones de las empresas, organismos y medios especializados. "
+     "Una noticia no se puede cargar sin una fuente con nombre, título original y link a la publicación."),
+    ("2", "Le damos un estado",
+     "Cada noticia dice qué tan confirmada está (ver abajo). El estado se ve siempre, arriba de la noticia."),
+    ("3", "La revisa una persona",
+     "Nada se publica solo. Una noticia «En verificación» no se puede publicar hasta que se corrobora con otra fuente."),
+    ("4", "Seguimos el hecho",
+     "Si aparece información nueva, se suma al historial con su propia fuente y fecha. Lo anterior no se reescribe."),
+]
+
+ESTADOS_EXPLICADOS = [
+    ("ok", "Confirmada", "Hay una fuente primaria u oficial (la empresa, un organismo, un documento) que la respalda."),
+    ("info", "Reportada", "La publican medios, pero todavía no hay confirmación oficial."),
+    ("warn", "En verificación", "La estamos chequeando. Mientras tanto no se publica."),
+    ("info", "En desarrollo", "El hecho sigue abierto y puede cambiar en las próximas horas."),
+    ("ok", "Actualizada", "Se sumó información nueva; el historial muestra qué cambió."),
+    ("bad", "Desmentida", "Una fuente oficial la negó. La dejamos a la vista con la desmentida, para que se entienda qué pasó."),
+    ("bad", "Retirada", "Dejó de sostenerse. Queda registrada, pero ya no se presenta como un hecho."),
+]
+
+METODO_BLOQUES = [
+    ("🧭", "Hecho, por un lado; interpretación, por el otro",
+     "El titular y el resumen cuentan qué pasó. En los reportes, el «efecto en la acción» y el «impacto potencial» son "
+     "interpretación y van marcados como tal. No anticipan precios ni son una recomendación."),
+    ("✎", "Cómo corregimos",
+     "Si nos equivocamos, publicamos la corrección con fecha y hora. La noticia muestra la etiqueta «Corregida» y, en su "
+     "detalle, el registro de correcciones: qué cambió y cuándo. Si una fuente deja de ser confiable, la marcamos como retirada."),
+    ("🤖", "Uso de inteligencia artificial",
+     "Usamos asistentes de IA para ordenar la investigación y escribir borradores. Todo lo que sale de una IA entra como "
+     "«En verificación» y una persona lo revisa, abriendo las fuentes originales, antes de publicarlo. "
+     "El audio de los reportes se genera con una voz sintética en castellano rioplatense."),
+    ("📈", "Datos de mercado",
+     "Cotizaciones: Yahoo Finance (pueden tener demora). Dólares: DolarApi. Riesgo país: ArgentinaDatos. "
+     "Los indicadores del Explorador (medias, RSI, volatilidad, caída máxima) los calculamos sobre precios de cierre "
+     "diarios: describen lo que ya pasó, no lo que va a pasar."),
+    ("🚫", "Lo que no hacemos",
+     "No recomendamos comprar ni vender. No operamos ni custodiamos dinero. No pedimos registrarte ni datos personales, "
+     "y tu lista de «Mis activos» no se guarda en nuestros servidores."),
+]
+
+QUIENES_SOMOS = (
+    "NAPO es un proyecto independiente, creado y editado por Emiliano Pereira García: periodista especializado en "
+    "contenido digital y SEO, con un posgrado en finanzas en curso. Nació de una idea simple: que entender el mercado "
+    "argentino no debería requerir abrir veinte pestañas ni creerle a cualquiera."
+)
+QUIENES_SOMOS_BETA = (
+    "Estamos en beta y lo construimos a la vista. Si ves un error, una fuente que falta o algo que no se entiende, "
+    "avisanos: cada comentario cambia el producto."
+)

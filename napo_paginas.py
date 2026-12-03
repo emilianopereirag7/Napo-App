@@ -14,6 +14,9 @@ from napo_componentes import (
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
+from napo_contenido import (
+    ESTADOS_EXPLICADOS, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
+)
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
 from napo_datos import cargar_historial, estadisticas_activo, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
@@ -560,10 +563,47 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     st.caption(DISCLAIMER_CARTERA)
 
 
-def tab_ayuda():
-    """Preguntas frecuentes y aviso legal."""
-    _titulo_pagina("Ayuda", "Qué es NAPO, para qué sirve y qué tener en cuenta antes de usar la información.")
-    for i, (pregunta, respuesta) in enumerate(FAQ):
-        with st.expander(pregunta, expanded=(i == 0)):
-            st.write(respuesta)
-    st.markdown(aviso_legal_html(DISCLAIMER_LARGO), unsafe_allow_html=True)
+SOLAPAS_AYUDA = ["Cómo trabajamos", "Preguntas frecuentes", "Quiénes somos", "Aviso legal"]
+
+
+def _html_metodologia() -> str:
+    e = html.escape
+    pasos = "".join(
+        f'<div class="napo-metodo-paso"><span class="napo-metodo-n">{e(n)}</span><b>{e(t)}</b><p>{e(d)}</p></div>'
+        for n, t, d in METODO_PASOS
+    )
+    estados = "".join(
+        f'<div class="napo-estado-fila"><span class="napo-chip {e(c)}">{e(nombre)}</span><span>{e(desc)}</span></div>'
+        for c, nombre, desc in ESTADOS_EXPLICADOS
+    )
+    bloques = "".join(
+        f'<div class="napo-metodo-bloque"><div class="napo-metodo-ic">{e(ic)}</div><div><b>{e(t)}</b><p>{e(d)}</p></div></div>'
+        for ic, t, d in METODO_BLOQUES
+    )
+    return (
+        f'<div class="napo-seccion-t">Nuestro método, en cuatro pasos</div><div class="napo-metodo-pasos">{pasos}</div>'
+        f'<div class="napo-seccion-t">Qué significa cada estado</div><div class="napo-estados">{estados}</div>'
+        f'<div class="napo-metodo-bloques">{bloques}</div>'
+    )
+
+
+def tab_ayuda(url_feedback: str = ""):
+    """Metodología, preguntas frecuentes, quiénes somos y aviso legal."""
+    _titulo_pagina("Ayuda", "Cómo trabajamos, qué es NAPO y qué tener en cuenta antes de usar la información.")
+    solapa = selector_pildoras("Ver", SOLAPAS_AYUDA, "ayuda_solapa", st.session_state.pop("_ayuda_inicial", SOLAPAS_AYUDA[0]))
+    if solapa == "Cómo trabajamos":
+        st.markdown(_html_metodologia(), unsafe_allow_html=True)
+    elif solapa == "Preguntas frecuentes":
+        for i, (pregunta, respuesta) in enumerate(FAQ):
+            with st.expander(pregunta, expanded=(i == 0)):
+                st.write(respuesta)
+    elif solapa == "Quiénes somos":
+        st.markdown(
+            f'<div class="napo-quienes"><div class="napo-seccion-t">Quiénes somos</div><p>{html.escape(QUIENES_SOMOS)}</p>'
+            f'<p class="napo-quienes-beta">{html.escape(QUIENES_SOMOS_BETA)}</p></div>',
+            unsafe_allow_html=True,
+        )
+        if url_feedback:
+            st.markdown(boton_link_html("💬 Contanos qué mejorarías ↗", url_feedback), unsafe_allow_html=True)
+    else:
+        st.markdown(aviso_legal_html(DISCLAIMER_LARGO), unsafe_allow_html=True)
