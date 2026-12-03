@@ -10,12 +10,12 @@ from streamlit import components
 
 from napo_seguimiento import a_csv, desde_csv, limpiar_lista, lista_vacia, resumir_activos
 from napo_componentes import (
-    aviso_legal_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
+    aviso_legal_html, estadisticas_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
-from napo_datos import cargar_historial, recortar_rango, resumen_serie, serie_activo
+from napo_datos import cargar_historial, estadisticas_activo, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import render_actualidad_de_activos, render_ultimas_noticias
@@ -135,6 +135,8 @@ def tab_explorador(precios, reportes):
             "Gráfico interactivo de TradingView (indicadores, dibujo y zoom). Los datos de acciones argentinas "
             "pueden tener demora. NAPO no es parte de TradingView ni recomienda operar."
         )
+        st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
+        st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)
 
     st.markdown(titulo_app("Último reporte táctico"), unsafe_allow_html=True)
     propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]

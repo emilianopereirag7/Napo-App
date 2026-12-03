@@ -1036,3 +1036,38 @@ div[data-testid="stTextInput"] > div > div { border: none !important; background
     [data-testid="stButtonGroup"] button { padding: 7px 14px !important; min-height: 40px; }
     .napo-ticker-item { padding: 4px 10px; }
 }
+
+/* ===================== RONDA 4: solapas por rol (compatible con cualquier versión de Streamlit) ===================== */
+[role="tablist"] { gap: 4px !important; overflow-x: auto; scrollbar-width: none; }
+[role="tablist"]::-webkit-scrollbar { display: none; }
+button[role="tab"] { height: 62px !important; padding: 0 26px !important; min-width: max-content; flex: 0 0 auto; }
+button[role="tab"] p, button[role="tab"] span, button[role="tab"] div, button[role="tab"] [data-testid="stMarkdownContainer"] p {
+    font-size: 19px !important; font-weight: 800 !important; letter-spacing: -0.2px !important; line-height: 1.2 !important; margin: 0 !important;
+}
+button[role="tab"][aria-selected="true"], button[role="tab"][aria-selected="true"] p { color: #FFFFFF !important; }
+button[role="tab"][aria-selected="false"], button[role="tab"][aria-selected="false"] p { color: #94A3B8 !important; }
+button[role="tab"]:hover p { color: #FFFFFF !important; }
+@media (max-width: 768px) {
+    button[role="tab"] { height: 50px !important; padding: 0 16px !important; }
+    button[role="tab"] p, button[role="tab"] span, button[role="tab"] div { font-size: 15px !important; }
+}
+
+/* Datos y estadísticas del explorador */
+.napo-stats { display: grid; gap: 14px; margin: 6px 0 12px 0; }
+.napo-bloque { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px 16px 20px; }
+.napo-bloque-t { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: #93C5FD; margin-bottom: 12px; }
+.napo-bloque .napo-ficha-datos { margin-top: 0; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.napo-bloque .napo-ficha-datos b { font-size: 19px; }
+.napo-bloque-nota { color: var(--text-2); font-size: 12.5px; line-height: 1.5; margin-top: 12px; }
+.napo-rango-notas { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 6px; font-size: 13.5px; color: var(--text-2); }
+.napo-nd { color: var(--text-2); }
+.napo-ficha-datos b .napo-up, .napo-ficha-datos b .napo-down { font-weight: 800; }
+.napo-ficha-datos b.napo-up, .napo-ficha-datos b.napo-down { font-weight: 800; }
+
+/* Activo elegido en Actualidad */
+.napo-sugeridos { gap: 12px; }
+.napo-sug-n { color: var(--text-2); font-size: 15px; }
+.napo-sug-i { font-style: normal; font-size: 12.5px; background: rgba(59, 130, 246, 0.16); color: #93C5FD; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+.napo-ficha-datos b span.napo-up, .napo-ficha-datos b.napo-up { color: var(--green) !important; }
+.napo-ficha-datos b span.napo-down, .napo-ficha-datos b.napo-down { color: var(--red) !important; }
+.napo-ficha-datos b span { font-size: 19px; }

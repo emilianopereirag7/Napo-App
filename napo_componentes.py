@@ -449,6 +449,76 @@ def aviso_legal_html(texto: str) -> str:
     return f'<div class="napo-legal"><b>Aviso legal</b><p>{html.escape(texto)}</p></div>'
 
 
+def _celda_dato(titulo, valor, nota="", clase=""):
+    return f'<div><small>{html.escape(titulo)}</small><b class="{clase}">{valor}</b><span>{html.escape(nota)}</span></div>'
+
+
+def estadisticas_html(e: dict, rango_largo: bool) -> str:
+    """Bloques de datos del explorador: hoy, rendimiento, rango, tendencia y riesgo."""
+    if not e:
+        return ""
+    num = lambda v, d=2: fmt_numero(v, d) if v is not None else "s/d"
+    pesos = lambda v: fmt_pesos(v) if v is not None else "s/d"
+
+    def pct(v):
+        if v is None:
+            return '<span class="napo-nd">s/d</span>'
+        return f'<span class="{"napo-up" if v >= 0 else "napo-down"}">{"▲" if v >= 0 else "▼"} {fmt_var(v)}</span>'
+
+    vs_prom = ""
+    if e.get("volumen") and e.get("volumen_prom"):
+        vs_prom = f"{e['volumen'] / e['volumen_prom'] * 100:.0f}% del promedio de 30 ruedas"
+    hoy = "".join([
+        _celda_dato("Apertura", pesos(e.get("apertura")), "primer precio de la rueda"),
+        _celda_dato("Cierre anterior", pesos(e.get("previo")), "referencia de la variación"),
+        _celda_dato("Máximo del día", pesos(e.get("maximo_dia")), "precio más alto de la rueda"),
+        _celda_dato("Mínimo del día", pesos(e.get("minimo_dia")), "precio más bajo de la rueda"),
+        _celda_dato("Volumen", num(e.get("volumen"), 0), vs_prom or "papeles operados"),
+        _celda_dato("Monto operado", ("$ " + fmt_numero(e["monto"] / 1e6, 1) + " M") if e.get("monto") else "s/d", "precio × volumen"),
+    ])
+    rend = [("1 semana", "ret_1s", "últimas 5 ruedas"), ("1 mes", "ret_1m", "últimas 21 ruedas"), ("3 meses", "ret_3m", "últimas 63 ruedas"),
+            ("6 meses", "ret_6m", "últimas 126 ruedas"), ("En el año", "ret_ytd", "desde el último cierre del año anterior")]
+    if rango_largo:
+        rend.append(("1 año", "ret_1a", "últimas ~250 ruedas"))
+    rendimiento = "".join(_celda_dato(t, pct(e.get(k)), nota) for t, k, nota in rend)
+
+    def vs_media(valor, etiqueta):
+        if valor is None:
+            return _celda_dato(etiqueta, "s/d", "no hay suficiente historia")
+        arriba = e["ultimo"] >= valor
+        return _celda_dato(etiqueta, pesos(valor), "el precio está por encima" if arriba else "el precio está por debajo",
+                           "napo-up" if arriba else "napo-down")
+
+    rsi = e.get("rsi")
+    rsi_txt = "s/d" if rsi is None else f"{rsi:.0f}"
+    rsi_nota = "" if rsi is None else ("zona alta (&gt;70)" if rsi > 70 else "zona baja (&lt;30)" if rsi < 30 else "zona neutral")
+    tendencia = "".join([
+        vs_media(e.get("sma20"), "Media 20 ruedas"), vs_media(e.get("sma50"), "Media 50 ruedas"), vs_media(e.get("sma200"), "Media 200 ruedas"),
+        f'<div><small>RSI (14)</small><b>{rsi_txt}</b><span>{rsi_nota or "índice de fuerza relativa"}</span></div>',
+        _celda_dato("Volatilidad (30 ruedas)", (num(e.get("volatilidad"), 1) + "%") if e.get("volatilidad") is not None else "s/d", "anualizada: cuánto se mueve el precio"),
+        _celda_dato("Caída máxima", fmt_var(e["caida_max"]), "peor baja desde un máximo del período", "napo-down"),
+        _celda_dato("Mejor día", pct(e.get("mejor_dia")), "del período mostrado"),
+        _celda_dato("Peor día", pct(e.get("peor_dia")), "del período mostrado"),
+        _celda_dato("Ruedas en suba", f'{e["dias_suba"]} de {e["dias_total"]}', "en las últimas 30 ruedas"),
+    ])
+    etiqueta_rango = "Rango de 52 semanas" if rango_largo else "Rango del último mes"
+    pos = 50.0 if e["max_per"] == e["min_per"] else max(0.0, min(100.0, (e["ultimo"] - e["min_per"]) / (e["max_per"] - e["min_per"]) * 100))
+    rango = (f'<div class="napo-bloque-rango"><div class="napo-bloque-t">{etiqueta_rango}</div>'
+             f'<div class="napo-barra"><i style="left:{pos:.1f}%"></i></div>'
+             f'<div class="napo-barra-ext"><span>Mínimo {fmt_pesos(e["min_per"])}</span><span>Máximo {fmt_pesos(e["max_per"])}</span></div>'
+             f'<div class="napo-rango-notas"><span>{pct(e["dist_max"])} vs. el máximo</span><span>{pct(e["dist_min"])} vs. el mínimo</span></div></div>')
+    return (
+        '<div class="napo-stats">'
+        f'<div class="napo-bloque"><div class="napo-bloque-t">Hoy</div><div class="napo-ficha-datos">{hoy}</div></div>'
+        f'<div class="napo-bloque"><div class="napo-bloque-t">Rendimiento</div><div class="napo-ficha-datos">{rendimiento}</div></div>'
+        f'<div class="napo-bloque">{rango}</div>'
+        f'<div class="napo-bloque"><div class="napo-bloque-t">Tendencia y riesgo</div><div class="napo-ficha-datos">{tendencia}</div>'
+        '<div class="napo-bloque-nota">Indicadores calculados por NAPO sobre precios de cierre diarios. Son descriptivos: '
+        'no anticipan lo que va a pasar ni constituyen una recomendación.</div></div>'
+        '</div>'
+    )
+
+
 def saludo_html() -> str:
     return '<div class="napo-saludo"><small>Hola 👋</small><div class="napo-pt" style="font-size:22px" role="heading" aria-level="3">Tu resumen de hoy</div></div>'
 
@@ -644,11 +714,5 @@ def ficha_activo_html(ticker: str, info: dict, resumen: dict, rango_largo: bool,
         f'<div class="napo-ficha-precio"><span class="napo-ficha-p">{html.escape(fmt_pesos(ultimo))}</span>'
         f'<span class="napo-ficha-var {clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)}</span></div>'
         f'<div class="napo-ficha-sub">Variación diaria vs. cierre anterior{dato}</div>'
-        '<div class="napo-ficha-datos">'
-        f'<div><small>Volumen</small><b>{fmt_numero(resumen["volumen"], 0)}</b><span>último día operado</span></div>'
-        f'<div><small>Rango del día</small><b>{fmt_pct(resumen["amplitud"])}</b><span>entre el máximo y el mínimo</span></div>'
-        f'<div class="napo-ficha-rango"><small>{"Rango 1 año" if rango_largo else "Rango del último mes"}</small>'
-        f'<div class="napo-barra"><i style="left:{pos:.1f}%"></i></div>'
-        f'<div class="napo-barra-ext"><span>{fmt_numero(minimo, 0)}</span><span>{fmt_numero(maximo, 0)}</span></div></div>'
-        '</div></div>'
+        '</div>'
     )

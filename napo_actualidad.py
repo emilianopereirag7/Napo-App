@@ -9,6 +9,7 @@ sin cambiar la experiencia de lectura.
 from datetime import datetime, timedelta, timezone
 import copy
 import html
+import re
 import unicodedata
 from typing import Any
 
@@ -264,7 +265,7 @@ def filtrar_eventos(
         sectores = _sectores_de(evento)
         if filtro == "Argentina" and not ({"argentina", "ar", "arg"} & paises):
             continue
-        if filtro == "Tecnología" and not ({"tecnologia", "technology", "tecnologico"} & sectores):
+        if filtro == "Tecnología" and not any(x.startswith(("tecnolog", "technolog")) for x in sectores):
             continue
         if filtro not in FILTROS and filtro != "Todo el mercado":
             if _norm(filtro) not in sectores:
@@ -276,7 +277,7 @@ def filtrar_eventos(
                 " ".join(str(t) for t in evento.get("related_tickers", [])), " ".join(nombres),
                 " ".join(evento.get("countries", [])), " ".join(evento.get("sectors", [])),
             ]))
-            if consulta not in texto:
+            if not re.search(r"\b" + re.escape(consulta), texto):
                 continue
         salida.append(evento)
     return salida
@@ -522,15 +523,25 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     if es_demo:
         _simulador_actualizacion(eventos)
 
-    busqueda = st.text_input(
-        "Buscar en actualidad", placeholder="🔎  Buscá por empresa, ticker o tema (por ejemplo NU, YPF, petróleo) y apretá Enter",
-        key=f"actualidad_busqueda_{sufijo}", label_visibility="collapsed",
-    )
+    col_activo, col_tema = st.columns([1, 1], gap="large")
+    with col_activo:
+        st.markdown('<div class="napo-etiqueta">Buscar activo</div>', unsafe_allow_html=True)
+        opciones_activo = ["Todos los activos"] + list(ACTIVOS.keys())
+        activo_sel = st.selectbox(
+            "Buscar activo", opciones_activo, key=f"actualidad_activo_{sufijo}", label_visibility="collapsed",
+            format_func=lambda t: t if t == "Todos los activos" else f"{t} · {ACTIVOS[t]['nombre']}",
+        )
+    with col_tema:
+        st.markdown('<div class="napo-etiqueta">Buscar por tema</div>', unsafe_allow_html=True)
+        busqueda = st.text_input(
+            "Buscar por tema", placeholder="Por ejemplo: petróleo, resultados, dólar…",
+            key=f"actualidad_busqueda_{sufijo}", label_visibility="collapsed",
+        )
     todos_sectores = {a["sector"] for a in ACTIVOS.values() if a.get("sector")}
     todos_sectores |= {str(x).strip() for e in eventos for x in e.get("sectors", []) if str(x).strip()}
     vistos, sectores = set(), []
     for x in sorted(todos_sectores, key=_norm):  # sin repetir 'Tecnología' (ya está arriba) ni variantes con/sin tilde
-        if _norm(x) not in vistos and _norm(x) != "tecnologia":
+        if _norm(x) not in vistos and not _norm(x).startswith("tecnolog"):
             vistos.add(_norm(x)); sectores.append(x)
     opciones = FILTROS + sectores
     clave_filtro = f"actualidad_filtro_{sufijo}"
@@ -542,26 +553,26 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     else:
         filtro = st.radio("Filtrar", opciones, horizontal=True, key=clave_filtro, label_visibility="collapsed", format_func=etiqueta)
 
-    coincidencias = activos_que_coinciden(busqueda)
-    if coincidencias:
-        fichas = ""
-        for t in coincidencias:
-            n = len(filtrar_eventos(eventos, "Todo el mercado", None, t))
-            fichas += (f'<span class="napo-sug">{avatar_html(t, 26)}<b>{html.escape(t)}</b> {html.escape(ACTIVOS[t]["nombre"])}'
-                       f'<i>{n} noticia(s)</i></span>')
-        st.markdown(f'<div class="napo-sugeridos"><small>Activos que coinciden</small>{fichas}</div>', unsafe_allow_html=True)
-
     filtrados = filtrar_eventos(eventos, filtro, tickers, busqueda)
+    if activo_sel != "Todos los activos":
+        filtrados = [e for e in filtrados if activo_sel in {_clave_ticker(t) for t in e.get("related_tickers", [])}]
+        st.markdown(
+            f'<div class="napo-sugeridos">{avatar_html(activo_sel, 34)}<b>{html.escape(activo_sel)}</b> '
+            f'<span class="napo-sug-n">{html.escape(ACTIVOS[activo_sel]["nombre"])}</span>'
+            f'<i class="napo-sug-i">{len(filtrados)} noticia(s)</i></div>', unsafe_allow_html=True)
     if filtro == "Mis activos" and not tickers:
         st.info("Todavía no seguís activos. Agregalos en la sección «Mis activos» para personalizar este flujo.")
         return
     if not filtrados:
-        if coincidencias:
-            t = coincidencias[0]
-            estado_vacio(f"Todavía no hay noticias de {t}", f"{ACTIVOS[t]['nombre']} existe en NAPO, pero no hay acontecimientos publicados que la mencionen. "
-                         "Podés verla en el Explorador o seguirla desde «Mis activos».", "🔎")
-        else:
-            estado_vacio("Sin resultados", "No hay acontecimientos publicados que coincidan con tu búsqueda o filtro.", "🔎")
+        detalle_filtro = []
+        if activo_sel != "Todos los activos":
+            detalle_filtro.append(f"el activo {activo_sel}")
+        if busqueda.strip():
+            detalle_filtro.append(f"el tema «{busqueda.strip()}»")
+        if filtro != "Todo el mercado":
+            detalle_filtro.append(f"el filtro «{filtro}»")
+        con = " + ".join(detalle_filtro) or "tu búsqueda"
+        estado_vacio("Sin noticias para esta selección", f"No hay acontecimientos publicados con {con}. Probá quitar algún filtro o elegir «Todo el mercado».", "🔎")
         return
 
     st.caption(f"{len(filtrados)} acontecimiento(s) · ordenados por su última actualización")
