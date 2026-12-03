@@ -99,6 +99,9 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
         seccion_inicial = destino[0]
         if destino[1]:
             st.session_state["_ayuda_inicial"] = destino[1]
+    for clave in ("s", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
+        if clave in st.query_params:
+            del st.query_params[clave]
 
 
 def _mantener_seccion():

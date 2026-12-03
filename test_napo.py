@@ -327,3 +327,16 @@ def test_numeros_y_montos_en_palabras():
     assert preparar_para_voz("Sube 0,05%") == "Sube cero coma cero cinco por ciento"
     assert preparar_para_voz("El 15/03/2026") == "El quince de marzo de dos mil veintiséis"
     assert preparar_para_voz("Visa (V) y COST") == "Visa (V) y Costco"
+
+
+def test_el_link_queda_limpio(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "explorador"
+    at.query_params["utm_source"] = "instagram"
+    at.query_params["mis"] = "YPF"
+    at.run()
+    assert not at.exception
+    assert "s" not in at.query_params and "utm_source" not in at.query_params
+    assert at.session_state["seccion"] == "Explorador" and at.session_state["activos_seguidos"] == ["YPF"]
