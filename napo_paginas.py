@@ -22,6 +22,8 @@ from napo_datos import cargar_historial, estadisticas_activo, recortar_rango, re
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import render_actualidad_de_activos, render_ultimas_noticias
+from napo_actualidad_datos import cargar_actualidad_publicada
+from napo_resumen import armar_resumen, audio_resumen, resumen_html
 from napo_graficos import grafico_heatmap, grafico_precio, leyenda_heatmap_html
 from napo_reportes import obtener_audio, reportes_configurados
 from napo_shorts import url_video
@@ -597,12 +599,39 @@ def _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos):
         estado_vacio("Mercado sin datos por ahora", "No pudimos traer los precios del mercado. Probá recargar en unos minutos.", "📉")
 
 
+def _cb_escuchar_resumen():
+    st.session_state["resumen_audio_pedido"] = True
+    registrar("audio", "resumen del día")
+
+
+def _bloque_resumen_dia(precios, dolares, riesgo_pais):
+    """«El mercado hoy, en un minuto»: texto con datos reales y, a pedido, el audio."""
+    publicadas = cargar_actualidad_publicada()
+    eventos = publicadas.get("events", []) if publicadas.get("status") == "ok" else []
+    resumen = armar_resumen(precios, dolares, riesgo_pais, eventos)
+    if not resumen["frases"]:
+        return
+    with st.container(key="resumen_dia"):
+        st.markdown(resumen_html(resumen["frases"]), unsafe_allow_html=True)
+        if st.session_state.get("resumen_audio_pedido"):
+            with st.spinner("Preparando la voz…"):
+                audio = audio_resumen(resumen["voz"])
+            if audio:
+                reproductor_audio(audio, "HOY", "El mercado hoy, en un minuto", "neutral")
+            else:
+                st.caption("No pudimos generar la voz ahora. El resumen está escrito arriba; probá el audio en unos minutos.")
+        else:
+            st.button("🎧 Escuchar el resumen · 1 minuto", key="resumen_escuchar", on_click=_cb_escuchar_resumen,
+                      type="primary", use_container_width=True)
+
+
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     """Portada, atajos y dos columnas: lo verificado (izquierda) y el mercado del día (derecha)."""
     ss = st.session_state
     tickers_seguidos = ss.get("activos_seguidos", [])
 
     st.markdown(hero_html(), unsafe_allow_html=True)
+    _bloque_resumen_dia(precios, dolares, riesgo_pais)
     st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
     video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
     if video:

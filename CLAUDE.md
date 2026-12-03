@@ -19,6 +19,7 @@ Principios innegociables:
 - `napo_config.py` (paleta, activos `ACTIVOS`, URLs) · `napo_contenido.py` (textos, FAQ, disclaimers) · `napo_secretos.py` (`secreto()`) · `napo_formatos.py` (formato argentino)
 - `napo_datos.py` (DolarApi, ArgentinaDatos, Yahoo Finance, `estadisticas_activo`) · `napo_basedatos.py` (Supabase) · `napo_reportes.py` (reportes + voz) · `napo_shorts.py` · `napo_seguimiento.py` (Mis activos)
 - `napo_actualidad*.py` (noticias: feed, datos, admin, integración) · `napo_componentes.py` (piezas HTML) · `napo_paginas.py` (secciones) · `napo_graficos.py` · `napo_logos.py` · `napo_cocina.py`
+- `napo_resumen.py`: «El mercado hoy, en un minuto» (frases solo con datos reales; si falta un dato, se omite la frase).
 - `napo_borradores.py`: cola de borradores de La Cocina (tabla `cocina_borradores`, migración `supabase_migracion_v11_borradores.sql`; usa `SUPABASE_API_KEY`, RLS sin políticas). Sin la migración corrida, La Cocina avisa y el resto sigue andando.
 - `napo_estilos.py` (**cargador**, no tocar) ≠ `napo_estilos.css` (**estilos**). Son archivos distintos.
 - Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio), canal de retorno `CANAL_WHATSAPP`, `CANAL_TELEGRAM`, `NEWSLETTER_URL`, `CANAL_INSTAGRAM` (links https; la tarjeta solo aparece si hay alguno).
@@ -54,7 +55,7 @@ Principios innegociables:
 7. **Persistir «Mis activos»** entre sesiones/dispositivos (ID anónimo o login simple con Supabase), sin pedir cantidades ni montos. — *Hecho (versión sin login): la lista vive en el link `?mis=YPF,GGAL` (`guardar_lista_en_link` al final de `app.py`); sobrevive a recargas y favoritos, y se comparte con el link. Pendiente si hace falta: login para sincronizar entre dispositivos sin compartir el link.*
 8. QA completo en celular (menú, mosaico, ficha, estadísticas).
 9. Estados vacíos útiles (activo sin noticias → sugerir ver Explorador/seguir). — *Hecho: «⭐ Seguir» y «Noticias de X» en el Explorador, accesos rápidos en Mis activos vacío, botones para salir de filtros sin resultados (`boton_ir` en `napo_componentes.py`).*
-10. Camino para principiantes: glosario inline (RSI, volatilidad, amplitud) y "Resumen del día en 2 minutos" con audio como pieza central. — *Glosario hecho: desplegables «Explicado simple» en estadísticas del Explorador y panel de dólares (`GLOSARIO_INDICADORES`, `GLOSARIO_DOLARES`). Falta: «Resumen del día».*
+10. Camino para principiantes: glosario inline (RSI, volatilidad, amplitud) y "Resumen del día en 2 minutos" con audio como pieza central. — *Glosario hecho: desplegables «Explicado simple» en estadísticas del Explorador y panel de dólares (`GLOSARIO_INDICADORES`, `GLOSARIO_DOLARES`). «Resumen del día» hecho: `napo_resumen.py`, arriba en Inicio, con audio a pedido (se guarda 30 min; los fallos no se guardan).*
 11. Texto del reporte dentro de la misma caja del reproductor de audio. — *Hecho: `render_reportes` arma una caja (`st.container(key="repcaja_...")`) con titular, audio y texto; «Efecto» e «Impacto» marcados como interpretación.*
 12. Campo `image_url` en noticias (Supabase + La Cocina) para portada propia/licenciada. No usar caras de personas reales generadas por IA.
 
