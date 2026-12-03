@@ -88,8 +88,7 @@ def _mostrar_mas(cantidad: int):
 def render_reportes(lista, prefijo: str):
     """Cada reporte en una sola caja: titular, audio y texto. El audio se baja recién cuando alguien lo pide."""
     for rep in lista:
-        impacto = rep.get("impacto") if rep.get("impacto") in ("alcista", "bajista") else "neutral"
-        with st.container(key=f"repcaja_{impacto}_{prefijo}_{rep['id']}"):
+        with st.container(key=f"repcaja_{prefijo}_{rep['id']}"):
             st.markdown(reporte_html(rep, "cabeza"), unsafe_allow_html=True)
             if rep.get("tiene_audio"):
                 clave = f"audio_{prefijo}_{rep['id']}"
@@ -617,7 +616,7 @@ def _bloque_resumen_dia(precios, dolares, riesgo_pais):
             with st.spinner("Preparando la voz…"):
                 audio = audio_resumen(resumen["voz"])
             if audio:
-                reproductor_audio(audio, "HOY", "El mercado hoy, en un minuto", "neutral")
+                reproductor_audio(audio, "HOY", "El mercado hoy, en un minuto", subtitulo="Resumen del día")
             else:
                 st.caption("No pudimos generar la voz ahora. El resumen está escrito arriba; probá el audio en unos minutos.")
         else:

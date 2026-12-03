@@ -178,7 +178,6 @@ def armar_payload_desde_reporte(reporte: dict[str, Any], metadata: dict[str, Any
     titular = str(reporte.get("titular") or "").strip()
     contexto = str(reporte.get("contexto") or "").strip()
     efecto = str(reporte.get("efecto") or "").strip()
-    impacto = str(reporte.get("impacto") or "").strip().lower()
     justificacion = str(reporte.get("justificacion") or "").strip()
 
     if not ticker:
@@ -225,8 +224,8 @@ def armar_payload_desde_reporte(reporte: dict[str, Any], metadata: dict[str, Any
         detalle_partes.append("Contexto: " + contexto)
     if efecto:
         detalle_partes.append("Efecto en la acción: " + efecto)
-    if impacto:
-        detalle_partes.append("Impacto potencial: " + impacto.capitalize() + (". " + justificacion if justificacion else "."))
+    if justificacion:  # sin calificación alcista/bajista: NAPO no califica activos
+        detalle_partes.append("Por qué importa: " + justificacion)
     detalle = "\n\n".join(detalle_partes)
 
     nota_fuente = str(metadata.get("nota_fuente") or "").strip()

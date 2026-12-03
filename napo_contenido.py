@@ -112,8 +112,9 @@ ESTADOS_EXPLICADOS = [
 
 METODO_BLOQUES = [
     ("🧭", "Hecho, por un lado; interpretación, por el otro",
-     "El titular y el resumen cuentan qué pasó. En los reportes, el «efecto en la acción» y el «impacto potencial» son "
-     "interpretación y van marcados como tal. No anticipan precios ni son una recomendación."),
+     "El titular y el resumen cuentan qué pasó. En los reportes, el «efecto en la acción» y «por qué importa» son "
+     "interpretación y van marcados como tal. No calificamos activos: nunca decimos si algo es «alcista» o «bajista», "
+     "ni anticipamos precios."),
     ("✎", "Cómo corregimos",
      "Si nos equivocamos, publicamos la corrección con fecha y hora. La noticia muestra la etiqueta «Corregida» y, en su "
      "detalle, el registro de correcciones: qué cambió y cuándo. Si una fuente deja de ser confiable, la marcamos como retirada."),

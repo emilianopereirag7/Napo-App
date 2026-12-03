@@ -23,7 +23,7 @@ from napo_actualidad_integracion import armar_fuentes_adicionales, armar_payload
 from napo_ia_reportes import parsear_respuesta_manual, preparar_prompt_manual
 from napo_eventos import leer_eventos, resumir
 from napo_reportes import (
-    IMPACTOS, LIMITE_AUDIO_BYTES, actualizar_reporte, eliminar_reporte, generar_audio, guion_audio,
+    LIMITE_AUDIO_BYTES, actualizar_reporte, eliminar_reporte, generar_audio, guion_audio,
     leer_reporte, listar_reportes, normalizar_ticker, parsear_reporte, publicar_reporte_con_id,
     reportes_configurados, validar_reporte,
 )
@@ -102,7 +102,7 @@ def _cb_rellenar():
     datos = parsear_reporte(st.session_state.get("rep_pegado", ""))
     if not any(datos[k] for k in ("titular", "contexto", "efecto")):
         _avisar("warning", "No reconocí el formato. Pegá la respuesta completa del prompt maestro "
-                           "(con Titular, Contexto, Efecto, Impacto y Fuente).")
+                           "(con Titular, Contexto, Efecto, Por qué importa y Fuente).")
         return
     ss = st.session_state
     ss["rep_ticker"] = datos["ticker"] or ss.get("rep_ticker", "")
@@ -125,9 +125,8 @@ def _cb_rellenar():
     ss["rep_crear_actualidad_al_publicar"] = False
     ss.pop("rep_actualidad_ultimo_fingerprint", None)
     ss.pop("rep_actualidad_ultimo_id", None)
-    if datos["impacto"]:
-        ss["rep_impacto"] = datos["impacto"]
-    faltan = [nombre for nombre, valor in (("ticker", ss["rep_ticker"]), ("impacto", datos["impacto"])) if not valor]
+    ss["rep_impacto"] = "neutral"  # NAPO no califica activos: se ignora el alcista/bajista que traiga el texto
+    faltan = [nombre for nombre, valor in (("ticker", ss["rep_ticker"]), ("por qué importa", datos["justificacion"])) if not valor]
     _avisar("success", "Campos completados. Revisalos antes de publicar."
                        + (f" Falta completar: {', '.join(faltan)}." if faltan else ""))
 
@@ -319,7 +318,7 @@ def _cb_editar(reporte_id: int):
     ss["rep_efecto"] = rep.get("efecto", "")
     ss["rep_justif"] = rep.get("justificacion", "")
     ss["rep_fuente"] = rep.get("fuente", "")
-    ss["rep_impacto"] = rep.get("impacto", "neutral")
+    ss["rep_impacto"] = "neutral"
     ss["rep_audio"] = True
     ss.pop("rep_preview", None)
     _avisar("success", f"Reporte #{reporte_id} cargado en el formulario. Cambiá lo que quieras y guardá.")
@@ -453,7 +452,7 @@ def _lista_de_control():
     items = [
         ("Ticker y titular", bool(rep["ticker"] and rep["titular"])),
         ("Contexto y efecto", bool(rep["contexto"] and rep["efecto"])),
-        ("Impacto con justificación", bool(rep["justificacion"])),
+        ("Por qué importa", bool(rep["justificacion"])),
         ("Fuente con link", borradores.tiene_link(rep["fuente"]) or borradores.tiene_link(ss.get("rep_act_fuente_url", ""))),
         ("Sin texto de plantilla", not borradores.tiene_plantilla_sin_completar(*rep.values())),
     ]
@@ -621,7 +620,7 @@ def _texto_prompt_desde_ia(resultado: dict) -> str:
     partes.extend(f"   * {x}" for x in rep.get("contexto", []) or [])
     partes.append("3. **Efecto directo en la acción:**")
     partes.extend(f"   * {x}" for x in rep.get("efecto", []) or [])
-    partes.append(f"4. **Impacto potencial:** {rep.get('impacto', 'neutral')} — {rep.get('justificacion', '')}")
+    partes.append(f"4. **Por qué importa:** {rep.get('justificacion', '')}")
     partes.append("5. **Fuente oficial:**")
     for fuente in fuentes:
         partes.append(
@@ -644,7 +643,7 @@ def _aplicar_reporte_ia(resultado: dict):
     ss["rep_titular"] = str(rep.get("titular", "")).strip()
     ss["rep_contexto"] = "\n".join(str(x).strip() for x in rep.get("contexto", []) if str(x).strip())
     ss["rep_efecto"] = "\n".join(str(x).strip() for x in rep.get("efecto", []) if str(x).strip())
-    ss["rep_impacto"] = rep.get("impacto", "neutral") if rep.get("impacto") in IMPACTOS else "neutral"
+    ss["rep_impacto"] = "neutral"  # NAPO no califica activos
     ss["rep_justif"] = str(rep.get("justificacion", "")).strip()
     if principal:
         ss["rep_fuente"] = (
@@ -856,14 +855,8 @@ def _seccion_reportes():
         st.text_input("Titular", key="rep_titular")
     st.text_area("Contexto (una viñeta por línea)", key="rep_contexto", height=110)
     st.text_area("Efecto en la acción (una viñeta por línea)", key="rep_efecto", height=110)
-    col_impacto, col_just = st.columns([1, 3])
-    with col_impacto:
-        st.selectbox(
-            "Impacto", list(IMPACTOS.keys()), key="rep_impacto",
-            format_func=lambda v: f"{IMPACTOS[v][0]} {IMPACTOS[v][1]}",
-        )
-    with col_just:
-        st.text_input("Justificación (una línea)", key="rep_justif")
+    st.text_input("Por qué importa (una línea)", key="rep_justif",
+                  help="Qué cambia para la empresa o el mercado. Sin decir si conviene comprar o vender, ni si el precio va a subir o bajar.")
     st.text_input("Fuente", key="rep_fuente")
     _seccion_actualidad_desde_reporte()
     st.checkbox("Regenerar el audio (si no, queda el audio anterior)" if editando
@@ -1003,7 +996,40 @@ def _seccion_uso():
                "El activo por defecto de cada visita no se cuenta; solo los cambios que hace la gente.")
 
 
+def _regenerar_audios():
+    """Vuelve a grabar el audio de todos los reportes con el guion actual (sin alcista/bajista) y deja el impacto en neutral."""
+    reportes = listar_reportes(200) or []
+    if not reportes:
+        st.info("No hay reportes publicados.")
+        return
+    barra = st.progress(0.0, text="Regenerando audios…")
+    hechos, fallidos = 0, []
+    for i, rep in enumerate(reportes, start=1):
+        rep = dict(rep, impacto="neutral")
+        audio, aviso = generar_audio(guion_audio(rep)) if rep.get("tiene_audio") else (None, None)
+        if rep.get("tiene_audio") and not audio:
+            fallidos.append(f"#{rep['id']} ({aviso})")
+        else:
+            ok, mensaje = actualizar_reporte(rep["id"], rep, audio, cambiar_audio=bool(audio))
+            if ok:
+                hechos += 1
+            else:
+                fallidos.append(f"#{rep['id']} ({mensaje})")
+        barra.progress(i / len(reportes), text=f"Reporte {i} de {len(reportes)}")
+    barra.empty()
+    if fallidos:
+        st.warning(f"Listos: {hechos}. No se pudieron actualizar: {', '.join(fallidos)[:600]}. Probá de nuevo en unos minutos.")
+    else:
+        st.success(f"Listo: {hechos} reportes actualizados, sin calificación alcista/bajista.")
+
+
 def _seccion_sistema():
+    st.markdown("**Reportes ya publicados**")
+    st.caption("Los audios grabados antes del cambio dicen «Impacto potencial: alcista/bajista». Este botón los vuelve a "
+               "grabar con el guion nuevo («Por qué importa») y deja todos los reportes sin calificación. Tarda unos segundos por reporte.")
+    if st.button("🔁 Regenerar los audios de todos los reportes", key="sis_regenerar"):
+        _regenerar_audios()
+    st.divider()
     st.markdown("**Versiones instaladas**")
     lineas = []
     for paquete in ("streamlit", "pandas", "numpy", "requests", "plotly", "yfinance", "edge-tts", "gTTS"):

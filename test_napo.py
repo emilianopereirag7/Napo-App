@@ -286,3 +286,31 @@ def test_la_cocina_revisar_y_publicar(app_sin_internet, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     assert any("Borrador de prueba" in str(m.value) for m in at.markdown)
     assert any("Link de la imagen" in t.label for t in at.text_input)
+
+
+# ---------------------------------------------------------------- sin calificación alcista/bajista (legal)
+
+REPORTE = {"id": 3, "creado": "2026-12-03T15:00:00+00:00", "ticker": "YPF", "titular": "YPF publica resultados",
+           "contexto": "Dato 1", "efecto": "Efecto 1", "impacto": "alcista", "justificacion": "Cambia su plan de inversión.",
+           "fuente": "CNV — https://www.cnv.gov.ar/x", "tiene_audio": True}
+
+
+def test_reportes_sin_alcista_ni_bajista():
+    from napo_componentes import _html_reproductor, reporte_html
+    from napo_reportes import guion_audio
+
+    for texto in (reporte_html(REPORTE), guion_audio(REPORTE), _html_reproductor("", "YPF", "T", "alcista")):
+        assert "lcista" not in texto and "ajista" not in texto and "Impacto potencial" not in texto
+    assert "Por qué importa" in reporte_html(REPORTE) and "Por qué importa" in guion_audio(REPORTE)
+
+
+def test_regenerar_audios_de_reportes_publicados(monkeypatch):
+    import napo_cocina
+
+    guardados = []
+    monkeypatch.setattr(napo_cocina, "listar_reportes", lambda limite=200: [REPORTE, dict(REPORTE, id=4, tiene_audio=False)])
+    monkeypatch.setattr(napo_cocina, "generar_audio", lambda texto: (b"mp3", None))
+    monkeypatch.setattr(napo_cocina, "actualizar_reporte",
+                        lambda i, rep, audio, cambiar_audio: guardados.append((i, rep["impacto"], cambiar_audio)) or (True, "ok"))
+    napo_cocina._regenerar_audios()
+    assert guardados == [(3, "neutral", True), (4, "neutral", False)]

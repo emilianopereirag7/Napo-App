@@ -13,7 +13,6 @@ from napo_datos import resumen_serie, serie_activo
 from napo_logos import logo_url
 from napo_secretos import secreto
 from napo_formatos import fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
-from napo_reportes import IMPACTOS
 from napo_shorts import extraer_video_id, url_miniatura, url_short
 
 
@@ -84,10 +83,8 @@ def reporte_html(rep: dict, parte: str = "todo") -> str:
     parte: "todo" (tarjeta completa), "cabeza" (ticker, fecha y titular) o "cuerpo" (el resto). Cabeza y cuerpo
     se usan para poner el reproductor de audio en el medio, dentro de la misma caja.
     """
-    emoji, etiqueta = IMPACTOS.get(rep.get("impacto"), ("⚪", "Neutral"))
-    clase = {"alcista": "napo-badge-up", "bajista": "napo-badge-down"}.get(rep.get("impacto"), "napo-badge-neutral")
     fecha = parse_iso(rep.get("creado"))
-    impacto = html.escape(str(rep.get("impacto") or "neutral"))
+    impacto = "neutral"  # NAPO no califica activos: todas las tarjetas se ven igual
     cabeza = [
         f'<div class="napo-rep-head"><span class="napo-rep-id">{avatar_html(str(rep.get("ticker", "")), 30)}<span class="napo-tag">{html.escape(str(rep.get("ticker", "")))}</span></span>'
         f'<span class="napo-rep-fecha">{fecha.strftime("%d/%m/%Y %H:%M") if fecha else ""}</span></div>',
@@ -98,11 +95,11 @@ def reporte_html(rep: dict, parte: str = "todo") -> str:
         cuerpo.append(f'<div class="napo-rep-label">Contexto <i>hechos</i></div>{_lista_html(rep["contexto"])}')
     if rep.get("efecto"):
         cuerpo.append(f'<div class="napo-rep-label">Efecto en la acción <i class="interp">interpretación</i></div>{_lista_html(rep["efecto"])}')
-    cuerpo.append(
-        f'<div class="napo-rep-label">Impacto potencial <i class="interp">interpretación</i></div>'
-        f'<div class="napo-rep-impacto"><span class="{clase}">{emoji} {etiqueta}</span>'
-        f'<span class="napo-rep-just">{html.escape(str(rep.get("justificacion", "")))}</span></div>'
-    )
+    if str(rep.get("justificacion") or "").strip():
+        cuerpo.append(
+            f'<div class="napo-rep-label">Por qué importa <i class="interp">interpretación</i></div>'
+            f'<div class="napo-rep-impacto"><span class="napo-rep-just">{html.escape(str(rep["justificacion"]))}</span></div>'
+        )
     if rep.get("fuente"):
         cuerpo.append(f'<div class="napo-rep-fuente">Fuente: {html.escape(str(rep["fuente"]))}</div>')
     if parte == "cabeza":
@@ -188,54 +185,56 @@ def boton_link_html(texto: str, url: str) -> str:
     )
 
 
-def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str) -> str:
-    """Documento HTML autocontenido del reproductor (estilo app de música). Todo texto va escapado."""
-    emoji, etiqueta = IMPACTOS.get(impacto, ("⚪", "Neutral"))
-    color = {"alcista": "#22C55E", "bajista": "#EF4444"}.get(impacto, "#94A3B8")
+ALTO_REPRODUCTOR = 150  # px del marco del reproductor (entra en celulares desde 320 px de ancho)
+
+
+def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio") -> str:
+    """Reproductor compacto: portada, título, barra de progreso y controles. Todo texto va escapado.
+
+    `impacto` se ignora: NAPO no califica activos (queda el parámetro para no romper llamadas viejas).
+    """
     url = logo_url(ticker)
     if url:
         portada = f"background:#FFFFFF url('{html.escape(url, quote=True)}') center/62% no-repeat"
         texto_portada = ""
     else:
-        portada, texto_portada = "", html.escape(ticker)[:6]
+        portada, texto_portada = "", html.escape(ticker)[:5]
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}}
-body{{background:transparent;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#F1F5F9}}
-.pl{{background:linear-gradient(160deg,#1B2535 0%,#0E1420 100%);border:1px solid #1F2A3C;border-radius:16px;padding:14px 16px}}
-.top{{display:flex;align-items:center;gap:12px}}
-.cover{{width:56px;height:56px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;
-background:linear-gradient(135deg,#1D4ED8,#0B1F66);font-weight:800;font-size:14px;letter-spacing:.5px;box-shadow:0 4px 14px rgba(0,0,0,.45)}}
+html,body{{background:transparent;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#F1F5F9;overflow:hidden}}
+.pl{{background:linear-gradient(160deg,#1B2535 0%,#0E1420 100%);border:1px solid #1F2A3C;border-radius:16px;padding:12px 14px;height:{ALTO_REPRODUCTOR - 4}px;display:flex;flex-direction:column;justify-content:space-between}}
+.top{{display:flex;align-items:center;gap:11px;min-width:0}}
+.cover{{width:44px;height:44px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;
+background:linear-gradient(135deg,#1D4ED8,#0B1F66);font-weight:800;font-size:12px;letter-spacing:.4px}}
 .info{{min-width:0;flex:1}}
-.t{{font-weight:700;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
-.s{{font-size:12px;color:#94A3B8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-.imp{{font-size:11px;font-weight:700;color:{color};border:1px solid {color}55;background:{color}1A;border-radius:999px;padding:3px 9px;flex:none}}
-.bar{{margin-top:14px;height:6px;background:#2B374B;border-radius:99px;position:relative;cursor:pointer;touch-action:none}}
-.fill{{position:absolute;left:0;top:0;bottom:0;width:0;background:#22C55E;border-radius:99px}}
-.dot{{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;background:#fff;border-radius:50%;left:0;box-shadow:0 1px 4px rgba(0,0,0,.5)}}
-.times{{display:flex;justify-content:space-between;font-size:11px;color:#94A3B8;margin-top:6px;font-variant-numeric:tabular-nums}}
-.ctl{{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:6px}}
-button{{background:none;border:0;color:#F1F5F9;cursor:pointer;font-family:inherit}}
-.sk{{font-size:12px;font-weight:700;width:46px;height:36px;border-radius:10px;color:#CBD5E1}}
-.sk:active,.sp:active{{background:#223048}}
-.play{{width:54px;height:54px;border-radius:50%;background:#22C55E;color:#04130A;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(34,197,94,.35)}}
+.t{{font-weight:700;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+.s{{font-size:11.5px;color:#94A3B8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.mid{{display:flex;align-items:center;gap:10px}}
+.play{{width:44px;height:44px;border-radius:50%;background:#22C55E;color:#04130A;font-size:17px;flex:none;border:0;cursor:pointer;
+display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(34,197,94,.3)}}
 .play:active{{transform:scale(.95)}}
-.sp{{font-size:12px;font-weight:700;min-width:46px;height:36px;border-radius:10px;color:#CBD5E1;border:1px solid #2B374B}}
+.prog{{flex:1;min-width:0}}
+.bar{{height:6px;background:#2B374B;border-radius:99px;position:relative;cursor:pointer;touch-action:none}}
+.fill{{position:absolute;left:0;top:0;bottom:0;width:0;background:#22C55E;border-radius:99px}}
+.dot{{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:#fff;border-radius:50%;left:0}}
+.times{{display:flex;justify-content:space-between;font-size:11px;color:#94A3B8;margin-top:5px;font-variant-numeric:tabular-nums}}
+.mini{{display:flex;gap:4px;flex:none}}
+.mini button{{background:none;border:1px solid #2B374B;color:#CBD5E1;border-radius:9px;height:30px;min-width:38px;padding:0 6px;
+font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
+.mini button:active{{background:#223048}}
+@media (max-width:340px){{.mini .bk{{display:none}}}}
 </style></head><body>
 <div class="pl">
  <div class="top">
   <div class="cover" style="{portada}">{texto_portada}</div>
-  <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">NAPO FM · Reporte en audio · Voz argentina</div></div>
-  <div class="imp">{emoji} {html.escape(etiqueta)}</div>
+  <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">NAPO · {html.escape(subtitulo)} · voz argentina</div></div>
  </div>
- <div class="bar" id="bar"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div>
- <div class="times"><span id="cur">0:00</span><span id="dur">--:--</span></div>
- <div class="ctl">
-  <button class="sp" id="sp" aria-label="Velocidad">1x</button>
-  <button class="sk" id="bk" aria-label="Retroceder 15 segundos">-15s</button>
+ <div class="mid">
   <button class="play" id="pp" aria-label="Reproducir o pausar">&#9654;</button>
-  <button class="sk" id="fw" aria-label="Adelantar 15 segundos">+15s</button>
-  <span style="width:46px"></span>
+  <div class="prog"><div class="bar" id="bar"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div>
+   <div class="times"><span id="cur">0:00</span><span id="dur">--:--</span></div></div>
+  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button id="sp" aria-label="Velocidad">1x</button></div>
  </div>
 </div>
 <audio id="a" preload="metadata" src="data:audio/mpeg;base64,{audio_b64}"></audio>
@@ -252,21 +251,20 @@ a.addEventListener('pause',()=>pp.innerHTML='&#9654;');
 a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;'}});
 pp.onclick=()=>{{a.paused?a.play().catch(()=>{{}}):a.pause()}};
 document.getElementById('bk').onclick=()=>{{a.currentTime=Math.max(0,a.currentTime-15)}};
-document.getElementById('fw').onclick=()=>{{if(isFinite(a.duration))a.currentTime=Math.min(a.duration,a.currentTime+15)}};
 sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x'}};
 function seek(e){{const r=bar.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
 if(isFinite(a.duration))a.currentTime=Math.min(1,Math.max(0,x/r.width))*a.duration}}
-bar.addEventListener('click',seek);
+bar.addEventListener('click',seek);bar.addEventListener('touchstart',seek,{{passive:true}});
 a.play().catch(()=>{{}});
 </script></body></html>"""
 
 
-def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str):
-    """Reproductor estilo app de música: portada con el ticker, progreso, ±15 s y velocidad."""
+def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio"):
+    """Reproductor compacto dentro de un marco de alto fijo."""
     import base64
 
     contenido = base64.b64encode(audio).decode("ascii")
-    st.components.v1.html(_html_reproductor(contenido, ticker, titular, impacto), height=210)
+    st.components.v1.html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo), height=ALTO_REPRODUCTOR)
 
 
 def simbolo_tradingview(yahoo: str) -> str:

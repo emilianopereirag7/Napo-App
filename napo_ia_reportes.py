@@ -89,7 +89,7 @@ REGLAS EDITORIALES NO NEGOCIABLES
 5. Atribuí cada hecho a su fuente. Diferenciá lo confirmado de lo reportado. Que un medio publique algo confirma la publicación, no necesariamente el hecho.
 6. Indicá fecha de publicación de cada fuente en dd/mm/aaaa. Si no se puede determinar, indicá “fecha no informada”.
 7. Si hay contradicciones, describí qué informa cada fuente.
-8. Separá hechos de interpretación. El impacto potencial es una lectura prudente, nunca recomendación de compra o venta.
+8. Separá hechos de interpretación. NAPO NO califica activos: no digas si una noticia es alcista, bajista, positiva o negativa para la cotización, ni si conviene comprar, vender o mantener. En "justificacion" explicá por qué importa la noticia (qué cambia para la empresa o el mercado), sin dirección de precio.
 9. Priorizá la ventana temporal indicada. Si una noticia es anterior, aclaralo.
 10. Si no tenés búsqueda web disponible o no encontrás fuentes admisibles, devolvé found_verified_info=false y no completes con suposiciones.
 11. No inventes URLs ni atribuyas a un medio información que no hayas abierto o podido comprobar.
@@ -109,7 +109,7 @@ Devolvé exclusivamente un objeto JSON válido, sin Markdown, sin bloques de có
     "contexto": ["Hecho contextual atribuido a una fuente"],
     "efecto": ["Efecto operativo/financiero verificable; cotización solo con dato comprobado"],
     "impacto": "neutral",
-    "justificacion": "Interpretación prudente sustentada en los hechos anteriores"
+    "justificacion": "Por qué importa: qué cambia para la empresa o el mercado, sin decir si el precio va a subir o bajar"
   }},
   "editorial": {{
     "alcance": "empresa",
@@ -131,7 +131,7 @@ Devolvé exclusivamente un objeto JSON válido, sin Markdown, sin bloques de có
 }}
 
 VALORES PERMITIDOS
-- report.impacto: alcista, bajista o neutral.
+- report.impacto: siempre "neutral" (NAPO no califica activos).
 - editorial.alcance: global, pais, sector, empresa o instrumento.
 - editorial.estado: en_verificacion, reportada, confirmada, en_desarrollo, actualizada o desmentida.
 - editorial.importancia: alta, media o baja.

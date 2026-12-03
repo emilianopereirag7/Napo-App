@@ -184,7 +184,7 @@ _ENCABEZADOS = (
     ("titular", r"Titular(?:\s+al\s+hueso)?"),
     ("contexto", r"(?:El\s+porqu[eé]\s*\(Contexto\)|Contexto(?:\s+clave)?)"),
     ("efecto", r"Efecto\s+directo(?:\s+en\s+la\s+acci[oó]n)?"),
-    ("impacto", r"Impacto\s+potencial"),
+    ("impacto", r"(?:Impacto\s+potencial|Por\s+qu[eé]\s+importa)"),
     ("fuente", r"Fuente(?:\s+oficial)?"),
 )
 _PREFIJO_LINEA = r"^[ \t]*(?:[*\-•][ \t]*)?(?:\d+[.)][ \t]*)?"
@@ -284,17 +284,15 @@ def _oraciones(texto: str) -> str:
 
 def guion_audio(rep: dict) -> str:
     """Texto que va a leer la voz."""
-    etiqueta = IMPACTOS.get(rep.get("impacto"), ("", ""))[1]
     partes = [f"Reporte táctico de {normalizar_ticker(rep.get('ticker', ''))}.", _oraciones(rep.get("titular", ""))]
     if rep.get("contexto"):
         partes.append("Contexto. " + _oraciones(rep["contexto"]))
     if rep.get("efecto"):
         partes.append("Efecto en la acción. " + _oraciones(rep["efecto"]))
-    impacto = f"Impacto potencial: {etiqueta}."
+    # NAPO no califica activos (alcista/bajista): solo se dice por qué importa la noticia.
     if rep.get("justificacion"):
         justificacion = _oraciones(rep["justificacion"])
-        impacto += " " + justificacion[:1].upper() + justificacion[1:]
-    partes.append(impacto)
+        partes.append("Por qué importa. " + justificacion[:1].upper() + justificacion[1:])
     partes.append("Información con fines informativos. No es una recomendación de inversión.")
     return limpiar_para_voz(" ".join(p for p in partes if p))
 

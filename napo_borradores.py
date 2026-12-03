@@ -21,7 +21,7 @@ TABLA = "cocina_borradores"
 MAX_BORRADORES = 30
 # Texto de la plantilla que no puede llegar a publicarse. Se busca con o sin el "[" inicial,
 # porque al rellenar los campos el lector del Prompt Maestro a veces lo recorta.
-_MARCA_PLANTILLA = re.compile(r"\[\s*completar|completar[^\[\]\n]{0,80}\]", re.IGNORECASE)
+_MARCA_PLANTILLA = re.compile(r"\[\s*completar|completar[^\[\]\n]{0,200}\]", re.IGNORECASE)
 _LINK = re.compile(r"https?://[^\s/]+\.[^\s]+", re.IGNORECASE)
 
 PLANTILLA_REPORTE = """**Ticker: $[completar ticker]**
@@ -31,7 +31,7 @@ PLANTILLA_REPORTE = """**Ticker: $[completar ticker]**
    * [completar: dato 2]
 3. **Efecto directo en la acción:**
    * [completar: qué cambia para la empresa]
-4. **Impacto potencial:** [completar impacto] — [completar: por qué, en una línea]
+4. **Por qué importa:** [completar: qué cambia para la empresa o el mercado, sin decir si conviene comprar o vender]
 5. **Fuente oficial:**
    * [completar: medio o entidad] — [completar: título original] — [completar: fecha] — https://"""
 
