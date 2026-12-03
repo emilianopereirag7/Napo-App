@@ -1193,3 +1193,23 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
     .napo-metodo-bloques { grid-template-columns: 1fr; }
     .napo-quienes { padding: 2px 16px 14px 16px; }
 }
+
+/* ===================== RONDA 9: canal de retorno (P0 #4) ===================== */
+.napo-canal { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin: 18px 0 8px 0;
+    background: radial-gradient(500px 180px at 0% 0%, rgba(37, 99, 235, 0.35), transparent 70%), var(--card);
+    border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 20px; padding: 18px 20px; }
+.napo-canal-txt { flex: 1 1 280px; }
+.napo-canal-t { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; color: var(--text); }
+.napo-canal-txt p { color: var(--text-2); font-size: 14px; line-height: 1.5; margin: 4px 0 0 0; }
+.napo-canal-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.napo-canal-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px;
+    background: linear-gradient(135deg, #2563EB, #1D4ED8); color: #FFFFFF !important; font-weight: 700; font-size: 14.5px;
+    text-decoration: none !important; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35); transition: transform .15s ease; }
+.napo-canal-btn:hover { transform: translateY(-1px); }
+.napo-canal-btn + .napo-canal-btn { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); box-shadow: none; }
+.napo-canal.compacto { padding: 14px 16px; margin: 4px 0 16px 0; }
+.napo-canal.compacto .napo-canal-t { font-size: 16px; }
+@media (max-width: 768px) {
+    .napo-canal-btns { width: 100%; }
+    .napo-canal-btn { flex: 1 1 auto; justify-content: center; }
+}

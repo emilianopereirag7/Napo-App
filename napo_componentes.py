@@ -11,6 +11,7 @@ from napo_config import (
 from napo_contenido import TEXTO_BANNER, TEXTO_PIE
 from napo_datos import resumen_serie, serie_activo
 from napo_logos import logo_url
+from napo_secretos import secreto
 from napo_formatos import fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_reportes import IMPACTOS
 from napo_shorts import extraer_video_id, url_miniatura, url_short
@@ -111,6 +112,44 @@ def _tarjeta_short(s: dict) -> str:
 def shorts_html(shorts, clase: str = "napo-shorts-grid") -> str:
     """Tarjetas con miniatura vertical (grilla o carrusel). Cada tarjeta abre el Short en YouTube."""
     return f'<div class="{clase}">' + "".join(_tarjeta_short(s) for s in shorts) + "</div>"
+
+
+# Canal de retorno: cada botón aparece solo si su link está cargado en los Secrets.
+# NAPO no guarda emails ni teléfonos: el alta la maneja WhatsApp, Telegram o la plataforma de newsletter.
+CANALES_RETORNO = [
+    ("CANAL_WHATSAPP", "WhatsApp", "💬"),
+    ("CANAL_TELEGRAM", "Telegram", "✈️"),
+    ("NEWSLETTER_URL", "Newsletter por email", "✉️"),
+    ("CANAL_INSTAGRAM", "Instagram", "📸"),
+]
+
+
+def canales_retorno() -> list[tuple[str, str, str]]:
+    """(nombre, ícono, url) de los canales configurados."""
+    salida = []
+    for clave, nombre, icono in CANALES_RETORNO:
+        url = secreto(clave)
+        if url.lower().startswith("https://"):
+            salida.append((nombre, icono, url))
+    return salida
+
+
+def canal_retorno_html(variante: str = "normal") -> str:
+    """Tarjeta «Recibí NAPO donde ya estás». Vacía si no hay canales configurados."""
+    canales = canales_retorno()
+    if not canales:
+        return ""
+    botones = "".join(
+        f'<a class="napo-canal-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
+        f'<span>{icono}</span>{html.escape(nombre)}</a>'
+        for nombre, icono, url in canales
+    )
+    return (
+        f'<div class="napo-canal {html.escape(variante)}"><div class="napo-canal-txt">'
+        '<div class="napo-canal-t">Recibí el resumen del mercado donde ya estás</div>'
+        '<p>Las noticias verificadas y el audio del día, sin tener que entrar a buscarlos. Sin spam y te das de baja cuando quieras.</p>'
+        f'</div><div class="napo-canal-btns">{botones}</div></div>'
+    )
 
 
 def carrusel_shorts_html(shorts) -> str:

@@ -21,7 +21,7 @@ Principios innegociables:
 - `napo_actualidad*.py` (noticias: feed, datos, admin, integración) · `napo_componentes.py` (piezas HTML) · `napo_paginas.py` (secciones) · `napo_graficos.py` · `napo_logos.py` · `napo_cocina.py`
 - `napo_borradores.py`: cola de borradores de La Cocina (tabla `cocina_borradores`, migración `supabase_migracion_v11_borradores.sql`; usa `SUPABASE_API_KEY`, RLS sin políticas). Sin la migración corrida, La Cocina avisa y el resto sigue andando.
 - `napo_estilos.py` (**cargador**, no tocar) ≠ `napo_estilos.css` (**estilos**). Son archivos distintos.
-- Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio).
+- Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio), canal de retorno `CANAL_WHATSAPP`, `CANAL_TELEGRAM`, `NEWSLETTER_URL`, `CANAL_INSTAGRAM` (links https; la tarjeta solo aparece si hay alguno).
 - Zona horaria fija Argentina (UTC-3, `TZ_ARG`).
 - Links directos a secciones (para redes): `?s=` + `inicio`, `actualidad`, `explorador`, `mercado`, `mis-activos`, `reportes`, `ayuda`, `faq`, `metodologia`, `nosotros`, `legal` (tabla `ENLACES` en `app.py`).
 
@@ -46,7 +46,7 @@ Principios innegociables:
 1. Flujo editorial sostenible en La Cocina: cargar noticia + reporte + audio en pocos pasos, con plantilla, y **cola de borradores**. Meta: publicar todos los días. — *Hecho (dic-2026): cola de borradores de reportes, plantilla en blanco y lista de control antes de publicar. Falta: correr la migración v11 en Supabase.*
 2. **Registro visible de correcciones** (qué cambió y cuándo) en cada noticia, para cuidar la reputación. — *Hecho: etiqueta «Corregida» + registro en el detalle (actualizaciones `tipo_cambio = correccion` y fuentes retiradas).*
 3. Dominio propio y página de "Quiénes somos / Metodología" (cómo verificamos, cómo corregimos, fuentes). — *Página hecha (Ayuda › Cómo trabajamos / Quiénes somos, textos en `napo_contenido.py`). Falta: dominio propio.*
-4. **Canal de retorno**: captura de email o link a canal de WhatsApp/Telegram (sin pedir datos sensibles).
+4. **Canal de retorno**: captura de email o link a canal de WhatsApp/Telegram (sin pedir datos sensibles). — *Hecho: tarjeta en Inicio, Actualidad, Reportes y Quiénes somos, activada por Secrets. NAPO no guarda emails. Falta: que Emiliano cree el canal y cargue el link.*
 5. Métricas de validación en `napo_eventos`: retorno a 7 días, reproducciones de audio, noticias abiertas, uso de Mis activos. Panel simple en La Cocina.
 6. Revisión legal (la hace una persona abogada, no Claude): disclaimers, uso de logos/marcas, términos de uso de Yahoo Finance y TradingView. Dejar el texto preparado.
 

@@ -10,7 +10,7 @@ from streamlit import components
 
 from napo_seguimiento import a_csv, desde_csv, limpiar_lista, lista_vacia, resumir_activos
 from napo_componentes import (
-    aviso_legal_html, estadisticas_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
+    aviso_legal_html, canal_retorno_html, estadisticas_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
@@ -441,6 +441,7 @@ def tab_noticias(shorts):
 def tab_reportes(reportes):
     """Solapa 3: reportes tácticos con audio."""
     _titulo_pagina("Reportes en audio", "Análisis breves con su fuente, para leer o escuchar en menos de dos minutos.")
+    st.markdown(canal_retorno_html("compacto"), unsafe_allow_html=True)
     if reportes is None:
         if reportes_configurados():
             estado_vacio("Reportes no disponibles", "No pudimos cargar los reportes ahora. Probá recargar en unos minutos.", "📰")
@@ -544,6 +545,8 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             st.markdown(titulo_app("Noticias en 1 minuto"), unsafe_allow_html=True)
             st.markdown(carrusel_shorts_html(shorts[:5]), unsafe_allow_html=True)
 
+        st.markdown(canal_retorno_html(), unsafe_allow_html=True)
+
     with der:
         panel_cambiario(dolares, riesgo_pais)
 
@@ -603,6 +606,7 @@ def tab_ayuda(url_feedback: str = ""):
             f'<p class="napo-quienes-beta">{html.escape(QUIENES_SOMOS_BETA)}</p></div>',
             unsafe_allow_html=True,
         )
+        st.markdown(canal_retorno_html(), unsafe_allow_html=True)
         if url_feedback:
             st.markdown(boton_link_html("💬 Contanos qué mejorarías ↗", url_feedback), unsafe_allow_html=True)
     else:

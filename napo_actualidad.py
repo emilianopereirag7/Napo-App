@@ -16,7 +16,7 @@ from typing import Any
 import streamlit as st
 
 from napo_actualidad_datos import cargar_actualidad_publicada
-from napo_componentes import avatar_html, estado_vacio
+from napo_componentes import avatar_html, canal_retorno_html, estado_vacio
 from napo_config import ACTIVOS
 from napo_secretos import secreto
 
@@ -857,6 +857,8 @@ def tab_actualidad(tickers_seguidos: list[str] | None = None):
             estado_vacio("Todavía no hay noticias publicadas", "Cuando se publique la primera, la vas a ver acá con su fuente y su estado de verificación.", "🗞️")
     else:
         estado_vacio("No pudimos cargar la actualidad", "Probá recargar la página en unos minutos.", "🗞️")
+
+    st.markdown(canal_retorno_html(), unsafe_allow_html=True)
 
     if secreto("MOSTRAR_EXTRAS", "0") == "1":  # prototipo con ejemplos ficticios: solo para uso interno
         _mostrar_demo()
