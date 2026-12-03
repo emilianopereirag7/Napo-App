@@ -17,6 +17,7 @@ import napo_basedatos as basedatos
 
 TABLA = "reportes"
 VOZ_ARGENTINA = "es-AR-ElenaNeural"
+VELOCIDAD_VOZ = "+8%"  # un poco más ágil que la velocidad por defecto, para que suene más fluido
 LIMITE_AUDIO_BYTES = 1_800_000  # por seguridad: un reporte de ~2 minutos pesa bastante menos
 
 # valor guardado -> (emoji, etiqueta)
@@ -254,24 +255,10 @@ def parsear_reporte(texto: str) -> dict:
 # =============================================================================
 
 def limpiar_para_voz(texto: str) -> str:
-    """Prepara el texto para que la voz lo lea bien (sin links ni símbolos, con siglas y números legibles)."""
-    t = re.sub(r"https?://\S+", "", texto)
-    t = re.sub(r"[*_`#>]+", "", t)
-    t = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", t)
-    t = re.sub(r"\$(?=[A-Za-z])", "", t)  # $PAMP -> PAMP
-    trimestres = {"1": "primer", "2": "segundo", "3": "tercer", "4": "cuarto"}
-    t = re.sub(r"\b([1-4])T(\d{2})\b", lambda m: f"{trimestres[m.group(1)]} trimestre de 20{m.group(2)}", t)
-    for origen, destino in (
-        ("S&P", "S and P"), ("US$", "dólares "), ("u$s", "dólares "),
-        ("MMm³/d", " millones de metros cúbicos por día"), ("bbl/d", " barriles por día"),
-        ("P/E", "P E"), ("i.a.", "interanual"), ("~", "aproximadamente "),
-        ("%", " por ciento"), ("&", " y "),
-    ):
-        t = t.replace(origen, destino)
-    t = re.sub(r"(?<=\d)x\b", " veces", t)       # 16,4x -> 16,4 veces
-    t = re.sub(r"(?<=\d)M\b", " millones", t)    # 2.700M -> 2.700 millones
-    t = re.sub(r"\bpb\b", "puntos básicos", t)
-    return re.sub(r"\s+", " ", t).strip()
+    """Prepara el texto para la voz (números en palabras, siglas, nombres de empresas). Ver napo_voz.py."""
+    from napo_voz import preparar_para_voz
+
+    return preparar_para_voz(texto)
 
 
 def _oraciones(texto: str) -> str:
@@ -283,24 +270,28 @@ def _oraciones(texto: str) -> str:
 
 
 def guion_audio(rep: dict) -> str:
-    """Texto que va a leer la voz."""
-    partes = [f"Reporte táctico de {normalizar_ticker(rep.get('ticker', ''))}.", _oraciones(rep.get("titular", ""))]
+    """Texto que va a leer la voz: frases cortas y transiciones habladas en lugar de títulos sueltos."""
+    from napo_config import ACTIVOS
+
+    ticker = normalizar_ticker(rep.get("ticker", ""))
+    nombre = ACTIVOS.get(ticker, {}).get("nombre", ticker)
+    partes = [f"Reporte de NAPO sobre {nombre}.", _oraciones(rep.get("titular", ""))]
     if rep.get("contexto"):
-        partes.append("Contexto. " + _oraciones(rep["contexto"]))
+        partes.append("Primero, el contexto. " + _oraciones(rep["contexto"]))
     if rep.get("efecto"):
-        partes.append("Efecto en la acción. " + _oraciones(rep["efecto"]))
+        partes.append("¿Qué cambia para la empresa? " + _oraciones(rep["efecto"]))
     # NAPO no califica activos (alcista/bajista): solo se dice por qué importa la noticia.
     if rep.get("justificacion"):
         justificacion = _oraciones(rep["justificacion"])
-        partes.append("Por qué importa. " + justificacion[:1].upper() + justificacion[1:])
-    partes.append("Información con fines informativos. No es una recomendación de inversión.")
+        partes.append("¿Por qué importa? " + justificacion[:1].upper() + justificacion[1:])
+    partes.append("Esto es información, no una recomendación de inversión. Esto fue NAPO.")
     return limpiar_para_voz(" ".join(p for p in partes if p))
 
 
 async def _sintetizar_edge(texto: str) -> bytes:
     import edge_tts
 
-    comunicar = edge_tts.Communicate(texto, VOZ_ARGENTINA)
+    comunicar = edge_tts.Communicate(texto, VOZ_ARGENTINA, rate=VELOCIDAD_VOZ)
     audio = bytearray()
     async for pedazo in comunicar.stream():
         if pedazo["type"] == "audio":

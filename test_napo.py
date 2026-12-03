@@ -138,7 +138,8 @@ def test_parser_del_prompt_maestro():
 def test_voz_legible():
     from napo_reportes import limpiar_para_voz
 
-    assert limpiar_para_voz("Sube 3% el S&P") == "Sube 3 por ciento el S and P"
+    assert limpiar_para_voz("Sube 3% el S&P 500") == "Sube tres por ciento el ese y pe quinientos"
+    assert limpiar_para_voz("El MEP a $ 1.450 y GGAL") == "El mep a mil cuatrocientos cincuenta pesos y Grupo Financiero Galicia"
     assert "puntos básicos" in limpiar_para_voz("612 pb")
     assert "http" not in limpiar_para_voz("Fuente https://x.com/nota")
 
@@ -163,7 +164,7 @@ def test_resumen_del_dia_solo_con_datos_reales():
 
     r = armar_resumen(_precios_falsos(ruedas=22), DOLARES, {"valor": 612}, None)
     titulos = [t for t, _ in r["frases"]]
-    assert titulos == ["Índices", "Dólar", "Riesgo país", "Lo más operado"]
+    assert titulos == ["Bolsa", "Dólar", "Riesgo país", "Lo que más se movió"]
     assert "pesos" in r["voz"] and "$" not in r["voz"] and "(" not in r["voz"]
     assert armar_resumen(None, None, None, None) == {"frases": [], "voz": ""}  # sin datos, no inventa nada
     solo_dolar = armar_resumen(None, {"blue": {"venta": 1500}}, None, None)
@@ -314,3 +315,15 @@ def test_regenerar_audios_de_reportes_publicados(monkeypatch):
                         lambda i, rep, audio, cambiar_audio: guardados.append((i, rep["impacto"], cambiar_audio)) or (True, "ok"))
     napo_cocina._regenerar_audios()
     assert guardados == [(3, "neutral", True), (4, "neutral", False)]
+
+
+def test_numeros_y_montos_en_palabras():
+    from napo_voz import numero_en_palabras, preparar_para_voz
+
+    assert numero_en_palabras(1450) == "mil cuatrocientos cincuenta"
+    assert numero_en_palabras(21000) == "veintiún mil"
+    assert numero_en_palabras(1_250_000) == "un millón doscientos cincuenta mil"
+    assert preparar_para_voz("Ingresos de US$ 2.700M") == "Ingresos de dos mil setecientos millones de dólares"
+    assert preparar_para_voz("Sube 0,05%") == "Sube cero coma cero cinco por ciento"
+    assert preparar_para_voz("El 15/03/2026") == "El quince de marzo de dos mil veintiséis"
+    assert preparar_para_voz("Visa (V) y COST") == "Visa (V) y Costco"

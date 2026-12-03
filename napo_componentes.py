@@ -223,7 +223,7 @@ display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgb
 .mini button{{background:none;border:1px solid #2B374B;color:#CBD5E1;border-radius:9px;height:30px;min-width:38px;padding:0 6px;
 font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
 .mini button:active{{background:#223048}}
-@media (max-width:340px){{.mini .bk{{display:none}}}}
+@media (max-width:260px){{.mini .bk{{display:none}}}}
 </style></head><body>
 <div class="pl">
  <div class="top">

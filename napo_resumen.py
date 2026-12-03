@@ -7,7 +7,6 @@ El texto describe; no interpreta ni recomienda.
 from __future__ import annotations
 
 import html
-import re
 from datetime import datetime
 
 import streamlit as st
@@ -15,7 +14,8 @@ import streamlit as st
 from napo_config import ACTIVOS, TZ_ARG
 from napo_datos import resumen_serie, serie_activo
 from napo_formatos import fmt_numero
-from napo_reportes import generar_audio, limpiar_para_voz
+from napo_reportes import generar_audio
+from napo_voz import preparar_para_voz
 
 _DOLARES = [("oficial", "el oficial"), ("bolsa", "el MEP"), ("contadoconliqui", "el contado con liquidación"), ("blue", "el blue")]
 
@@ -37,36 +37,54 @@ def _dia(fecha) -> str:
         return ""
 
 
-def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> dict:
-    """Devuelve {"frases": [(titulo, texto)], "voz": str}. Lista vacía si no hay ningún dato."""
-    frases: list[tuple[str, str]] = []
+def _nombre(ticker: str) -> str:
+    return ACTIVOS.get(ticker, {}).get("nombre", ticker)
 
-    # Índices (último dato diario disponible)
+
+def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> dict:
+    """Devuelve {"frases": [(titulo, texto)], "voz": str}. Lista vacía si no hay ningún dato.
+
+    Con los mismos datos arma dos textos: el de pantalla (corto, con cifras) y el de la voz
+    (frases cortas, transiciones habladas y nombres de empresas en lugar de tickers).
+    """
+    frases: list[tuple[str, str]] = []
+    voz: list[str] = []
+
+    # Bolsa (último dato diario disponible)
     merval = resumen_serie(serie_activo(precios, "^MERV"))
     sp = resumen_serie(serie_activo(precios, "^GSPC"))
-    indices = []
-    if merval:
-        indices.append(f"el Merval {_mueve(merval['var'])} en pesos")
-    if sp:
-        indices.append(f"el S&P 500 {_mueve(sp['var'])}")
-    if indices:
+    if merval or sp:
         fecha = _dia((merval or sp)["fecha"])
-        texto = " y ".join(indices)
-        frases.append(("Índices", f"En la última rueda{f' ({fecha})' if fecha else ''}, {texto}."))
+        partes = ([f"el Merval {_mueve(merval['var'])} en pesos"] if merval else []) + ([f"el S&P 500 {_mueve(sp['var'])}"] if sp else [])
+        frases.append(("Bolsa", f"En la última rueda{f' ({fecha})' if fecha else ''}, " + " y ".join(partes) + "."))
+        hablado = "Arrancamos con la bolsa."
+        if merval:
+            hablado += f" En la última rueda, el Merval {_mueve(merval['var'])} en pesos."
+        if sp:
+            hablado += f" En Wall Street, el S&P 500 {_mueve(sp['var'])}."
+        voz.append(hablado)
 
-    # Dólares y riesgo país
-    partes = []
-    for casa, nombre in _DOLARES:
-        cot = (dolares or {}).get(casa) or {}
-        if cot.get("venta") is not None:
-            partes.append(f"{nombre}, a $\u00a0{fmt_numero(cot['venta'], 0)}")  # espacio que no se corta: «$» y el número juntos
-    if partes:
+    # Dólares
+    cotizaciones = [(nombre, (dolares or {}).get(casa, {}).get("venta")) for casa, nombre in _DOLARES]
+    cotizaciones = [(n, v) for n, v in cotizaciones if v is not None]
+    if cotizaciones:
+        partes = [f"{n}, a $\u00a0{fmt_numero(v, 0)}" for n, v in cotizaciones]  # «$» y número sin cortarse
         texto = partes[0] if len(partes) == 1 else "; ".join(partes[:-1]) + "; y " + partes[-1]
         frases.append(("Dólar", f"Para la venta, {texto}."))
-    if riesgo_pais and riesgo_pais.get("valor") is not None:
-        frases.append(("Riesgo país", f"El riesgo país está en {int(round(riesgo_pais['valor']))} pb."))
+        primero, *resto = cotizaciones
+        hablado = f"Vamos al dólar. {primero[0][:1].upper() + primero[0][1:]} se vende a {fmt_numero(primero[1], 0)} pesos."
+        for i, (n, v) in enumerate(resto):
+            conector = "Y " if i == len(resto) - 1 and len(resto) > 1 else ""
+            hablado += f" {conector}{n if conector else n[:1].upper() + n[1:]}, a {fmt_numero(v, 0)}."
+        voz.append(hablado)
 
-    # Movimientos entre las más operadas
+    # Riesgo país
+    if riesgo_pais and riesgo_pais.get("valor") is not None:
+        valor = int(round(riesgo_pais["valor"]))
+        frases.append(("Riesgo país", f"Está en {valor} puntos básicos."))
+        voz.append(f"El riesgo país está en {valor} puntos básicos.")
+
+    # Lo que más se movió entre las más operadas
     filas = []
     for ticker, datos in ACTIVOS.items():
         r = resumen_serie(serie_activo(precios, datos["yahoo"]))
@@ -76,15 +94,19 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
         operadas = sorted(filas, key=lambda f: f[2], reverse=True)[:15]
         sube = max(operadas, key=lambda f: f[1])
         baja = min(operadas, key=lambda f: f[1])
-        movs = []
+        pantalla, hablado = [], []
         if sube[1] > 0:
-            movs.append(f"la que más subió fue {sube[0]}, con una suba de {_pct(sube[1])}")
+            pantalla.append(f"subió más {_nombre(sube[0])} ({sube[0]}), {_pct(sube[1])}")
+            hablado.append(f"la que más subió fue {_nombre(sube[0])}, un {_pct(sube[1])}.")
         if baja[1] < 0:
-            movs.append(f"la que más bajó, {baja[0]}, con una baja de {_pct(baja[1])}")
-        if movs:
-            frases.append(("Lo más operado", "Entre las quince más operadas, " + "; y ".join(movs) + "."))
+            pantalla.append(f"bajó más {_nombre(baja[0])} ({baja[0]}), {_pct(baja[1])}")
+            hablado.append(f"La que más bajó fue {_nombre(baja[0])}, un {_pct(baja[1])}.")
+        if pantalla:
+            frases.append(("Lo que más se movió", "Entre las 15 más operadas, " + "; y ".join(pantalla) + "."))
+            hablado[0] = hablado[0][:1].lower() + hablado[0][1:]
+            voz.append("Entre las acciones y cedears más operados, " + " ".join(hablado))
 
-    # Noticias verificadas
+    # Última noticia verificada
     if eventos:
         hoy = datetime.now(TZ_ARG).date()
 
@@ -97,19 +119,18 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
         recientes = sorted((e for e in eventos if _fecha(e)), key=_fecha, reverse=True)
         de_hoy = [e for e in recientes if _fecha(e).date() == hoy]
         if recientes:
-            ultima = recientes[0]
+            titulo = str(recientes[0].get("title", "")).strip().rstrip(".")
             cuantas = f"Hoy hay {len(de_hoy)} {'noticia actualizada' if len(de_hoy) == 1 else 'noticias actualizadas'}. " if de_hoy else ""
-            frases.append(("Actualidad", f"{cuantas}La más reciente: «{str(ultima.get('title', '')).strip()}»."))
+            frases.append(("Última noticia", f"{cuantas}«{titulo}»."))
+            voz.append(f"Y en las noticias verificadas, lo último es: {titulo}.")
 
-    voz = ""
+    texto_voz = ""
     if frases:
-        cuerpo = " ".join(texto for _, texto in frases)
-        cuerpo = re.sub(r"\s\(\d{2}/\d{2}\)", "", cuerpo)  # «(03/12)» no se lee bien en voz alta
-        cuerpo = re.sub(r"\$[ \u00a0]?(\d{1,3}(?:\.\d{3})*(?:,\d+)?)", r"\1 pesos", cuerpo)  # «$ 1.450» → «1.450 pesos» (si no, la voz dice «dólar»)
-        voz = limpiar_para_voz(
-            f"El mercado hoy, en un minuto. {cuerpo} Son datos con posible demora. Información, no recomendación. Esto fue NAPO."
+        texto_voz = preparar_para_voz(
+            "Hola. Este es el mercado de hoy, en un minuto. " + " ".join(voz)
+            + " Estos datos pueden tener demora, y son información: no una recomendación. Esto fue NAPO."
         )
-    return {"frases": frases, "voz": voz}
+    return {"frases": frases, "voz": texto_voz}
 
 
 @st.cache_data(ttl=1800, max_entries=12, show_spinner=False)

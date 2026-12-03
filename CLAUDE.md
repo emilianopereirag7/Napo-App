@@ -9,6 +9,7 @@
 ## Qué es el producto
 Panel informativo y educativo del mercado argentino, en Streamlit Community Cloud (`napofinanzas.streamlit.app`), con Supabase y GitHub. Panel operador oculto en `?cocina=1` ("La Cocina").
 Principios innegociables:
+0. **NAPO no califica activos:** nada de «alcista / bajista / neutral» ni dirección de precio en reportes, audios o textos. En su lugar, «Por qué importa» (rotulado como interpretación).
 1. **Informa, no recomienda.** Nada de "comprá/vendé". NAPO no es broker ni asesor (regulación CNV). Mantener los disclaimers.
 2. **Verificabilidad primero:** cada noticia con fuente, fecha, link y estado (Confirmada / Reportada / En verificación…). Separar hecho de interpretación.
 3. **Audio en castellano rioplatense** como diferencial.
@@ -19,6 +20,7 @@ Principios innegociables:
 - `napo_config.py` (paleta, activos `ACTIVOS`, URLs) · `napo_contenido.py` (textos, FAQ, disclaimers) · `napo_secretos.py` (`secreto()`) · `napo_formatos.py` (formato argentino)
 - `napo_datos.py` (DolarApi, ArgentinaDatos, Yahoo Finance, `estadisticas_activo`) · `napo_basedatos.py` (Supabase) · `napo_reportes.py` (reportes + voz) · `napo_shorts.py` · `napo_seguimiento.py` (Mis activos)
 - `napo_actualidad*.py` (noticias: feed, datos, admin, integración) · `napo_componentes.py` (piezas HTML) · `napo_paginas.py` (secciones) · `napo_graficos.py` · `napo_logos.py` · `napo_cocina.py`
+- `napo_voz.py`: texto para la voz (números en palabras, fechas, tickers → nombre de la empresa, siglas como se dicen). Todo audio pasa por `preparar_para_voz`. Voz `es-AR-ElenaNeural` a `+8%`.
 - `napo_resumen.py`: «El mercado hoy, en un minuto» (frases solo con datos reales; si falta un dato, se omite la frase).
 - `napo_borradores.py`: cola de borradores de La Cocina (tabla `cocina_borradores`, migración `supabase_migracion_v11_borradores.sql`; usa `SUPABASE_API_KEY`, RLS sin políticas). Sin la migración corrida, La Cocina avisa y el resto sigue andando.
 - `napo_estilos.py` (**cargador**, no tocar) ≠ `napo_estilos.css` (**estilos**). Son archivos distintos.

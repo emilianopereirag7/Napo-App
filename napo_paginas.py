@@ -95,7 +95,7 @@ def render_reportes(lista, prefijo: str):
                 if st.session_state.get(clave):
                     audio = obtener_audio(rep["id"])
                     if audio:
-                        reproductor_audio(audio, str(rep.get("ticker", "")), str(rep.get("titular", "")), rep.get("impacto"))
+                        reproductor_audio(audio, str(rep.get("ticker", "")), "Escuchá este reporte", subtitulo="Reporte en audio")
                     else:
                         st.caption("No pudimos cargar el audio de este reporte. Probá de nuevo en unos minutos.")
                 else:
@@ -616,7 +616,7 @@ def _bloque_resumen_dia(precios, dolares, riesgo_pais):
             with st.spinner("Preparando la voz…"):
                 audio = audio_resumen(resumen["voz"])
             if audio:
-                reproductor_audio(audio, "HOY", "El mercado hoy, en un minuto", subtitulo="Resumen del día")
+                reproductor_audio(audio, "HOY", "Escuchá el resumen del día", subtitulo="Resumen del día")
             else:
                 st.caption("No pudimos generar la voz ahora. El resumen está escrito arriba; probá el audio en unos minutos.")
         else:
