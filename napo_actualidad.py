@@ -825,6 +825,20 @@ def render_actualidad_de_activos(tickers: list[str], con_titulo: bool = True):
     st.caption("Ver el detalle completo y la evolución de cada hecho en la solapa Actualidad.")
 
 
+def noticias_del_activo(ticker: str, limite: int = 3) -> list[dict]:
+    """Noticias publicadas vinculadas explícitamente a un activo (más recientes primero). Vacía si falla la carga."""
+    resultado = cargar_actualidad_publicada()
+    if resultado.get("status") != "ok":
+        return []
+    return eventos_de_activos(resultado.get("events", []), [ticker], limite)
+
+
+def render_noticias_del_activo(ticker: str, lista: list[dict]):
+    """Noticias de un activo en el Explorador, en tarjetas compactas."""
+    for evento in lista:
+        _render_evento_compacto(evento)
+
+
 def render_ultimas_noticias(limite: int = 3):
     """Portada del inicio: una nota destacada y las siguientes en tarjetas chicas."""
     resultado = cargar_actualidad_publicada()

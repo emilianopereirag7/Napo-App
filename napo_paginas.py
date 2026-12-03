@@ -21,7 +21,7 @@ from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIME
 from napo_datos import cargar_historial, estadisticas_activo, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
-from napo_actualidad import render_actualidad_de_activos, render_ultimas_noticias
+from napo_actualidad import noticias_del_activo, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
 from napo_actualidad_datos import cargar_actualidad_publicada
 from napo_resumen import armar_resumen, armar_resumen_activos, audio_resumen, resumen_html
 from napo_graficos import (
@@ -151,6 +151,10 @@ def tab_explorador(precios, reportes):
         with col_noticias:
             boton_ir(f"🗞️ Noticias de {ticker_sel}", "Actualidad", "exp_ir_noticias",
                      {"actualidad_activo_publicado": ticker_sel}, ancho=True)
+    noticias = noticias_del_activo(ticker_sel)
+    if noticias:  # sin noticias no se muestra el bloque: el botón «Noticias de…» ya lleva a Actualidad
+        st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
+        render_noticias_del_activo(ticker_sel, noticias)
     if resumen is not None:
         st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
         st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)

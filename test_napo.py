@@ -400,3 +400,13 @@ def test_rendimiento_acumulado():
     assert m["B"]["rendimiento"] == pytest.approx(-10.0) and m["B"]["mejor"] == pytest.approx(20.0)
     assert m["B"]["caida_max"] == pytest.approx((45 / 60 - 1) * 100)
     assert rendimiento_acumulado({}).empty
+
+
+def test_noticias_del_activo(monkeypatch):
+    import napo_actualidad
+
+    eventos = [_evento(), _evento(id="e2", related_tickers=["GGAL"]), _evento(id="e3", related_tickers=["YPF", "PAMP"])]
+    monkeypatch.setattr(napo_actualidad, "cargar_actualidad_publicada", lambda: {"status": "ok", "events": eventos})
+    assert {e["id"] for e in napo_actualidad.noticias_del_activo("YPF")} == {"e1", "e3"}
+    monkeypatch.setattr(napo_actualidad, "cargar_actualidad_publicada", lambda: {"status": "error", "events": []})
+    assert napo_actualidad.noticias_del_activo("YPF") == []
