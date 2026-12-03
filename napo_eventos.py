@@ -103,8 +103,9 @@ def resumir(filas) -> dict:
     hoy = datetime.now(TZ_ARG).date()
     dias = [hoy - timedelta(days=i) for i in range(13, -1, -1)]
     vacio = {"eventos": 0, "visitas_hoy": 0, "visitas_7d": 0, "visitas_30d": 0, "audios": 0, "audios_top": [],
-             "tickers_top": [], "shorts": 0, "usaron_cartera": 0,
-             "por_dia": pd.Series([0] * 14, index=[d.strftime("%d/%m") for d in dias])}
+             "tickers_top": [], "shorts": 0, "usaron_cartera": 0, "secciones_top": [], "entradas_top": [],
+             "filtros_top": [], "pct_interaccion": None, "pct_audio": None, "pct_mis_activos": None,
+             "por_dia": pd.Series([0] * 14, index=pd.to_datetime(dias), name="Visitas")}
     if not filas:
         return vacio
     df = pd.DataFrame(filas)
@@ -115,8 +116,25 @@ def resumir(filas) -> dict:
     df["dia"] = df["creado"].dt.tz_convert(TZ_ARG).dt.date
     visitas = df[df["tipo"] == "visita"]
     por_dia = visitas.groupby("dia")["sesion"].nunique().reindex(dias, fill_value=0)
-    por_dia.index = [d.strftime("%d/%m") for d in dias]
+    por_dia.index = pd.to_datetime(dias)  # fechas reales: el gráfico las ordena bien (antes 20/11 quedaba después de 03/12)
+    por_dia.name = "Visitas"
+    sesiones = visitas["sesion"].nunique()
+
+    def pct(tipos) -> float | None:
+        """Porcentaje de las visitas (sesiones) que hicieron al menos una de estas acciones."""
+        if not sesiones:
+            return None
+        con_accion = df[df["tipo"].isin(tipos) & df["sesion"].isin(visitas["sesion"])]["sesion"].nunique()
+        return round(con_accion / sesiones * 100, 1)
+
+    interacciones = [t for t in df["tipo"].unique() if t not in ("visita", "entrada")]
     return {
+        "secciones_top": _top(df[df["tipo"] == "seccion"]["detalle"], 8),
+        "entradas_top": _top(df[df["tipo"] == "entrada"]["detalle"], 8),
+        "filtros_top": _top(df[df["tipo"].isin(["filtro_actualidad", "activo_actualidad"])]["detalle"], 6),
+        "pct_interaccion": pct(interacciones),
+        "pct_audio": pct(["audio"]),
+        "pct_mis_activos": pct(["cartera"]),
         "eventos": len(df),
         "visitas_hoy": int(visitas[visitas["dia"] == hoy]["sesion"].nunique()),
         "visitas_7d": int(visitas[visitas["dia"] >= hoy - timedelta(days=6)]["sesion"].nunique()),

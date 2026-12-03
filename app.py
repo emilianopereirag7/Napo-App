@@ -30,7 +30,7 @@ from napo_componentes import banner_demo, encabezado, marquesina, pie_de_pagina
 from napo_datos import cargar_precios, obtener_dolares, obtener_riesgo_pais
 from napo_estilos import cargar_estilos
 from napo_actualidad import tab_actualidad
-from napo_eventos import registrar_visita
+from napo_eventos import registrar, registrar_cambio, registrar_visita
 from napo_paginas import (
     inicializar_seguimiento, tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
 )
@@ -90,7 +90,11 @@ ENLACES = {
 seccion_inicial = "Inicio"
 if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el menú
     st.session_state["_enlace_leido"] = True
-    destino = ENLACES.get(str(st.query_params.get("s", "")).strip().lower())
+    origen = str(st.query_params.get("utm_source", "") or st.query_params.get("ref", "")).strip().lower()[:30]
+    pedido = str(st.query_params.get("s", "")).strip().lower()
+    if origen or pedido:  # de dónde llega la gente (por ejemplo, ?s=mercado&utm_source=instagram)
+        registrar("entrada", f"{origen or 'directo'} → {pedido or 'inicio'}")
+    destino = ENLACES.get(pedido)
     if destino and destino[0] in SECCIONES:
         seccion_inicial = destino[0]
         if destino[1]:
@@ -111,6 +115,7 @@ with st.container(key="navprincipal"):
         seccion = st.radio("Menú", SECCIONES, index=SECCIONES.index(seccion_inicial), horizontal=True, key="seccion", label_visibility="collapsed")
 seccion = seccion if seccion in SECCIONES else "Inicio"
 st.session_state["_ultima_seccion"] = seccion
+registrar_cambio("seccion", seccion, "_seccion_medida")  # cuenta los cambios de sección, no la de entrada
 
 inicializar_seguimiento()
 if seccion == "Inicio":

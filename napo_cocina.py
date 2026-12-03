@@ -942,22 +942,39 @@ def _seccion_shorts():
         st.caption("Todavía no hay Shorts cargados (o falta crear la tabla: supabase/migracion_v8.sql).")
 
 
+def _grafico_visitas(por_dia):
+    """Barras por día con fechas dd/mm en orden cronológico (st.bar_chart las ordenaba como texto)."""
+    import altair as alt
+    import pandas as pd
+
+    datos = pd.DataFrame({"Día": [d.strftime("%d/%m") for d in por_dia.index], "Visitas": por_dia.values})
+    grafico = alt.Chart(datos).mark_bar(color=KLEIN_BLUE, cornerRadiusTopLeft=4, cornerRadiusTopRight=4).encode(
+        x=alt.X("Día:O", sort=None, axis=alt.Axis(labelAngle=0, title=None)),
+        y=alt.Y("Visitas:Q", axis=alt.Axis(title=None, tickMinStep=1)),
+        tooltip=["Día", "Visitas"],
+    ).properties(height=220)
+    st.altair_chart(grafico, use_container_width=True)
+
+
 def _seccion_uso():
     filas = leer_eventos(30) if reportes_configurados() else None
     if filas is None:
         st.warning("No pude leer las mediciones. ¿Ya corriste supabase/migracion_v8.sql en Supabase?")
         return
     r = resumir(filas)
+    pct = lambda v: "s/d" if v is None else f"{v:.0f}%".replace(".", ",")
     kpi_grid([
         dict(label="Visitas hoy", value=str(r["visitas_hoy"]), sub="sesiones únicas"),
         dict(label="Últimos 7 días", value=str(r["visitas_7d"]), sub="sesiones únicas"),
         dict(label="Últimos 30 días", value=str(r["visitas_30d"]), sub="sesiones únicas"),
-        dict(label="Audios escuchados", value=str(r["audios"]), sub="últimos 30 días"),
-        dict(label="Usaron Mi cartera", value=str(r["usaron_cartera"]), sub="sesiones"),
-        dict(label="Shorts reproducidos", value=str(r["shorts"]), sub="en la página"),
+        dict(label="Interactuaron", value=pct(r["pct_interaccion"]), sub="de las visitas hicieron algo más que entrar"),
+        dict(label="Escucharon un audio", value=pct(r["pct_audio"]), sub=f"de las visitas · {r['audios']} reproducci{'ón' if r['audios'] == 1 else 'ones'}"),
+        dict(label="Usaron Mis activos", value=pct(r["pct_mis_activos"]), sub=f"de las visitas · {r['usaron_cartera']} sesi{'ón' if r['usaron_cartera'] == 1 else 'ones'}"),
     ])
+    st.caption("Las tres metas de validación: que la gente interactúe, escuche el audio y arme su lista. "
+               "Referencia para una beta: más de 30% de interacción ya es buena señal.")
     st.markdown("**Visitas por día (últimos 14 días)**")
-    st.bar_chart(r["por_dia"], color=KLEIN_BLUE)
+    _grafico_visitas(r["por_dia"])
     col_a, col_b = st.columns(2)
     with col_a:
         st.markdown("**Reportes más escuchados**")
@@ -967,6 +984,21 @@ def _seccion_uso():
         st.markdown("**Activos más consultados**")
         for nombre, cantidad in r["tickers_top"] or [("Todavía sin datos", 0)]:
             st.caption(f"{nombre}" + (f" · {cantidad}" if cantidad else ""))
+    col_c, col_d = st.columns(2)
+    with col_c:
+        st.markdown("**Secciones más visitadas**")
+        for nombre, cantidad in r["secciones_top"] or [("Todavía sin datos", 0)]:
+            st.caption(f"{nombre}" + (f" · {cantidad}" if cantidad else ""))
+        st.markdown("**Filtros de Actualidad más usados**")
+        for nombre, cantidad in r["filtros_top"] or [("Todavía sin datos", 0)]:
+            st.caption(f"{nombre}" + (f" · {cantidad}" if cantidad else ""))
+    with col_d:
+        st.markdown("**De dónde llegan** (origen → sección)")
+        for nombre, cantidad in r["entradas_top"] or [("Todavía sin datos", 0)]:
+            st.caption(f"{nombre}" + (f" · {cantidad}" if cantidad else ""))
+        st.caption("Para medir cada red, compartí links con origen: …streamlit.app/?s=mercado&utm_source=instagram")
+    st.info("Retorno a 7 días: todavía no se puede medir sin identificar a la persona entre visitas. "
+            "Lo sumamos cuando «Mis activos» se guarde entre visitas (punto 7 del backlog).")
     st.caption("Medición anónima: no se guarda ningún dato personal. Tu propia sesión de operador no cuenta. "
                "El activo por defecto de cada visita no se cuenta; solo los cambios que hace la gente.")
 

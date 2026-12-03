@@ -18,6 +18,7 @@ import streamlit as st
 from napo_actualidad_datos import cargar_actualidad_publicada
 from napo_componentes import avatar_html, canal_retorno_html, estado_vacio
 from napo_config import ACTIVOS
+from napo_eventos import registrar_cambio
 from napo_secretos import secreto
 
 TZ_ARG = timezone(timedelta(hours=-3))
@@ -608,6 +609,9 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         else:
             filtro = st.radio("Filtrar", opciones, horizontal=True, key=clave_filtro, label_visibility="collapsed", format_func=etiqueta)
 
+    if not es_demo:
+        registrar_cambio("filtro_actualidad", filtro, "_filtro_act_medido")
+        registrar_cambio("activo_actualidad", activo_sel, "_activo_act_medido")
     filtrados = filtrar_eventos(eventos, filtro, tickers, busqueda)
     if activo_sel != "Todos los activos":
         filtrados = [e for e in filtrados if activo_sel in {_clave_ticker(t) for t in e.get("related_tickers", [])}]
