@@ -3,7 +3,7 @@
 - Números en palabras («1.450» → «mil cuatrocientos cincuenta», «2,3%» → «dos coma tres por ciento»).
 - Fechas «03/12» → «3 de diciembre».
 - Tickers por el nombre de la empresa («GGAL» → «Grupo Financiero Galicia»).
-- Siglas como se dicen («S&P» → «ese y pe», «CCL» → «contado con liquidación»).
+- Siglas como se dicen («S&P» → «esanpi», «CCL» → «contado con liquidación»).
 """
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ _FECHA = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{4}))?\b")
 
 # Siglas y términos: cómo se dicen. El orden importa (lo más largo primero).
 _PRONUNCIACION = [
-    (r"S&P\s*500", "ese y pe quinientos"), (r"S&P", "ese y pe"), (r"\bNASDAQ\b|\bNasdaq\b", "násdac"),
+    (r"S&P\s*500", "esanpi quinientos"), (r"S&P", "esanpi"), (r"\bNASDAQ\b|\bNasdaq\b", "násdac"),
     (r"\bCEDEARs\b", "cedears"), (r"\bCEDEAR\b", "cedear"), (r"\bCCL\b", "contado con liquidación"),
     (r"\bMEP\b", "mep"), (r"\bETFs?\b", "e te efe"), (r"\bBCRA\b", "Banco Central"), (r"\bCNV\b", "ce ene ve"),
     (r"\bBYMA\b|\bByMA\b", "baima"), (r"\bYPF\b", "i pe efe"), (r"\bEEUU\b|\bEE\.UU\.", "Estados Unidos"),

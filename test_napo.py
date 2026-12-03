@@ -138,7 +138,7 @@ def test_parser_del_prompt_maestro():
 def test_voz_legible():
     from napo_reportes import limpiar_para_voz
 
-    assert limpiar_para_voz("Sube 3% el S&P 500") == "Sube tres por ciento el ese y pe quinientos"
+    assert limpiar_para_voz("Sube 3% el S&P 500") == "Sube tres por ciento el esanpi quinientos"
     assert limpiar_para_voz("El MEP a $ 1.450 y GGAL") == "El mep a mil cuatrocientos cincuenta pesos y Grupo Financiero Galicia"
     assert "puntos básicos" in limpiar_para_voz("612 pb")
     assert "http" not in limpiar_para_voz("Fuente https://x.com/nota")
