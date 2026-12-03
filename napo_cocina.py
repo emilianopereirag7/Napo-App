@@ -14,6 +14,7 @@ from importlib import metadata
 import streamlit as st
 
 import napo_basedatos as basedatos
+import napo_borradores as borradores
 from napo_componentes import kpi_grid
 from napo_config import ACTIVOS, KLEIN_BLUE
 from napo_datos import cargar_precios, tickers_sin_datos
@@ -38,6 +39,10 @@ CAMPOS_ACTUALIDAD = (
     "rep_act_tipo_fuente", "rep_act_alcance", "rep_act_estado", "rep_act_importancia",
     "rep_act_paises", "rep_act_sectores", "rep_act_activos_extra", "rep_act_resumen",
     "rep_act_nota_fuente", "rep_act_nota_interna",
+)
+# Lo que se guarda en un borrador: todo el formulario de Reportes (el audio no; se genera al publicar)
+CAMPOS_BORRADOR = CAMPOS_REPORTE + CAMPOS_ACTUALIDAD + (
+    "rep_impacto", "rep_audio", "rep_crear_actualidad_al_publicar", "rep_ia_resultado",
 )
 SECCIONES = ["📝 Reportes", "🎬 Noticias en Shorts", "🗞️ Actualidad", "📊 Uso", "⚙️ Sistema"]
 
@@ -87,6 +92,7 @@ def _limpiar_formulario():
     st.session_state["rep_editando"] = None
     st.session_state.pop("rep_preview", None)
     st.session_state.pop("rep_ia_resultado", None)
+    st.session_state.pop("rep_borrador_id", None)
 
 
 def _cb_rellenar():
@@ -188,6 +194,9 @@ def _cb_publicar():
     if error:
         _avisar("warning", error)
         return
+    if borradores.tiene_plantilla_sin_completar(*rep.values()):
+        _avisar("warning", "Quedó texto de la plantilla sin completar (dice «[completar…]»). Reemplazalo antes de publicar.")
+        return
     if not reportes_configurados():
         _avisar("error", "Falta conectar la base de datos (SUPABASE_URL y SUPABASE_KEY en Secrets).")
         return
@@ -281,16 +290,17 @@ def _cb_publicar():
         audio_aviso = ss.get("rep_reporte_audio_aviso")
         if quiere_audio and not ss.get("rep_reporte_audio_guardado") and audio_aviso:
             mensaje_final += f" El reporte quedó sin audio: {audio_aviso}"
-        _avisar("success", mensaje_final)
+        _avisar("success", mensaje_final + _cerrar_borrador())
         _limpiar_formulario()
         return
 
     audio_guardado = bool(ss.get("rep_reporte_audio_guardado", quiere_audio))
     audio_aviso = ss.get("rep_reporte_audio_aviso")
+    cierre = _cerrar_borrador()
     if quiere_audio and not audio_guardado and audio_aviso:
-        _avisar("warning", f"Reporte #{reporte_id} publicado SIN audio. {audio_aviso}")
+        _avisar("warning", f"Reporte #{reporte_id} publicado SIN audio. {audio_aviso}" + cierre)
     else:
-        _avisar("success", f"Reporte #{reporte_id} publicado" + (" con audio." if audio_guardado else " (sin audio)."))
+        _avisar("success", f"Reporte #{reporte_id} publicado" + (" con audio." if audio_guardado else " (sin audio).") + cierre)
     _limpiar_formulario()
 
 
@@ -301,6 +311,7 @@ def _cb_editar(reporte_id: int):
         return
     ss = st.session_state
     ss["rep_editando"] = reporte_id
+    ss.pop("rep_borrador_id", None)
     ss["rep_pegado"] = ""
     ss["rep_ticker"] = rep.get("ticker", "")
     ss["rep_titular"] = rep.get("titular", "")
@@ -322,6 +333,137 @@ def _cb_cancelar_edicion():
 def _cb_eliminar(reporte_id: int):
     ok, mensaje = eliminar_reporte(reporte_id)
     _avisar("success" if ok else "error", mensaje)
+
+
+# ---------------------------------------------------------------- cola de borradores
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _listar_borradores():
+    return borradores.listar()
+
+
+def _cerrar_borrador() -> str:
+    """Al publicar, el borrador sale de la cola. Devuelve un texto para sumar al aviso."""
+    borrador_id = st.session_state.get("rep_borrador_id")
+    if not borrador_id:
+        return ""
+    ok, _ = borradores.eliminar(borrador_id)
+    _listar_borradores.clear()
+    if ok:
+        return f" El borrador #{borrador_id} salió de la cola."
+    return f" Ojo: el borrador #{borrador_id} sigue en la cola; descartalo a mano."
+
+
+def _cb_guardar_borrador():
+    ss = st.session_state
+    if ss.get("rep_editando"):
+        _avisar("warning", "Estás editando un reporte ya publicado: usá «Guardar cambios».")
+        return
+    if ss.get("rep_reporte_id_pendiente"):
+        _avisar("warning", "Este reporte ya se publicó; terminá el vínculo con Actualidad en lugar de guardarlo como borrador.")
+        return
+    rep = _leer_formulario()
+    if not any([rep["ticker"], rep["titular"], str(ss.get("rep_pegado", "")).strip(), rep["contexto"]]):
+        _avisar("warning", "No hay nada para guardar todavía: completá al menos el ticker o el titular.")
+        return
+    datos = {clave: ss[clave] for clave in CAMPOS_BORRADOR if clave in ss}
+    ok, resultado = borradores.guardar(datos, rep["ticker"], rep["titular"], ss.get("rep_borrador_id"))
+    if not ok:
+        _avisar("error", f"No se pudo guardar el borrador. {resultado}")
+        return
+    _listar_borradores.clear()
+    nuevo = ss.get("rep_borrador_id") != resultado
+    ss["rep_borrador_id"] = resultado
+    _avisar("success", f"Borrador #{resultado} {'guardado' if nuevo else 'actualizado'}. "
+                       "Lo podés retomar desde la cola, también desde otro dispositivo.")
+
+
+def _cb_retomar_borrador(borrador_id: int):
+    ss = st.session_state
+    if ss.get("rep_reporte_id_pendiente"):
+        _avisar("warning", "Primero terminá de vincular el reporte ya publicado con Actualidad.")
+        return
+    ok, datos = borradores.leer(borrador_id)
+    if not ok:
+        _listar_borradores.clear()
+        _avisar("error", str(datos))
+        return
+    _limpiar_formulario()
+    for clave in CAMPOS_BORRADOR:
+        if clave in datos:
+            ss[clave] = datos[clave]
+    ss["rep_borrador_id"] = int(borrador_id)
+    _avisar("success", f"Borrador #{borrador_id} cargado. Seguí donde lo dejaste; al publicarlo sale de la cola.")
+
+
+def _cb_descartar_borrador(borrador_id: int):
+    ok, mensaje = borradores.eliminar(borrador_id)
+    _listar_borradores.clear()
+    if ok and st.session_state.get("rep_borrador_id") == borrador_id:
+        st.session_state.pop("rep_borrador_id", None)
+    _avisar("success" if ok else "error", f"Borrador #{borrador_id} descartado." if ok else f"No se pudo descartar. {mensaje}")
+
+
+def _cb_plantilla():
+    ss = st.session_state
+    if str(ss.get("rep_pegado", "")).strip():
+        _avisar("warning", "Ya hay texto en el cuadro. Borralo primero si querés empezar con la plantilla.")
+        return
+    ss["rep_pegado"] = borradores.PLANTILLA_REPORTE
+    _avisar("success", "Plantilla cargada en el cuadro: reemplazá cada «[completar…]» y tocá «Rellenar los campos».")
+
+
+def _seccion_cola_borradores():
+    """Lista de borradores guardados, con botones para retomar o descartar."""
+    if not borradores.disponible():
+        st.caption("📥 Cola de borradores: necesita SUPABASE_API_KEY (clave privada de backend) en los Secrets.")
+        return
+    ok, lista = _listar_borradores()
+    if not ok:
+        st.warning(f"📥 Cola de borradores: {lista}")
+        return
+    lista = lista or []
+    actual = st.session_state.get("rep_borrador_id")
+    with st.expander(f"📥 Cola de borradores ({len(lista)})", expanded=bool(lista) and not actual):
+        if not lista:
+            st.caption("No hay borradores. Mientras cargás un reporte, tocá «💾 Guardar como borrador» para seguir después.")
+            return
+        for borrador in lista:
+            bid = borrador.get("id")
+            col_texto, col_retomar, col_descartar = st.columns([6, 1.4, 1.4])
+            with col_texto:
+                marca = " · ✏️ abierto ahora" if bid == actual else ""
+                fecha = str(borrador.get("actualizado_en", ""))[:16].replace("T", " ")
+                st.markdown(f"**#{bid} · {borrador.get('ticker') or 'sin ticker'}** — "
+                            f"{str(borrador.get('titular') or 'sin titular')[:90]}")
+                st.caption(f"Última edición: {fecha} (UTC){marca}")
+            with col_retomar:
+                st.button("Retomar", key=f"bor_ret_{bid}", on_click=_cb_retomar_borrador, args=(bid,),
+                          disabled=bid == actual, use_container_width=True)
+            with col_descartar:
+                st.button("Descartar", key=f"bor_del_{bid}", on_click=_cb_descartar_borrador, args=(bid,),
+                          use_container_width=True)
+
+
+def _lista_de_control():
+    """Qué falta para publicar, a la vista (✅ listo · ⬜ pendiente)."""
+    ss = st.session_state
+    rep = _leer_formulario()
+    previa = ss.get("rep_preview") or {}
+    items = [
+        ("Ticker y titular", bool(rep["ticker"] and rep["titular"])),
+        ("Contexto y efecto", bool(rep["contexto"] and rep["efecto"])),
+        ("Impacto con justificación", bool(rep["justificacion"])),
+        ("Fuente con link", borradores.tiene_link(rep["fuente"]) or borradores.tiene_link(ss.get("rep_act_fuente_url", ""))),
+        ("Sin texto de plantilla", not borradores.tiene_plantilla_sin_completar(*rep.values())),
+    ]
+    if ss.get("rep_audio", True):
+        items.append(("Audio escuchado", bool(previa.get("audio")) and previa.get("guion") == guion_audio(rep)))
+    listos = sum(1 for _, ok in items if ok)
+    st.markdown(
+        f"**Antes de publicar ({listos}/{len(items)})** &nbsp; "
+        + " &nbsp;·&nbsp; ".join(f"{'✅' if ok else '⬜'} {nombre}" for nombre, ok in items)
+    )
 
 
 def _cb_traer_short():
@@ -685,6 +827,10 @@ def _seccion_reportes():
     ss = st.session_state
     editando = ss.get("rep_editando")
     if not editando:
+        _seccion_cola_borradores()
+        if ss.get("rep_borrador_id"):
+            st.info(f"Estás trabajando sobre el borrador #{ss['rep_borrador_id']}. "
+                    "«💾 Guardar como borrador» lo actualiza; al publicar sale de la cola.")
         _seccion_generador_ia()
     if editando:
         st.info(f"Estás editando el reporte #{editando}.")
@@ -696,7 +842,12 @@ def _seccion_reportes():
             key="rep_pegado", height=170,
             placeholder="**Ticker: $PAMP**\n1. **Titular al hueso:** ...\n2. **Contexto clave:** ...",
         )
-        st.button("🪄 Rellenar los campos", key="rep_btn_rellenar", on_click=_cb_rellenar)
+        col_rellenar, col_plantilla = st.columns([1, 1])
+        with col_rellenar:
+            st.button("🪄 Rellenar los campos", key="rep_btn_rellenar", on_click=_cb_rellenar)
+        with col_plantilla:
+            st.button("📄 Usar plantilla en blanco", key="rep_btn_plantilla", on_click=_cb_plantilla,
+                      help="Carga el formato del Prompt Maestro para escribir el reporte a mano.")
 
     col_ticker, col_titular = st.columns([1, 3])
     with col_ticker:
@@ -734,7 +885,14 @@ def _seccion_reportes():
         etiqueta_publicar = "📤 Publicar reporte + crear borrador en Actualidad"
     else:
         etiqueta_publicar = "📤 Publicar reporte"
-    st.button(etiqueta_publicar, key="rep_btn_publicar", on_click=_cb_publicar)
+    _lista_de_control()
+    col_publicar, col_borrador = st.columns([1, 1])
+    with col_publicar:
+        st.button(etiqueta_publicar, key="rep_btn_publicar", on_click=_cb_publicar, type="primary")
+    with col_borrador:
+        if not editando and not ss.get("rep_reporte_id_pendiente"):
+            st.button("💾 Guardar como borrador", key="rep_btn_borrador", on_click=_cb_guardar_borrador,
+                      help="Guarda todo lo cargado (menos el audio) para seguir más tarde o desde otro dispositivo.")
 
     st.divider()
     st.markdown("**Últimos reportes publicados**")

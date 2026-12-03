@@ -19,6 +19,7 @@ Principios innegociables:
 - `napo_config.py` (paleta, activos `ACTIVOS`, URLs) · `napo_contenido.py` (textos, FAQ, disclaimers) · `napo_secretos.py` (`secreto()`) · `napo_formatos.py` (formato argentino)
 - `napo_datos.py` (DolarApi, ArgentinaDatos, Yahoo Finance, `estadisticas_activo`) · `napo_basedatos.py` (Supabase) · `napo_reportes.py` (reportes + voz) · `napo_shorts.py` · `napo_seguimiento.py` (Mis activos)
 - `napo_actualidad*.py` (noticias: feed, datos, admin, integración) · `napo_componentes.py` (piezas HTML) · `napo_paginas.py` (secciones) · `napo_graficos.py` · `napo_logos.py` · `napo_cocina.py`
+- `napo_borradores.py`: cola de borradores de La Cocina (tabla `cocina_borradores`, migración `supabase_migracion_v11_borradores.sql`; usa `SUPABASE_API_KEY`, RLS sin políticas). Sin la migración corrida, La Cocina avisa y el resto sigue andando.
 - `napo_estilos.py` (**cargador**, no tocar) ≠ `napo_estilos.css` (**estilos**). Son archivos distintos.
 - Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio).
 - Zona horaria fija Argentina (UTC-3, `TZ_ARG`).
@@ -35,11 +36,13 @@ Principios innegociables:
 - `st.markdown(unsafe_allow_html=True)` sanea HTML: sin JS ni eventos. Los iframes (`components.html`) no pueden hacer clic en el resto de la página.
 - TradingView: usar el iframe `widgetembed` de tamaño fijo (el script autosize se rompía).
 - El sandbox de pruebas puede no tener red ni Streamlit: se probó con stubs (`FakeSt`) y mockups HTML + Playwright. Si tenés entorno con Streamlit, **corré la app de verdad** antes de dar algo por hecho.
+- El menú fijo (`sticky`) va en el `[data-testid="stLayoutWrapper"]` que envuelve a `.st-key-navprincipal`: Streamlit agrega ese envoltorio y sin eso el menú se va con el scroll.
+- `st.pills` deja desmarcar la opción activa: `app.py` la vuelve a marcar con `on_change`.
 - Subir archivos a GitHub por la web: mismo nombre = reemplaza. Con Claude Code esto ya no hace falta: se commitea y Streamlit Cloud redeploya.
 
 ## Backlog priorizado (salió de un análisis desde marketing, CEO y usuario final)
 **P0 — contenido y confianza (lo más urgente)**
-1. Flujo editorial sostenible en La Cocina: cargar noticia + reporte + audio en pocos pasos, con plantilla, y **cola de borradores**. Meta: publicar todos los días.
+1. Flujo editorial sostenible en La Cocina: cargar noticia + reporte + audio en pocos pasos, con plantilla, y **cola de borradores**. Meta: publicar todos los días. — *Hecho (dic-2026): cola de borradores de reportes, plantilla en blanco y lista de control antes de publicar. Falta: correr la migración v11 en Supabase.*
 2. **Registro visible de correcciones** (qué cambió y cuándo) en cada noticia, para cuidar la reputación.
 3. Dominio propio y página de "Quiénes somos / Metodología" (cómo verificamos, cómo corregimos, fuentes).
 4. **Canal de retorno**: captura de email o link a canal de WhatsApp/Telegram (sin pedir datos sensibles).
