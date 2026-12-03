@@ -71,7 +71,7 @@ def reporte_html(rep: dict) -> str:
     clase = {"alcista": "napo-badge-up", "bajista": "napo-badge-down"}.get(rep.get("impacto"), "napo-badge-neutral")
     fecha = parse_iso(rep.get("creado"))
     partes = [
-        '<div class="napo-rep">',
+        f'<div class="napo-rep {html.escape(str(rep.get("impacto") or "neutral"))}">',
         f'<div class="napo-rep-head"><span class="napo-rep-id">{avatar_html(str(rep.get("ticker", "")), 30)}<span class="napo-tag">{html.escape(str(rep.get("ticker", "")))}</span></span>'
         f'<span class="napo-rep-fecha">{fecha.strftime("%d/%m/%Y %H:%M") if fecha else ""}</span></div>',
         f'<div class="napo-rep-titular">{html.escape(str(rep.get("titular", "")))}</div>',
@@ -315,13 +315,21 @@ def fecha_larga_arg(ahora=None) -> str:
     return f"{_DIAS[ahora.weekday()].capitalize()} {ahora.day} de {_MESES[ahora.month - 1]} de {ahora.year}"
 
 
+def hora_arg(ahora=None) -> str:
+    """'14:32 hs · hora Argentina'."""
+    from datetime import datetime, timedelta, timezone
+
+    ahora = ahora or datetime.now(timezone(timedelta(hours=-3)))
+    return f"{ahora:%H:%M} hs · hora Argentina"
+
+
 def encabezado():
     """Cabecera tipo diario: logo y nombre a la izquierda; fecha y lema a la derecha."""
     st.markdown(
         f'<div class="napo-header"><div class="napo-brand">{LOGO_SVG}'
         '<div class="napo-brand-text"><span class="napo-brand-mark">NAPO</span>'
         '<span class="napo-brand-sub">Panel Táctico Financiero</span></div></div>'
-        f'<div class="napo-header-der"><span class="napo-fecha">{fecha_larga_arg()}</span>'
+        f'<div class="napo-header-der"><span class="napo-fecha">{fecha_larga_arg()}</span><span class="napo-hora">{hora_arg()}</span>'
         '<span class="napo-pill">Menos ruido, más decisión</span></div></div>',
         unsafe_allow_html=True,
     )
@@ -417,7 +425,7 @@ def hero_html() -> str:
 
 
 def saludo_html() -> str:
-    return '<div class="napo-saludo"><small>Hola 👋</small><h3>Tu resumen de hoy</h3></div>'
+    return '<div class="napo-saludo"><small>Hola 👋</small><div class="napo-pt" style="font-size:22px" role="heading" aria-level="3">Tu resumen de hoy</div></div>'
 
 
 def saldo_html(tot=None) -> str:
@@ -470,10 +478,11 @@ def _color_var(var) -> str:
 
 
 def mosaico_calor_html(df, tamano: str = "monto") -> str:
-    """Mapa de calor en mosaico: una tarjeta por sector con casilleros redondeados (logo, ticker y variación)."""
+    """Mapa de calor en mosaico: una tarjeta por sector; el tamaño de cada casillero según su peso (monto operado)."""
     sectores = {}
     for _, fila in df.iterrows():
-        sector = str(fila["Sector"]).strip() if "Sector" in df.columns and str(fila.get("Sector", "")).strip() not in ("", "nan") else "Otros"
+        crudo = str(fila.get("Sector", "")).strip() if "Sector" in df.columns else ""
+        sector = crudo if crudo and crudo != "nan" else "Otros"
         sectores.setdefault(sector, []).append(fila)
 
     def monto(fila):
@@ -482,27 +491,35 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
         except (TypeError, ValueError):
             return 0.0
 
+    montos = sorted(monto(f) for fs in sectores.values() for f in fs)
+    def cuantil(q):
+        return montos[min(len(montos) - 1, int(q * len(montos)))] if montos else 0.0
+    umbral_grande, umbral_ancho = cuantil(0.88), cuantil(0.62)
+
     orden = sorted(sectores.items(), key=lambda kv: -sum(monto(f) for f in kv[1]))
     tarjetas = []
     for sector, filas in orden:
         filas = sorted(filas, key=lambda f: -monto(f)) if tamano == "monto" else sorted(filas, key=lambda f: -float(f["Variación (%)"]))
         casilleros = []
-        for i, fila in enumerate(filas):
+        for fila in filas:
             var = float(fila["Variación (%)"])
-            grande = tamano == "monto" and i < 1 and len(filas) >= 4
+            clase = ""
+            if tamano == "monto" and len(montos) >= 8:
+                m = monto(fila)
+                clase = " big" if m >= umbral_grande and m > 0 else " wide" if m >= umbral_ancho and m > 0 else ""
             ticker = html.escape(str(fila["Ticker"]))
             nombre = html.escape(str(fila.get("Activo", fila["Ticker"])))
             casilleros.append(
-                f'<div class="napo-tile{" big" if grande else ""}" style="background:{_color_var(var)}" '
+                f'<div class="napo-tile{clase}" style="background:{_color_var(var)}" '
                 f'title="{ticker} · {nombre} · {fmt_var(var)}">'
-                f'<div class="napo-tile-top">{avatar_html(str(fila["Ticker"]), 22 if not grande else 30)}<b>{ticker}</b></div>'
+                f'<div class="napo-tile-top">{avatar_html(str(fila["Ticker"]), 30 if clase == " big" else 22)}<b>{ticker}</b></div>'
                 f'<div class="napo-tile-var">{fmt_var(var)}</div></div>'
             )
         prom = sum(float(f["Variación (%)"]) for f in filas) / len(filas)
-        clase = "napo-up" if prom >= 0 else "napo-down"
+        clase_prom = "napo-up" if prom >= 0 else "napo-down"
         tarjetas.append(
             f'<div class="napo-sector"><div class="napo-sector-head"><span>{html.escape(sector)}</span>'
-            f'<span class="{clase}">{fmt_var(prom)}</span></div><div class="napo-tiles">{"".join(casilleros)}</div></div>'
+            f'<span class="{clase_prom}">{fmt_var(prom)}</span></div><div class="napo-tiles">{"".join(casilleros)}</div></div>'
         )
     return f'<div class="napo-mosaico">{"".join(tarjetas)}</div>'
 
@@ -557,14 +574,56 @@ def tarjeta_activo_html(fila: dict) -> str:
 
 
 def resumen_seguimiento_html(filas: list) -> str:
-    """Franja de resumen de la lista: cantidad, mejor y peor del día."""
+    """Franja de resumen de la lista: tus activos (logos), mejor y peor del día."""
     con_dato = [f for f in filas if _hay(f.get("var_dia"))]
+
     def caja(titulo, valor, detalle=""):
         return f'<div class="napo-res"><small>{titulo}</small><b>{valor}</b><span>{detalle}</span></div>'
-    cajas = [caja("Activos que seguís", str(len(filas)), "lista informativa")]
+
+    logos = "".join(avatar_html(str(f["ticker"]), 34) for f in filas[:8])
+    extra = f'<span class="napo-res-mas">+{len(filas) - 8}</span>' if len(filas) > 8 else ""
+    cajas = [
+        f'<div class="napo-res napo-res-lista"><small>Tu lista · {len(filas)} activo(s)</small>'
+        f'<div class="napo-res-logos">{logos}{extra}</div></div>'
+    ]
     if con_dato:
         mejor = max(con_dato, key=lambda f: f["var_dia"])
         peor = min(con_dato, key=lambda f: f["var_dia"])
-        cajas.append(caja("Mejor del día", html.escape(mejor["ticker"]), f'<span class="napo-up">{fmt_var(mejor["var_dia"])}</span>'))
-        cajas.append(caja("Peor del día", html.escape(peor["ticker"]), f'<span class="napo-down">{fmt_var(peor["var_dia"])}</span>'))
+        cajas.append(caja("Mejor del día", f'{avatar_html(str(mejor["ticker"]), 26)} {html.escape(mejor["ticker"])}',
+                          f'<span class="napo-up">{fmt_var(mejor["var_dia"])}</span>'))
+        cajas.append(caja("Peor del día", f'{avatar_html(str(peor["ticker"]), 26)} {html.escape(peor["ticker"])}',
+                          f'<span class="napo-down">{fmt_var(peor["var_dia"])}</span>'))
     return f'<div class="napo-res-fila">{"".join(cajas)}</div>'
+
+
+def ficha_activo_html(ticker: str, info: dict, resumen: dict, rango_largo: bool, link_oficial=None) -> str:
+    """Ficha del explorador: logo y nombre, precio grande con variación y datos clave con barra de rango."""
+    var = float(resumen["var"])
+    clase = "napo-up" if var >= 0 else "napo-down"
+    minimo, maximo, ultimo = resumen["min_1a"], resumen["max_1a"], resumen["ultimo"]
+    pos = 50.0 if maximo == minimo else max(0.0, min(100.0, (ultimo - minimo) / (maximo - minimo) * 100))
+    enlace = ""
+    if link_oficial:
+        url, etiqueta = link_oficial
+        if str(url).startswith(("https://", "http://")):
+            enlace = (f'<a class="napo-ir-link" href="{html.escape(url, quote=True)}" target="_blank" '
+                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗</a>')
+    fecha = resumen.get("fecha")
+    dato = f" · último dato {fecha.strftime('%d/%m/%Y')}" if fecha is not None else ""
+    return (
+        '<div class="napo-ficha">'
+        f'<div class="napo-ficha-cab">{avatar_html(ticker, 60)}<div class="napo-ficha-id">'
+        f'<div class="napo-ficha-nombre">{html.escape(info["nombre"])}</div>'
+        f'<div class="napo-ficha-chips"><span>{html.escape(ticker)}</span><span>{html.escape(info["tipo"])}</span>'
+        f'<span>{html.escape(info["sector"])}</span></div></div>{enlace}</div>'
+        f'<div class="napo-ficha-precio"><span class="napo-ficha-p">{html.escape(fmt_pesos(ultimo))}</span>'
+        f'<span class="napo-ficha-var {clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)}</span></div>'
+        f'<div class="napo-ficha-sub">Variación diaria vs. cierre anterior{dato}</div>'
+        '<div class="napo-ficha-datos">'
+        f'<div><small>Volumen</small><b>{fmt_numero(resumen["volumen"], 0)}</b><span>último día operado</span></div>'
+        f'<div><small>Rango del día</small><b>{fmt_pct(resumen["amplitud"])}</b><span>entre el máximo y el mínimo</span></div>'
+        f'<div class="napo-ficha-rango"><small>{"Rango 1 año" if rango_largo else "Rango del último mes"}</small>'
+        f'<div class="napo-barra"><i style="left:{pos:.1f}%"></i></div>'
+        f'<div class="napo-barra-ext"><span>{fmt_numero(minimo, 0)}</span><span>{fmt_numero(maximo, 0)}</span></div></div>'
+        '</div></div>'
+    )

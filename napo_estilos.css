@@ -863,3 +863,86 @@ div[data-baseweb="select"] > div, .stTextInput input { border-radius: 12px !impo
 }
 .napo-tiles { grid-auto-rows: 90px; }
 .napo-tile.big { min-height: 0; }
+
+/* ===================== RONDA 2: menú grande, hora, ficha, radios en píldora ===================== */
+.napo-hora { color: var(--text-2); font-size: 12px; opacity: 0.85; margin-top: -4px; }
+.napo-header-der { gap: 6px; }
+.napo-header-der .napo-pill { margin-top: 4px; }
+
+.stTabs [data-baseweb="tab-list"] { gap: 6px; }
+.stTabs [data-baseweb="tab"] { height: 58px; padding: 0 26px; font-size: 17px; font-weight: 800; letter-spacing: 0; }
+.stTabs [aria-selected="true"] { border-bottom-width: 4px; }
+
+/* Títulos de página sin ancla ni tipografía de Streamlit */
+.napo-pt { font-size: clamp(28px, 3.6vw, 38px); font-weight: 800; letter-spacing: -1px; line-height: 1.1; color: var(--text); margin: 6px 0 6px 0; font-family: 'Inter', sans-serif; }
+.napo-pagina-titulo h2 a, h1 a, h2 a, h3 a, [data-testid="stHeaderActionElements"] { display: none !important; }
+
+/* Íconos de las noticias */
+.napo-cover-logos { flex-wrap: wrap; }
+.napo-cover-emoji {
+    width: 56px; height: 56px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 28px; background: rgba(255, 255, 255, 0.10); border: 1px solid rgba(255, 255, 255, 0.18); backdrop-filter: blur(6px);
+}
+.napo-nota.destacada .napo-cover-emoji { width: 66px; height: 66px; font-size: 34px; }
+.napo-mini-emoji { font-size: 18px; line-height: 24px; }
+
+/* Ficha del explorador */
+.napo-ficha { background: linear-gradient(160deg, #14233F 0%, var(--card) 55%); border: 1px solid var(--border); border-radius: 22px; padding: clamp(16px, 3vw, 26px); margin: 10px 0 14px 0; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28); }
+.napo-ficha-cab { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.napo-ficha-id { flex: 1; min-width: 0; }
+.napo-ficha-nombre { font-size: clamp(22px, 3vw, 30px); font-weight: 800; letter-spacing: -0.6px; color: var(--text); line-height: 1.15; }
+.napo-ficha-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.napo-ficha-chips span { font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.10); color: #CBD5E1; }
+.napo-ficha-precio { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-top: 20px; }
+.napo-ficha-p { font-size: clamp(34px, 6vw, 54px); font-weight: 800; letter-spacing: -1.8px; font-variant-numeric: tabular-nums; color: var(--text); line-height: 1; }
+.napo-ficha-var { font-size: clamp(16px, 2.4vw, 22px); font-weight: 800; font-family: 'JetBrains Mono', monospace; }
+.napo-ficha-sub { color: var(--text-2); font-size: 12.5px; margin-top: 8px; }
+.napo-ficha-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 20px; }
+.napo-ficha-datos > div { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+.napo-ficha-datos small { color: var(--text-2); font-size: 11px; text-transform: uppercase; letter-spacing: 0.9px; font-weight: 700; }
+.napo-ficha-datos b { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.napo-ficha-datos span { color: var(--text-2); font-size: 12px; }
+.napo-barra { position: relative; height: 8px; border-radius: 99px; margin: 12px 4px 6px 4px; background: linear-gradient(90deg, #DC2626, #F59E0B 50%, #16A34A); }
+.napo-barra i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #FFFFFF; border: 3px solid #0B1220; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.napo-barra-ext { display: flex; justify-content: space-between; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Mosaico: casilleros por peso */
+.napo-tile.wide { grid-column: span 2; }
+
+/* Mis activos: resumen con logos */
+.napo-res-lista { grid-column: span 2; }
+.napo-res-logos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+.napo-res-mas { font-weight: 800; color: var(--text-2); font-size: 14px; padding-left: 4px; }
+.napo-res b { display: flex; align-items: center; gap: 8px; }
+
+/* Reportes: acento según el impacto */
+.napo-rep { border-left: 4px solid var(--klein); border-radius: 18px; padding: 20px 22px; }
+.napo-rep.alcista { border-left-color: var(--green); }
+.napo-rep.bajista { border-left-color: var(--red); }
+.napo-rep-titular { font-size: 19px; letter-spacing: -0.3px; }
+.napo-rep-impacto { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 12px; padding: 12px 14px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+
+/* Radios horizontales y pastillas: estilo "segmentos" */
+div[data-testid="stRadio"] > label { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-2); font-weight: 700; }
+div[data-testid="stRadio"] div[role="radiogroup"] { gap: 8px; flex-wrap: wrap; }
+div[data-testid="stRadio"] label[data-baseweb="radio"] {
+    background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 8px 18px; margin: 0;
+    transition: background .15s ease, border-color .15s ease; cursor: pointer;
+}
+div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child { display: none; }
+div[data-testid="stRadio"] label[data-baseweb="radio"]:hover { border-color: rgba(96, 165, 250, 0.6); }
+div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) { background: linear-gradient(135deg, #2563EB, #1D4ED8); border-color: #2563EB; }
+div[data-testid="stRadio"] label[data-baseweb="radio"] p { font-weight: 700; font-size: 14px; }
+button[kind="pills"], button[kind="pillsActive"], div[data-testid="stPills"] button {
+    border-radius: 999px !important; padding: 8px 18px !important; font-weight: 700 !important; font-size: 14px !important;
+}
+button[kind="pillsActive"] { background: linear-gradient(135deg, #2563EB, #1D4ED8) !important; border-color: #2563EB !important; color: #FFFFFF !important; }
+div[data-testid="stTextInput"] input { padding: 12px 14px; font-size: 15px; }
+div[data-baseweb="select"] > div { min-height: 48px; }
+
+@media (max-width: 768px) {
+    .stTabs [data-baseweb="tab"] { height: 46px; padding: 0 12px; font-size: 11.5px; }
+    .napo-res-lista { grid-column: span 1; }
+    .napo-ficha-p { letter-spacing: -1px; }
+    .napo-tile.wide { grid-column: span 1; }
+}

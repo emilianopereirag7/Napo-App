@@ -8,7 +8,7 @@ from streamlit import components
 
 from napo_seguimiento import a_csv, desde_csv, limpiar_lista, lista_vacia, resumir_activos
 from napo_componentes import (
-    avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
+    avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
@@ -26,7 +26,7 @@ FILTROS_TIPO = ["Todos", "Acciones", "CEDEARs"]
 
 def _titulo_pagina(titulo: str, bajada: str = ""):
     st.markdown(
-        f'<div class="napo-pagina-titulo"><h2>{html.escape(titulo)}</h2>'
+        f'<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="2">{html.escape(titulo)}</div>'
         + (f"<p>{html.escape(bajada)}</p>" if bajada else "") + "</div>",
         unsafe_allow_html=True,
     )
@@ -123,51 +123,22 @@ def tab_explorador(precios, reportes):
         df_activo = serie_activo(precios, info["yahoo"])
     resumen = resumen_serie(df_activo)
 
-    with st.container(border=True):
-        top_a, top_b = st.columns([3, 1])
-        with top_a:
-            st.markdown(
-                f'<div class="napo-ficha-titulo">{avatar_html(ticker_sel, 52)}<div><h3>{html.escape(info["nombre"])}</h3>'
-                f'<span>{html.escape(ticker_sel)} · {html.escape(info["sector"])} · {html.escape(info["tipo"])}</span></div></div>',
-                unsafe_allow_html=True,
-            )
-        with top_b:
-            if link_oficial:
-                url_oficial, etiqueta_oficial = link_oficial
-                st.markdown(
-                    f'<div style="text-align:right; padding-top:6px;">'
-                    f'<a class="napo-ir-link" href="{url_oficial}" target="_blank" rel="noopener noreferrer">'
-                    f"{etiqueta_oficial} ↗</a></div>",
-                    unsafe_allow_html=True,
-                )
+    if resumen is None:
+        estado_vacio("Sin precios por ahora", "No pudimos traer los precios de este activo. Probá recargar en unos minutos.", "📉")
+    else:
+        st.markdown(ficha_activo_html(ticker_sel, info, resumen, len(df_activo) > 150, link_oficial), unsafe_allow_html=True)
+        grafico_tradingview(info["yahoo"])
+        st.caption(
+            "Gráfico interactivo de TradingView (indicadores, dibujo y zoom). Los datos de acciones argentinas "
+            "pueden tener demora. NAPO no es parte de TradingView ni recomienda operar."
+        )
 
-        if resumen is None:
-            estado_vacio("Sin precios por ahora", "No pudimos traer los precios de este activo. Probá recargar en unos minutos.", "📉")
-        else:
-            kpi_grid([
-                dict(label="Último precio (ARS)", value=fmt_pesos(resumen["ultimo"])),
-                dict(label="Variación diaria", value=fmt_pct(resumen["var"]),
-                     delta="vs. cierre anterior", positive=resumen["var"] >= 0),
-                dict(label="Volumen", value=fmt_numero(resumen["volumen"], 0), sub="último día operado"),
-                dict(label="Rango 1 año" if len(df_activo) > 150 else "Rango del último mes",
-                     value=f"{fmt_numero(resumen['min_1a'], 0)}–{fmt_numero(resumen['max_1a'], 0)}",
-                     sub="mín–máx de cierres"),
-            ])
-
-            st.markdown("<br>", unsafe_allow_html=True)
-            grafico_tradingview(info["yahoo"])
-            st.caption(
-                "Gráfico interactivo de TradingView (indicadores, dibujo y zoom). Los datos de acciones argentinas "
-                "pueden tener demora. NAPO no es parte de TradingView ni recomienda operar."
-            )
-
-        st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown("**🎯 Último reporte táctico**")
-        propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]
-        if propios:
-            render_reportes(propios[:1], "exp")
-        else:
-            st.caption("Todavía no hay reportes de este activo.")
+    st.markdown(titulo_app("Último reporte táctico"), unsafe_allow_html=True)
+    propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]
+    if propios:
+        render_reportes(propios[:1], "exp")
+    else:
+        st.caption("Todavía no hay reportes de este activo.")
 
 
 def _filas_mercado(precios, tipo_sel: str = "Todos") -> pd.DataFrame:
@@ -234,19 +205,23 @@ def tab_ranking(precios):
     precio = lambda r: fmt_pesos(r["Último"])
     col1, col2 = st.columns(2)
     with col1:
-        section_title("Top Ganadores", "🟢")
+        section_title("Top ganadores", "")
+        st.caption("Las que más subieron hoy.")
         st.markdown(_lista_ranking(df_rend, "Variación (%)", False, precio), unsafe_allow_html=True)
     with col2:
-        section_title("Top Perdedores", "🔴")
+        section_title("Top perdedores", "")
+        st.caption("Las que más bajaron hoy.")
         st.markdown(_lista_ranking(df_rend, "Variación (%)", True, precio), unsafe_allow_html=True)
     col3, col4 = st.columns(2)
     with col3:
-        section_title("Más Operados del Día", "💰")
+        section_title("Más operados del día", "")
+        st.caption("Las que movieron más plata hoy (precio por volumen).")
         st.markdown(_lista_ranking(df_rend, "Monto (M $)", False, lambda r: f"$ {fmt_numero(r['Monto (M $)'], 0)} M"),
                     unsafe_allow_html=True)
     with col4:
-        section_title("Mayor Amplitud del Día", "⚡")
-        st.markdown(_lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"rango {fmt_pct(r['Amplitud (%)'])}",
+        section_title("Más movimiento dentro del día", "")
+        st.caption("Diferencia entre el precio más alto y el más bajo de la rueda, en %. No indica si cerró arriba o abajo.")
+        st.markdown(_lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"rango {fmt_pct(r['Amplitud (%)'])} en el día",
                                    con_variacion=False), unsafe_allow_html=True)
 
     with st.expander("Ver tabla completa del mercado", expanded=False):
@@ -340,7 +315,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
     cab, accion = st.columns([3, 1])
     with cab:
         st.markdown(
-            '<div class="napo-pagina-titulo"><h2>Mis activos</h2>'
+            '<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="2">Mis activos</div>'
             "<p>Seguí las empresas, acciones, CEDEARs y ETF que te interesan. No hace falta informar cuántas unidades tenés ni cuánto pagaste.</p></div>",
             unsafe_allow_html=True,
         )
@@ -576,7 +551,8 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         if not mercado.empty:
             liquidos = mercado.sort_values("Monto (M $)", ascending=False).head(25)  # lo más operado...
             movers = liquidos.reindex(liquidos["Variación (%)"].abs().sort_values(ascending=False, kind="mergesort").index).head(5)  # ...que más se mueve
-            st.markdown(titulo_app("Lo que más se mueve hoy"), unsafe_allow_html=True)
+            st.markdown(titulo_app("Movimientos destacados"), unsafe_allow_html=True)
+            st.caption("Entre las más operadas del día, las que más subieron o bajaron.")
             st.markdown(movers_html([(r["Ticker"], r["Activo"], r["Variación (%)"]) for _, r in movers.iterrows()]),
                         unsafe_allow_html=True)
 

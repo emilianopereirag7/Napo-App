@@ -234,6 +234,9 @@ def filtrar_eventos(
             continue
         if filtro == "Tecnología" and not ({"tecnología", "tecnologia", "technology", "tecnológico", "tecnologico"} & sectores):
             continue
+        if filtro not in FILTROS and filtro != "Todo el mercado":
+            if filtro.casefold() not in sectores:
+                continue
         if consulta:
             texto = " ".join([
                 str(evento.get("title", "")), str(evento.get("summary", "")),
@@ -486,14 +489,18 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     if es_demo:
         _simulador_actualizacion(eventos)
 
-    c_filtro, c_busqueda = st.columns([1, 1.4])
-    with c_filtro:
-        filtro = st.selectbox("Filtrar", FILTROS, key=f"actualidad_filtro_{sufijo}", label_visibility="collapsed")
-    with c_busqueda:
-        busqueda = st.text_input(
-            "Buscar en actualidad", placeholder="🔎 Buscar por empresa, ticker o tema",
-            key=f"actualidad_busqueda_{sufijo}", label_visibility="collapsed",
-        )
+    busqueda = st.text_input(
+        "Buscar en actualidad", placeholder="🔎 Buscar por empresa, ticker o tema",
+        key=f"actualidad_busqueda_{sufijo}", label_visibility="collapsed",
+    )
+    sectores_presentes = sorted({str(x).strip() for e in eventos for x in e.get("sectors", []) if str(x).strip()
+                                 and str(x).strip().casefold() not in ("tecnología", "tecnologia")})
+    opciones = FILTROS + sectores_presentes
+    clave_filtro = f"actualidad_filtro_{sufijo}"
+    if hasattr(st, "pills"):
+        filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed") or "Todo el mercado"
+    else:
+        filtro = st.radio("Filtrar", opciones, horizontal=True, key=clave_filtro, label_visibility="collapsed")
 
     filtrados = filtrar_eventos(eventos, filtro, tickers, busqueda)
     if filtro == "Mis activos" and not tickers:
@@ -530,7 +537,63 @@ _CLASE_ESTADO = {
     "confirmada": "ok", "actualizada": "ok", "en_verificacion": "warn", "reportada": "info",
     "en_desarrollo": "info", "desmentida": "bad", "retirada": "bad",
 }
-_ICONO_ALCANCE = {"global": "🌎", "pais": "🏛️", "sector": "🏭", "empresa": "🏢", "instrumento": "📈"}
+_ICONO_ALCANCE = {"global": "🌎", "pais": "🏛️", "sector": "📊", "empresa": "🏢", "instrumento": "📈"}
+_ICONO_SECTOR = {
+    "tecnologia": "💻", "energia": "⚡", "bancos": "🏦", "finanzas": "💹", "consumo": "🛒", "salud": "🩺",
+    "industria": "⚙️", "agro": "🌾", "mineria": "⛏️", "medios": "📺", "telecomunicaciones": "📡", "etf": "🧺",
+    "autos": "🚗", "inmobiliario": "🏘️", "infraestructura": "🛣️", "materiales": "🧱", "holding": "🗂️",
+    "siderurgia": "🔩",
+}
+# (palabras que activan el ícono, ícono): se evalúan en orden sobre título + resumen + sectores
+_TEMAS = [
+    (("starlink", "satélite", "satelite", "satelital", "spacex"), "🛰️"),
+    (("internet", "conectividad", "banda ancha", "5g", "telecomunicaciones", "fibra"), "📡"),
+    (("avión", "avion", "aerolínea", "aerolinea", "aviación", "aviacion", "vuelo"), "✈️"),
+    (("inteligencia artificial", "chip", "semiconductor", "centro de datos", "gpu"), "🤖"),
+    (("petróleo", "petroleo", "crudo", "vaca muerta", "shale", "oil"), "🛢️"),
+    (("litio", "cobre", "oro ", "minería", "mineria"), "⛏️"),
+    (("soja", "cosecha", "trigo", "maíz", "maiz", "agro", "campo"), "🌾"),
+    (("dólar", "dolar", "tipo de cambio", "cepo", "reservas", "bcra"), "💵"),
+    (("inflación", "inflacion", "ipc", "precios al consumidor"), "📈"),
+    (("tasa", "bonos", "deuda", "riesgo país", "riesgo pais"), "🏷️"),
+    (("banco", "bancari", "crédito", "credito", "préstamo", "prestamo"), "🏦"),
+    (("pagos", "fintech", "billetera", "tarjeta"), "💳"),
+    (("logística", "logistica", "envíos", "envios", "centro de distribución", "entrega"), "📦"),
+    (("resultados", "balance", "ganancias", "trimestre", "ingresos"), "🧾"),
+    (("acuerdo", "alianza", "adquisición", "adquisicion", "fusión", "fusion", "compra de"), "🤝"),
+    (("recomendación", "recomendacion", "precio objetivo", "analistas", "calificación", "calificacion"), "🔎"),
+    (("eléctrico", "electrico", "vehículo", "vehiculo", "automotriz"), "🚗"),
+    (("farmac", "medicamento", "vacuna", "salud"), "💊"),
+    (("cripto", "bitcoin"), "₿"),
+    (("regulación", "regulacion", "ley ", "justicia", "cnv", "demanda", "multa"), "⚖️"),
+    (("elecciones", "gobierno", "presidente", "congreso"), "🏛️"),
+    (("dividendo", "recompra"), "💰"),
+]
+
+
+def _norm(texto: str) -> str:
+    return " " + str(texto or "").casefold() + " "
+
+
+def iconos_tema(evento: dict, maximo: int = 2) -> list[str]:
+    """Hasta dos emojis que resumen de qué trata la noticia (por palabras clave y por sector)."""
+    texto = _norm(" ".join([str(evento.get("title", "")), str(evento.get("summary", "")), " ".join(evento.get("sectors", []))]))
+    iconos: list[str] = []
+    for palabras, icono in _TEMAS:
+        if any(p in texto for p in palabras) and icono not in iconos:
+            iconos.append(icono)
+        if len(iconos) >= maximo:
+            return iconos
+    for sector in evento.get("sectors", []):
+        clave = str(sector).casefold().replace("í", "i").replace("é", "e").replace("á", "a").replace("ó", "o").replace("ú", "u")
+        icono = _ICONO_SECTOR.get(clave)
+        if icono and icono not in iconos:
+            iconos.append(icono)
+            if len(iconos) >= maximo:
+                break
+    if not iconos:
+        iconos.append(_ICONO_ALCANCE.get(evento.get("scope"), "📰"))
+    return iconos[:maximo]
 
 
 def _bajada(texto: str, limite: int = 170) -> str:
@@ -575,7 +638,8 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     bajada = html.escape(_bajada(evento.get("summary", ""), 220 if modo == "destacada" else 150))
 
     if modo == "compacta":
-        logos = "".join(avatar_html(t, 24) for t in tickers[:3])
+        logos = "".join(avatar_html(t, 24) for t in tickers[:3]) + "".join(
+            f'<span class="napo-mini-emoji">{e}</span>' for e in iconos_tema(evento, 1))
         return (
             f'<div class="napo-nota compacta"><div class="napo-nota-body"><div class="napo-nota-fila">{chip}'
             f'<span class="napo-nota-logos">{logos}</span></div>'
@@ -590,10 +654,8 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
         centro = ""
     else:
         fondo = ""
-        centro = (
-            "".join(avatar_html(t, 56 if modo == "destacada" else 46) for t in tickers[:3])
-            or f'<span class="napo-cover-icono">{_ICONO_ALCANCE.get(evento.get("scope"), "📰")}</span>'
-        )
+        emojis = "".join(f'<span class="napo-cover-emoji">{e}</span>' for e in iconos_tema(evento))
+        centro = "".join(avatar_html(t, 60 if modo == "destacada" else 48) for t in tickers[:3]) + emojis
     return (
         f'<div class="napo-nota {modo}"><div class="napo-nota-cover" style="{fondo}">'
         f'<div class="napo-cover-logos">{centro}</div>{chip}</div>'
@@ -658,7 +720,7 @@ def _mostrar_demo():
 
 def tab_actualidad(tickers_seguidos: list[str] | None = None):
     """Actualidad publicada desde Supabase, con aspecto de portal de noticias."""
-    st.markdown('<div class="napo-pagina-titulo"><h2>Actualidad</h2>'
+    st.markdown('<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="2">Actualidad</div>'
                 '<p>Acontecimientos verificados, con fuentes identificadas e historial de cambios.</p></div>',
                 unsafe_allow_html=True)
 
