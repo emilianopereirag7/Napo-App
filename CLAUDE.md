@@ -62,11 +62,12 @@ Principios innegociables:
 **P2 — crecimiento y robustez**
 13. Datos de capitalización/P/E/dividendos desde una fuente licenciada, para dimensionar el mosaico por market cap.
 14. Pasar de Streamlit Community Cloud a un hosting que no se duerma si el tráfico lo justifica.
-15. Tests automáticos básicos (formatos, filtros de actualidad, estadísticas) y CI en GitHub.
+15. Tests automáticos básicos (formatos, filtros de actualidad, estadísticas) y CI en GitHub. — *Hecho: `test_napo.py` (20 tests) + GitHub Actions.*
 16. Video de presentación (el dueño lo graba/narra; entregar guion y textos en pantalla). — *Guion entregado en `GUION_VIDEO.md` (60 s + corte de 15 s, texto de publicación y links con utm).*
 
 ## Antes de cada commit
-- `python3 -m pyflakes app.py napo_*.py` (no debe haber «undefined name») y abrir todas las secciones con la app corriendo.
+- `python -m pytest -q` (tests en `test_napo.py`, sin internet; incluye abrir cada sección con `AppTest`) y `python -m pyflakes app.py napo_*.py` (no debe haber «undefined name»). GitHub los corre solo en cada push (`.github/workflows/tests.yml`).
+- Si cambiás algo visual, además mirá la app corriendo en computadora y celular.
 
 ## Cómo arrancar cada tarea
 1. Leé los archivos involucrados antes de tocar nada. 2. Proponé el cambio en pocas líneas. 3. Implementá. 4. Verificá (app corriendo si se puede). 5. Commit con mensaje claro en castellano. 6. Resumen para Emiliano.

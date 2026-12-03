@@ -1,0 +1,241 @@
+"""Tests automáticos de NAPO. Se corren con:  python -m pytest -q
+
+No usan internet: los datos de mercado, los dólares y Supabase se simulan.
+Si un test falla, GitHub avisa en el commit (ver .github/workflows/tests.yml).
+"""
+import numpy as np
+import pandas as pd
+import pytest
+
+from napo_config import ACTIVOS, SIMBOLOS_TODOS
+
+
+# ---------------------------------------------------------------- datos simulados
+
+def _precios_falsos(simbolos=None, ruedas=260, semilla=1):
+    """Cotizaciones inventadas SOLO para tests (nunca se muestran en la app)."""
+    simbolos = simbolos or SIMBOLOS_TODOS
+    idx = pd.bdate_range(end=pd.Timestamp("2026-12-03"), periods=ruedas)
+    rng = np.random.default_rng(semilla)
+    columnas = {}
+    for s in simbolos:
+        cierre = rng.uniform(50, 3000) * np.exp(np.cumsum(rng.normal(0, 0.02, ruedas)))
+        columnas.update({(s, "Open"): cierre * 0.995, (s, "High"): cierre * 1.01, (s, "Low"): cierre * 0.99,
+                         (s, "Close"): cierre, (s, "Volume"): rng.integers(10_000, 10_000_000, ruedas).astype(float)})
+    df = pd.DataFrame(columnas, index=idx)
+    df.columns = pd.MultiIndex.from_tuples(df.columns)
+    return df
+
+
+DOLARES = {c: {"casa": c, "compra": 1400 + i * 20, "venta": 1450 + i * 20, "fechaActualizacion": "2026-12-03T17:00:00.000Z"}
+           for i, c in enumerate(["oficial", "blue", "bolsa", "contadoconliqui"])}
+
+
+# ---------------------------------------------------------------- formato argentino
+
+def test_formatos_argentinos():
+    from napo_formatos import fmt_numero, fmt_pct, fmt_pesos, fmt_var
+
+    assert fmt_numero(1234567.891) == "1.234.567,89"
+    assert fmt_numero(1450, 0) == "1.450"
+    assert fmt_pesos(1515.97) == "$ 1.515,97"
+    assert fmt_pct(-1.256) == "1,26%"
+    assert fmt_var(1.256) == "+1,26%"
+    assert fmt_var(-0.5) == "-0,50%"
+
+
+# ---------------------------------------------------------------- Mis activos
+
+def test_lista_limpia_deduplica_e_ignora_desconocidos():
+    from napo_seguimiento import limpiar_lista
+
+    df, avisos = limpiar_lista(["ypf", "$GGAL", "YPF", "NOEXISTE", ""], list(ACTIVOS))
+    assert df["ticker"].tolist() == ["YPF", "GGAL"]
+    assert any("NOEXISTE" in a for a in avisos)
+
+
+def test_lista_acepta_csv_viejo_de_cartera():
+    from napo_seguimiento import limpiar_lista
+
+    viejo = pd.DataFrame({"Símbolo": ["PAMP"], "cantidad": [10], "precio_compra": [100]})
+    df, _ = limpiar_lista(viejo, list(ACTIVOS))
+    assert df.columns.tolist() == ["ticker"] and df["ticker"].tolist() == ["PAMP"]  # sin cantidades ni montos
+
+
+# ---------------------------------------------------------------- estadísticas del Explorador
+
+def test_estadisticas_activo():
+    from napo_datos import estadisticas_activo, resumen_serie, serie_activo
+
+    precios = _precios_falsos(["YPFD.BA"])
+    serie = serie_activo(precios, "YPFD.BA")
+    e = estadisticas_activo(serie)
+    assert e["ultimo"] == pytest.approx(float(serie["Close"].iloc[-1]))
+    assert 0 <= e["rsi"] <= 100
+    assert e["caida_max"] <= 0
+    assert e["min_per"] <= e["ultimo"] <= e["max_per"]
+    assert e["sma200"] is not None and e["dias_total"] == 30
+    r = resumen_serie(serie)
+    assert r["var"] == pytest.approx((r["ultimo"] / r["previo"] - 1) * 100)
+
+
+def test_estadisticas_sin_datos():
+    from napo_datos import estadisticas_activo, resumen_serie, serie_activo
+
+    assert estadisticas_activo(pd.DataFrame()) == {}
+    assert resumen_serie(serie_activo(None, "YPFD.BA")) is None
+
+
+# ---------------------------------------------------------------- Actualidad
+
+def _evento(**extra):
+    base = {"id": "e1", "title": "YPF informa resultados", "summary": "Resumen", "scope": "empresa",
+            "countries": ["Argentina"], "sectors": ["Energía"], "related_tickers": ["YPF"], "status": "confirmada",
+            "updated_at": "2026-12-03T15:00:00+00:00", "sources": [], "updates": []}
+    base.update(extra)
+    return base
+
+
+def test_filtros_de_actualidad():
+    from napo_actualidad import filtrar_eventos
+
+    eventos = [_evento(), _evento(id="e2", title="Nvidia y los chips", scope="global", countries=["Estados Unidos"],
+                                  sectors=["Tecnología"], related_tickers=["NVDA"])]
+    assert [e["id"] for e in filtrar_eventos(eventos, "Argentina")] == ["e1"]
+    assert [e["id"] for e in filtrar_eventos(eventos, "Tecnología")] == ["e2"]
+    assert [e["id"] for e in filtrar_eventos(eventos, "Mis activos", ["NVDA"])] == ["e2"]
+    assert filtrar_eventos(eventos, "Mis activos", []) == []
+    assert [e["id"] for e in filtrar_eventos(eventos, busqueda="resultados")] == ["e1"]
+
+
+def test_registro_de_correcciones():
+    from napo_actualidad import correcciones
+
+    ev = _evento(
+        updates=[{"at": "2026-12-03T14:00:00+00:00", "title": "Corregimos la cifra", "detail": "Era 3T, no 2T.", "change_type": "correccion"},
+                 {"at": "2026-12-03T13:00:00+00:00", "title": "Se desmiente", "detail": "x", "change_type": "desmentida"}],
+        sources=[{"name": "Medio X", "source_status": "retirada", "published_at": "2026-12-03T12:00:00+00:00"}],
+    )
+    lista = correcciones(ev)
+    assert [c["title"] for c in lista] == ["Corregimos la cifra", "Fuente retirada: Medio X"]  # la desmentida no cuenta
+    assert correcciones(_evento()) == []
+
+
+# ---------------------------------------------------------------- reportes y voz
+
+def test_parser_del_prompt_maestro():
+    from napo_reportes import parsear_reporte
+
+    texto = ("**Ticker: $PAMP**\n1. **Titular al hueso:** Pampa sube la producción\n2. **Contexto clave:**\n   * Dato 1\n   * Dato 2\n"
+             "3. **Efecto directo en la acción:**\n   * Efecto 1\n4. **Impacto potencial:** 🟢 Alcista — por la producción\n"
+             "5. **Fuente oficial:**\n   * CNV — https://www.cnv.gov.ar/x")
+    d = parsear_reporte(texto)
+    assert d["ticker"] == "PAMP" and d["impacto"] == "alcista"
+    assert d["contexto"] == "Dato 1\nDato 2"
+    assert "cnv.gov.ar" in d["fuente"]
+
+
+def test_voz_legible():
+    from napo_reportes import limpiar_para_voz
+
+    assert limpiar_para_voz("Sube 3% el S&P") == "Sube 3 por ciento el S and P"
+    assert "puntos básicos" in limpiar_para_voz("612 pb")
+    assert "http" not in limpiar_para_voz("Fuente https://x.com/nota")
+
+
+# ---------------------------------------------------------------- La Cocina: plantilla de borradores
+
+def test_plantilla_no_se_puede_publicar():
+    from napo_borradores import PLANTILLA_REPORTE, solo_serializable, tiene_link, tiene_plantilla_sin_completar
+    from napo_reportes import parsear_reporte
+
+    campos = parsear_reporte(PLANTILLA_REPORTE)
+    assert all(tiene_plantilla_sin_completar(v) for v in campos.values() if v)
+    assert not tiene_plantilla_sin_completar("Para completar la operación faltan datos.", "Hay que completar [el trámite]")
+    assert tiene_link("Ámbito — https://www.ambito.com/nota") and not tiene_link("— https://")
+    assert solo_serializable({"a": 1, "audio": b"\x00"}) == {"a": 1}
+
+
+# ---------------------------------------------------------------- resumen del día
+
+def test_resumen_del_dia_solo_con_datos_reales():
+    from napo_resumen import armar_resumen
+
+    r = armar_resumen(_precios_falsos(ruedas=22), DOLARES, {"valor": 612}, None)
+    titulos = [t for t, _ in r["frases"]]
+    assert titulos == ["Índices", "Dólar", "Riesgo país", "Lo más operado"]
+    assert "pesos" in r["voz"] and "$" not in r["voz"] and "(" not in r["voz"]
+    assert armar_resumen(None, None, None, None) == {"frases": [], "voz": ""}  # sin datos, no inventa nada
+    solo_dolar = armar_resumen(None, {"blue": {"venta": 1500}}, None, None)
+    assert [t for t, _ in solo_dolar["frases"]] == ["Dólar"]
+
+
+# ---------------------------------------------------------------- métricas de uso
+
+def test_metricas_de_validacion():
+    from napo_eventos import resumir
+
+    ahora = pd.Timestamp.now(tz="UTC").isoformat()
+    filas = [{"creado": ahora, "tipo": "visita", "detalle": "", "sesion": f"s{i}"} for i in range(10)]
+    filas += [{"creado": ahora, "tipo": "audio", "detalle": "YPF #3", "sesion": "s1"},
+              {"creado": ahora, "tipo": "seccion", "detalle": "Mercado", "sesion": "s2"},
+              {"creado": ahora, "tipo": "cartera", "detalle": "", "sesion": "s2"},
+              {"creado": ahora, "tipo": "entrada", "detalle": "instagram → mercado", "sesion": "s3"}]
+    r = resumir(filas)
+    assert r["visitas_hoy"] == 10
+    assert r["pct_interaccion"] == 20.0  # s1 y s2; la entrada sola no cuenta como interacción
+    assert r["pct_audio"] == 10.0 and r["pct_mis_activos"] == 10.0
+    assert r["entradas_top"] == [("instagram → mercado", 1)]
+    assert list(r["por_dia"].index) == sorted(r["por_dia"].index)  # fechas en orden cronológico
+    assert resumir([])["pct_audio"] is None
+
+
+# ---------------------------------------------------------------- la app completa, sección por sección
+
+SECCIONES = ["Inicio", "Actualidad", "Explorador", "Mercado", "Mis activos", "Reportes en audio", "Ayuda"]
+
+
+@pytest.fixture
+def app_sin_internet(monkeypatch):
+    """Corta toda salida a internet y simula las fuentes de datos."""
+    import requests
+    import yfinance
+
+    import napo_datos
+
+    def sin_red(*args, **kwargs):
+        raise requests.ConnectionError("tests sin internet")
+
+    monkeypatch.setattr(requests, "get", sin_red)
+    monkeypatch.setattr(requests, "post", sin_red)
+    monkeypatch.setattr(requests, "request", sin_red)
+    monkeypatch.setattr(yfinance, "download", lambda simbolos, period="1mo", **kw: _precios_falsos(
+        [simbolos] if isinstance(simbolos, str) else list(simbolos), ruedas=260 if period == "1y" else 22))
+    monkeypatch.setattr(napo_datos, "obtener_dolares", lambda: DOLARES)
+    monkeypatch.setattr(napo_datos, "obtener_riesgo_pais", lambda: {"valor": 612.0, "fecha": "2026-12-03"})
+
+
+@pytest.mark.parametrize("enlace, texto", [
+    ("inicio", "El mercado hoy, en un minuto"), ("actualidad", "Actualidad"), ("explorador", "Explorador de activos"),
+    ("mercado", "Mercado hoy"), ("mis-activos", "Mis activos"), ("reportes", "Reportes en audio"),
+    ("metodologia", "Nuestro método, en cuatro pasos"),
+])
+def test_cada_seccion_abre_sin_errores(app_sin_internet, enlace, texto):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = enlace
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any(texto in str(m.value) for m in at.markdown), f"no aparece «{texto}»"
+
+
+def test_menu_y_mis_activos_en_el_link(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["mis"] = "YPF,GGAL,NOEXISTE"
+    at.run()
+    assert not at.exception
+    assert at.session_state["activos_seguidos"] == ["YPF", "GGAL"]
+    assert at.query_params["mis"] in ("YPF,GGAL", ["YPF,GGAL"])  # el link se limpia solo
