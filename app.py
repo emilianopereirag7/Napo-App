@@ -79,13 +79,22 @@ if mostrar_extras:
 if url_feedback:
     SECCIONES.append("Tu opinión")
 
+
+
+def _mantener_seccion():
+    """Si la persona toca la sección en la que ya está, st.pills la desmarca: la volvemos a marcar."""
+    if st.session_state.get("seccion") is None:
+        st.session_state["seccion"] = st.session_state.get("_ultima_seccion", "Inicio")
+
+
 # Menú principal propio (no usa st.tabs): se ve igual en cualquier versión de Streamlit y solo ejecuta la sección elegida.
 with st.container(key="navprincipal"):
     if hasattr(st, "pills"):
-        seccion = st.pills("Menú", SECCIONES, default="Inicio", key="seccion", label_visibility="collapsed")
+        seccion = st.pills("Menú", SECCIONES, default="Inicio", key="seccion", label_visibility="collapsed", on_change=_mantener_seccion)
     else:
         seccion = st.radio("Menú", SECCIONES, horizontal=True, key="seccion", label_visibility="collapsed")
-seccion = seccion or "Inicio"  # si la persona desmarca la opción, vuelve al inicio
+seccion = seccion if seccion in SECCIONES else "Inicio"
+st.session_state["_ultima_seccion"] = seccion
 
 inicializar_seguimiento()
 if seccion == "Inicio":

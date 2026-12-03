@@ -1093,3 +1093,64 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
     .st-key-navprincipal [data-testid="stButtonGroup"] button { min-height: 46px !important; padding: 0 18px !important; }
     .st-key-navprincipal [data-testid="stButtonGroup"] button p, .st-key-navprincipal [data-testid="stButtonGroup"] button span { font-size: 15px !important; }
 }
+
+/* ===================== RONDA 6: QA de computadora y celular (dic-2026) ===================== */
+/* Menú fijo arriba: Streamlit envuelve el contenedor en un "stLayoutWrapper" de su misma altura,
+   así que el sticky tiene que ir en ese envoltorio (si no existe, sigue funcionando la regla de la ronda 5). */
+[data-testid="stLayoutWrapper"]:has(> .st-key-navprincipal) { position: sticky; top: 0; z-index: 50; }
+
+/* Inter también en los controles de Streamlit (menú, botones, selectores, textos, aclaraciones).
+   La regla vieja usaba [class*="css"], que dejó de existir. No se tocan los <span> para no romper los íconos. */
+.stApp :is(p, li, label, button, input, textarea, td, th, summary, small,
+    [data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"], [data-testid="stWidgetLabel"],
+    [data-testid="stSelectbox"] div, [data-testid="stExpander"] summary) {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+/* La opción elegida del menú siempre en azul: el hover ya no la pisa (en celular el toque dejaba el hover "pegado" y la veías gris). */
+.st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"]:hover {
+    background: linear-gradient(135deg, #2563EB, #1D4ED8) !important; color: #FFFFFF !important;
+}
+@media (hover: none) {
+    .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"]:hover { background: transparent !important; color: #94A3B8 !important; }
+}
+
+/* Datos y estadísticas: columnas un poco más angostas para que en computadora no quede una tarjeta sola en la última fila */
+.napo-bloque .napo-ficha-datos { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+/* Con Inter el menú quedaba 26 px más ancho que la página y "Ayuda" se cortaba: menos relleno lateral */
+.st-key-navprincipal [data-testid="stButtonGroup"] button { padding: 0 20px !important; }
+@media (min-width: 769px) and (max-width: 1100px) {
+    .st-key-navprincipal [data-testid="stButtonGroup"] button { padding: 0 13px !important; min-height: 50px !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button p { font-size: 16px !important; }
+}
+
+@media (max-width: 768px) {
+    .st-key-navprincipal [data-testid="stButtonGroup"] button { padding: 0 16px !important; }
+
+    /* Columnas apiladas: sin el hueco de 64 px que deja gap="large" entre una y otra */
+    [data-testid="stHorizontalBlock"] { row-gap: 12px !important; }
+
+    /* Estadísticas en dos columnas (antes una por fila: la ficha medía más de 2.000 px) */
+    .napo-bloque { padding: 14px 12px 12px 12px; }
+    .napo-bloque .napo-ficha-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .napo-bloque .napo-ficha-datos > div { padding: 10px 11px; min-width: 0; }
+    .napo-bloque .napo-ficha-datos b, .napo-bloque .napo-ficha-datos b span { font-size: 16px; }
+
+    /* Portada de la noticia: la etiqueta de estado ya no se encima con los logos */
+    .napo-nota-cover { padding: 46px 12px 14px 12px; min-height: 0; }
+    .napo-nota.destacada .napo-nota-cover { min-height: 0; }
+    .napo-cover-logos { gap: 8px; }
+    .napo-cover-logos .napo-av { width: 42px !important; height: 42px !important; }
+    .napo-cover-emoji, .napo-nota.destacada .napo-cover-emoji { width: 42px; height: 42px; font-size: 22px; }
+
+    /* Filtros de tema en Actualidad: una sola fila que se desliza de costado (antes ocupaban 10 renglones) */
+    [class*="st-key-actfiltros"] [data-testid="stButtonGroup"] > div[role="radiogroup"], [class*="st-key-actfiltros"] div[role="radiogroup"] {
+        flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+    }
+    [class*="st-key-actfiltros"] div[role="radiogroup"]::-webkit-scrollbar { display: none; }
+    [class*="st-key-actfiltros"] div[role="radiogroup"] button { flex: 0 0 auto; }
+
+    /* Mosaico del mercado: casilleros más bajos para no hacer tanto scroll */
+    .napo-tiles { grid-auto-rows: 74px; }
+}

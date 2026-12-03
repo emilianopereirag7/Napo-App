@@ -548,10 +548,11 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     icono = lambda o: {"Todo el mercado": "🌐", "Mis activos": "📌", "Global": "🌎", "Argentina": "🇦🇷", "Tecnología": "💻"}.get(
         o, _ICONO_SECTOR.get(_norm(o), "▫️"))
     etiqueta = lambda o: f"{icono(o)} {o}"
-    if hasattr(st, "pills"):
-        filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed", format_func=etiqueta) or "Todo el mercado"
-    else:
-        filtro = st.radio("Filtrar", opciones, horizontal=True, key=clave_filtro, label_visibility="collapsed", format_func=etiqueta)
+    with st.container(key=f"actfiltros_{sufijo}"):  # clase .st-key-actfiltros_*: en celular los filtros se deslizan de costado
+        if hasattr(st, "pills"):
+            filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed", format_func=etiqueta) or "Todo el mercado"
+        else:
+            filtro = st.radio("Filtrar", opciones, horizontal=True, key=clave_filtro, label_visibility="collapsed", format_func=etiqueta)
 
     filtrados = filtrar_eventos(eventos, filtro, tickers, busqueda)
     if activo_sel != "Todos los activos":
