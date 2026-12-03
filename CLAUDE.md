@@ -55,7 +55,7 @@ Principios innegociables:
 
 **P1 — producto**
 7. **Persistir «Mis activos»** entre sesiones/dispositivos (ID anónimo o login simple con Supabase), sin pedir cantidades ni montos. — *Hecho (versión sin login): la lista vive en el link `?mis=YPF,GGAL` (`guardar_lista_en_link` al final de `app.py`); sobrevive a recargas y favoritos, y se comparte con el link. Pendiente si hace falta: login para sincronizar entre dispositivos sin compartir el link.*
-8. QA completo en celular (menú, mosaico, ficha, estadísticas).
+8. QA completo en celular (menú, mosaico, ficha, estadísticas). — *Hecho (dic-2026): recorrida de las 7 secciones a 320–390 px; Inicio más corto en celular, botones y listas sin cortes.*
 9. Estados vacíos útiles (activo sin noticias → sugerir ver Explorador/seguir). — *Hecho: «⭐ Seguir» y «Noticias de X» en el Explorador, accesos rápidos en Mis activos vacío, botones para salir de filtros sin resultados (`boton_ir` en `napo_componentes.py`).*
 10. Camino para principiantes: glosario inline (RSI, volatilidad, amplitud) y "Resumen del día en 2 minutos" con audio como pieza central. — *Glosario hecho: desplegables «Explicado simple» en estadísticas del Explorador y panel de dólares (`GLOSARIO_INDICADORES`, `GLOSARIO_DOLARES`). «Resumen del día» hecho: `napo_resumen.py`, arriba en Inicio, con audio a pedido (se guarda 30 min; los fallos no se guardan).*
 11. Texto del reporte dentro de la misma caja del reproductor de audio. — *Hecho: `render_reportes` arma una caja (`st.container(key="repcaja_...")`) con titular, audio y texto; «Efecto» e «Impacto» marcados como interpretación.*

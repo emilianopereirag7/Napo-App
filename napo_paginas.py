@@ -45,7 +45,7 @@ def _coincide_tipo(tipo: str, filtro: str) -> bool:
 
 def panel_cambiario(dolares, riesgo_pais):
     """Tarjetas de dólares y riesgo país."""
-    section_title("Panel Cambiario", "💵")
+    section_title("Panel cambiario", "💵")
 
     if dolares is None and riesgo_pais is None:
         estado_vacio("Cotizaciones no disponibles", "No pudimos traer las cotizaciones en este momento. Probá recargar la página en unos minutos.", "💵")
@@ -99,7 +99,7 @@ def render_reportes(lista, prefijo: str):
                     else:
                         st.caption("No pudimos cargar el audio de este reporte. Probá de nuevo en unos minutos.")
                 else:
-                    st.button("🎧 Escuchar este reporte · menos de 2 minutos", key=f"btn_{clave}", on_click=_marcar_audio,
+                    st.button("🎧 Escuchar · menos de 2 min", key=f"btn_{clave}", on_click=_marcar_audio,
                               args=(clave, rep["id"], rep["ticker"]))
             st.markdown(reporte_html(rep, "cuerpo"), unsafe_allow_html=True)
 
@@ -117,7 +117,7 @@ def tab_explorador(precios, reportes):
         ticker_sel = st.selectbox(
             "Buscar activo", opciones, label_visibility="collapsed", key=f"exp_ticker_{tipo_sel}",  # un selector por filtro: no saltan entre sí
             index=opciones.index("YPF") if "YPF" in opciones else 0,
-            format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}",
+            format_func=lambda t: t if ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}",
         )
     if st.session_state.get("_ult_tipo") != tipo_sel:  # cambió el filtro: el activo mostrado cambia solo, no cuenta
         st.session_state["_ult_tipo"] = tipo_sel
@@ -232,7 +232,7 @@ def tab_ranking(precios):
     with col4:
         section_title("Más movimiento dentro del día", "")
         st.caption("Diferencia entre el precio más alto y el más bajo de la rueda, en %. No indica si cerró arriba o abajo.")
-        st.markdown(_lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"rango {fmt_pct(r['Amplitud (%)'])} en el día",
+        st.markdown(_lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"↕ {fmt_pct(r['Amplitud (%)'])}",
                                    con_variacion=False), unsafe_allow_html=True)
 
     with st.expander("Ver tabla completa del mercado", expanded=False):
@@ -396,7 +396,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
 
     # --- administración de la lista (al final de la página)
     base = ss["seguimiento_base"]
-    with st.expander("✏️ Administrar mi lista (quitar, importar o descargar)", expanded=False):
+    with st.expander("✏️ Administrar mi lista", expanded=False):
         archivo = st.file_uploader("Importar una lista guardada (CSV)", type=["csv"], key="seguimiento_archivo")
         if archivo is not None:
             firma = (archivo.name, archivo.size)
@@ -534,7 +534,8 @@ def tab_reportes(reportes):
     tickers = ["Todos"] + sorted({r["ticker"] for r in reportes})
     col_filtro, _ = st.columns([1, 2])
     with col_filtro:
-        filtro = st.selectbox("Filtrar por activo", tickers, key="filtro_reportes")
+        st.markdown('<div class="napo-etiqueta">Filtrar por activo</div>', unsafe_allow_html=True)
+        filtro = st.selectbox("Filtrar por activo", tickers, key="filtro_reportes", label_visibility="collapsed")
     visibles = [r for r in reportes if filtro == "Todos" or r["ticker"] == filtro]
     cantidad = st.session_state.get("reportes_visibles", 5)
 
