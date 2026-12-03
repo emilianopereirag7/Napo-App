@@ -8,7 +8,7 @@ from napo_config import (
     BG_CARD, BG_CARD_ALT, BORDER_SUBTLE, DOLARES_PANEL, INDICES_MARQUESINA, KLEIN_BLUE_LIGHT, TEXT_PRIMARY, TEXT_SECONDARY,
     YOSHI_GREEN, YOSHI_ORANGE, YOSHI_RED,
 )
-from napo_contenido import GLOSARIO_DOLARES, GLOSARIO_INDICADORES, TEXTO_BANNER, TEXTO_PIE
+from napo_contenido import GLOSARIO_INDICADORES, TEXTO_BANNER, TEXTO_PIE
 from napo_datos import resumen_serie, serie_activo
 from napo_logos import logo_url
 from napo_secretos import secreto
@@ -66,29 +66,38 @@ def _lista_html(texto: str) -> str:
     return "<ul>" + "".join(f"<li>{html.escape(item)}</li>" for item in items) + "</ul>"
 
 
-def reporte_html(rep: dict) -> str:
-    """Tarjeta de un reporte táctico (todo el texto va escapado)."""
+def reporte_html(rep: dict, parte: str = "todo") -> str:
+    """Tarjeta de un reporte táctico (todo el texto va escapado).
+
+    parte: "todo" (tarjeta completa), "cabeza" (ticker, fecha y titular) o "cuerpo" (el resto). Cabeza y cuerpo
+    se usan para poner el reproductor de audio en el medio, dentro de la misma caja.
+    """
     emoji, etiqueta = IMPACTOS.get(rep.get("impacto"), ("⚪", "Neutral"))
     clase = {"alcista": "napo-badge-up", "bajista": "napo-badge-down"}.get(rep.get("impacto"), "napo-badge-neutral")
     fecha = parse_iso(rep.get("creado"))
-    partes = [
-        f'<div class="napo-rep {html.escape(str(rep.get("impacto") or "neutral"))}">',
+    impacto = html.escape(str(rep.get("impacto") or "neutral"))
+    cabeza = [
         f'<div class="napo-rep-head"><span class="napo-rep-id">{avatar_html(str(rep.get("ticker", "")), 30)}<span class="napo-tag">{html.escape(str(rep.get("ticker", "")))}</span></span>'
         f'<span class="napo-rep-fecha">{fecha.strftime("%d/%m/%Y %H:%M") if fecha else ""}</span></div>',
         f'<div class="napo-rep-titular">{html.escape(str(rep.get("titular", "")))}</div>',
     ]
+    cuerpo = []
     if rep.get("contexto"):
-        partes.append(f'<div class="napo-rep-label">Contexto</div>{_lista_html(rep["contexto"])}')
+        cuerpo.append(f'<div class="napo-rep-label">Contexto <i>hechos</i></div>{_lista_html(rep["contexto"])}')
     if rep.get("efecto"):
-        partes.append(f'<div class="napo-rep-label">Efecto en la acción</div>{_lista_html(rep["efecto"])}')
-    partes.append(
+        cuerpo.append(f'<div class="napo-rep-label">Efecto en la acción <i class="interp">interpretación</i></div>{_lista_html(rep["efecto"])}')
+    cuerpo.append(
+        f'<div class="napo-rep-label">Impacto potencial <i class="interp">interpretación</i></div>'
         f'<div class="napo-rep-impacto"><span class="{clase}">{emoji} {etiqueta}</span>'
         f'<span class="napo-rep-just">{html.escape(str(rep.get("justificacion", "")))}</span></div>'
     )
     if rep.get("fuente"):
-        partes.append(f'<div class="napo-rep-fuente">Fuente: {html.escape(str(rep["fuente"]))}</div>')
-    partes.append("</div>")
-    return "".join(partes)
+        cuerpo.append(f'<div class="napo-rep-fuente">Fuente: {html.escape(str(rep["fuente"]))}</div>')
+    if parte == "cabeza":
+        return f'<div class="napo-rep napo-rep-cabeza {impacto}">' + "".join(cabeza) + "</div>"
+    if parte == "cuerpo":
+        return f'<div class="napo-rep napo-rep-cuerpo {impacto}">' + "".join(cuerpo) + "</div>"
+    return f'<div class="napo-rep {impacto}">' + "".join(cabeza + cuerpo) + "</div>"
 
 
 def _tarjeta_short(s: dict) -> str:

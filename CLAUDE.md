@@ -55,7 +55,7 @@ Principios innegociables:
 8. QA completo en celular (menú, mosaico, ficha, estadísticas).
 9. Estados vacíos útiles (activo sin noticias → sugerir ver Explorador/seguir).
 10. Camino para principiantes: glosario inline (RSI, volatilidad, amplitud) y "Resumen del día en 2 minutos" con audio como pieza central. — *Glosario hecho: desplegables «Explicado simple» en estadísticas del Explorador y panel de dólares (`GLOSARIO_INDICADORES`, `GLOSARIO_DOLARES`). Falta: «Resumen del día».*
-11. Texto del reporte dentro de la misma caja del reproductor de audio.
+11. Texto del reporte dentro de la misma caja del reproductor de audio. — *Hecho: `render_reportes` arma una caja (`st.container(key="repcaja_...")`) con titular, audio y texto; «Efecto» e «Impacto» marcados como interpretación.*
 12. Campo `image_url` en noticias (Supabase + La Cocina) para portada propia/licenciada. No usar caras de personas reales generadas por IA.
 
 **P2 — crecimiento y robustez**
@@ -63,6 +63,9 @@ Principios innegociables:
 14. Pasar de Streamlit Community Cloud a un hosting que no se duerma si el tráfico lo justifica.
 15. Tests automáticos básicos (formatos, filtros de actualidad, estadísticas) y CI en GitHub.
 16. Video de presentación (el dueño lo graba/narra; entregar guion y textos en pantalla).
+
+## Antes de cada commit
+- `python3 -m pyflakes app.py napo_*.py` (no debe haber «undefined name») y abrir todas las secciones con la app corriendo.
 
 ## Cómo arrancar cada tarea
 1. Leé los archivos involucrados antes de tocar nada. 2. Proponé el cambio en pocas líneas. 3. Implementá. 4. Verificá (app corriendo si se puede). 5. Commit con mensaje claro en castellano. 6. Resumen para Emiliano.

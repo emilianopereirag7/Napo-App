@@ -15,7 +15,7 @@ from napo_componentes import (
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
 from napo_contenido import (
-    ESTADOS_EXPLICADOS, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
+    ESTADOS_EXPLICADOS, GLOSARIO_DOLARES, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
 )
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
 from napo_datos import cargar_historial, estadisticas_activo, recortar_rango, resumen_serie, serie_activo
@@ -23,7 +23,7 @@ from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import render_actualidad_de_activos, render_ultimas_noticias
 from napo_graficos import grafico_heatmap, grafico_precio, leyenda_heatmap_html
-from napo_reportes import guion_audio, obtener_audio, reportes_configurados
+from napo_reportes import obtener_audio, reportes_configurados
 from napo_shorts import url_video
 
 FILTROS_TIPO = ["Todos", "Acciones", "CEDEARs"]
@@ -84,22 +84,23 @@ def _mostrar_mas(cantidad: int):
 
 
 def render_reportes(lista, prefijo: str):
-    """Dibuja reportes con su botón de audio. El audio se baja recién cuando alguien lo pide."""
+    """Cada reporte en una sola caja: titular, audio y texto. El audio se baja recién cuando alguien lo pide."""
     for rep in lista:
-        st.markdown(reporte_html(rep), unsafe_allow_html=True)
-        if not rep.get("tiene_audio"):
-            continue
-        clave = f"audio_{prefijo}_{rep['id']}"
-        if st.session_state.get(clave):
-            audio = obtener_audio(rep["id"])
-            if audio:
-                reproductor_audio(audio, str(rep.get("ticker", "")), str(rep.get("titular", "")), rep.get("impacto"))
-                with st.expander("📄 Ver el texto que se lee en el audio", expanded=False):
-                    st.write(guion_audio(rep))
-            else:
-                st.caption("No pudimos cargar el audio de este reporte. Probá de nuevo en unos minutos.")
-        else:
-            st.button("🎧 Escuchar este reporte", key=f"btn_{clave}", on_click=_marcar_audio, args=(clave, rep["id"], rep["ticker"]))
+        impacto = rep.get("impacto") if rep.get("impacto") in ("alcista", "bajista") else "neutral"
+        with st.container(key=f"repcaja_{impacto}_{prefijo}_{rep['id']}"):
+            st.markdown(reporte_html(rep, "cabeza"), unsafe_allow_html=True)
+            if rep.get("tiene_audio"):
+                clave = f"audio_{prefijo}_{rep['id']}"
+                if st.session_state.get(clave):
+                    audio = obtener_audio(rep["id"])
+                    if audio:
+                        reproductor_audio(audio, str(rep.get("ticker", "")), str(rep.get("titular", "")), rep.get("impacto"))
+                    else:
+                        st.caption("No pudimos cargar el audio de este reporte. Probá de nuevo en unos minutos.")
+                else:
+                    st.button("🎧 Escuchar este reporte · menos de 2 minutos", key=f"btn_{clave}", on_click=_marcar_audio,
+                              args=(clave, rep["id"], rep["ticker"]))
+            st.markdown(reporte_html(rep, "cuerpo"), unsafe_allow_html=True)
 
 
 def tab_explorador(precios, reportes):

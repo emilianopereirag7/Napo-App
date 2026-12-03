@@ -1228,3 +1228,19 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
 .napo-glosario-c { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 22px; padding: 2px 14px 14px 14px; }
 .napo-glosario-c div { font-size: 13.5px; line-height: 1.5; color: var(--text-2); }
 .napo-glosario-c b { display: block; color: var(--text); font-size: 14px; margin-bottom: 2px; }
+
+/* ===================== RONDA 12: reporte y audio en una sola caja (P1 #11) ===================== */
+[class*="st-key-repcaja_"] { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--klein);
+    border-radius: 18px; padding: 18px 20px 16px 20px; margin-bottom: 14px; gap: 10px !important; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+[class*="st-key-repcaja_alcista"] { border-left-color: var(--green); }
+[class*="st-key-repcaja_bajista"] { border-left-color: var(--red); }
+[class*="st-key-repcaja_"] .napo-rep { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0; border-radius: 0; }
+[class*="st-key-repcaja_"] .napo-rep-titular { margin-bottom: 0; }
+[class*="st-key-repcaja_"] [data-testid="stButton"] button { width: 100%; min-height: 48px; border-radius: 14px; font-weight: 700; }
+[class*="st-key-repcaja_"] iframe { border-radius: 14px; }
+.napo-rep-label i { font-style: normal; font-size: 10.5px; letter-spacing: 0.6px; text-transform: uppercase; margin-left: 6px;
+    padding: 2px 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: var(--text-2); vertical-align: 1px; }
+.napo-rep-label i.interp { background: rgba(249, 115, 22, 0.14); color: #FDBA74; }
+@media (max-width: 768px) {
+    [class*="st-key-repcaja_"] { padding: 14px 14px 12px 14px; }
+}
