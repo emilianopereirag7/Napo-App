@@ -24,7 +24,7 @@ from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_v
 from napo_actualidad import render_actualidad_de_activos, render_ultimas_noticias
 from napo_actualidad_datos import cargar_actualidad_publicada
 from napo_resumen import armar_resumen, armar_resumen_activos, audio_resumen, resumen_html
-from napo_graficos import grafico_heatmap, grafico_precio, leyenda_heatmap_html
+from napo_graficos import grafico_comparacion, grafico_heatmap, grafico_precio, leyenda_heatmap_html, rendimiento_acumulado
 from napo_reportes import obtener_audio, reportes_configurados
 from napo_shorts import url_video
 
@@ -152,6 +152,7 @@ def tab_explorador(precios, reportes):
     if resumen is not None:
         st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
         st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)
+        _bloque_comparar(ticker_sel, info, df_activo)
         st.markdown(titulo_app("Gráfico interactivo"), unsafe_allow_html=True)
         grafico_tradingview(info["yahoo"])
         st.caption(
@@ -165,6 +166,49 @@ def tab_explorador(precios, reportes):
         render_reportes(propios[:1], "exp")
     else:
         st.caption(f"Todavía no hay reportes de {ticker_sel}. Si lo seguís, los vas a ver en «Mis activos» apenas se publiquen.")
+
+
+REFERENCIAS = {"Merval (en pesos)": "^MERV", "S&P 500 (en dólares)": "^GSPC"}
+PERIODOS_COMPARAR = {"1M": 31, "3M": 92, "6M": 183, "1A": 366}
+
+
+def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
+    """Rendimiento del activo contra el Merval, el S&P 500 u otro activo, en el mismo gráfico (todos desde 0%)."""
+    st.markdown(titulo_app("Comparar rendimiento"), unsafe_allow_html=True)
+    col_ref, col_otro, col_per = st.columns([1.3, 1.2, 1.1])
+    with col_ref:
+        st.markdown('<div class="napo-etiqueta">Contra</div>', unsafe_allow_html=True)
+        refs = st.pills("Contra", list(REFERENCIAS), selection_mode="multi", default=["Merval (en pesos)"],
+                        key="cmp_refs", label_visibility="collapsed") if hasattr(st, "pills") else ["Merval (en pesos)"]
+    with col_otro:
+        st.markdown('<div class="napo-etiqueta">Otro activo (opcional)</div>', unsafe_allow_html=True)
+        opciones = ["Ninguno"] + [t for t in ACTIVOS if t != ticker]
+        otro = st.selectbox("Otro activo", opciones, key=f"cmp_otro_{ticker}", label_visibility="collapsed",
+                            format_func=lambda t: t if t == "Ninguno" or ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}")
+    with col_per:
+        periodo = selector_pildoras("Período", list(PERIODOS_COMPARAR), "cmp_periodo", "3M")
+
+    series = {ticker: df_activo["Close"]}
+    for nombre in (refs or [])[:2]:
+        df_ref = serie_activo(cargar_historial(REFERENCIAS[nombre]), REFERENCIAS[nombre])
+        if not df_ref.empty:
+            series[nombre.split(" (")[0]] = df_ref["Close"]
+    if otro != "Ninguno":
+        df_otro = serie_activo(cargar_historial(ACTIVOS[otro]["yahoo"]), ACTIVOS[otro]["yahoo"])
+        if not df_otro.empty:
+            series[otro] = df_otro["Close"]
+    series = dict(list(series.items())[:3])  # como mucho tres líneas: se leen bien en el celular
+    corte = df_activo.index.max() - pd.Timedelta(days=PERIODOS_COMPARAR[periodo])
+    rend = rendimiento_acumulado({n: s[s.index >= corte] for n, s in series.items()})
+    if rend.empty or rend.shape[1] < 2:
+        st.caption("No hay datos suficientes para comparar en este período. Probá con otro período o con otra referencia.")
+        return
+    st.plotly_chart(grafico_comparacion(rend), use_container_width=True, config={"displayModeBar": False})
+    st.caption(
+        "Cuánto subió o bajó cada uno desde el primer día del período (todos arrancan en 0%). "
+        "El activo y el Merval están en pesos y el S&P 500 en dólares: con inflación y devaluación, lo que cotiza "
+        "en pesos suele subir más en pesos. Es historia, no anticipa lo que va a pasar."
+    )
 
 
 def _filas_mercado(precios, tipo_sel: str = "Todos") -> pd.DataFrame:

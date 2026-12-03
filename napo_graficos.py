@@ -192,3 +192,57 @@ def grafico_composicion(df: pd.DataFrame):
         separators=",.",
     )
     return fig
+
+
+# ---------------------------------------------------------------- comparar rendimientos (Explorador)
+# Colores categóricos fijos (paleta validada sobre el fondo oscuro de las tarjetas, sin verde ni rojo,
+# que en NAPO significan suba y baja). El orden no cambia: el activo siempre es azul.
+COLORES_COMPARACION = ["#338CED", "#E76624", "#00A888"]
+
+
+def rendimiento_acumulado(series: dict) -> pd.DataFrame:
+    """Rendimiento en % desde el primer día en común de todas las series (todas arrancan en 0%).
+
+    series: {nombre: Serie de precios de cierre con índice de fechas}. Las series vacías se descartan.
+    """
+    validas = {n: s.dropna() for n, s in series.items() if s is not None and len(s.dropna()) >= 2}
+    if not validas:
+        return pd.DataFrame()
+    df = pd.DataFrame(validas).sort_index().ffill().dropna()
+    if len(df) < 2:
+        return pd.DataFrame()
+    return (df / df.iloc[0] - 1) * 100
+
+
+def grafico_comparacion(rend: pd.DataFrame):
+    """Líneas de rendimiento acumulado (una sola escala, en %), con etiqueta al final de cada línea."""
+    fig = go.Figure()
+    for i, nombre in enumerate(rend.columns):
+        color = COLORES_COMPARACION[i % len(COLORES_COMPARACION)]
+        serie = rend[nombre]
+        fig.add_trace(go.Scatter(
+            x=serie.index, y=serie.values, mode="lines", name=nombre,
+            line=dict(color=color, width=2),
+            hovertemplate=f"{nombre}: %{{y:+.1f}}%<extra></extra>",
+        ))
+        final = float(serie.iloc[-1])
+        fig.add_annotation(  # etiqueta directa al final de la línea (texto en color de texto, no de la serie)
+            x=serie.index[-1], y=final, text=f"{final:+.1f}%".replace(".", ","), showarrow=False,
+            xanchor="left", xshift=6, font=dict(color=TEXT_PRIMARY, size=12),
+        )
+    fig.add_hline(y=0, line=dict(color=BORDER_SUBTLE, width=1))
+    fig.update_layout(
+        height=340,
+        margin=dict(l=10, r=58, t=36, b=10),  # a la derecha, lugar para la etiqueta final de cada línea
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color=TEXT_SECONDARY, size=12),
+        hovermode="x unified",
+        separators=",.",
+        hoverlabel=dict(bgcolor=BG_CARD_ALT, bordercolor=BORDER_SUBTLE, font=dict(color=TEXT_PRIMARY)),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(color=TEXT_PRIMARY, size=12)),
+        xaxis=dict(showgrid=False, linecolor=BORDER_SUBTLE, tickformat="%d/%m", hoverformat="%d/%m/%Y"),
+        yaxis=dict(gridcolor=BORDER_SUBTLE, zeroline=False, side="left", ticksuffix="%", tickformat="+.0f"),
+    )
+    fig.update_xaxes(rangebreaks=[dict(bounds=["sat", "mon"])])
+    return fig

@@ -380,3 +380,17 @@ def test_tus_activos_hoy():
     assert titulos[0] == "Balance" and set(titulos[1:3]) == {"YPF", "SPY"} and titulos[-1] == "Noticias"
     assert "(SPY)" not in r["voz"] and "$" not in r["voz"] and "de tus dos activos" in r["voz"].lower()
     assert armar_resumen_activos(["NOEXISTE"], None, None) == {"frases": [], "voz": ""}
+
+
+def test_rendimiento_acumulado():
+    from napo_graficos import grafico_comparacion, rendimiento_acumulado
+
+    idx = pd.bdate_range("2026-11-02", periods=5)
+    a = pd.Series([100, 110, 121, 110, 120], index=idx)
+    b = pd.Series([50, 55, 60, 45], index=idx[1:])  # empieza un día después: se toma el primer día en común
+    r = rendimiento_acumulado({"A": a, "B": b, "Vacía": pd.Series(dtype=float)})
+    assert list(r.columns) == ["A", "B"]
+    assert r.iloc[0].tolist() == [0.0, 0.0]
+    assert r["A"].iloc[-1] == pytest.approx((120 / 110 - 1) * 100) and r["B"].iloc[-1] == pytest.approx(-10.0)
+    assert len(grafico_comparacion(r).data) == 2
+    assert rendimiento_acumulado({}).empty
