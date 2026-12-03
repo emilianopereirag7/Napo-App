@@ -1071,3 +1071,25 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
 .napo-ficha-datos b span.napo-up, .napo-ficha-datos b.napo-up { color: var(--green) !important; }
 .napo-ficha-datos b span.napo-down, .napo-ficha-datos b.napo-down { color: var(--red) !important; }
 .napo-ficha-datos b span { font-size: 19px; }
+
+/* ===================== RONDA 5: menú principal propio ===================== */
+.st-key-navprincipal { position: sticky; top: 0; z-index: 50; background: rgba(8, 13, 24, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border); padding: 10px 0 10px 0; margin: 4px 0 14px 0; }
+.st-key-navprincipal [data-testid="stButtonGroup"], .st-key-navprincipal div[role="radiogroup"] { flex-wrap: nowrap !important; overflow-x: auto; gap: 6px !important; scrollbar-width: none; }
+.st-key-navprincipal [data-testid="stButtonGroup"]::-webkit-scrollbar { display: none; }
+.st-key-navprincipal [data-testid="stButtonGroup"] button {
+    min-height: 58px !important; padding: 0 28px !important; border-radius: 16px !important; flex: 0 0 auto;
+    background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important; color: #94A3B8 !important;
+}
+.st-key-navprincipal [data-testid="stButtonGroup"] button p, .st-key-navprincipal [data-testid="stButtonGroup"] button span, .st-key-navprincipal [data-testid="stButtonGroup"] button div {
+    font-size: 19px !important; font-weight: 800 !important; letter-spacing: -0.2px !important;
+}
+.st-key-navprincipal [data-testid="stButtonGroup"] button:hover { background: rgba(255, 255, 255, 0.06) !important; color: #FFFFFF !important; transform: none; }
+.st-key-navprincipal [data-testid="stButtonGroup"] button[kind="pillsActive"], .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"],
+.st-key-navprincipal [data-testid="stButtonGroup"] button[aria-pressed="true"] {
+    background: linear-gradient(135deg, #2563EB, #1D4ED8) !important; color: #FFFFFF !important; box-shadow: 0 8px 22px rgba(37, 99, 235, 0.4) !important;
+}
+@media (max-width: 768px) {
+    .st-key-navprincipal [data-testid="stButtonGroup"] button { min-height: 46px !important; padding: 0 18px !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button p, .st-key-navprincipal [data-testid="stButtonGroup"] button span { font-size: 15px !important; }
+}

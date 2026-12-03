@@ -130,13 +130,14 @@ def tab_explorador(precios, reportes):
         estado_vacio("Sin precios por ahora", "No pudimos traer los precios de este activo. Probá recargar en unos minutos.", "📉")
     else:
         st.markdown(ficha_activo_html(ticker_sel, info, resumen, len(df_activo) > 150, link_oficial), unsafe_allow_html=True)
+        st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
+        st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)
+        st.markdown(titulo_app("Gráfico interactivo"), unsafe_allow_html=True)
         grafico_tradingview(info["yahoo"])
         st.caption(
             "Gráfico interactivo de TradingView (indicadores, dibujo y zoom). Los datos de acciones argentinas "
             "pueden tener demora. NAPO no es parte de TradingView ni recomienda operar."
         )
-        st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
-        st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)
 
     st.markdown(titulo_app("Último reporte táctico"), unsafe_allow_html=True)
     propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]
@@ -226,7 +227,7 @@ def _vaciar_seguimiento():
     ss["activos_seguidos"] = []
 
 
-def _inicializar_seguimiento():
+def inicializar_seguimiento():
     """Inicializa la lista y migra automáticamente el estado antiguo de Mi cartera."""
     ss = st.session_state
     if "seguimiento_base" not in ss:
@@ -242,7 +243,7 @@ def _inicializar_seguimiento():
 def _cb_agregar_activo(prefijo: str):
     """Agrega un ticker a la lista de seguimiento, sin cantidades ni costos."""
     ss = st.session_state
-    _inicializar_seguimiento()
+    inicializar_seguimiento()
     ticker = ss.get(f"{prefijo}_nuevo_ticker")
     actuales = ss["seguimiento_base"]["ticker"].tolist()
     if ticker not in ACTIVOS:
@@ -300,7 +301,7 @@ def _tabla_seguimiento(filas):
 def tab_seguimiento(precios, reportes, dolares=None):
     """Mis activos: tu lista de seguimiento como tarjetas con logo, cotización y variaciones, más noticias y reportes."""
     ss = st.session_state
-    _inicializar_seguimiento()
+    inicializar_seguimiento()
     validos = list(ACTIVOS.keys())
 
     cab, accion = st.columns([3, 1])

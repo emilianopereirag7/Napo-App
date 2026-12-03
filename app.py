@@ -32,7 +32,7 @@ from napo_estilos import cargar_estilos
 from napo_actualidad import tab_actualidad
 from napo_eventos import registrar_visita
 from napo_paginas import (
-    tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
+    inicializar_seguimiento, tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
 )
 from napo_reportes import listar_reportes
 from napo_secretos import secreto
@@ -73,37 +73,40 @@ panel_operador()
 
 url_feedback = secreto("FEEDBACK_URL")
 mostrar_extras = secreto("MOSTRAR_EXTRAS", "0") == "1"  # Academia y Noticias en Shorts: ocultas hasta que tengan contenido
-nombres_solapas = ["Inicio", "Actualidad", "Explorador", "Mercado", "Mis activos", "Reportes en audio", "Ayuda"]
+SECCIONES = ["Inicio", "Actualidad", "Explorador", "Mercado", "Mis activos", "Reportes en audio", "Ayuda"]
 if mostrar_extras:
-    nombres_solapas += ["Noticias en Shorts", "Academia NAPO"]
+    SECCIONES += ["Noticias en Shorts", "Academia NAPO"]
 if url_feedback:
-    nombres_solapas.append("Tu opinión")
-solapas = st.tabs(nombres_solapas)
+    SECCIONES.append("Tu opinión")
 
-# «Mis activos» se dibuja primero para que Inicio pueda mostrar el seguimiento actualizado.
-with solapas[4]:
-    tab_seguimiento(precios, reportes, dolares)
-with solapas[0]:
+# Menú principal propio (no usa st.tabs): se ve igual en cualquier versión de Streamlit y solo ejecuta la sección elegida.
+with st.container(key="navprincipal"):
+    if hasattr(st, "pills"):
+        seccion = st.pills("Menú", SECCIONES, default="Inicio", key="seccion", label_visibility="collapsed")
+    else:
+        seccion = st.radio("Menú", SECCIONES, horizontal=True, key="seccion", label_visibility="collapsed")
+seccion = seccion or "Inicio"  # si la persona desmarca la opción, vuelve al inicio
+
+inicializar_seguimiento()
+if seccion == "Inicio":
     tab_inicio(precios, reportes, shorts, dolares, riesgo_pais)
-with solapas[1]:
+elif seccion == "Actualidad":
     tab_actualidad(st.session_state.get("activos_seguidos", []))
-with solapas[2]:
+elif seccion == "Explorador":
     tab_explorador(precios, reportes)
-with solapas[3]:
+elif seccion == "Mercado":
     tab_ranking(precios)
-with solapas[5]:
+elif seccion == "Mis activos":
+    tab_seguimiento(precios, reportes, dolares)
+elif seccion == "Reportes en audio":
     tab_reportes(reportes)
-with solapas[6]:
+elif seccion == "Ayuda":
     tab_ayuda()
-_siguiente = 7
-if mostrar_extras:
-    with solapas[7]:
-        tab_noticias(shorts)
-    with solapas[8]:
-        tab_academia()
-    _siguiente = 9
-if url_feedback:
-    with solapas[_siguiente]:
-        tab_feedback(url_feedback)
+elif seccion == "Noticias en Shorts":
+    tab_noticias(shorts)
+elif seccion == "Academia NAPO":
+    tab_academia()
+elif seccion == "Tu opinión":
+    tab_feedback(url_feedback)
 
 pie_de_pagina()
