@@ -1,0 +1,64 @@
+# NAPO | Panel Táctico Financiero — guía para Claude Code
+
+## Quién es el dueño y cómo trabajar con él
+- Emiliano Pereira García (Argentina). Periodista y especialista en contenido/SEO, cursando un posgrado en finanzas. NAPO es su proyecto propio y su carta de presentación para entrar al sector financiero. **No es desarrollador**: explicá en castellano rioplatense (voseo), simple, sin jerga innecesaria.
+- Trabajá con autonomía: él da el visto bueno general y corrige después. Igual, **frená y preguntá** antes de algo irreversible (borrar datos, cambiar tablas de Supabase, rotar claves, publicar cosas legales).
+- Entregá incrementos chicos que funcionen. Al terminar, resumí en 3–5 líneas qué cambió y qué tiene que probar él.
+- **Nunca subas secretos al repositorio** (claves de Supabase, COCINA_CLAVE, etc.). Viven en los Secrets de Streamlit Cloud.
+
+## Qué es el producto
+Panel informativo y educativo del mercado argentino, en Streamlit Community Cloud (`napofinanzas.streamlit.app`), con Supabase y GitHub. Panel operador oculto en `?cocina=1` ("La Cocina").
+Principios innegociables:
+1. **Informa, no recomienda.** Nada de "comprá/vendé". NAPO no es broker ni asesor (regulación CNV). Mantener los disclaimers.
+2. **Verificabilidad primero:** cada noticia con fuente, fecha, link y estado (Confirmada / Reportada / En verificación…). Separar hecho de interpretación.
+3. **Audio en castellano rioplatense** como diferencial.
+4. Datos reales con posible demora; nunca inventar cifras ni noticias. Los datos de demostración solo se ven con `MOSTRAR_EXTRAS=1`.
+
+## Stack y archivos (todos en la raíz, sin subcarpetas)
+- `app.py`: punto de entrada. Menú propio con `st.pills` dentro de `st.container(key="navprincipal")` (NO usar `st.tabs`: sus estilos fallaron en la versión desplegada). Solo se ejecuta la sección elegida.
+- `napo_config.py` (paleta, activos `ACTIVOS`, URLs) · `napo_contenido.py` (textos, FAQ, disclaimers) · `napo_secretos.py` (`secreto()`) · `napo_formatos.py` (formato argentino)
+- `napo_datos.py` (DolarApi, ArgentinaDatos, Yahoo Finance, `estadisticas_activo`) · `napo_basedatos.py` (Supabase) · `napo_reportes.py` (reportes + voz) · `napo_shorts.py` · `napo_seguimiento.py` (Mis activos)
+- `napo_actualidad*.py` (noticias: feed, datos, admin, integración) · `napo_componentes.py` (piezas HTML) · `napo_paginas.py` (secciones) · `napo_graficos.py` · `napo_logos.py` · `napo_cocina.py`
+- `napo_estilos.py` (**cargador**, no tocar) ≠ `napo_estilos.css` (**estilos**). Son archivos distintos.
+- Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio).
+- Zona horaria fija Argentina (UTC-3, `TZ_ARG`).
+
+## Diseño (sistema visual)
+- Tema oscuro, azul Klein `#2563EB`, fuente **Inter** (números tabulares; no usar tipografía monoespaciada). Verde/rojo solo para variación.
+- Escala: títulos de sección 20 px, texto 15,5 px, aclaraciones 13,5 px, etiquetas en mayúsculas 12 px. Cápsulas redondeadas (`st.pills`) para filtros; tarjetas con borde `--border` y radio 18–22 px.
+- Títulos custom con `<div>`, **no** `<h1–h3>` (Streamlit les agrega ícono de ancla y su propia fuente).
+- Estilos con clases `napo-*` en `napo_estilos.css`; agregar al final, por bloques con comentario.
+- Logos por CSS `background-image` desde el servicio de favicons con whitelist `DOMINIOS` en `napo_logos.py`; si falla, círculo con iniciales.
+
+## Trampas conocidas
+- Las versiones de Streamlit cambian el HTML interno: **evitar selectores `data-baseweb`**; preferir `st.container(key=...)` (clase `.st-key-<key>`), `role=`, y `[data-testid="stButtonGroup"]`.
+- `st.markdown(unsafe_allow_html=True)` sanea HTML: sin JS ni eventos. Los iframes (`components.html`) no pueden hacer clic en el resto de la página.
+- TradingView: usar el iframe `widgetembed` de tamaño fijo (el script autosize se rompía).
+- El sandbox de pruebas puede no tener red ni Streamlit: se probó con stubs (`FakeSt`) y mockups HTML + Playwright. Si tenés entorno con Streamlit, **corré la app de verdad** antes de dar algo por hecho.
+- Subir archivos a GitHub por la web: mismo nombre = reemplaza. Con Claude Code esto ya no hace falta: se commitea y Streamlit Cloud redeploya.
+
+## Backlog priorizado (salió de un análisis desde marketing, CEO y usuario final)
+**P0 — contenido y confianza (lo más urgente)**
+1. Flujo editorial sostenible en La Cocina: cargar noticia + reporte + audio en pocos pasos, con plantilla, y **cola de borradores**. Meta: publicar todos los días.
+2. **Registro visible de correcciones** (qué cambió y cuándo) en cada noticia, para cuidar la reputación.
+3. Dominio propio y página de "Quiénes somos / Metodología" (cómo verificamos, cómo corregimos, fuentes).
+4. **Canal de retorno**: captura de email o link a canal de WhatsApp/Telegram (sin pedir datos sensibles).
+5. Métricas de validación en `napo_eventos`: retorno a 7 días, reproducciones de audio, noticias abiertas, uso de Mis activos. Panel simple en La Cocina.
+6. Revisión legal (la hace una persona abogada, no Claude): disclaimers, uso de logos/marcas, términos de uso de Yahoo Finance y TradingView. Dejar el texto preparado.
+
+**P1 — producto**
+7. **Persistir «Mis activos»** entre sesiones/dispositivos (ID anónimo o login simple con Supabase), sin pedir cantidades ni montos.
+8. QA completo en celular (menú, mosaico, ficha, estadísticas).
+9. Estados vacíos útiles (activo sin noticias → sugerir ver Explorador/seguir).
+10. Camino para principiantes: glosario inline (RSI, volatilidad, amplitud) y "Resumen del día en 2 minutos" con audio como pieza central.
+11. Texto del reporte dentro de la misma caja del reproductor de audio.
+12. Campo `image_url` en noticias (Supabase + La Cocina) para portada propia/licenciada. No usar caras de personas reales generadas por IA.
+
+**P2 — crecimiento y robustez**
+13. Datos de capitalización/P/E/dividendos desde una fuente licenciada, para dimensionar el mosaico por market cap.
+14. Pasar de Streamlit Community Cloud a un hosting que no se duerma si el tráfico lo justifica.
+15. Tests automáticos básicos (formatos, filtros de actualidad, estadísticas) y CI en GitHub.
+16. Video de presentación (el dueño lo graba/narra; entregar guion y textos en pantalla).
+
+## Cómo arrancar cada tarea
+1. Leé los archivos involucrados antes de tocar nada. 2. Proponé el cambio en pocas líneas. 3. Implementá. 4. Verificá (app corriendo si se puede). 5. Commit con mensaje claro en castellano. 6. Resumen para Emiliano.
