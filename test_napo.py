@@ -369,3 +369,14 @@ def test_link_a_reporte_compartido(app_sin_internet, monkeypatch):
     assert at.session_state["seccion"] == "Reportes en audio"
     assert any("Te compartieron este reporte" in str(m.value) for m in at.markdown)
     assert "r" not in at.query_params
+
+
+def test_tus_activos_hoy():
+    from napo_resumen import armar_resumen_activos
+
+    eventos = [{"title": "YPF presenta resultados", "related_tickers": ["YPF"], "updated_at": "2026-12-03T15:00:00+00:00"}]
+    r = armar_resumen_activos(["YPF", "SPY", "NOEXISTE"], _precios_falsos(ruedas=22), eventos)
+    titulos = [t for t, _ in r["frases"]]
+    assert titulos[0] == "Balance" and set(titulos[1:3]) == {"YPF", "SPY"} and titulos[-1] == "Noticias"
+    assert "(SPY)" not in r["voz"] and "$" not in r["voz"] and "de tus dos activos" in r["voz"].lower()
+    assert armar_resumen_activos(["NOEXISTE"], None, None) == {"frases": [], "voz": ""}

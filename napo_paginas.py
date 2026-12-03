@@ -23,7 +23,7 @@ from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import render_actualidad_de_activos, render_ultimas_noticias
 from napo_actualidad_datos import cargar_actualidad_publicada
-from napo_resumen import armar_resumen, audio_resumen, resumen_html
+from napo_resumen import armar_resumen, armar_resumen_activos, audio_resumen, resumen_html
 from napo_graficos import grafico_heatmap, grafico_precio, leyenda_heatmap_html
 from napo_reportes import obtener_audio, reportes_configurados
 from napo_shorts import url_video
@@ -463,6 +463,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
                                   help=ACTIVOS[ticker]["nombre"], use_container_width=True)
         else:
             registrar_una_vez("cartera", "", "_seguimiento_evento")
+            _bloque_resumen_mis_activos(vigente["ticker"].tolist(), precios)
             filas = resumir_activos(vigente["ticker"].tolist(), precios, ACTIVOS, dolares)
             st.markdown(resumen_seguimiento_html(filas), unsafe_allow_html=True)
             st.markdown(
@@ -612,30 +613,50 @@ def _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos):
         estado_vacio("Mercado sin datos por ahora", "No pudimos traer los precios del mercado. Probá recargar en unos minutos.", "📉")
 
 
-def _cb_escuchar_resumen():
-    st.session_state["resumen_audio_pedido"] = True
-    registrar("audio", "resumen del día")
+def _cb_pedir_audio(clave: str, detalle: str):
+    st.session_state[clave] = True
+    registrar("audio", detalle)
+
+
+def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_audio: str, subtitulo_audio: str,
+                     fuentes: str | None = None):
+    """Tarjeta de resumen (texto con datos reales) con su audio a pedido. Se usa en Inicio y en Mis activos."""
+    if not resumen["frases"]:
+        return
+    pedido = f"{key}_audio_pedido"
+    with st.container(key=key):
+        extra = {"fuentes": fuentes} if fuentes else {}
+        st.markdown(resumen_html(resumen["frases"], titulo, **extra), unsafe_allow_html=True)
+        if st.session_state.get(pedido):
+            with st.spinner("Preparando la voz…"):
+                audio = audio_resumen(resumen["voz"])
+            if audio:
+                reproductor_audio(audio, "HOY", titulo_audio, subtitulo=subtitulo_audio)
+            else:
+                st.caption("No pudimos generar la voz ahora. El resumen está escrito arriba; probá el audio en unos minutos.")
+        else:
+            st.button(boton, key=f"{key}_escuchar", on_click=_cb_pedir_audio, args=(pedido, subtitulo_audio.lower()),
+                      type="primary", use_container_width=True)
+
+
+def _eventos_publicados() -> list[dict]:
+    publicadas = cargar_actualidad_publicada()
+    return publicadas.get("events", []) if publicadas.get("status") == "ok" else []
 
 
 def _bloque_resumen_dia(precios, dolares, riesgo_pais):
     """«El mercado hoy, en un minuto»: texto con datos reales y, a pedido, el audio."""
-    publicadas = cargar_actualidad_publicada()
-    eventos = publicadas.get("events", []) if publicadas.get("status") == "ok" else []
-    resumen = armar_resumen(precios, dolares, riesgo_pais, eventos)
-    if not resumen["frases"]:
-        return
-    with st.container(key="resumen_dia"):
-        st.markdown(resumen_html(resumen["frases"]), unsafe_allow_html=True)
-        if st.session_state.get("resumen_audio_pedido"):
-            with st.spinner("Preparando la voz…"):
-                audio = audio_resumen(resumen["voz"])
-            if audio:
-                reproductor_audio(audio, "HOY", "Escuchá el resumen del día", subtitulo="Resumen del día")
-            else:
-                st.caption("No pudimos generar la voz ahora. El resumen está escrito arriba; probá el audio en unos minutos.")
-        else:
-            st.button("🎧 Escuchar el resumen · 1 minuto", key="resumen_escuchar", on_click=_cb_escuchar_resumen,
-                      type="primary", use_container_width=True)
+    _tarjeta_resumen(armar_resumen(precios, dolares, riesgo_pais, _eventos_publicados()), "resumen_dia",
+                     "🎧 El mercado hoy, en un minuto", "🎧 Escuchar el resumen · 1 minuto",
+                     "Escuchá el resumen del día", "Resumen del día")
+
+
+def _bloque_resumen_mis_activos(tickers: list[str], precios):
+    """«Tus activos hoy»: el mismo formato, con la lista de la persona."""
+    _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados()), "resumen_mis",
+                     "🎧 Tus activos hoy", "🎧 Escuchar tus activos · 30 segundos",
+                     "Escuchá tus activos de hoy", "Tus activos",
+                     fuentes="Fuentes: Yahoo Finance y noticias publicadas en NAPO.")
 
 
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):

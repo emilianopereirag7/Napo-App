@@ -90,10 +90,15 @@ _PRONUNCIACION = [
 _TICKERS_AMBIGUOS = {"V", "MA", "BA", "GE", "PG", "NU", "YPF"}
 
 
+def nombre_hablado(nombre: str) -> str:
+    """Nombre sin el ticker entre paréntesis: «ETF S&P 500 (SPY)» → «ETF S&P 500»."""
+    return re.sub(r"\s*\([^)]*\)", "", str(nombre or "")).strip()
+
+
 def _ticker_por_nombre(m: re.Match) -> str:
     ticker = m.group(0)
     if ticker in ACTIVOS and ticker not in _TICKERS_AMBIGUOS:
-        return ACTIVOS[ticker]["nombre"]
+        return nombre_hablado(ACTIVOS[ticker]["nombre"])
     return ticker
 
 

@@ -15,7 +15,7 @@ from napo_config import ACTIVOS, TZ_ARG
 from napo_datos import resumen_serie, serie_activo
 from napo_formatos import fmt_numero
 from napo_reportes import generar_audio
-from napo_voz import preparar_para_voz
+from napo_voz import nombre_hablado, preparar_para_voz
 
 _DOLARES = [("oficial", "el oficial"), ("bolsa", "el MEP"), ("contadoconliqui", "el contado con liquidación"), ("blue", "el blue")]
 
@@ -38,7 +38,7 @@ def _dia(fecha) -> str:
 
 
 def _nombre(ticker: str) -> str:
-    return ACTIVOS.get(ticker, {}).get("nombre", ticker)
+    return nombre_hablado(ACTIVOS.get(ticker, {}).get("nombre", ticker))
 
 
 def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> dict:
@@ -133,6 +133,62 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     return {"frases": frases, "voz": texto_voz}
 
 
+def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | None, maximo_voz: int = 6) -> dict:
+    """«Tus activos hoy»: cómo le fue a cada activo seguido en la última rueda y si hay noticias nuevas.
+
+    Igual que el resumen del día: solo datos reales; un activo sin precio no se menciona.
+    """
+    filas = []
+    for ticker in tickers:
+        datos = ACTIVOS.get(ticker)
+        r = resumen_serie(serie_activo(precios, datos["yahoo"])) if datos else None
+        if r:
+            filas.append((ticker, datos["nombre"], r["var"], r["ultimo"], r["fecha"]))
+    if not filas:
+        return {"frases": [], "voz": ""}
+    filas.sort(key=lambda f: abs(f[2]), reverse=True)
+    suben = sum(1 for f in filas if f[2] >= 0.05)
+    bajan = sum(1 for f in filas if f[2] <= -0.05)
+    fecha = _dia(filas[0][4])
+
+    def balance(n_total):
+        partes = []
+        if suben:
+            partes.append(f"{suben} {'subió' if suben == 1 else 'subieron'}")
+        if bajan:
+            partes.append(f"{bajan} {'bajó' if bajan == 1 else 'bajaron'}")
+        quietos = n_total - suben - bajan
+        if quietos:
+            partes.append(f"{quietos} {'quedó' if quietos == 1 else 'quedaron'} casi sin cambios")
+        return ", ".join(partes[:-1]) + (" y " if len(partes) > 1 else "") + partes[-1]
+
+    total = len(filas)
+    frases = [("Balance", f"En la última rueda{f' ({fecha})' if fecha else ''}, de tus {total} activos con precio, {balance(total)}.")]
+    for ticker, nombre, var, ultimo, _ in filas[:8]:
+        frases.append((ticker, f"{nombre_hablado(nombre)} {_mueve(var)} · $\u00a0{fmt_numero(ultimo, 2)}"))
+    voz = [f"De tus {total} activos, {balance(total)}."]
+    for ticker, nombre, var, _, _ in filas[:maximo_voz]:
+        voz.append(f"{nombre_hablado(nombre)} {_mueve(var)}.")
+    if total > maximo_voz:
+        voz.append(f"Y tenés {total - maximo_voz} más en la lista.")
+
+    # noticias publicadas que nombran a tus activos
+    if eventos:
+        seguidos = {t.upper() for t in tickers}
+        propias = [e for e in eventos if seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
+        if propias:
+            ultima = max(propias, key=lambda e: str(e.get("updated_at") or ""))
+            titulo = str(ultima.get("title", "")).strip().rstrip(".")
+            frases.append(("Noticias", f"{len(propias)} sobre tus activos. La última: «{titulo}»."))
+            voz.append(f"Sobre tus activos, la última noticia es: {titulo}.")
+
+    texto_voz = preparar_para_voz(
+        "Hola. Estos son tus activos hoy. " + " ".join(voz)
+        + " Datos con posible demora. Información, no recomendación. Esto fue NAPO."
+    )
+    return {"frases": frases, "voz": texto_voz}
+
+
 @st.cache_data(ttl=1800, max_entries=12, show_spinner=False)
 def _audio_guardado(texto: str) -> bytes:
     """Genera la voz una vez por texto y la guarda media hora (todas las visitas comparten el mismo audio)."""
@@ -149,15 +205,16 @@ def audio_resumen(texto: str):
         return None
 
 
-def resumen_html(frases: list[tuple[str, str]]) -> str:
+def resumen_html(frases: list[tuple[str, str]], titulo: str = "🎧 El mercado hoy, en un minuto",
+                 fuentes: str = "Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en NAPO.") -> str:
     filas = "".join(
         f'<div class="napo-resumen-fila"><span>{html.escape(t)}</span><p>{html.escape(x)}</p></div>' for t, x in frases
     )
     ahora = datetime.now(TZ_ARG).strftime("%H:%M")
     return (
-        '<div class="napo-resumen-cab"><div class="napo-resumen-t">🎧 El mercado hoy, en un minuto</div>'
+        f'<div class="napo-resumen-cab"><div class="napo-resumen-t">{html.escape(titulo)}</div>'
         f'<div class="napo-resumen-h">Actualizado {ahora} hs · se arma solo con datos reales</div></div>'
         f'<div class="napo-resumen-cuerpo">{filas}</div>'
-        '<div class="napo-resumen-n">Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en NAPO. '
+        f'<div class="napo-resumen-n">{html.escape(fuentes)} '
         'Datos con posible demora. Describe lo que pasó; no es una recomendación.</div>'
     )
