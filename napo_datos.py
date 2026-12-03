@@ -34,43 +34,82 @@ def obtener_riesgo_pais():
 
 
 TAMANO_LOTE = 40  # símbolos por descarga: si Yahoo rechaza un lote, los demás igual se cargan
+FRESCURA_PRECIOS = 600  # segundos: pasado este tiempo, los precios se actualizan en segundo plano
+ESPERA_TRAS_FALLO = 60  # segundos sin reintentar después de que Yahoo no respondió
 
 
-@st.cache_data(ttl=600, show_spinner="Trayendo precios del mercado…")
+def _bajar_lote(lote):
+    try:
+        datos = yf.download(lote, period="1mo", interval="1d", group_by="ticker", auto_adjust=True,
+                            progress=False, threads=True)
+    except Exception:
+        return None  # ese lote falló: seguimos con los demás
+    return datos if datos is not None and not datos.empty else None
+
+
 def _descargar_precios():
-    """Un mes de cotizaciones diarias de todos los símbolos, en lotes (alcanza para variación, ranking y cartera)."""
-    partes = []
-    for i in range(0, len(SIMBOLOS_TODOS), TAMANO_LOTE):
-        lote = SIMBOLOS_TODOS[i:i + TAMANO_LOTE]
-        try:
-            datos = yf.download(
-                lote,
-                period="1mo",
-                interval="1d",
-                group_by="ticker",
-                auto_adjust=True,
-                progress=False,
-                threads=True,
-            )
-        except Exception:
-            continue  # ese lote falló: seguimos con los demás
-        if datos is not None and not datos.empty:
-            partes.append(datos)
+    """Un mes de cotizaciones diarias de todos los símbolos, en lotes que se bajan en paralelo."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    lotes = [SIMBOLOS_TODOS[i:i + TAMANO_LOTE] for i in range(0, len(SIMBOLOS_TODOS), TAMANO_LOTE)]
+    with ThreadPoolExecutor(max_workers=min(4, len(lotes))) as ejecutor:  # 4 a la vez, no más: Yahoo limita
+        partes = [p for p in ejecutor.map(_bajar_lote, lotes) if p is not None]
     if not partes:
         raise ValueError("Yahoo Finance no devolvió datos")
     return pd.concat(partes, axis=1) if len(partes) > 1 else partes[0]
 
 
-def cargar_precios():
-    """Tabla de precios del mercado o None. Si falla, no reintenta durante 60 segundos."""
-    ahora = time.time()
-    if ahora - st.session_state.get("precios_fallo_ts", 0) < 60:
-        return None
+@st.cache_resource(show_spinner=False)
+def _almacen_precios() -> dict:
+    """Últimos precios buenos, compartidos por todas las visitas mientras la app está despierta."""
+    import threading
+
+    return {"datos": None, "ts": 0.0, "fallo_ts": 0.0, "actualizando": False, "candado": threading.Lock()}
+
+
+def _actualizar_almacen(almacen: dict):
     try:
-        return _descargar_precios()
+        datos = _descargar_precios()
+        almacen["datos"], almacen["ts"] = datos, time.time()
     except Exception:
-        st.session_state["precios_fallo_ts"] = ahora
+        almacen["fallo_ts"] = time.time()
+    finally:
+        almacen["actualizando"] = False
+
+
+def cargar_precios():
+    """Tabla de precios del mercado o None.
+
+    Muestra al instante los últimos precios guardados y, si tienen más de 10 minutos, los actualiza en
+    segundo plano (la próxima visita ya ve los nuevos). Solo la primera visita después de que la app
+    se despierta espera la descarga. Si Yahoo falla, no se reintenta durante un minuto.
+    """
+    import threading
+
+    almacen = _almacen_precios()
+    ahora = time.time()
+    guardados = almacen["datos"]
+    if guardados is not None:
+        vencidos = ahora - almacen["ts"] > FRESCURA_PRECIOS
+        if vencidos and ahora - almacen["fallo_ts"] > ESPERA_TRAS_FALLO:
+            with almacen["candado"]:
+                if not almacen["actualizando"]:
+                    almacen["actualizando"] = True
+                    threading.Thread(target=_actualizar_almacen, args=(almacen,), daemon=True).start()
+        return guardados
+    if ahora - almacen["fallo_ts"] < ESPERA_TRAS_FALLO:
         return None
+    with almacen["candado"]:  # si dos visitas llegan juntas, baja una sola vez
+        if almacen["datos"] is None:
+            with st.spinner("Trayendo precios del mercado…"):
+                _actualizar_almacen(almacen)
+    return almacen["datos"]
+
+
+def antiguedad_precios() -> float | None:
+    """Segundos desde la última descarga buena de precios (None si nunca se bajaron)."""
+    almacen = _almacen_precios()
+    return time.time() - almacen["ts"] if almacen["datos"] is not None else None
 
 
 @st.cache_data(ttl=600, show_spinner="Trayendo el historial del activo…")

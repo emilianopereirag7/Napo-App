@@ -410,3 +410,32 @@ def test_noticias_del_activo(monkeypatch):
     assert {e["id"] for e in napo_actualidad.noticias_del_activo("YPF")} == {"e1", "e3"}
     monkeypatch.setattr(napo_actualidad, "cargar_actualidad_publicada", lambda: {"status": "error", "events": []})
     assert napo_actualidad.noticias_del_activo("YPF") == []
+
+
+def test_precios_al_instante_y_actualizacion_en_segundo_plano(monkeypatch):
+    import threading
+    import time as _time
+
+    import napo_datos
+
+    napo_datos._almacen_precios.clear()
+    llamadas, listo = [], threading.Event()
+
+    def bajar():
+        llamadas.append(1)
+        listo.set()
+        return f"tabla {len(llamadas)}"
+
+    monkeypatch.setattr(napo_datos, "_descargar_precios", bajar)
+    assert napo_datos.cargar_precios() == "tabla 1"  # primera visita: espera la descarga
+    assert napo_datos.cargar_precios() == "tabla 1" and len(llamadas) == 1  # frescos: no vuelve a bajar
+    napo_datos._almacen_precios()["ts"] -= napo_datos.FRESCURA_PRECIOS + 1  # pasaron más de 10 minutos
+    listo.clear()
+    assert napo_datos.cargar_precios() == "tabla 1"  # vencidos: devuelve lo guardado sin esperar...
+    assert listo.wait(5)  # ...y actualiza en segundo plano
+    for _ in range(50):
+        if napo_datos._almacen_precios()["datos"] == "tabla 2":
+            break
+        _time.sleep(0.05)
+    assert napo_datos.cargar_precios() == "tabla 2"
+    napo_datos._almacen_precios.clear()
