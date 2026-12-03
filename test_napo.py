@@ -262,3 +262,27 @@ def test_imagen_de_portada():
     # validaciones antes de tocar la base
     assert guardar_imagen("e1", "http://inseguro.com/a.jpg", "Foto")[0] is False
     assert guardar_imagen("e1", "https://ok.com/a.jpg", "")[0] is False  # el crédito es obligatorio
+
+
+def test_la_cocina_revisar_y_publicar(app_sin_internet, monkeypatch):
+    """La Cocina › Actualidad abre con borradores simulados y muestra el editor de imagen de cada uno."""
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad_admin
+
+    borrador = {"id": "00000000-0000-0000-0000-000000000001", "titular": "Borrador de prueba", "resumen_actual": "R",
+                "alcance": "empresa", "estado_editorial": "confirmada", "vigencia": "activa", "importancia": "media",
+                "publicable": False, "requiere_revision": True, "creado_en": "2026-12-03", "actualizado_en": "2026-12-03",
+                "imagen_url": None, "imagen_credito": ""}
+    monkeypatch.setattr(napo_actualidad_admin, "listar_eventos_admin", lambda limite=50: (True, [borrador]))
+    monkeypatch.setattr(napo_actualidad_admin, "_credenciales", lambda: ("https://x.supabase.co", "sb_secret_x"))
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.secrets["COCINA_CLAVE"] = "clave-de-test"
+    at.query_params["cocina"] = "1"
+    at.session_state["cocina_ok"] = True
+    at.session_state["cocina_seccion"] = "🗞️ Actualidad"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Borrador de prueba" in str(m.value) for m in at.markdown)
+    assert any("Link de la imagen" in t.label for t in at.text_input)
