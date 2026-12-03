@@ -1274,3 +1274,12 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
     .st-key-resumen_dia { padding: 14px 14px 12px 14px; }
     .napo-resumen-fila { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* ===================== RONDA 15: imagen de portada en noticias (P1 #12) ===================== */
+.napo-cover-credito { position: absolute; right: 10px; bottom: 8px; font-size: 10.5px; color: rgba(255, 255, 255, 0.85);
+    background: rgba(0, 0, 0, 0.45); padding: 2px 7px; border-radius: 6px; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.napo-nota-cover.con-imagen { width: 100%; aspect-ratio: 2 / 1; min-height: 0 !important; padding: 0; }
+.napo-nota.destacada .napo-nota-cover.con-imagen { aspect-ratio: auto; height: clamp(200px, 26vw, 320px); }
+@media (max-width: 768px) {
+    .napo-nota-cover.con-imagen, .napo-nota.destacada .napo-nota-cover.con-imagen { aspect-ratio: 16 / 9; height: auto; padding: 0; }
+}

@@ -129,6 +129,12 @@ def _mensaje_error(resultado: str) -> str:
     return "No se pudo consultar Actualidad en Supabase. Revisá la conexión y los Secrets del servidor."
 
 
+def falta_columna_imagen(error) -> bool:
+    """True si Supabase rechazó la consulta porque todavía no existe la columna de imagen (falta la migración v12)."""
+    texto = str(error or "")
+    return "imagen_" in texto and ("42703" in texto or "PGRST204" in texto or "does not exist" in texto or "Could not find" in texto)
+
+
 def _tipo_fuente(tipo: str) -> str:
     return TIPOS_FUENTE.get(str(tipo or "").lower(), "Fuente")
 
@@ -233,6 +239,8 @@ def normalizar_registros(
             "updated_at": fila.get("actualizado_en") or fila.get("creado_en"),
             "sources": fuentes_evento.get(evento_id, []),
             "updates": updates,
+            "image_url": fila.get("imagen_url") or None,
+            "image_credit": str(fila.get("imagen_credito") or ""),
             "is_demo": False,
         })
 
@@ -265,19 +273,20 @@ def cargar_actualidad_publicada(limite: int = 100) -> dict[str, Any]:
             ),
         }
 
-    ok, eventos = _pedir_lista(
-        TABLAS["eventos"],
-        {
-            "select": (
-                "id,titular,resumen_actual,alcance,paises,sectores,estado_editorial,vigencia,"
-                "importancia,fecha_acontecimiento,publicado_en,creado_en,actualizado_en"
-            ),
-            "publicable": "eq.true",
-            "requiere_revision": "eq.false",
-            "order": "actualizado_en.desc",
-            "limit": str(max(1, min(int(limite), 200))),
-        },
+    columnas = (
+        "id,titular,resumen_actual,alcance,paises,sectores,estado_editorial,vigencia,"
+        "importancia,fecha_acontecimiento,publicado_en,creado_en,actualizado_en"
     )
+    filtros = {
+        "publicable": "eq.true",
+        "requiere_revision": "eq.false",
+        "order": "actualizado_en.desc",
+        "limit": str(max(1, min(int(limite), 200))),
+    }
+    # La imagen de portada llega con la migración v12. Si todavía no se corrió, se lee como antes.
+    ok, eventos = _pedir_lista(TABLAS["eventos"], {"select": columnas + ",imagen_url,imagen_credito", **filtros})
+    if not ok and falta_columna_imagen(eventos):
+        ok, eventos = _pedir_lista(TABLAS["eventos"], {"select": columnas, **filtros})
     if not ok:
         return {"status": "error", "events": [], "message": _mensaje_error(eventos)}
     if not eventos:

@@ -14,7 +14,7 @@ import streamlit as st
 
 from napo_config import ACTIVOS
 
-from napo_actualidad_datos import credencial_backend_configurada, cargar_actualidad_publicada
+from napo_actualidad_datos import credencial_backend_configurada, cargar_actualidad_publicada, falta_columna_imagen
 from napo_actualidad_integracion import (
     MAX_RESUMEN_MACRO, armar_fuentes_adicionales, armar_payload_desde_reporte, armar_payload_macro,
 )
@@ -237,11 +237,34 @@ def guardar_borrador_y_vincular_reporte(
 
 @st.cache_data(ttl=15, show_spinner=False)
 def listar_eventos_admin(limite: int = 50) -> tuple[bool, Any]:
-    return _get("actualidad_eventos", {
-        "select": "id,titular,resumen_actual,alcance,estado_editorial,vigencia,importancia,publicable,requiere_revision,creado_en,actualizado_en",
-        "order": "actualizado_en.desc",
-        "limit": str(max(1, min(int(limite), 100))),
-    })
+    columnas = "id,titular,resumen_actual,alcance,estado_editorial,vigencia,importancia,publicable,requiere_revision,creado_en,actualizado_en"
+    params = {"order": "actualizado_en.desc", "limit": str(max(1, min(int(limite), 100)))}
+    ok, datos = _get("actualidad_eventos", {"select": columnas + ",imagen_url,imagen_credito", **params})
+    if not ok and falta_columna_imagen(datos):  # migración v12 sin correr: se lista como antes
+        return _get("actualidad_eventos", {"select": columnas, **params})
+    return ok, datos
+
+
+def guardar_imagen(evento_id: str, url: str, credito: str) -> tuple[bool, Any]:
+    """Guarda (o quita, con url vacía) la imagen de portada de un acontecimiento."""
+    url, credito = str(url or "").strip(), str(credito or "").strip()
+    if url and not url.lower().startswith("https://"):
+        return False, "La imagen tiene que ser un link que empiece con https://"
+    if url and not credito:
+        return False, "Completá el crédito de la imagen (por ejemplo, «Foto: propia» o «Foto: Unsplash / Autor»)."
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "select": "id"},
+                     {"imagen_url": url or None, "imagen_credito": credito[:120] if url else ""})
+    if not ok and falta_columna_imagen(res):
+        return False, "Falta la migración v12 (supabase_migracion_v12_imagen_portada.sql): corrila en Supabase y volvé a intentar."
+    if ok and not res:
+        return False, "No encontré ese acontecimiento."
+    if ok:
+        listar_eventos_admin.clear()
+        try:
+            cargar_actualidad_publicada.clear()
+        except Exception:
+            pass
+    return ok, res
 
 
 def publicar_evento(evento_id: str) -> tuple[bool, Any]:
@@ -319,6 +342,29 @@ def _mostrar_error(resultado: Any):
         st.error(texto[:700])
 
 
+def _editor_imagen(evento: dict):
+    """Ventanita para cargar la imagen de portada de una noticia (migración v12)."""
+    evento_id = evento["id"]
+    actual = evento.get("imagen_url") or ""
+    with st.popover("🖼️ Imagen de portada" + (" ✓" if actual else ""), use_container_width=False):
+        st.caption("Usá una imagen propia o con licencia, con su crédito. Nada de caras de personas reales generadas por IA. "
+                   "Sin imagen, la portada muestra los logos y un ícono del tema.")
+        with st.form(f"act_img_form_{evento_id}", clear_on_submit=False):
+            url = st.text_input("Link de la imagen (https://…)", value=actual, key=f"act_img_url_{evento_id}")
+            credito = st.text_input("Crédito", value=evento.get("imagen_credito") or "", key=f"act_img_cred_{evento_id}",
+                                    placeholder="Foto: propia / Foto: Unsplash · Nombre del autor")
+            guardar = st.form_submit_button("Guardar imagen" if not actual else "Guardar cambios")
+        if actual:
+            st.image(actual, use_container_width=True)
+        if guardar:
+            ok, res = guardar_imagen(evento_id, url, credito)
+            if ok:
+                _flash("success", "Imagen guardada." if url.strip() else "Imagen quitada.")
+                st.rerun()
+            else:
+                st.error(str(res))
+
+
 def _seccion_revision():
     st.markdown("#### Borradores y noticias publicadas")
     ok, eventos = listar_eventos_admin()
@@ -340,6 +386,7 @@ def _seccion_revision():
                 st.write(str(evento.get("resumen_actual") or ""))
                 if evento.get("estado_editorial") == "en_verificacion":
                     st.warning("Todavía está en verificación. Agregá una corroboración o cambiá su estado mediante una actualización antes de publicar.")
+                _editor_imagen(evento)
                 c1, c2 = st.columns([1, 5])
                 with c1:
                     deshabilitado = evento.get("estado_editorial") == "en_verificacion" or evento.get("vigencia") == "archivada"
@@ -362,6 +409,7 @@ def _seccion_revision():
             with st.container(border=True):
                 st.markdown(f"**{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · {VIGENCIAS.get(evento.get('vigencia'), evento.get('vigencia'))} · {evento.get('actualizado_en', '')}")
+                _editor_imagen(evento)
 
 
 def _seccion_actualizaciones():

@@ -239,3 +239,26 @@ def test_menu_y_mis_activos_en_el_link(app_sin_internet):
     assert not at.exception
     assert at.session_state["activos_seguidos"] == ["YPF", "GGAL"]
     assert at.query_params["mis"] in ("YPF,GGAL", ["YPF,GGAL"])  # el link se limpia solo
+
+
+# ---------------------------------------------------------------- imagen de portada (migración v12)
+
+def test_imagen_de_portada():
+    from napo_actualidad import _nota_html
+    from napo_actualidad_admin import guardar_imagen
+    from napo_actualidad_datos import falta_columna_imagen, normalizar_registros
+
+    # si falta la columna, se reconoce el error y la app lee como antes
+    assert falta_columna_imagen('Supabase respondió 400: {"code":"42703","message":"column actualidad_eventos.imagen_url does not exist"}')
+    assert not falta_columna_imagen("Supabase respondió 401: Invalid API key")
+
+    fila = {"id": "e1", "titular": "T", "imagen_url": "https://example.com/foto.jpg", "imagen_credito": "Foto: propia"}
+    ev = normalizar_registros([fila], [], [], [], [], [])[0]
+    assert ev["image_url"] == "https://example.com/foto.jpg" and ev["image_credit"] == "Foto: propia"
+    tarjeta = _nota_html({**_evento(), **{k: ev[k] for k in ("image_url", "image_credit")}})
+    assert "example.com/foto.jpg" in tarjeta and "Foto: propia" in tarjeta
+    assert "napo-cover-credito" not in _nota_html(_evento())  # sin imagen, la portada de siempre
+
+    # validaciones antes de tocar la base
+    assert guardar_imagen("e1", "http://inseguro.com/a.jpg", "Foto")[0] is False
+    assert guardar_imagen("e1", "https://ok.com/a.jpg", "")[0] is False  # el crédito es obligatorio

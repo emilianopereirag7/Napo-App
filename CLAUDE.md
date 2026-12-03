@@ -57,7 +57,7 @@ Principios innegociables:
 9. Estados vacíos útiles (activo sin noticias → sugerir ver Explorador/seguir). — *Hecho: «⭐ Seguir» y «Noticias de X» en el Explorador, accesos rápidos en Mis activos vacío, botones para salir de filtros sin resultados (`boton_ir` en `napo_componentes.py`).*
 10. Camino para principiantes: glosario inline (RSI, volatilidad, amplitud) y "Resumen del día en 2 minutos" con audio como pieza central. — *Glosario hecho: desplegables «Explicado simple» en estadísticas del Explorador y panel de dólares (`GLOSARIO_INDICADORES`, `GLOSARIO_DOLARES`). «Resumen del día» hecho: `napo_resumen.py`, arriba en Inicio, con audio a pedido (se guarda 30 min; los fallos no se guardan).*
 11. Texto del reporte dentro de la misma caja del reproductor de audio. — *Hecho: `render_reportes` arma una caja (`st.container(key="repcaja_...")`) con titular, audio y texto; «Efecto» e «Impacto» marcados como interpretación.*
-12. Campo `image_url` en noticias (Supabase + La Cocina) para portada propia/licenciada. No usar caras de personas reales generadas por IA.
+12. Campo `image_url` en noticias (Supabase + La Cocina) para portada propia/licenciada. No usar caras de personas reales generadas por IA. — *Hecho en código: migración `supabase_migracion_v12_imagen_portada.sql` (columnas `imagen_url` + `imagen_credito`, sin correr), editor «🖼️ Imagen de portada» en Revisar y publicar, crédito sobre la imagen. Sin la migración la app lee como antes.*
 
 **P2 — crecimiento y robustez**
 13. Datos de capitalización/P/E/dividendos desde una fuente licenciada, para dimensionar el mosaico por market cap.

@@ -786,13 +786,14 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     if imagen:
         fondo = (f'background-image:linear-gradient(180deg,rgba(11,18,32,0.05),rgba(11,18,32,0.55)),'
                  f'url(&quot;{html.escape(imagen)}&quot;);background-size:cover;background-position:center;')
-        centro = ""
+        credito = str(evento.get("image_credit") or "").strip()
+        centro = f'<span class="napo-cover-credito">{html.escape(credito[:80])}</span>' if credito else ""
     else:
         fondo = ""
         emojis = "".join(f'<span class="napo-cover-emoji">{e}</span>' for e in iconos_tema(evento))
         centro = "".join(avatar_html(t, 60 if modo == "destacada" else 48) for t in tickers[:3]) + emojis
     return (
-        f'<div class="napo-nota {modo}"><div class="napo-nota-cover" style="{fondo}">'
+        f'<div class="napo-nota {modo}"><div class="napo-nota-cover{" con-imagen" if imagen else ""}" style="{fondo}">'
         f'<div class="napo-cover-logos">{centro}</div>{chip}</div>'
         f'<div class="napo-nota-body"><div class="napo-nota-kicker">{html.escape(kicker or "Actualidad")}</div>'
         f'<div class="napo-nota-titulo">{titulo}</div><div class="napo-nota-bajada">{bajada}</div>'
