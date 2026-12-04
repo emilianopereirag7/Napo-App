@@ -1931,3 +1931,9 @@ div[data-testid="stSpinner"] p { animation: napo-parpadeo 1.6s ease-in-out infin
     [data-testid="stMainBlockContainer"] [data-testid="stElementContainer"], .napo-brand svg, .napo-pagina-titulo .napo-pt::after,
     .napo-hero2, .napo-hero2::after, .napo-lista > *, .napo-badge-up, .napo-badge-down, div[data-testid="stSpinner"] p { animation: none !important; }
 }
+/* El botón «↑» aparece recién cuando bajaste un poco (donde el navegador lo soporta; si no, queda siempre visible) */
+@supports (animation-timeline: scroll()) {
+    .st-key-btn_arriba { animation: napo-mostrar-arriba linear both; animation-timeline: --napo-scroll; animation-range: 0 420px; }
+}
+@keyframes napo-mostrar-arriba { 0% { opacity: 0; transform: translateY(16px) scale(.8); visibility: hidden; }
+    60% { opacity: 0; visibility: visible; } 100% { opacity: 1; transform: none; visibility: visible; } }
