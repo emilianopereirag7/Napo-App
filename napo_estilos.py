@@ -17,19 +17,23 @@ CSS_NAV_INFERIOR = """
         position: fixed !important; top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
         z-index: 999 !important; margin: 0 !important; width: 100% !important;
     }
-    .st-key-navprincipal {
-        position: relative !important; top: auto !important; margin: 0 !important; border-radius: 0 !important;
-        border-bottom: 0 !important; border-top: 1px solid var(--border) !important;
-        padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)) 4px !important;
-        box-shadow: 0 -10px 28px rgba(11, 16, 48, 0.14) !important;
+    [data-testid="stLayoutWrapper"]:has(> .st-key-navprincipal) {
+        padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px !important; background: transparent !important;
+        pointer-events: none;
+    }
+    .st-key-navprincipal {  /* barra flotante, redondeada y con fondo esmerilado */
+        position: relative !important; top: auto !important; margin: 0 !important; border-radius: 26px !important;
+        border: 1px solid var(--border) !important; pointer-events: auto;
+        padding: 5px 4px !important; backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+        box-shadow: 0 12px 34px rgba(11, 16, 48, 0.22) !important;
     }
     .st-key-navprincipal [data-testid="stButtonGroup"] {
         gap: 0 !important; justify-content: flex-start; overflow-x: auto !important; width: 100% !important;
     }
     .st-key-navprincipal [data-testid="stButtonGroup"] > div { gap: 0 !important; width: 100% !important; }
     .st-key-navprincipal [data-testid="stButtonGroup"] button {
-        flex: 1 0 auto !important; min-width: 44px !important; min-height: 54px !important;
-        padding: 4px 4px !important; border-radius: 14px !important;
+        flex: 1 0 auto !important; min-width: 42px !important; min-height: 52px !important;
+        padding: 4px 3px !important; border-radius: 20px !important;
     }
     .st-key-navprincipal [data-testid="stButtonGroup"] button span:has(> span > [data-testid="stIconEmoji"]) {
         display: flex !important; flex-direction: column !important; align-items: center !important; gap: 3px !important;

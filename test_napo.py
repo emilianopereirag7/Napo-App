@@ -995,3 +995,17 @@ def test_portada_con_datos_reales():
     assert "Dólar MEP" in con and "$ 1.490" in con and "612 pb" in con and 'aria-hidden="true"' in con
     sin = hero_html(None, None)
     assert "Dólar MEP" not in sin and "Riesgo país" not in sin  # sin datos no inventa etiquetas
+
+
+def test_piezas_estilo_app():
+    from datetime import date
+
+    from napo_componentes import aprende_html, grilla_logos_html, resultados_html
+    from napo_contenido import APRENDE
+    g = grilla_logos_html([("GGAL", 2.5), ("YPF", -1.0), ("ARG", None)])
+    assert g.count("napo-gl-item") == 3 and "napo-up" in g and "napo-down" in g and 'href="?s=explorador&amp;a=GGAL' in g
+    r = resultados_html([{"fecha": date(2026, 12, 9), "ticker": "AVGO", "tipo": "resultados", "titulo": "", "detalle": ""}])
+    assert "09 dic" in r and "AVGO" in r
+    a = aprende_html(APRENDE)
+    assert a.count('class="napo-ap ') == len(APRENDE) and "Dólar MEP" in a
+    assert not any(p in x.lower() for _, _, x in APRENDE for p in ("comprá ", "te conviene", "recomend"))

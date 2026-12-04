@@ -14,12 +14,13 @@ from napo_seguimiento import (
 from napo_seguimiento import lista_vacia, rendimiento_lista, resumir_activos
 from napo_componentes import (
     aviso_legal_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
-    movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
+    movers_html, hero_html, grilla_logos_html, resultados_html, aprende_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
 from napo_contenido import (
     ESTADOS_EXPLICADOS, GLOSARIO_DOLARES, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
 )
+from napo_contenido import APRENDE
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
 from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
@@ -984,6 +985,29 @@ def tab_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais)
 
 
+DESTACADOS = ["📈 Suben", "📉 Bajan", "💰 Volumen"]
+
+
+def _bloque_destacados(mercado, precios):
+    """«Destacados de hoy»: grilla de logos con solapas (entre las más operadas, para que no aparezcan rarezas)."""
+    st.markdown(titulo_app("Destacados de hoy"), unsafe_allow_html=True)
+    st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
+    with st.container(key="ini_dest"):
+        vista = selector_pildoras("Ver", DESTACADOS, "ini_destacados", DESTACADOS[0])
+    liquidos = mercado.sort_values("Monto (M $)", ascending=False).head(40)
+    if vista == "📉 Bajan":
+        filas = liquidos.sort_values("Variación (%)").head(8)
+        texto = "Las que más bajaron hoy, entre las 40 más operadas."
+    elif vista == "💰 Volumen":
+        filas = liquidos.head(8)
+        texto = "Las que movieron más plata hoy."
+    else:
+        filas = liquidos.sort_values("Variación (%)", ascending=False).head(8)
+        texto = "Las que más subieron hoy, entre las 40 más operadas."
+    st.markdown(grilla_logos_html([(r["Ticker"], r["Variación (%)"]) for _, r in filas.iterrows()]), unsafe_allow_html=True)
+    st.caption(texto + " Tocá una para ver su ficha.")
+
+
 def _frescura_html(precios) -> str:
     texto = frescura_precios(precios)
     clase = "napo-vivo off" if texto.startswith("Cierre") else "napo-vivo"
@@ -1022,8 +1046,14 @@ def _bloque_agenda(tickers_seguidos: list[str]):
     items = agenda(tickers_seguidos)
     if not items:
         return
-    st.markdown(titulo_app("Próximos días"), unsafe_allow_html=True)
-    st.markdown(_agenda_html(items), unsafe_allow_html=True)
+    resultados = [i for i in items if i["tipo"] == "resultados" and i["ticker"]]
+    feriados = [i for i in items if i not in resultados]
+    if resultados:
+        st.markdown(titulo_app("Próximos resultados"), unsafe_allow_html=True)
+        st.markdown(resultados_html(resultados), unsafe_allow_html=True)
+    if feriados:
+        st.markdown(titulo_app("Próximos feriados"), unsafe_allow_html=True)
+        st.markdown(_agenda_html(feriados), unsafe_allow_html=True)
     st.caption("Feriados: ArgentinaDatos. Resultados: fechas estimadas por Yahoo Finance, pueden cambiar.")
 
 
@@ -1110,17 +1140,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         panel_cambiario(dolares, riesgo_pais)
 
         if not mercado.empty:
-            liquidos = mercado.sort_values("Monto (M $)", ascending=False).head(25)  # lo más operado...
-            movers = liquidos.reindex(liquidos["Variación (%)"].abs().sort_values(ascending=False, kind="mergesort").index).head(5)  # ...que más se mueve
-            st.markdown(titulo_app("Movimientos destacados"), unsafe_allow_html=True)
-            st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>',
-                        unsafe_allow_html=True)
-            st.caption("Entre las 25 más operadas del día, las que más subieron o bajaron.")
-            st.markdown(lista_activos_html([
-                dict(ticker=r["Ticker"], nombre=r["Activo"], detalle=f"{r['Ticker']} · {r['Tipo']}",
-                     derecha=fmt_pesos(r["Último"]), var=r["Variación (%)"])
-                for _, r in movers.iterrows()
-            ]), unsafe_allow_html=True)
+            _bloque_destacados(mercado, precios)
 
         if not tickers_seguidos:
             _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
@@ -1128,6 +1148,8 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             _form_agregar("inicio")
         _bloque_agenda(tickers_seguidos)  # «Próximos días»: al final, es lo menos urgente
 
+    st.markdown(titulo_app("🎓 Aprendé en un minuto"), unsafe_allow_html=True)
+    st.markdown(aprende_html(APRENDE), unsafe_allow_html=True)
     st.caption(DISCLAIMER_CARTERA)
 
 

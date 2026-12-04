@@ -624,6 +624,40 @@ def movers_html(items: list) -> str:
     return f'<div class="napo-movers">{tarjetas}</div>'
 
 
+def grilla_logos_html(items: list) -> str:
+    """Grilla de logos redondos con ticker y variación (como los «destacados» de una app). items: (ticker, var)."""
+    celdas = ""
+    for t, v in items:
+        abre, cierra = _abrir(t, "napo-gl-item")
+        var = (f'<span class="{"napo-up" if v >= 0 else "napo-down"}">{fmt_var(v)}</span>' if _hay(v) else "")
+        celdas += f'{abre}<span class="napo-gl-logo">{avatar_html(t, 48)}</span><b>{html.escape(t)}</b>{var}{cierra}'
+    return f'<div class="napo-gl">{celdas}</div>'
+
+
+def resultados_html(items: list) -> str:
+    """Tarjetas de «Próximos resultados»: logo, empresa y fecha estimada. items: dicts de napo_calendario.agenda."""
+    from napo_config import ACTIVOS
+    meses = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    tarjetas = ""
+    for i in items:
+        t = i["ticker"]
+        abre, cierra = _abrir(t, "napo-res-card")
+        nombre = ACTIVOS.get(t, {}).get("nombre", t)
+        tarjetas += (f'{abre}<div class="napo-res-card-top">{avatar_html(t, 40)}<div><b>{html.escape(t)}</b>'
+                     f'<small>{html.escape(nombre)}</small></div></div>'
+                     f'<div class="napo-res-card-fecha">{i["fecha"].day:02d} {meses[i["fecha"].month - 1]}</div>'
+                     f'<span>Presenta resultados · fecha estimada</span>{cierra}')
+    return f'<div class="napo-res-cards" role="region" aria-label="Próximos resultados" tabindex="0">{tarjetas}</div>'
+
+
+def aprende_html(items: list) -> str:
+    """Carrusel «Aprendé en un minuto»: tarjetas cortas para quien recién empieza. items: (emoji, título, texto)."""
+    tarjetas = "".join(
+        f'<div class="napo-ap c{n % 4}"><div class="napo-ap-e" aria-hidden="true">{e}</div><b>{html.escape(t)}</b>'
+        f'<p>{html.escape(x)}</p></div>' for n, (e, t, x) in enumerate(items))
+    return f'<div class="napo-aps" role="region" aria-label="Aprendé en un minuto" tabindex="0">{tarjetas}</div>'
+
+
 def titulo_app(texto: str) -> str:
     return f'<div class="napo-sec">{html.escape(texto)}</div>'
 
