@@ -1502,3 +1502,36 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:foc
 .stApp .napo-bv-firma { color: var(--klein) !important; }
 .stApp .napo-bv-legal { color: var(--text-2) !important; font-size: 12px !important; }
 .napo-bv-escena { margin-top: 18px; }
+
+/* ===================== RONDA 27: ficha nueva del Explorador ===================== */
+.napo-fc { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px 22px; margin: 4px 0 12px 0; }
+.napo-fc-id { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.napo-fc-t { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 28px; letter-spacing: -0.8px; color: var(--text); line-height: 1.05; }
+.napo-fc-n { color: var(--text-2); font-size: 15px; margin-top: 2px; }
+.napo-fc-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+.napo-fc-chips span { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(64, 88, 242, 0.12); color: var(--klein-light); }
+.napo-fc-precio { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; margin-left: auto; }
+.napo-fc-precio small { color: var(--text-2); font-size: 12.5px; }
+.napo-fc-precio b { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: clamp(26px, 4vw, 36px); letter-spacing: -1px; color: var(--text); font-variant-numeric: tabular-nums; }
+.napo-fc-precio span { font-weight: 800; font-size: 14.5px; }
+.st-key-exp_moneda { margin-bottom: -6px; }
+.st-key-exp_solapas { margin: 6px 0 4px 0; }
+.napo-dc { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px 22px 10px; margin-bottom: 12px; }
+.napo-dc-t { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 17px; color: var(--text); margin-bottom: 6px; display: flex; gap: 8px; align-items: center; }
+.napo-dc-ayuda { color: var(--klein-light); font-size: 15px; cursor: help; }
+.napo-dc-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 34px; }
+.napo-dc-fila { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14.5px; }
+.napo-dc-fila span { color: var(--text-2); }
+.napo-dc-fila b { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 768px) {
+    .napo-fc { padding: 14px 16px; }
+    .napo-fc-precio { align-items: flex-start; margin-left: 0; width: 100%; }
+    .napo-dc { padding: 14px 16px 8px; }
+    .napo-dc-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+    .st-key-exp_solapas [data-testid="stButtonGroup"] > div, .st-key-exp_solapas div[role="radiogroup"] { flex-wrap: nowrap !important; gap: 6px !important; }
+    .st-key-exp_solapas [data-testid="stButtonGroup"] button { padding: 0 12px !important; min-height: 40px; }
+    .st-key-exp_solapas [data-testid="stButtonGroup"] button p { font-size: 14px !important; white-space: nowrap; }
+}

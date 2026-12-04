@@ -151,7 +151,7 @@ if seccion == "Inicio":
 elif seccion == "Actualidad":
     tab_actualidad(st.session_state.get("activos_seguidos", []))
 elif seccion == "Explorador":
-    tab_explorador(precios, reportes)
+    tab_explorador(precios, reportes, dolares)
 elif seccion == "Mercado":
     tab_ranking(precios)
 elif seccion == "Mis activos":

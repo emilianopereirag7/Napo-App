@@ -10,7 +10,7 @@ from streamlit import components
 
 from napo_seguimiento import a_csv, desde_csv, limpiar_lista, lista_vacia, resumir_activos
 from napo_componentes import (
-    aviso_legal_html, boton_ir, canal_retorno_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
+    aviso_legal_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
@@ -210,7 +210,7 @@ def bloque_buscador(precios, reportes, dolares):
                        "un ticker (YPF) o un tema (dólar, petróleo, bancos).")
 
 
-def tab_explorador(precios, reportes):
+def tab_explorador(precios, reportes, dolares=None):
     """Solapa 1: radar de activos con ficha técnica y gráfico."""
     _titulo_pagina("Explorador de activos", "Elegí una empresa o ETF para ver su cotización, su gráfico y los reportes publicados.")
 
@@ -238,10 +238,16 @@ def tab_explorador(precios, reportes):
         df_activo = serie_activo(precios, info["yahoo"])
     resumen = resumen_serie(df_activo)
 
+    ccl_venta = ((dolares or {}).get("contadoconliqui") or {}).get("venta")
     if resumen is None:
         estado_vacio("Sin precios por ahora", "No pudimos traer los precios de este activo. Probá recargar en unos minutos.", "📉")
+        ccl = None
     else:
-        st.markdown(ficha_activo_html(ticker_sel, info, resumen, len(df_activo) > 150, link_oficial), unsafe_allow_html=True)
+        with st.container(key="exp_moneda"):
+            monedas = ["ARS", "USD CCL"] if ccl_venta else ["ARS"]
+            moneda = selector_pildoras("Ver precios en", monedas, "exp_moneda_sel", "ARS")
+        ccl = float(ccl_venta) if moneda == "USD CCL" and ccl_venta else None
+        st.markdown(ficha_cabecera_html(ticker_sel, info, resumen, ccl, link_oficial), unsafe_allow_html=True)
     fecha_res = resultados_proximos([ticker_sel], dias=120).get(ticker_sel)
     if fecha_res:
         st.markdown(f'<div class="napo-tip">📅 <b>Próxima presentación de resultados: {html.escape(dia_corto(fecha_res))}</b> '
@@ -266,15 +272,22 @@ def tab_explorador(precios, reportes):
         st.caption(f"Todavía no publicamos noticias verificadas de {ticker_sel}. Cuando salga una, aparece acá "
                    "(y si lo seguís, también en «Mis activos»).")
     if resumen is not None:
-        st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
-        st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)
-        st.markdown(titulo_app("Gráfico interactivo"), unsafe_allow_html=True)
-        grafico_tradingview(info["yahoo"])
-        st.caption(
-            "Gráfico interactivo de TradingView (indicadores, dibujo y zoom). Los datos de acciones argentinas "
-            "pueden tener demora. Lepo no es parte de TradingView ni recomienda operar."
-        )
-        _bloque_comparar(ticker_sel, info, df_activo)
+        with st.container(key="exp_solapas"):
+            solapa = selector_pildoras("Ver", ["Datos generales", "Rendimiento", "Gráfico"], "exp_solapa", "Datos generales")
+        if solapa == "Datos generales":
+            st.markdown(datos_generales_html(df_activo, ccl), unsafe_allow_html=True)
+            if ccl:
+                st.caption(f"Precios en dólares: equivalencia con el dólar CCL de hoy ($ {fmt_numero(ccl, 2)}). "
+                           "No es una cotización en dólares independiente.")
+            st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150, con_hoy=False), unsafe_allow_html=True)
+        elif solapa == "Rendimiento":
+            _bloque_comparar(ticker_sel, info, df_activo)
+        else:
+            grafico_tradingview(info["yahoo"])
+            st.caption(
+                "Gráfico interactivo de TradingView (indicadores, dibujo y zoom). Los datos de acciones argentinas "
+                "pueden tener demora. Lepo no es parte de TradingView ni recomienda operar."
+            )
 
     st.markdown(titulo_app("Último reporte táctico"), unsafe_allow_html=True)
     propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]

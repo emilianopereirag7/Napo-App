@@ -618,3 +618,30 @@ def test_bienvenida_sin_datos_no_inventa():
     h = bienvenida_html(None, None)
     assert "napo-bv-dato" not in h and "para escuchar." in h
     assert "612 pb" in bienvenida_html(None, {"valor": 612.2})
+
+
+def test_ficha_nueva_del_explorador(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    from napo_componentes import datos_generales_html, ficha_cabecera_html
+    from napo_datos import resumen_serie, serie_activo
+
+    df = serie_activo(_precios_falsos(["YPFD.BA"]), "YPFD.BA")
+    r = resumen_serie(df)
+    pesos, dolares = ficha_cabecera_html("YPF", ACTIVOS["YPF"], r), ficha_cabecera_html("YPF", ACTIVOS["YPF"], r, ccl=1000.0)
+    assert "$ " in pesos and "US$ " in dolares and "dólar CCL" in dolares
+    tablas = datos_generales_html(df)
+    assert "Últimos datos" in tablas and "52 semanas" in tablas and "Cierre promedio" in tablas
+    assert datos_generales_html(df.head(1)) == ""
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "explorador"
+    at.run()
+    assert not at.exception
+    for solapa in ("Rendimiento", "Gráfico", "Datos generales"):
+        at.session_state["exp_solapa"] = solapa
+        at.run()
+        assert not at.exception, solapa
+    at.session_state["exp_moneda_sel"] = "USD CCL"
+    at.run()
+    assert any("US$" in str(m.value) and "napo-fc" in str(m.value) for m in at.markdown)

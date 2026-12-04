@@ -622,7 +622,7 @@ def glosario_html(titulo: str, items) -> str:
     return f'<details class="napo-glosario"><summary>📘 {html.escape(titulo)}</summary><div class="napo-glosario-c">{filas}</div></details>'
 
 
-def estadisticas_html(e: dict, rango_largo: bool) -> str:
+def estadisticas_html(e: dict, rango_largo: bool, con_hoy: bool = True) -> str:
     """Bloques de datos del explorador: hoy, rendimiento, rango, tendencia y riesgo."""
     if not e:
         return ""
@@ -678,8 +678,8 @@ def estadisticas_html(e: dict, rango_largo: bool) -> str:
              f'<div class="napo-rango-notas"><span>{pct(e["dist_max"])} vs. el máximo</span><span>{pct(e["dist_min"])} vs. el mínimo</span></div></div>')
     return (
         '<div class="napo-stats">'
-        f'<div class="napo-bloque"><div class="napo-bloque-t">Hoy</div><div class="napo-ficha-datos">{hoy}</div></div>'
-        f'<div class="napo-bloque"><div class="napo-bloque-t">Rendimiento</div><div class="napo-ficha-datos">{rendimiento}</div></div>'
+        + (f'<div class="napo-bloque"><div class="napo-bloque-t">Hoy</div><div class="napo-ficha-datos">{hoy}</div></div>' if con_hoy else '')
+        + f'<div class="napo-bloque"><div class="napo-bloque-t">Rendimiento</div><div class="napo-ficha-datos">{rendimiento}</div></div>'
         f'<div class="napo-bloque">{rango}</div>'
         f'<div class="napo-bloque"><div class="napo-bloque-t">Tendencia y riesgo</div><div class="napo-ficha-datos">{tendencia}</div>'
         '<div class="napo-bloque-nota">Indicadores calculados por Lepo sobre precios de cierre diarios. Son descriptivos: '
@@ -859,6 +859,69 @@ def resumen_seguimiento_html(filas: list) -> str:
         cajas.append(caja("Peor del día", f'{avatar_html(str(peor["ticker"]), 26)} {html.escape(peor["ticker"])}',
                           f'<span class="napo-down">{fmt_var(peor["var_dia"])}</span>'))
     return f'<div class="napo-res-fila">{"".join(cajas)}</div>'
+
+
+def _monto(valor, ccl=None) -> str:
+    """Precio en pesos o, si viene el dólar CCL, en dólares (equivalencia)."""
+    if valor is None:
+        return "s/d"
+    return f"US$ {fmt_numero(valor / ccl, 2)}" if ccl else fmt_pesos(valor)
+
+
+def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_oficial=None) -> str:
+    """Encabezado compacto de la ficha: logo, nombre, tipo y sector; a la derecha, el último precio y la variación."""
+    var = float(resumen["var"])
+    clase = "napo-up" if var >= 0 else "napo-down"
+    enlace = ""
+    if link_oficial:
+        url, etiqueta = link_oficial
+        if str(url).startswith(("https://", "http://")):
+            enlace = (f'<a class="napo-ir-link" href="{html.escape(url, quote=True)}" target="_blank" '
+                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗</a>')
+    fecha = resumen.get("fecha")
+    cuando = f"Último dato · {fecha.strftime('%d/%m/%Y')}" if fecha is not None else "Último dato"
+    moneda = " · equivalente en dólar CCL" if ccl else ""
+    return (
+        '<div class="napo-fc">'
+        f'<div class="napo-fc-id">{avatar_html(ticker, 64)}<div>'
+        f'<div class="napo-fc-t">{html.escape(ticker)}</div>'
+        f'<div class="napo-fc-n">{html.escape(info["nombre"])}</div>'
+        f'<div class="napo-fc-chips"><span>{html.escape(info["tipo"])}</span><span>{html.escape(info["sector"])}</span>{enlace}</div>'
+        '</div></div>'
+        f'<div class="napo-fc-precio"><small>{html.escape(cuando)}{html.escape(moneda)}</small>'
+        f'<b>{html.escape(_monto(resumen["ultimo"], ccl))}</b>'
+        f'<span class="{clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)} hoy</span></div>'
+        '</div>'
+    )
+
+
+def tabla_dos_columnas_html(titulo: str, filas: list[tuple[str, str]], ayuda: str = "") -> str:
+    """Tabla de datos en dos columnas (etiqueta a la izquierda, valor a la derecha), como en las plataformas de bolsa."""
+    celdas = "".join(f'<div class="napo-dc-fila"><span>{html.escape(e)}</span><b>{html.escape(v)}</b></div>' for e, v in filas)
+    nota = f'<span class="napo-dc-ayuda" title="{html.escape(ayuda, quote=True)}">ⓘ</span>' if ayuda else ""
+    return f'<div class="napo-dc"><div class="napo-dc-t">{html.escape(titulo)}{nota}</div><div class="napo-dc-grid">{celdas}</div></div>'
+
+
+def datos_generales_html(df, ccl=None) -> str:
+    """«Últimos datos» y «52 semanas» a partir de la serie diaria (lo que no se puede calcular dice s/d)."""
+    if df is None or len(df) < 2:
+        return ""
+    fila, previa = df.iloc[-1], df.iloc[-2]
+    num = lambda v, d=0: fmt_numero(v, d) if v == v and v is not None else "s/d"
+    fecha = df.index[-1].strftime("%d/%m/%Y")
+    ultimos = [
+        ("Fecha", fecha), ("Volumen", num(float(fila["Volume"]))),
+        ("Precio mínimo", _monto(float(fila["Low"]), ccl)), ("Apertura", _monto(float(fila["Open"]), ccl)),
+        ("Precio máximo", _monto(float(fila["High"]), ccl)), ("Cierre anterior", _monto(float(previa["Close"]), ccl)),
+    ]
+    anio = df.tail(252)
+    titulo_rango = "52 semanas" if len(df) > 150 else f"Últimas {len(anio)} ruedas"
+    rango = [
+        ("Precio mínimo", _monto(float(anio["Close"].min()), ccl)), ("Volumen promedio", num(float(anio["Volume"].mean()))),
+        ("Precio máximo", _monto(float(anio["Close"].max()), ccl)), ("Cierre promedio", _monto(float(anio["Close"].mean()), ccl)),
+    ]
+    return (tabla_dos_columnas_html("Últimos datos", ultimos, "Datos de la última rueda disponible (pueden tener demora).")
+            + tabla_dos_columnas_html(titulo_rango, rango, "Calculado sobre precios de cierre diarios."))
 
 
 def ficha_activo_html(ticker: str, info: dict, resumen: dict, rango_largo: bool, link_oficial=None) -> str:
