@@ -9,19 +9,42 @@ from napo_config import PALETA_CSS
 _CSS_PATH = Path(__file__).with_name("napo_estilos.css")
 
 
-# En celular, las solapas pasan a una barra fija abajo, como en una app. Es un ajuste visual experimental:
-# si no se ve bien, se apaga cargando NAV_INFERIOR = "0" en los Secrets (no hace falta tocar el código).
+# En celular, el menú principal pasa a una barra fija abajo, como en una app (ícono arriba, nombre abajo).
+# Si algún día no se ve bien, se apaga cargando NAV_INFERIOR = "0" en los Secrets (no hace falta tocar el código).
 CSS_NAV_INFERIOR = """
 @media (max-width: 640px) {
-    .stTabs [data-baseweb="tab-list"] {
-        position: fixed; bottom: 0; left: 0; right: 0; z-index: 9999;
-        border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0;
-        padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
-        overflow-x: auto; flex-wrap: nowrap;
-        background: var(--card); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
+    [data-testid="stLayoutWrapper"]:has(> .st-key-navprincipal) {
+        position: fixed !important; top: auto !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
+        z-index: 999 !important; margin: 0 !important; width: 100% !important;
     }
-    .stTabs [data-baseweb="tab"] { flex: 0 0 auto; height: 46px; padding: 0 12px; font-size: 11.5px; }
-    .block-container { padding-bottom: 96px; }
+    .st-key-navprincipal {
+        position: relative !important; top: auto !important; margin: 0 !important; border-radius: 0 !important;
+        border-bottom: 0 !important; border-top: 1px solid var(--border) !important;
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)) 4px !important;
+        box-shadow: 0 -10px 28px rgba(11, 16, 48, 0.14) !important;
+    }
+    .st-key-navprincipal [data-testid="stButtonGroup"] {
+        gap: 0 !important; justify-content: flex-start; overflow-x: auto !important; width: 100% !important;
+    }
+    .st-key-navprincipal [data-testid="stButtonGroup"] > div { gap: 0 !important; width: 100% !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button {
+        flex: 1 0 auto !important; min-width: 44px !important; min-height: 54px !important;
+        padding: 4px 4px !important; border-radius: 14px !important;
+    }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button span:has(> span > [data-testid="stIconEmoji"]) {
+        display: flex !important; flex-direction: column !important; align-items: center !important; gap: 3px !important;
+    }
+    .st-key-navprincipal [data-testid="stButtonGroup"] [data-testid="stIconEmoji"] { font-size: 19px !important; line-height: 1 !important; margin: 0 !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button p {
+        font-size: 10px !important; line-height: 1.2 !important; letter-spacing: -0.2px !important;
+        white-space: nowrap !important; text-align: center; margin: 0 !important;
+    }
+    [data-testid="stMainBlockContainer"], .block-container { padding-bottom: 110px !important; }
+}
+@media (max-width: 375px) {
+    .st-key-navprincipal [data-testid="stButtonGroup"] button { min-width: 40px !important; padding: 4px 2px !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button p { font-size: 9px !important; letter-spacing: -0.3px !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] [data-testid="stIconEmoji"] { font-size: 17px !important; }
 }
 """
 

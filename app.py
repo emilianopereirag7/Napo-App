@@ -134,6 +134,15 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
             del st.query_params[clave]
 
 
+# Cómo se ve cada sección en el menú (el valor interno no cambia). El espacio duro de «Mis activos» la mantiene
+# en una línea cuando en el celular el menú pasa abajo, con el ícono arriba del nombre.
+ETIQUETAS_MENU = {
+    "Inicio": "🏠 Inicio", "Actualidad": "📰 Actualidad", "Explorador": "🔎 Explorador", "Mercado": "📊 Mercado",
+    "Mis activos": "⭐ Mis\u00a0activos", "Reportes en audio": "🎧 Reportes", "Ayuda": "💬 Ayuda",
+    "Noticias en Shorts": "▶️ Shorts", "Academia Lepo": "🎓 Academia", "Tu opinión": "✍️ Opinión",
+}
+
+
 def _mantener_seccion():
     """Si la persona toca la sección en la que ya está, st.pills la desmarca: la volvemos a marcar."""
     if st.session_state.get("seccion") is None:
@@ -143,10 +152,14 @@ def _mantener_seccion():
 # Menú principal propio (no usa st.tabs): se ve igual en cualquier versión de Streamlit y solo ejecuta la sección elegida.
 with st.container(key="navprincipal"):
     if hasattr(st, "pills"):
-        seccion = st.pills("Menú", SECCIONES, default=seccion_inicial, key="seccion", label_visibility="collapsed", on_change=_mantener_seccion)
+        seccion = st.pills("Menú", SECCIONES, default=seccion_inicial, key="seccion", label_visibility="collapsed",
+                           on_change=_mantener_seccion, format_func=lambda x: ETIQUETAS_MENU.get(x, x))
     else:
         seccion = st.radio("Menú", SECCIONES, index=SECCIONES.index(seccion_inicial), horizontal=True, key="seccion", label_visibility="collapsed")
 seccion = seccion if seccion in SECCIONES else "Inicio"
+if st.session_state.get("_ultima_seccion") not in (None, seccion):  # cambió de sección: la página vuelve arriba
+    st.session_state["_subir_arriba"] = st.session_state.get("_subir_n", 0) + 1
+    st.session_state["_subir_n"] = st.session_state["_subir_arriba"]
 st.session_state["_ultima_seccion"] = seccion
 registrar_cambio("seccion", seccion, "_seccion_medida")  # cuenta los cambios de sección, no la de entrada
 
