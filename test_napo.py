@@ -1120,3 +1120,18 @@ def test_llave_de_la_cocina(monkeypatch):
     assert not napo_cocina.llave_valida("cualquier-cosa") and not napo_cocina.llave_valida("")
     monkeypatch.setattr(napo_cocina, "secreto", lambda nombre, default="": "otra-clave" if nombre == "COCINA_CLAVE" else default)
     assert not napo_cocina.llave_valida(llave, ahora=1_000_001)  # si cambia la clave, la llave vieja no sirve
+
+
+def test_seguir_con_destino_y_mover():
+    import streamlit as st
+
+    import napo_paginas as pg
+    ss = st.session_state
+    for k in list(ss.keys()):
+        del ss[k]
+    pg._cb_seguir("NVDA", pg.EN_SEGUIMIENTO)
+    assert "NVDA" in ss["activos_seguidos"] and ss["listas"][pg.EN_SEGUIMIENTO] == ["NVDA"]
+    pg._cb_seguir("NVDA", pg.MIS_ACTIVOS)  # ya la seguía: solo cambia de lista
+    assert ss["listas"][pg.EN_SEGUIMIENTO] == [] and ss["activos_seguidos"].count("NVDA") == 1
+    pg._cb_seguir("YPF")
+    assert ss["activos_seguidos"] == ["NVDA", "YPF"]

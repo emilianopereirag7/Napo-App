@@ -259,12 +259,23 @@ def tab_explorador(precios, reportes, dolares=None):
     with st.container(key="exp_acciones"):
         col_seguir, col_noticias, _ = st.columns([1, 1, 1.4])
         with col_seguir:
+            en_seg = ticker_sel in st.session_state.get("listas", {}).get(EN_SEGUIMIENTO, [])
             if ticker_sel in st.session_state.get("activos_seguidos", []):
-                st.button(f"✓ Seguís {ticker_sel}", key="exp_dejar", on_click=_cb_dejar_de_seguir, args=(ticker_sel,),
-                          help="Tocá para dejar de seguirlo.", use_container_width=True)
+                donde = "👀 En seguimiento" if en_seg else "💼 Mis activos"
+                with st.popover(f"✓ {donde}", use_container_width=True):
+                    st.caption(f"{ticker_sel} está en «{donde[2:]}».")
+                    otro, destino = (("💼 Pasar a Mis activos", MIS_ACTIVOS) if en_seg
+                                     else ("👀 Pasar a En seguimiento", EN_SEGUIMIENTO))
+                    st.button(otro, key="exp_mover", on_click=_cb_seguir, args=(ticker_sel, destino), use_container_width=True)
+                    st.button("Dejar de seguir", key="exp_dejar", on_click=_cb_dejar_de_seguir, args=(ticker_sel,),
+                              use_container_width=True)
             else:
-                st.button(f"⭐ Seguir {ticker_sel}", key="exp_seguir", on_click=_cb_seguir, args=(ticker_sel,),
-                          type="primary", use_container_width=True)
+                with st.popover(f"⭐ Seguir {ticker_sel}", use_container_width=True, type="primary"):
+                    st.caption("¿Dónde lo guardás?")
+                    st.button("💼 Mis activos", key="exp_seguir", on_click=_cb_seguir, args=(ticker_sel, MIS_ACTIVOS),
+                              type="primary", use_container_width=True, help="Los que tenés")
+                    st.button("👀 En seguimiento", key="exp_seguir_seg", on_click=_cb_seguir, args=(ticker_sel, EN_SEGUIMIENTO),
+                              use_container_width=True, help="Los que mirás sin tenerlos")
         with col_noticias:
             boton_ir(f"🗞️ Noticias de {ticker_sel}", "Actualidad", "exp_ir_noticias",
                      {"actualidad_activo_publicado": ticker_sel}, ancho=True)
