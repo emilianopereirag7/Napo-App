@@ -1593,3 +1593,9 @@ a.napo-logo-link { display: inline-flex; border-radius: 50%; }
 a.napo-logo-link:hover { transform: scale(1.08); }
 .napo-rep-head a.napo-rep-link:hover .napo-rep-emp, .napo-tabla a.napo-td-link:hover b { text-decoration: underline !important; }
 a.napo-tile.napo-link-activo, a.napo-tile.napo-link-activo:hover, a.napo-tile.napo-link-activo:visited { color: #FFFFFF !important; }
+
+/* ===== Noticiero: las noticias de hoy en un solo audio (Actualidad) ===== */
+.st-key-noticiero { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px 18px 14px 18px; margin: 0 0 18px 0; }
+.napo-noticiero-t { font-family: 'Manrope', 'Inter', sans-serif; font-weight: 800; font-size: 19px; color: var(--text); margin-bottom: 8px; }
+.napo-noticiero ol { margin: 0 0 4px 0; padding-left: 22px; color: var(--text-2); font-size: 14.5px; line-height: 1.5; }
+.napo-noticiero li { margin: 2px 0; }

@@ -922,3 +922,22 @@ def test_por_que_importa_llega_al_reporte():
     assert error_por_que("Conviene comprar ahora") and error_por_que("x" * 501) and not error_por_que("")
     rep = reporte_desde_noticia({"title": "T", "summary": "R.", "countries": ["Argentina"]}, "Afecta a los bancos.")
     assert rep["justificacion"] == "Afecta a los bancos." and "¿Por qué importa? Afecta a los bancos." in guion_audio(rep)
+
+
+def test_noticiero_del_dia():
+    from datetime import datetime, timedelta
+
+    from napo_actualidad import TZ_ARG, noticias_para_noticiero, texto_noticiero
+    ahora = datetime.now(TZ_ARG)
+    hoy = {"title": "El BCRA compró US$61 millones", "summary": "Primera oración. " + "Larga " * 100 + "fin.",
+           "updated_at": ahora.isoformat(), "sources": [{"name": "Ámbito"}]}
+    ayer = {"title": "Noticia de ayer", "summary": "Algo.", "updated_at": (ahora - timedelta(days=1)).isoformat()}
+    demo = {"title": "Demo", "summary": "x", "updated_at": ahora.isoformat(), "is_demo": True}
+    noticias, de_hoy = noticias_para_noticiero([ayer, hoy, demo])
+    assert de_hoy and [n["title"] for n in noticias] == ["El BCRA compró US$61 millones"]
+    texto = texto_noticiero(noticias, de_hoy)
+    assert texto.startswith("Hola. Estas son las noticias de hoy") and "Primera noticia. El Banco Central compró" in texto
+    assert "Larga" not in texto and "Fuente: Ámbito." in texto  # la oración larga no entra: no se corta a la mitad
+    solo_ayer, de_hoy = noticias_para_noticiero([ayer])
+    assert not de_hoy and "últimas noticias" in texto_noticiero(solo_ayer, de_hoy)
+    assert noticias_para_noticiero([{"title": "Sin fecha", "summary": "x"}])[0]  # sin fecha no rompe

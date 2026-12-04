@@ -938,6 +938,87 @@ def _noticia_compartida(eventos: list[dict]):
         st.button("Ver todas las noticias", key="cerrar_compartida", on_click=_cerrar_destacada)
 
 
+ORDINALES = ("Primera", "Segunda", "Tercera", "Cuarta", "Quinta")
+
+
+def noticias_para_noticiero(eventos: list[dict], maximo: int = 5) -> tuple[list[dict], bool]:
+    """Las noticias de hoy (hora Argentina), las más recientes primero; si hoy no hubo, las últimas. (lista, son_de_hoy)."""
+    hoy = datetime.now(TZ_ARG).date()
+    reales = [e for e in eventos if not e.get("is_demo") and e.get("title")]
+    ordenadas = sorted(reales, key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
+    def _dia(e):
+        try:
+            return _parse_fecha(e.get("updated_at")).astimezone(TZ_ARG).date()
+        except (OverflowError, ValueError):
+            return None
+    de_hoy = [e for e in ordenadas if _dia(e) == hoy]
+    return (de_hoy or ordenadas)[:maximo], bool(de_hoy)
+
+
+def _oraciones_hasta(texto: str, limite: int) -> str:
+    """Oraciones completas hasta `limite` caracteres (para la voz: nunca corta una frase por la mitad)."""
+    oraciones = re.split(r"(?<=[.!?])\s+", " ".join(str(texto or "").split()))
+    salida = ""
+    for o in oraciones:
+        if salida and len(salida) + len(o) + 1 > limite:
+            break
+        salida = f"{salida} {o}".strip()
+    return salida
+
+
+def texto_noticiero(noticias: list[dict], de_hoy: bool) -> str:
+    """Guion del noticiero: cada noticia con su titular, su resumen (recortado) y su fuente, como está escrita."""
+    from napo_voz import preparar_para_voz
+    if not noticias:
+        return ""
+    partes = ["Hola. Estas son las noticias de hoy en Lepo." if de_hoy else "Hola. Estas son las últimas noticias de Lepo."]
+    for i, e in enumerate(noticias):
+        resumen = _oraciones_hasta(e.get("summary", ""), 420)
+        fuentes = [str(f.get("name", "")).strip() for f in e.get("sources", []) if f.get("name")]
+        partes.append(f"{ORDINALES[i] if i < len(ORDINALES) else 'Otra'} noticia. {str(e['title']).strip().rstrip('.')}. "
+                      f"{resumen}" + (f" Fuente: {fuentes[0]}." if fuentes else ""))
+    partes.append("Cada noticia tiene su fuente y su estado de verificación en la sección Actualidad. "
+                  "Esto es información, no una recomendación de inversión. Esto fue Lepo.")
+    return preparar_para_voz(" ".join(partes))
+
+
+def _cb_noticiero(clave: str):
+    st.session_state[clave] = True
+    try:
+        from napo_eventos import registrar
+        registrar("audio", "noticiero del día")
+    except Exception:
+        pass
+
+
+def _noticiero(eventos: list[dict]):
+    """Arriba de Actualidad: todas las noticias del día en un solo audio (pensado para escuchar sin mirar)."""
+    noticias, de_hoy = noticias_para_noticiero(eventos)
+    if not noticias:
+        return
+    texto = texto_noticiero(noticias, de_hoy)
+    minutos = max(1, round(len(texto.split()) / 150))
+    titulo = "🎧 Las noticias de hoy, en audio" if de_hoy else "🎧 Las últimas noticias, en audio"
+    lista = "".join(f"<li>{html.escape(str(e['title']))}</li>" for e in noticias)
+    with st.container(key="noticiero"):
+        st.markdown(f'<div class="napo-noticiero"><div class="napo-noticiero-t">{titulo}</div>'
+                    f'<ol>{lista}</ol></div>', unsafe_allow_html=True)
+        clave = "_noticiero_pedido"
+        if st.session_state.get(clave):
+            from napo_componentes import reproductor_audio
+            from napo_resumen import audio_resumen
+            with st.spinner("Preparando la voz…"):
+                audio = audio_resumen(texto)
+            if audio:
+                reproductor_audio(audio, "LEPO", titulo.replace("🎧 ", ""), subtitulo=f"{len(noticias)} noticias en audio")
+            else:
+                st.caption("No pudimos generar la voz ahora. Las noticias están escritas abajo; probá el audio en unos minutos.")
+        else:
+            cuantas = "la noticia" if len(noticias) == 1 else f"las {len(noticias)} noticias"
+            st.button(f"🎧 Escuchar {cuantas} · {minutos} min aprox.", key="noticiero_btn", on_click=_cb_noticiero,
+                      args=(clave,), type="primary", use_container_width=True)
+
+
 def tab_actualidad(tickers_seguidos: list[str] | None = None):
     """Actualidad publicada desde Supabase, con aspecto de portal de noticias."""
     st.markdown('<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Actualidad</div>'
@@ -950,6 +1031,7 @@ def tab_actualidad(tickers_seguidos: list[str] | None = None):
         eventos = resultado.get("events", [])
         _noticia_compartida(eventos)
         if eventos:
+            _noticiero(eventos)
             _render_feed(eventos, tickers, "publicado", es_demo=False)
         else:
             estado_vacio("Todavía no hay noticias publicadas", "Cuando se publique la primera, la vas a ver acá con su fuente y su estado de verificación.", "🗞️")
