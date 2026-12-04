@@ -1,5 +1,5 @@
 """
-Lepo | Panel Táctico Financiero
+Lepo — El mercado, para escuchar
 -------------------------------
 Punto de entrada. Ejecutar con:  streamlit run app.py
 

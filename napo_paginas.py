@@ -310,7 +310,7 @@ def tab_explorador(precios, reportes, dolares=None):
                 "pueden tener demora. Lepo no es parte de TradingView ni recomienda operar."
             )
 
-    st.markdown(titulo_app("Último reporte táctico"), unsafe_allow_html=True)
+    st.markdown(titulo_app("🎧 Último reporte en audio"), unsafe_allow_html=True)
     propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]
     if propios:
         render_reportes(propios[:1], "exp")
@@ -1053,7 +1053,7 @@ def tab_reportes(reportes):
 
 def tab_academia():
     """Solapa 4: glosario."""
-    section_title("Academia Lepo · Glosario Táctico", "🎓")
+    section_title("Academia Lepo · Glosario", "🎓")
 
     glosario = GLOSARIO
 
