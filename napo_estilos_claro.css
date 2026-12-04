@@ -134,3 +134,9 @@ hr { border-color: var(--border) !important; }
 .napo-ir-link:hover { color: #1E2FB8 !important; }
 /* portada animada: en el claro, fondo luminoso */
 .napo-hero2 .napo-hero-eyebrow { color: #1E2FB8 !important; }
+
+/* Cartelitos de ayuda (al pasar el mouse por un botón): fondo oscuro y texto blanco, en los dos temas */
+[data-testid="stTooltipContent"] { background: #0B1030 !important; color: #FFFFFF !important; border-radius: 10px !important;
+    padding: 6px 10px !important; box-shadow: 0 10px 24px rgba(11, 16, 48, .25) !important; }
+[data-testid="stTooltipContent"] *, .stApp [data-testid="stTooltipContent"] p, [role="tooltip"] [data-testid="stMarkdownContainer"] p {
+    color: #FFFFFF !important; margin: 0 !important; }

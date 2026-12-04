@@ -1730,3 +1730,83 @@ a.napo-gl-item:hover .napo-gl-logo { transform: scale(1.06); transition: transfo
     .napo-ap { flex-basis: 78%; }
 }
 .napo-aps, .napo-res-cards { -webkit-mask-image: linear-gradient(90deg, #000 90%, transparent); mask-image: linear-gradient(90deg, #000 90%, transparent); }
+
+/* ===================== MOVIMIENTO, TANDA 2 (dic-2026) ===================== */
+/* Fondo vivo: dos manchas de color que se mueven muy despacio detrás de todo */
+.stApp::before, .stApp::after { content: ""; position: fixed; z-index: 0; pointer-events: none; border-radius: 50%; filter: blur(70px); opacity: .55; }
+.stApp::before { width: 46vw; height: 46vw; left: -12vw; top: -14vw; background: radial-gradient(circle, rgba(64, 88, 242, .38), transparent 65%);
+    animation: napo-deriva1 28s ease-in-out infinite alternate; }
+.stApp::after { width: 40vw; height: 40vw; right: -10vw; bottom: -12vw; background: radial-gradient(circle, rgba(246, 185, 154, .40), transparent 65%);
+    animation: napo-deriva2 34s ease-in-out infinite alternate; }
+[data-testid="stAppViewContainer"], [data-testid="stHeader"] { position: relative; z-index: 1; }
+@keyframes napo-deriva1 { to { transform: translate(18vw, 12vh) scale(1.15); } }
+@keyframes napo-deriva2 { to { transform: translate(-16vw, -14vh) scale(1.1); } }
+
+/* Barra de progreso de lectura (arriba de todo, se llena al deslizar) */
+.napo-progreso { display: none; }
+@supports (animation-timeline: scroll()) {
+    .napo-progreso { display: block; position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1000; transform-origin: 0 50%;
+        background: linear-gradient(90deg, #4058F2, #8B7CF0, #F6B99A); animation: napo-progreso linear both; animation-timeline: --napo-scroll; }
+    /* el que se desliza es el contenedor principal de Streamlit, no la página: le ponemos nombre a su recorrido */
+    [data-testid="stMain"] { scroll-timeline: --napo-scroll block; }
+}
+@keyframes napo-progreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Botones: se hunden al tocarlos y los principales brillan al pasar */
+.stButton > button, [data-testid="stPopover"] button, [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-secondary"] {
+    transition: transform .12s ease, box-shadow .18s ease, filter .18s ease !important; }
+.stButton > button:active, [data-testid="stPopover"] button:active { transform: scale(.97) !important; }
+@media (hover: hover) {
+    [data-testid="stBaseButton-primary"]:hover { box-shadow: 0 10px 24px rgba(64, 88, 242, .35) !important; filter: brightness(1.08); }
+}
+/* Píldoras (filtros y solapas): el cambio de opción se anima */
+[data-testid="stButtonGroup"] button { transition: background .22s ease, color .22s ease, box-shadow .22s ease, transform .12s ease !important; }
+[data-testid="stButtonGroup"] button:active { transform: scale(.96); }
+
+/* Títulos de sección: la rayita de color crece al aparecer */
+.napo-sec::before { animation: napo-crecer .6s cubic-bezier(.2, .7, .2, 1) both; transform-origin: bottom; }
+@keyframes napo-crecer { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.napo-pagina-titulo { animation: napo-subir .55s cubic-bezier(.2, .7, .2, 1) both; }
+
+/* Mosaico y grillas: entrada escalonada (cada casillero un poquito después del anterior) */
+.napo-tiles > *, .napo-gl > *, .napo-movers > *, .napo-kpi-grid > * { animation: napo-pop .45s cubic-bezier(.2, .8, .3, 1.2) both; }
+.napo-tiles > *:nth-child(2), .napo-gl > *:nth-child(2), .napo-movers > *:nth-child(2), .napo-kpi-grid > *:nth-child(2) { animation-delay: .04s; }
+.napo-tiles > *:nth-child(3), .napo-gl > *:nth-child(3), .napo-movers > *:nth-child(3), .napo-kpi-grid > *:nth-child(3) { animation-delay: .08s; }
+.napo-tiles > *:nth-child(4), .napo-gl > *:nth-child(4), .napo-movers > *:nth-child(4), .napo-kpi-grid > *:nth-child(4) { animation-delay: .12s; }
+.napo-tiles > *:nth-child(5), .napo-gl > *:nth-child(5), .napo-movers > *:nth-child(5), .napo-kpi-grid > *:nth-child(5) { animation-delay: .16s; }
+.napo-tiles > *:nth-child(6), .napo-gl > *:nth-child(6), .napo-movers > *:nth-child(6), .napo-kpi-grid > *:nth-child(6) { animation-delay: .20s; }
+.napo-tiles > *:nth-child(7), .napo-gl > *:nth-child(7), .napo-movers > *:nth-child(7) { animation-delay: .24s; }
+.napo-tiles > *:nth-child(n+8), .napo-gl > *:nth-child(n+8), .napo-movers > *:nth-child(n+8) { animation-delay: .28s; }
+@keyframes napo-pop { from { opacity: 0; transform: translateY(10px) scale(.94); } to { opacity: 1; transform: none; } }
+
+/* Tarjetas del dólar: un brillo que pasa al pasar el mouse */
+.napo-kpi-grid > * { position: relative; overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; }
+.napo-kpi-grid > *::after { content: ""; position: absolute; top: 0; left: -60%; width: 40%; height: 100%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent); transform: skewX(-18deg); opacity: 0; }
+@media (hover: hover) {
+    .napo-kpi-grid > *:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(11, 16, 48, .12); }
+    .napo-kpi-grid > *:hover::after { animation: napo-brillo .8s ease; }
+}
+@keyframes napo-brillo { from { left: -60%; opacity: 1; } to { left: 130%; opacity: 0; } }
+
+/* Logo de la marca: el peón salta suave al pasar el mouse */
+.napo-brand svg, .napo-brand-logo svg { transition: transform .3s cubic-bezier(.2, .8, .3, 1.4); }
+@media (hover: hover) { .napo-brand:hover svg, .napo-brand-logo:hover svg { transform: translateY(-3px) rotate(-6deg); } }
+
+/* Desplegables: el contenido aparece suave al abrir */
+[data-testid="stExpanderDetails"] { animation: napo-subir .35s ease both; }
+/* Mensajes («Agregamos YPF», errores, avisos): entran deslizando */
+[data-testid="stAlert"], [data-testid="stToast"] { animation: napo-subir .35s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+    .stApp::before, .stApp::after, .napo-progreso, .napo-sec::before, .napo-pagina-titulo, .napo-tiles > *, .napo-gl > *,
+    .napo-movers > *, .napo-kpi-grid > *, .napo-kpi-grid > *::after, [data-testid="stExpanderDetails"], [data-testid="stAlert"],
+    [data-testid="stToast"] { animation: none !important; }
+    .napo-progreso { display: none !important; }
+}
+
+/* Cartelitos de ayuda (al pasar el mouse por un botón): fondo oscuro y texto blanco, en los dos temas */
+[data-testid="stTooltipContent"] { background: #0B1030 !important; color: #FFFFFF !important; border-radius: 10px !important;
+    padding: 6px 10px !important; box-shadow: 0 10px 24px rgba(11, 16, 48, .25) !important; }
+[data-testid="stTooltipContent"] *, .stApp [data-testid="stTooltipContent"] p, [role="tooltip"] [data-testid="stMarkdownContainer"] p {
+    color: #FFFFFF !important; margin: 0 !important; }
