@@ -56,8 +56,8 @@ def selector():
     """Botón chico arriba a la derecha: ☀️/🌙."""
     claro = tema() == "claro"
     with st.container(key="tema_toggle"):
-        st.button("🌙 Oscuro" if claro else "☀️ Claro", key="btn_tema", on_click=_cb_cambiar,
-                  help="Cambiar a modo oscuro" if claro else "Cambiar a modo claro")
+        st.button("🌙" if claro else "☀️", key="btn_tema", on_click=_cb_cambiar,
+                  help="Pasar a modo oscuro" if claro else "Pasar a modo claro")
 
 
 def cookie_js() -> str:

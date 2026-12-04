@@ -35,6 +35,7 @@ Principios innegociables:
 
 ## Diseño (sistema visual)
 - **Dos temas (dic-2026):** claro con degradé (por defecto) y oscuro. `napo_tema.py` decide (sesión → cookie `napo_tema` → claro); el claro es `napo_estilos_claro.css` cargado ENCIMA de `napo_estilos.css` (solo pisa colores). Todo color nuevo: definirlo en los dos (o usar las variables `--bg`, `--card`, `--text`, `--text-2`, `--border`, `--klein*`). Gráficos, reproductor y TradingView piden `napo_tema.colores()`; `st.plotly_chart(..., theme=None)`. Propuesta visual de referencia: `LEPO_propuesta_visual.jpg` (paleta azul Lepo #4058F2/#1E2FB8, niebla #EEF1FF, noche #0B1030, durazno #F6B99A).
+- **Tipografía (dic-2026):** **Manrope** en títulos, marca, menú y números grandes (RONDA 25 en `napo_estilos.css`); **Inter** en textos y cifras chicas. Segunda opción elegida: Plus Jakarta Sans.
 - Tema oscuro, azul Klein `#2563EB`, fuente **Inter** (números tabulares; no usar tipografía monoespaciada). Verde/rojo solo para variación.
 - Escala: títulos de sección 20 px, texto 15,5 px, aclaraciones 13,5 px, etiquetas en mayúsculas 12 px. Cápsulas redondeadas (`st.pills`) para filtros; tarjetas con borde `--border` y radio 18–22 px.
 - Títulos custom con `<div>`, **no** `<h1–h3>` (Streamlit les agrega ícono de ancla y su propia fuente).

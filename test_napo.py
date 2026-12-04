@@ -575,10 +575,10 @@ def test_modo_claro_y_oscuro(app_sin_internet):
     estilos = lambda: " ".join(str(m.value) for m in at.markdown if "<style>" in str(m.value))
     assert at.session_state["tema"] == "claro" and "MODO CLARO" in estilos()  # el claro es el de arranque
     boton = next(b for b in at.button if b.key == "btn_tema")
-    assert "Oscuro" in boton.label
+    assert boton.label == "🌙" and "oscuro" in boton.help
     boton.click().run()
     assert at.session_state["tema"] == "oscuro" and "MODO CLARO" not in estilos()
-    assert "Claro" in next(b for b in at.button if b.key == "btn_tema").label
+    assert next(b for b in at.button if b.key == "btn_tema").label == "☀️"
 
 
 def test_colores_de_graficos_segun_tema(monkeypatch):

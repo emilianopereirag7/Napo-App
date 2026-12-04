@@ -69,8 +69,12 @@ shorts = listar_shorts()
 
 # Página
 marquesina(dolares, riesgo_pais, precios)
-encabezado()
-napo_tema.selector()
+with st.container(key="cabecera"):  # logo y fecha a la izquierda; botón claro/oscuro a la derecha
+    col_cab, col_tema = st.columns([12, 1], vertical_alignment="center")
+    with col_cab:
+        encabezado()
+    with col_tema:
+        napo_tema.selector()
 banner_demo()
 acceso_cocina()
 panel_operador()
