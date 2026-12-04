@@ -624,6 +624,23 @@ def movers_html(items: list) -> str:
     return f'<div class="napo-movers">{tarjetas}</div>'
 
 
+def indices_html(precios) -> str:
+    """«Índices del día»: tarjetas con el valor, la variación y el minigráfico del último mes (solo datos reales)."""
+    from napo_config import INDICES_MARQUESINA
+    tarjetas = ""
+    for nombre, simbolo, prefijo, decimales in INDICES_MARQUESINA:
+        df = serie_activo(precios, simbolo)
+        r = resumen_serie(df)
+        if not r:
+            continue
+        serie = df["Close"].tail(22).tolist()
+        clase = "sube" if r["var"] >= 0 else "baja"
+        tarjetas += (f'<div class="napo-ix {clase}"><small>{html.escape(nombre)}</small>'
+                     f'<b>{html.escape(prefijo)}{fmt_numero(r["ultimo"], decimales)}</b>{pill_html(r["var"])}'
+                     f'<div class="napo-ix-spark">{sparkline_svg(serie, 200, 40)}</div></div>')
+    return f'<div class="napo-ixs">{tarjetas}</div>' if tarjetas else ""
+
+
 def grilla_logos_html(items: list) -> str:
     """Grilla de logos redondos con ticker y variación (como los «destacados» de una app). items: (ticker, var)."""
     celdas = ""

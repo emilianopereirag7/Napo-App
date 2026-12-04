@@ -1009,3 +1009,11 @@ def test_piezas_estilo_app():
     a = aprende_html(APRENDE)
     assert a.count('class="napo-ap ') == len(APRENDE) and "Dólar MEP" in a
     assert not any(p in x.lower() for _, _, x in APRENDE for p in ("comprá ", "te conviene", "recomend"))
+
+
+def test_indices_del_dia():
+    from napo_componentes import indices_html
+    precios = _precios_falsos(["^MERV", "^GSPC", "^IXIC", "^DJI", "CL=F", "GC=F"], ruedas=22)
+    h = indices_html(precios)
+    assert h.count('class="napo-ix ') == 6 and "Nasdaq" in h and "Dow Jones" in h and "<svg" in h
+    assert indices_html(None) == ""

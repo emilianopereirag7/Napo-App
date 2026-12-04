@@ -164,6 +164,8 @@ CANALES_CONFIABLES = (
 INDICES_MARQUESINA = [
     ("Merval", "^MERV", "", 0),
     ("S&P 500", "^GSPC", "", 0),
+    ("Nasdaq", "^IXIC", "", 0),
+    ("Dow Jones", "^DJI", "", 0),
     ("WTI", "CL=F", "US$ ", 2),
     ("Oro", "GC=F", "US$ ", 0),
 ]
