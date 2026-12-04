@@ -1535,3 +1535,24 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:foc
     .st-key-exp_solapas [data-testid="stButtonGroup"] button { padding: 0 12px !important; min-height: 40px; }
     .st-key-exp_solapas [data-testid="stButtonGroup"] button p { font-size: 14px !important; white-space: nowrap; }
 }
+
+/* ===================== RONDA 28: Mis activos — tu lista en números ===================== */
+.napo-lista-panel { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px 8px; }
+.napo-lista-vals { display: flex; justify-content: space-between; gap: 12px; }
+.napo-lista-vals div:last-child { text-align: right; }
+.napo-lista-vals small { display: block; color: var(--text-2); font-size: 13px; font-weight: 700; }
+.napo-lista-vals b { font-family: 'Manrope', sans-serif; font-weight: 300; font-size: 34px; letter-spacing: -1px; color: var(--klein-light); }
+.napo-lista-cambio { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; margin: 8px 0 2px;
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 14px; color: var(--text-2); }
+.napo-lista-cambio b { font-size: 18px; font-weight: 800; }
+.napo-dist { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px 20px 10px; }
+.napo-dist-barra { display: flex; gap: 2px; height: 14px; border-radius: 999px; overflow: hidden; margin: 6px 0 10px; }
+.napo-dist-barra i { display: block; height: 100%; }
+.napo-dist-barra i:first-child { border-radius: 999px 0 0 999px; } .napo-dist-barra i:last-child { border-radius: 0 999px 999px 0; }
+.napo-dist-fila { display: grid; grid-template-columns: 1fr auto 52px; gap: 12px; align-items: center; padding: 8px 0;
+    border-bottom: 1px solid var(--border); font-size: 14.5px; }
+.napo-dist-fila:last-child { border-bottom: 0; }
+.napo-dist-n { display: flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; }
+.napo-dist-n i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.napo-dist-c { color: var(--text-2); font-size: 13px; }
+.napo-dist-fila b { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }

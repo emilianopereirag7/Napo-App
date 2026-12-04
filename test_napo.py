@@ -645,3 +645,25 @@ def test_ficha_nueva_del_explorador(app_sin_internet):
     at.session_state["exp_moneda_sel"] = "USD CCL"
     at.run()
     assert any("US$" in str(m.value) and "napo-fc" in str(m.value) for m in at.markdown)
+
+
+def test_tu_lista_en_numeros(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    from napo_seguimiento import distribucion, rendimiento_lista
+
+    partes = distribucion(["YPF", "PAMP", "GGAL", "AAPL", "SPY"], ACTIVOS)
+    assert partes[0] == ("Energía", 2, 40.0) and sum(p for _, _, p in partes) == pytest.approx(100)
+    muchos = distribucion(list(ACTIVOS)[:60], ACTIVOS, maximo=3)
+    assert len(muchos) == 3 and muchos[-1][0] == "Otros"
+    idx = pd.bdate_range("2026-11-02", periods=4)
+    r = rendimiento_lista({"A": pd.Series([100, 110, 120, 130], index=idx), "B": pd.Series([50, 50, 40, 45], index=idx)})
+    assert r["Tu lista"].tolist() == pytest.approx([100, 105, 100, 110])  # cada activo pesa lo mismo
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "mis-activos"
+    at.query_params["mis"] = "YPF,GGAL,AAPL"
+    at.run()
+    assert not at.exception
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert "Valor inicial" in textos and "Por sector" in textos and "Por tipo de activo" in textos

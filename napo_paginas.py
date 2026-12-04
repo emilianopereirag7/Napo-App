@@ -8,7 +8,7 @@ import streamlit as st
 from napo_secretos import secreto
 from streamlit import components
 
-from napo_seguimiento import a_csv, desde_csv, limpiar_lista, lista_vacia, resumir_activos
+from napo_seguimiento import a_csv, desde_csv, distribucion, limpiar_lista, lista_vacia, rendimiento_lista, resumir_activos
 from napo_componentes import (
     aviso_legal_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
@@ -591,6 +591,80 @@ def _tabla_seguimiento(filas):
     return pd.DataFrame(registros)
 
 
+# Colores para la distribución: paleta categórica validada para daltonismo, sin verde ni rojo (en Lepo son suba y baja).
+COLORES_DISTRIBUCION = ["#4058F2", "#E76624", "#00A888", "#D28E05", "#E24D8B", "#8B7CF0"]
+COLOR_OTROS = "#94A3B8"
+PERIODOS_LISTA = {"1M": 31, "3M": 92, "YTD": None, "12M": 366}
+
+
+def _distribucion_html(titulo: str, partes: list) -> str:
+    """Barra segmentada + lista con nombre, cantidad y % (el nombre nunca depende solo del color)."""
+    if not partes:
+        return ""
+    colores = []
+    for i, (nombre, _, _) in enumerate(partes):
+        colores.append(COLOR_OTROS if nombre == "Otros" else COLORES_DISTRIBUCION[i % len(COLORES_DISTRIBUCION)])
+    barra = "".join(f'<i style="width:{pct:.2f}%;background:{c}" title="{html.escape(n)} {pct:.0f}%"></i>'
+                    for (n, _, pct), c in zip(partes, colores))
+    filas = "".join(
+        f'<div class="napo-dist-fila"><span class="napo-dist-n"><i style="background:{c}"></i>{html.escape(n)}</span>'
+        f'<span class="napo-dist-c">{k} {"activo" if k == 1 else "activos"}</span><b>{fmt_numero(pct, 0)}%</b></div>'
+        for (n, k, pct), c in zip(partes, colores)
+    )
+    return (f'<div class="napo-dist"><div class="napo-dc-t">{html.escape(titulo)}</div>'
+            f'<div class="napo-dist-barra" role="img" aria-label="{html.escape(titulo)}">{barra}</div>{filas}</div>')
+
+
+def _bloque_lista_en_numeros(tickers: list[str]):
+    """«Tu lista en números»: cómo le fue a la lista en el período (sin montos) y cómo se reparte."""
+    if len(tickers) < 2:
+        return
+    st.markdown(titulo_app("Tu lista en números"), unsafe_allow_html=True)
+    periodo = selector_pildoras("Período", list(PERIODOS_LISTA), "lista_periodo", "3M")
+    series = {}
+    for t in tickers[:15]:  # hasta 15: suficiente para la foto de la lista y no demora la página
+        df = serie_activo(cargar_historial(ACTIVOS[t]["yahoo"]), ACTIVOS[t]["yahoo"])
+        if not df.empty:
+            series[t] = df["Close"]
+    if series:
+        fin = max(s.index.max() for s in series.values())
+        dias = PERIODOS_LISTA[periodo]
+        desde = pd.Timestamp(year=fin.year, month=1, day=1) if dias is None else fin - pd.Timedelta(days=dias)
+        series = {t: s[s.index >= desde] for t, s in series.items()}
+    base = rendimiento_lista(series)
+    col_panel, col_graf = st.columns([1, 1.9], gap="large")
+    with col_panel:
+        if base.empty:
+            st.caption("No hay precios suficientes para este período.")
+        else:
+            final = float(base["Tu lista"].iloc[-1])
+            cambio = final - 100
+            activos = base.drop(columns="Tu lista").iloc[-1] - 100
+            mejor, peor = activos.idxmax(), activos.idxmin()
+            clase = "napo-up" if cambio >= 0 else "napo-down"
+            st.markdown(
+                '<div class="napo-lista-panel">'
+                f'<div class="napo-lista-vals"><div><small>Valor inicial</small><b>100</b></div>'
+                f'<div><small>Valor final</small><b>{fmt_numero(final, 1)}</b></div></div>'
+                f'<div class="napo-lista-cambio"><span>Cambio de la lista</span><b class="{clase}">{fmt_var(cambio)}</b></div>'
+                f'<div class="napo-dc-fila"><span>Mejor del período</span><b>{html.escape(mejor)} {fmt_var(float(activos[mejor]))}</b></div>'
+                f'<div class="napo-dc-fila"><span>Peor del período</span><b>{html.escape(peor)} {fmt_var(float(activos[peor]))}</b></div>'
+                f'<div class="napo-dc-fila"><span>Activos que suben</span><b>{int((activos > 0).sum())} de {len(activos)}</b></div>'
+                '</div>', unsafe_allow_html=True)
+    with col_graf:
+        if not base.empty:
+            serie = (base[["Tu lista"]] - 100)
+            st.plotly_chart(grafico_comparacion(serie), use_container_width=True, theme=None,
+                            config={"displayModeBar": False, "scrollZoom": False}, key="graf_lista")
+    st.caption("Como si hubieras puesto lo mismo en cada activo al empezar el período (la lista arranca en 100). "
+               "No usa montos ni cantidades: es una foto de cómo se movieron tus activos, no de una cartera real.")
+    col_s, col_t = st.columns(2, gap="large")
+    with col_s:
+        st.markdown(_distribucion_html("Por sector", distribucion(tickers, ACTIVOS, "sector")), unsafe_allow_html=True)
+    with col_t:
+        st.markdown(_distribucion_html("Por tipo de activo", distribucion(tickers, ACTIVOS, "tipo")), unsafe_allow_html=True)
+
+
 def tab_seguimiento(precios, reportes, dolares=None):
     """Mis activos: tu lista de seguimiento como tarjetas con logo, cotización y variaciones, más noticias y reportes."""
     ss = st.session_state
@@ -690,6 +764,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
                 "es una equivalencia indicativa, no una cotización independiente. "
                 "Las variaciones diaria, semanal y mensual corresponden al precio local en ARS."
             )
+            _bloque_lista_en_numeros(vigente["ticker"].tolist())
 
     with zona_noticias:
         if not vigente.empty:

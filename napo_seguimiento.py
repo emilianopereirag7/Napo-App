@@ -207,3 +207,39 @@ def resumir_activos(tickers, precios, activos: dict, dolares=None):
             "fecha": close.index[-1],
         })
     return filas
+
+
+# ---------------------------------------------------------------- tu lista en números (sin montos ni cantidades)
+
+def distribucion(tickers, activos: dict, campo: str = "sector", maximo: int = 6) -> list[tuple[str, int, float]]:
+    """[(nombre, cantidad, %)] de la lista por sector o por tipo. Lo que no entra en los primeros, va a «Otros»."""
+    cuenta = {}
+    for t in tickers:
+        if t in activos:
+            clave = activos[t].get(campo) or "Otros"
+            cuenta[clave] = cuenta.get(clave, 0) + 1
+    total = sum(cuenta.values())
+    if not total:
+        return []
+    orden = sorted(cuenta.items(), key=lambda kv: (-kv[1], kv[0]))
+    if len(orden) > maximo:
+        resto = sum(n for _, n in orden[maximo - 1:])
+        orden = orden[: maximo - 1] + [("Otros", resto)]
+    return [(nombre, n, n / total * 100) for nombre, n in orden]
+
+
+def rendimiento_lista(series: dict) -> pd.DataFrame:
+    """Índice de la lista: cada activo pesa lo mismo y la lista arranca en 100 el primer día en común.
+
+    series: {ticker: Serie de cierres}. Devuelve un DataFrame con la columna «Tu lista» y una columna por activo
+    (cada una base 100), o vacío si no hay datos suficientes.
+    """
+    validas = {t: s.dropna() for t, s in series.items() if s is not None and len(s.dropna()) >= 2}
+    if not validas:
+        return pd.DataFrame()
+    df = pd.DataFrame(validas).sort_index().ffill().dropna()
+    if len(df) < 2:
+        return pd.DataFrame()
+    base100 = df / df.iloc[0] * 100
+    base100.insert(0, "Tu lista", base100.mean(axis=1))
+    return base100
