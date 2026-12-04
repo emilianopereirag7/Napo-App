@@ -938,6 +938,18 @@ def test_noticiero_del_dia():
     texto = texto_noticiero(noticias, de_hoy)
     assert texto.startswith("Hola. Estas son las noticias de hoy") and "Primera noticia. El Banco Central compró" in texto
     assert "Larga" not in texto and "Fuente: Ámbito." in texto  # la oración larga no entra: no se corta a la mitad
-    solo_ayer, de_hoy = noticias_para_noticiero([ayer])
-    assert not de_hoy and "últimas noticias" in texto_noticiero(solo_ayer, de_hoy)
-    assert noticias_para_noticiero([{"title": "Sin fecha", "summary": "x"}])[0]  # sin fecha no rompe
+    assert noticias_para_noticiero([ayer]) == ([], False)  # lo de ayer nunca se presenta como de hoy
+    assert noticias_para_noticiero([{"title": "Sin fecha", "summary": "x"}]) == ([], False)  # sin fecha no rompe
+    # cuenta el día del hecho: publicada hoy pero ocurrida ayer, es de ayer
+    de_ayer = dict(hoy, event_date=(ahora - timedelta(days=1)).isoformat())
+    assert noticias_para_noticiero([de_ayer]) == ([], False)
+
+
+def test_frescura_de_precios():
+    import pandas as pd
+
+    import napo_datos
+    viejo = pd.DataFrame({"x": [1, 2]}, index=pd.to_datetime(["2020-01-02", "2020-01-03"]))
+    assert napo_datos.frescura_precios(viejo) == "Cierre del vie 03/01"
+    hoy = pd.DataFrame({"x": [1]}, index=[pd.Timestamp.now(tz="America/Argentina/Buenos_Aires").normalize().tz_localize(None)])
+    assert "demora" in napo_datos.frescura_precios(hoy)

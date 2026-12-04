@@ -402,6 +402,22 @@ def _fecha_hora(valor: str) -> str:
     return fecha.astimezone(TZ_ARG).strftime("%d/%m · %H:%M")
 
 
+def dia_de_la_noticia(evento: dict):
+    """Día al que corresponde la noticia (hora Argentina): la fecha del hecho; si no tiene, su última actualización."""
+    for campo in ("event_date", "updated_at"):
+        fecha = _parse_fecha(evento.get(campo))
+        if fecha.year != datetime.min.year:
+            try:
+                return fecha.astimezone(TZ_ARG).date()
+            except (OverflowError, ValueError):
+                continue
+    return None
+
+
+def es_de_hoy(evento: dict) -> bool:
+    return dia_de_la_noticia(evento) == datetime.now(TZ_ARG).date()
+
+
 def _fecha_dia(valor: str | None) -> str:
     """Solo el día (DD/MM/AAAA) en hora argentina; vacío si no hay fecha válida."""
     fecha = _parse_fecha(valor)
@@ -626,6 +642,16 @@ def _limpiar_filtros(sufijo: str):
     st.session_state[f"actualidad_busqueda_{sufijo}"] = ""
 
 
+def _grilla_notas(eventos: list[dict], lugar: str):
+    for i in range(0, len(eventos), 2):
+        cols = st.columns(2, gap="large")
+        for col, evento in zip(cols, eventos[i:i + 2]):
+            with col:
+                st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
+                _audio_noticia(evento, lugar)
+                _render_detalle(evento)
+
+
 def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: bool = False):
     if es_demo:
         _simulador_actualizacion(eventos)
@@ -688,18 +714,23 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         st.button("🌐 Ver todas las noticias", key=f"act_reset_{sufijo}", on_click=_limpiar_filtros, args=(sufijo,))
         return
 
-    st.caption(f"{_plural(len(filtrados), 'acontecimiento', 'acontecimientos')} · ordenados por su última actualización")
-    principal, resto = filtrados[0], filtrados[1:]
-    st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
-    _audio_noticia(principal, "dest")
-    _render_detalle(principal)
-    for i in range(0, len(resto), 2):
-        cols = st.columns(2, gap="large")
-        for col, evento in zip(cols, resto[i:i + 2]):
-            with col:
-                st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
-                _audio_noticia(evento, "lista")
-                _render_detalle(evento)
+    hoy = [e for e in filtrados if es_de_hoy(e)] if not es_demo else filtrados
+    anteriores = [e for e in filtrados if e not in hoy]
+    if hoy:
+        st.markdown(f'<div class="napo-dia-t">Hoy <span>{_plural(len(hoy), "noticia", "noticias")}</span></div>',
+                    unsafe_allow_html=True)
+        principal, resto = hoy[0], hoy[1:]
+        st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
+        _audio_noticia(principal, "dest")
+        _render_detalle(principal)
+        _grilla_notas(resto, "lista")
+    else:
+        st.markdown('<div class="napo-dia-t">Hoy</div>', unsafe_allow_html=True)
+        st.caption("Todavía no hay noticias de hoy. Las publicamos a lo largo del día, cada una con su fuente.")
+    if anteriores:
+        st.markdown(f'<div class="napo-dia-t anteriores">Días anteriores <span>{_plural(len(anteriores), "noticia", "noticias")}</span></div>',
+                    unsafe_allow_html=True)
+        _grilla_notas(anteriores, "ant")
 
     st.caption(
         "Dentro de cada historia, la novedad más reciente aparece primero. Las relaciones con activos son explícitas. "
@@ -891,10 +922,14 @@ def render_ultimas_noticias(limite: int = 3):
     if resultado.get("status") != "ok":
         st.caption("No pudimos consultar la actualidad en este momento. Probá de nuevo en unos minutos.")
         return
-    lista = ordenar_eventos(resultado.get("events", []))[:limite]
+    todas = ordenar_eventos(resultado.get("events", []))
+    de_hoy = [e for e in todas if es_de_hoy(e)]
+    lista = (de_hoy or todas)[:limite]
     if not lista:
         st.caption("Todavía no hay acontecimientos publicados.")
         return
+    if not de_hoy:
+        st.caption("Todavía no hay noticias de hoy: estas son las últimas publicadas (cada una dice de qué día es).")
     st.markdown(_nota_html(lista[0], "destacada"), unsafe_allow_html=True)
     resto = lista[1:]
     if resto:
@@ -942,17 +977,11 @@ ORDINALES = ("Primera", "Segunda", "Tercera", "Cuarta", "Quinta")
 
 
 def noticias_para_noticiero(eventos: list[dict], maximo: int = 5) -> tuple[list[dict], bool]:
-    """Las noticias de hoy (hora Argentina), las más recientes primero; si hoy no hubo, las últimas. (lista, son_de_hoy)."""
-    hoy = datetime.now(TZ_ARG).date()
+    """Solo las noticias de hoy (hora Argentina), las más recientes primero. Devuelve (lista, son_de_hoy)."""
     reales = [e for e in eventos if not e.get("is_demo") and e.get("title")]
     ordenadas = sorted(reales, key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
-    def _dia(e):
-        try:
-            return _parse_fecha(e.get("updated_at")).astimezone(TZ_ARG).date()
-        except (OverflowError, ValueError):
-            return None
-    de_hoy = [e for e in ordenadas if _dia(e) == hoy]
-    return (de_hoy or ordenadas)[:maximo], bool(de_hoy)
+    de_hoy = [e for e in ordenadas if es_de_hoy(e)]
+    return de_hoy[:maximo], bool(de_hoy)
 
 
 def _oraciones_hasta(texto: str, limite: int) -> str:
@@ -995,6 +1024,10 @@ def _noticiero(eventos: list[dict]):
     """Arriba de Actualidad: todas las noticias del día en un solo audio (pensado para escuchar sin mirar)."""
     noticias, de_hoy = noticias_para_noticiero(eventos)
     if not noticias:
+        with st.container(key="noticiero"):
+            st.markdown('<div class="napo-noticiero"><div class="napo-noticiero-t">🎧 Las noticias de hoy, en audio</div>'
+                        '<p class="napo-noticiero-vacio">Todavía no hay noticias de hoy. Apenas publiquemos la primera, '
+                        'la vas a poder escuchar acá.</p></div>', unsafe_allow_html=True)
         return
     texto = texto_noticiero(noticias, de_hoy)
     minutos = max(1, round(len(texto.split()) / 150))

@@ -106,23 +106,17 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
             hablado[0] = hablado[0][:1].lower() + hablado[0][1:]
             voz.append("Entre las acciones y cedears más operados, " + " ".join(hablado))
 
-    # Última noticia verificada
+    # Última noticia verificada: solo si es de hoy (una de ayer no se presenta como novedad)
     if eventos:
-        hoy = datetime.now(TZ_ARG).date()
+        from napo_actualidad import es_de_hoy, _parse_fecha
 
-        def _fecha(e):
-            try:
-                return datetime.fromisoformat(str(e.get("updated_at")).replace("Z", "+00:00")).astimezone(TZ_ARG)
-            except (TypeError, ValueError):
-                return None
-
-        recientes = sorted((e for e in eventos if _fecha(e)), key=_fecha, reverse=True)
-        de_hoy = [e for e in recientes if _fecha(e).date() == hoy]
-        if recientes:
-            titulo = str(recientes[0].get("title", "")).strip().rstrip(".")
-            cuantas = f"Hoy hay {len(de_hoy)} {'noticia actualizada' if len(de_hoy) == 1 else 'noticias actualizadas'}. " if de_hoy else ""
+        de_hoy = sorted((e for e in eventos if es_de_hoy(e) and e.get("title")),
+                        key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
+        if de_hoy:
+            titulo = str(de_hoy[0].get("title", "")).strip().rstrip(".")
+            cuantas = f"Hoy hay {len(de_hoy)} {'noticia' if len(de_hoy) == 1 else 'noticias'}. "
             frases.append(("Última noticia", f"{cuantas}«{titulo}»."))
-            voz.append(f"Y en las noticias verificadas, lo último es: {titulo}.")
+            voz.append(f"Y en las noticias verificadas de hoy, lo último es: {titulo}.")
 
     texto_voz = ""
     if frases:

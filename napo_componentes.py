@@ -619,7 +619,7 @@ def movers_html(items: list) -> str:
     tarjetas = ""
     for t, n, v in items:
         abre, cierra = _abrir(t, "napo-mv", f' data-t="{html.escape(t)}"')
-        tarjetas += f'{abre}{avatar_html(t, 34)}<b>{html.escape(t)}</b><span>{html.escape(n)}</span>{pill_html(v)}{cierra}'
+        tarjetas += f'{abre}{avatar_html(t, 34)}<b>{html.escape(t)}</b><span>{html.escape(n)}</span>{pill_html(v) if _hay(v) else ""}{cierra}'
 
     return f'<div class="napo-movers">{tarjetas}</div>'
 

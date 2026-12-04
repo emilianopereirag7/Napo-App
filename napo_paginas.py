@@ -21,7 +21,7 @@ from napo_contenido import (
     ESTADOS_EXPLICADOS, GLOSARIO_DOLARES, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
 )
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
-from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, recortar_rango, resumen_serie, serie_activo
+from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import noticias_del_activo, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
@@ -979,26 +979,24 @@ def tab_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais)
 
 
+def _frescura_html(precios) -> str:
+    texto = frescura_precios(precios)
+    clase = "napo-vivo off" if texto.startswith("Cierre") else "napo-vivo"
+    return f'<span class="{clase}"></span>{html.escape(texto)}'
+
+
 def _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos):
     """Activos seguidos (o, si no hay, lo más operado del día)."""
     if tickers_seguidos:
-        st.markdown(titulo_app("Tus activos"), unsafe_allow_html=True)
-        resumen = resumir_activos(tickers_seguidos[:5], precios, ACTIVOS, dolares)
-        filas_activos = []
-        for r in resumen:
-            precio = fmt_pesos(r["precio_ars"]) if r["precio_ars"] is not None else "Sin cotización"
-            equivalencia = (
-                f"USD CCL est. {fmt_numero(r['precio_usd_ccl'], 2)}"
-                if r["precio_usd_ccl"] is not None else "USD CCL no disponible"
-            )
-            filas_activos.append(dict(
-                ticker=r["ticker"], nombre=r["nombre"],
-                detalle=f"{precio} · {equivalencia}",
-                derecha=fmt_var(r["var_dia"]) if r["var_dia"] is not None else "—",
-                var=r["var_dia"],
-            ))
-        st.markdown(lista_activos_html(filas_activos), unsafe_allow_html=True)
-    elif not mercado.empty:
+        st.markdown(titulo_app("⭐ Tus activos hoy"), unsafe_allow_html=True)
+        resumen = resumir_activos(tickers_seguidos[:12], precios, ACTIVOS, dolares)
+        st.markdown(movers_html([
+            (r["ticker"], fmt_pesos(r["precio_ars"]) if r["precio_ars"] is not None else "Sin cotización", r["var_dia"])
+            for r in resumen]), unsafe_allow_html=True)
+        st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}'
+                    ' · tocá un activo para ver su ficha</div>', unsafe_allow_html=True)
+        return
+    if not mercado.empty:
         st.markdown(titulo_app("Lo más operado del día"), unsafe_allow_html=True)
         st.markdown(_lista_ranking(mercado, "Monto (M $)", False, lambda r: fmt_pesos(r["Último"])), unsafe_allow_html=True)
     else:
@@ -1077,6 +1075,10 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 
     st.markdown(hero_html(), unsafe_allow_html=True)
     _bloque_resumen_dia(precios, dolares, riesgo_pais)
+    mercado = _filas_mercado(precios)
+    if tickers_seguidos:  # quien ya armó su lista la ve apenas entra
+        with st.container(key="inicio_mis"):
+            _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
     st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
     video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
     if video:
@@ -1090,7 +1092,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         render_ultimas_noticias(limite=3)
 
         if reportes:
-            st.markdown(titulo_app("Reporte del día"), unsafe_allow_html=True)
+            st.markdown(titulo_app("🎧 Último reporte en audio"), unsafe_allow_html=True)
             render_reportes(reportes[:1], "inicio")
 
         if shorts:
@@ -1101,23 +1103,25 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 
     with der:
         panel_cambiario(dolares, riesgo_pais)
-        _bloque_agenda(tickers_seguidos)
 
-        mercado = _filas_mercado(precios)
         if not mercado.empty:
             liquidos = mercado.sort_values("Monto (M $)", ascending=False).head(25)  # lo más operado...
             movers = liquidos.reindex(liquidos["Variación (%)"].abs().sort_values(ascending=False, kind="mergesort").index).head(5)  # ...que más se mueve
             st.markdown(titulo_app("Movimientos destacados"), unsafe_allow_html=True)
-            st.caption("Entre las más operadas del día, las que más subieron o bajaron.")
+            st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>',
+                        unsafe_allow_html=True)
+            st.caption("Entre las 25 más operadas del día, las que más subieron o bajaron.")
             st.markdown(lista_activos_html([
                 dict(ticker=r["Ticker"], nombre=r["Activo"], detalle=f"{r['Ticker']} · {r['Tipo']}",
                      derecha=fmt_pesos(r["Último"]), var=r["Variación (%)"])
                 for _, r in movers.iterrows()
             ]), unsafe_allow_html=True)
 
-        _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
+        if not tickers_seguidos:
+            _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
         with st.popover("➕ Seguir un activo", use_container_width=True):
             _form_agregar("inicio")
+        _bloque_agenda(tickers_seguidos)  # «Próximos días»: al final, es lo menos urgente
 
     st.caption(DISCLAIMER_CARTERA)
 

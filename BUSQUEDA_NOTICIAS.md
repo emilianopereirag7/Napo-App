@@ -21,6 +21,21 @@ La Cocina crea sola el reporte en audio de cada noticia.
    `periodistica` si es medio o agencia; `mercado` si es una bolsa) y `nota_interna`:
    «Preparada con asistencia de IA (fecha y hora). Abrí la fuente antes de publicar.»
 
+## Noticias del día (nunca reciclar)
+- Lo que cambia todos los días (cierre o apertura del Merval, riesgo país, dólar, compras del BCRA, Wall Street, petróleo)
+  va **siempre en una noticia nueva con la fecha de hoy**. Nunca se actualiza una noticia de un día anterior: esa queda
+  como «Días anteriores» y la de hoy la reemplaza en Lepo.
+- El titular dice el día cuando ayuda a entender («Hoy, viernes 4/12: …» o «Wall Street abrió en baja este viernes»).
+- `fecha_hecho` = el día en que pasó el hecho (no el de publicación).
+
+## Activos vinculados: todos los afectados
+- Vinculá **todas** las empresas que la noticia toca de lleno (`directo`) y las que toca de costado (`transversal`).
+  Ejemplos: una medida para bancos → todos los bancos de Lepo (GGAL, BMA, BBAR, SUPV, BHIP…) y las billeteras o
+  fintech alcanzadas (MELI por Mercado Pago, NU); un dato del petróleo → YPF, VIST, PAMP, CVX, XOM, PBR.
+- Usá `activos_tickers` con la lista completa y una `activos_justificacion` que explique el vínculo.
+- Noticias de todo el mercado argentino (Merval, riesgo país, dólar, BCRA, medidas económicas): `alcance: "pais"`,
+  `paises: ["Argentina"]`; así aparecen en el filtro «Argentina» aunque no nombren una empresa.
+
 ## Qué buscar
 Las **3 noticias más importantes** de las últimas ~4 horas para quien invierte desde Argentina, en este orden de
 prioridad: (1) mercado argentino (Merval, bonos, riesgo país, dólar, BCRA, medidas del Gobierno, empresas
