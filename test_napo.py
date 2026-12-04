@@ -526,6 +526,6 @@ def test_cinta_se_lee_una_vez(app_sin_internet):
     at = AppTest.from_file("app.py", default_timeout=60)
     at.run()
     assert not at.exception
-    html_cinta = [str(m.value) for m in at.markdown if "napo-ticker-wrap" in str(m.value)][0]
-    assert 'aria-hidden="true"' in html_cinta and html_cinta.count('class="napo-sr"') == 1
-    assert any("lang='es-AR'" in str(getattr(e, "proto", "")) for e in at.get("iframe")) or True  # marco de ajustes (no siempre visible en AppTest)
+    html_cinta = [str(m.value) for m in at.markdown if '<div class="napo-ticker-wrap"' in str(m.value)][0]
+    assert '<div class="napo-ticker-wrap" aria-hidden="true">' in html_cinta and html_cinta.count('class="napo-sr"') == 1
+    assert html_cinta.count("Merval") == 1 + 4  # una vez para el lector, cuatro en la cinta visual (oculta para él)
