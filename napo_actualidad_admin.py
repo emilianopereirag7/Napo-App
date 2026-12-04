@@ -469,6 +469,43 @@ def activos_vinculados(ids: tuple[str, ...]) -> dict[str, list[str]]:
     return salida
 
 
+@st.cache_data(ttl=15, show_spinner=False)
+def fuentes_de_eventos(ids: tuple[str, ...]) -> dict[str, list[dict]]:
+    """{evento_id: [fuentes vigentes]} para mostrar en cada borrador de dónde sale la noticia."""
+    if not ids:
+        return {}
+    ok, rel = _get("actualidad_evento_fuentes", {"select": "evento_id,fuente_id", "vigente": "eq.true",
+                                                 "evento_id": "in.(" + ",".join(ids) + ")"})
+    if not ok or not rel:
+        return {}
+    fids = sorted({str(r.get("fuente_id")) for r in rel if r.get("fuente_id")})
+    ok, filas = _get("actualidad_fuentes", {"select": "id,nombre_fuente,titulo_original,url",
+                                            "id": "in.(" + ",".join(fids) + ")"})
+    por_id = {str(f.get("id")): f for f in (filas if ok else [])}
+    salida: dict[str, list[dict]] = {}
+    for r in rel:
+        fuente = por_id.get(str(r.get("fuente_id")))
+        if fuente:
+            salida.setdefault(str(r.get("evento_id")), []).append(fuente)
+    return salida
+
+
+def marcar_reportada(evento_id: str) -> tuple[bool, Any]:
+    """Pasa un borrador de «En verificación» a «Reportada» cuando el editor ya abrió la fuente.
+
+    Solo toca borradores (nunca algo publicado) y conserva la fuente que ya tenía: no hay que volver a cargarla.
+    """
+    ok, res = _patch("actualidad_eventos",
+                     {"id": f"eq.{evento_id}", "publicable": "eq.false", "estado_editorial": "eq.en_verificacion",
+                      "select": "id"},
+                     {"estado_editorial": "reportada"})
+    if ok and not res:
+        return False, "No encontré ese borrador en verificación (puede que ya haya cambiado)."
+    if ok:
+        listar_eventos_admin.clear()
+    return ok, res
+
+
 def vincular_activos(evento_id: str, tickers: list[str], tipo: str, justificacion: str) -> tuple[bool, Any]:
     """Suma activos vinculados a una noticia (si ya estaba, no lo duplica)."""
     justificacion = str(justificacion or "").strip()
@@ -557,6 +594,7 @@ def _seccion_revision():
     borradores = [e for e in eventos if not e.get("publicable")]
     publicados = [e for e in eventos if e.get("publicable")]
     vinculos = activos_vinculados(tuple(str(e["id"]) for e in eventos[:40]))
+    fuentes = fuentes_de_eventos(tuple(str(e["id"]) for e in borradores[:40]))
     if borradores:
         st.markdown("**Pendientes de revisión / publicación**")
         for evento in borradores:
@@ -564,6 +602,13 @@ def _seccion_revision():
                 st.markdown(f"{_etiqueta_borrador(evento)} **{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ALCANCES.get(evento.get('alcance'), evento.get('alcance'))} · {ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · Importancia {evento.get('importancia', 'media')}")
                 st.write(str(evento.get("resumen_actual") or ""))
+                propias = fuentes.get(str(evento["id"]), [])
+                if propias:
+                    st.markdown("📰 **Fuente:** " + " · ".join(
+                        f"{f.get('nombre_fuente', '')} — [«{str(f.get('titulo_original', ''))[:90]}»]({f.get('url', '')})"
+                        for f in propias))
+                else:
+                    st.caption("📰 No encontré la fuente de este borrador.")
                 from napo_reporte_noticia import extraer_por_que
                 por_que = extraer_por_que(evento.get("notas_editoriales_internas"))
                 st.caption("🎧 ¿Por qué importa? (va al reporte en audio): " + por_que if por_que else
@@ -621,8 +666,10 @@ def _acciones_borrador(evento: dict):
     eid = evento["id"]
     sin_verificar = evento.get("estado_editorial") == "en_verificacion"
     if sin_verificar:
-        st.warning("Todavía está en verificación: para publicarla o programarla, primero agregá una corroboración "
-                   "o cambiá su estado con una actualización.")
+        st.warning("Todavía está «En verificación»: abrí la fuente de arriba, revisá los datos y, si está todo bien, "
+                   "tocá el botón de abajo. La fuente se mantiene: no hay que volver a cargarla.")
+        if st.button("✅ Ya abrí la fuente: pasar a «Reportada»", key=f"act_rep_{eid}", use_container_width=True):
+            _ejecutar(marcar_reportada, eid, exito="Lista: ahora está «Reportada» y ya la podés publicar o programar.")
     c1, c2, c3 = st.columns(3)
     with c1:
         deshabilitado = sin_verificar or evento.get("vigencia") == "archivada"
