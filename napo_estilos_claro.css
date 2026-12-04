@@ -152,3 +152,6 @@ hr { border-color: var(--border) !important; }
 [data-testid="stExpander"] summary, [data-testid="stExpander"] details[open] > summary,
 [data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary:focus { background: #FFFFFF !important; color: var(--text) !important; }
 [data-testid="stExpander"] summary:hover { background: #F5F7FF !important; }
+/* Índices del día: rojo un poco más oscuro para llegar al contraste AA sobre la pastilla */
+.napo-ix .napo-badge-down { color: #B91C1C !important; }
+.napo-ix .napo-badge-up { color: #15803D !important; }
