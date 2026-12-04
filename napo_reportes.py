@@ -1,4 +1,4 @@
-"""Reportes tácticos de NAPO.
+"""Reportes tácticos de Lepo.
 
 - Se guardan en Supabase (tabla `reportes`) a través de su API REST.
 - `parsear_reporte` convierte la respuesta del prompt maestro (el formato de 5 puntos) en campos.
@@ -275,16 +275,16 @@ def guion_audio(rep: dict) -> str:
 
     ticker = normalizar_ticker(rep.get("ticker", ""))
     nombre = ACTIVOS.get(ticker, {}).get("nombre", ticker)
-    partes = [f"Reporte de NAPO sobre {nombre}.", _oraciones(rep.get("titular", ""))]
+    partes = [f"Reporte de Lepo sobre {nombre}.", _oraciones(rep.get("titular", ""))]
     if rep.get("contexto"):
         partes.append("Primero, el contexto. " + _oraciones(rep["contexto"]))
     if rep.get("efecto"):
         partes.append("¿Qué cambia para la empresa? " + _oraciones(rep["efecto"]))
-    # NAPO no califica activos (alcista/bajista): solo se dice por qué importa la noticia.
+    # Lepo no califica activos (alcista/bajista): solo se dice por qué importa la noticia.
     if rep.get("justificacion"):
         justificacion = _oraciones(rep["justificacion"])
         partes.append("¿Por qué importa? " + justificacion[:1].upper() + justificacion[1:])
-    partes.append("Esto es información, no una recomendación de inversión. Esto fue NAPO.")
+    partes.append("Esto es información, no una recomendación de inversión. Esto fue Lepo.")
     return limpiar_para_voz(" ".join(p for p in partes if p))
 
 

@@ -1,6 +1,11 @@
-"""Configuración central de NAPO: paleta, activos, fuentes de datos y constantes."""
+"""Configuración central de Lepo: paleta, activos, fuentes de datos y constantes."""
 
 from datetime import timedelta, timezone
+
+# ---------------------------------------------------------------- Marca
+# Lepo, por Leli y Pole (los abuelos de Emiliano). Los archivos y las clases de estilo siguen llamándose «napo_*»:
+# son nombres internos que el usuario no ve.
+MARCA = "Lepo"
 
 # ---------------------------------------------------------------- Paleta
 KLEIN_BLUE = "#2563EB"

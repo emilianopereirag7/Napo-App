@@ -27,7 +27,7 @@ CSS_NAV_INFERIOR = """
 
 
 def cargar_estilos(nav_inferior: bool = True):
-    """Inyecta el CSS de NAPO. Las variables de color salen de PALETA_CSS."""
+    """Inyecta el CSS de Lepo. Las variables de color salen de PALETA_CSS."""
     css = _CSS_PATH.read_text(encoding="utf-8")
     if nav_inferior:
         css += CSS_NAV_INFERIOR

@@ -1,4 +1,4 @@
-# NAPO | Panel Táctico Financiero — guía para Claude Code
+# Lepo (ex NAPO) | Panel del mercado argentino — guía para Claude Code
 
 ## Quién es el dueño y cómo trabajar con él
 - Emiliano Pereira García (Argentina). Periodista y especialista en contenido/SEO, cursando un posgrado en finanzas. NAPO es su proyecto propio y su carta de presentación para entrar al sector financiero. **No es desarrollador**: explicá en castellano rioplatense (voseo), simple, sin jerga innecesaria.
@@ -7,9 +7,11 @@
 - **Nunca subas secretos al repositorio** (claves de Supabase, COCINA_CLAVE, etc.). Viven en los Secrets de Streamlit Cloud.
 
 ## Qué es el producto
+**Nombre: Lepo** (dic-2026), por Leli y Pole, los abuelos de Emiliano; su abuela era no vidente, por eso el audio y la accesibilidad son parte de la misión. El nombre de marca vive en `napo_config.MARCA`; los archivos `napo_*.py`, las clases `napo-*` y la cookie `napo_v` son nombres internos y no se renombran.
 Panel informativo y educativo del mercado argentino, en Streamlit Community Cloud (`napofinanzas.streamlit.app`), con Supabase y GitHub. Panel operador oculto en `?cocina=1` ("La Cocina").
 Principios innegociables:
-0. **NAPO no califica activos:** nada de «alcista / bajista / neutral» ni dirección de precio en reportes, audios o textos. En su lugar, «Por qué importa» (rotulado como interpretación).
+- **Accesible:** todo lo que se escucha también está escrito; todo lo importante se puede escuchar; contraste y lectores de pantalla.
+0. **Lepo no califica activos:** nada de «alcista / bajista / neutral» ni dirección de precio en reportes, audios o textos. En su lugar, «Por qué importa» (rotulado como interpretación).
 1. **Informa, no recomienda.** Nada de "comprá/vendé". NAPO no es broker ni asesor (regulación CNV). Mantener los disclaimers.
 2. **Verificabilidad primero:** cada noticia con fuente, fecha, link y estado (Confirmada / Reportada / En verificación…). Separar hecho de interpretación.
 3. **Audio en castellano rioplatense** como diferencial.

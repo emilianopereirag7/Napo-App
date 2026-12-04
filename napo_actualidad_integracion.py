@@ -168,7 +168,7 @@ def armar_fuentes_adicionales(fuentes: Any) -> tuple[list[dict[str, str]], list[
             "nota_editorial": respalda[:1200],
         })
     if len(fuentes) > 3:
-        errores.append("NAPO admite hasta tres fuentes principales por reporte.")
+        errores.append("Lepo admite hasta tres fuentes principales por reporte.")
     return salida, errores
 
 def armar_payload_desde_reporte(reporte: dict[str, Any], metadata: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
@@ -207,7 +207,7 @@ def armar_payload_desde_reporte(reporte: dict[str, Any], metadata: dict[str, Any
     if not fuente_nombre:
         errores.append("Completá el nombre del medio o entidad que publicó la fuente.")
     if not fuente_titulo:
-        errores.append("Completá el título original de la publicación fuente. No lo inventamos a partir del titular NAPO.")
+        errores.append("Completá el título original de la publicación fuente. No lo inventamos a partir del titular Lepo.")
     if not dominio:
         errores.append("Completá una URL original válida (http:// o https://).")
 
@@ -224,7 +224,7 @@ def armar_payload_desde_reporte(reporte: dict[str, Any], metadata: dict[str, Any
         detalle_partes.append("Contexto: " + contexto)
     if efecto:
         detalle_partes.append("Efecto en la acción: " + efecto)
-    if justificacion:  # sin calificación alcista/bajista: NAPO no califica activos
+    if justificacion:  # sin calificación alcista/bajista: Lepo no califica activos
         detalle_partes.append("Por qué importa: " + justificacion)
     detalle = "\n\n".join(detalle_partes)
 
@@ -357,9 +357,9 @@ def parsear_activos_macro(texto: Any) -> tuple[list[dict[str, str]], list[str]]:
 def armar_activos_seleccionados(
     tickers: Any, justificacion: Any, tipo: Any = "directo", relevancia: Any = "media",
 ) -> tuple[list[dict[str, str]], list[str]]:
-    """Activos elegidos de la lista oficial de NAPO (selector), con una justificación común.
+    """Activos elegidos de la lista oficial de Lepo (selector), con una justificación común.
 
-    Solo se aceptan tickers que existen en NAPO, así el vínculo coincide siempre con «Mis activos».
+    Solo se aceptan tickers que existen en Lepo, así el vínculo coincide siempre con «Mis activos».
     """
     elegidos = [str(t).strip().upper() for t in (tickers or []) if str(t).strip()]
     if not elegidos:
@@ -376,7 +376,7 @@ def armar_activos_seleccionados(
         errores.append("Seleccioná una relevancia válida.")
     desconocidos = [t for t in elegidos if t not in ACTIVOS]
     if desconocidos:
-        errores.append("Hay activos que no están en NAPO: " + ", ".join(desconocidos) + ".")
+        errores.append("Hay activos que no están en Lepo: " + ", ".join(desconocidos) + ".")
     if len(set(elegidos)) > MAX_ACTIVOS_MACRO:
         errores.append(f"Se admiten hasta {MAX_ACTIVOS_MACRO} activos relacionados por noticia.")
     if errores:
@@ -450,7 +450,7 @@ def armar_payload_macro(datos: dict[str, Any]) -> tuple[dict[str, Any] | None, l
     if not fuente_nombre:
         errores.append("Completá el nombre del medio o entidad que publicó la fuente.")
     if not fuente_titulo:
-        errores.append("Completá el título original de la publicación fuente. No lo inventamos a partir del titular NAPO.")
+        errores.append("Completá el título original de la publicación fuente. No lo inventamos a partir del titular Lepo.")
     if not dominio:
         errores.append("Completá una URL original válida (http:// o https://).")
     if errores:

@@ -1,4 +1,4 @@
-"""Herramientas editoriales de Actualidad para La Cocina de NAPO.
+"""Herramientas editoriales de Actualidad para La Cocina de Lepo.
 
 Todas las operaciones usan SUPABASE_API_KEY exclusivamente desde el servidor.
 Las escrituras se hacen mediante RPCs transaccionales creadas por la migración v10.
@@ -495,7 +495,7 @@ def _seccion_macro():
         activos_tickers = st.multiselect(
             "Activos relacionados (opcional; obligatorio si el alcance es Empresa o activo)",
             options=sorted(ACTIVOS), format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}",
-            key=f"macro_activos_{n}", placeholder="Elegí uno o más activos de NAPO",
+            key=f"macro_activos_{n}", placeholder="Elegí uno o más activos de Lepo",
         )
         col5, col6, col7 = st.columns([3, 1, 1])
         with col5:

@@ -189,7 +189,7 @@ def shorts_html(shorts, clase: str = "napo-shorts-grid") -> str:
 
 
 # Canal de retorno: cada botón aparece solo si su link está cargado en los Secrets.
-# NAPO no guarda emails ni teléfonos: el alta la maneja WhatsApp, Telegram o la plataforma de newsletter.
+# Lepo no guarda emails ni teléfonos: el alta la maneja WhatsApp, Telegram o la plataforma de newsletter.
 CANALES_RETORNO = [
     ("CANAL_WHATSAPP", "WhatsApp", "💬"),
     ("CANAL_TELEGRAM", "Telegram", "✈️"),
@@ -209,7 +209,7 @@ def canales_retorno() -> list[tuple[str, str, str]]:
 
 
 def canal_retorno_html(variante: str = "normal") -> str:
-    """Tarjeta «Recibí NAPO donde ya estás». Vacía si no hay canales configurados."""
+    """Tarjeta «Recibí Lepo donde ya estás». Vacía si no hay canales configurados."""
     canales = canales_retorno()
     if not canales:
         return ""
@@ -230,7 +230,7 @@ APP_URL_POR_DEFECTO = "https://napofinanzas.streamlit.app"
 
 
 def url_app() -> str:
-    """Dirección pública de NAPO (Secret APP_URL si hay dominio propio)."""
+    """Dirección pública de Lepo (Secret APP_URL si hay dominio propio)."""
     url = secreto("APP_URL", APP_URL_POR_DEFECTO).rstrip("/")
     return url if url.startswith("https://") else APP_URL_POR_DEFECTO
 
@@ -247,7 +247,7 @@ def compartir_html(texto: str, parametro: str) -> str:
 
     texto = " ".join(str(texto or "").split())[:200]
     redes = [
-        ("WhatsApp", "💬", f"https://wa.me/?text={quote(texto + ' — en NAPO: ' + enlace('whatsapp'))}"),
+        ("WhatsApp", "💬", f"https://wa.me/?text={quote(texto + ' — en Lepo: ' + enlace('whatsapp'))}"),
         ("LinkedIn", "in", f"https://www.linkedin.com/sharing/share-offsite/?url={quote(enlace('linkedin'), safe='')}"),
         ("X", "𝕏", f"https://twitter.com/intent/tweet?text={quote(texto)}&url={quote(enlace('x'), safe='')}"),
     ]
@@ -280,7 +280,7 @@ ALTO_REPRODUCTOR = 150  # px del marco del reproductor (entra en celulares desde
 def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio") -> str:
     """Reproductor compacto: portada, título, barra de progreso y controles. Todo texto va escapado.
 
-    `impacto` se ignora: NAPO no califica activos (queda el parámetro para no romper llamadas viejas).
+    `impacto` se ignora: Lepo no califica activos (queda el parámetro para no romper llamadas viejas).
     """
     url = logo_url(ticker)
     if url:
@@ -317,7 +317,7 @@ font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
 <div class="pl">
  <div class="top">
   <div class="cover" style="{portada}">{texto_portada}</div>
-  <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">NAPO · {html.escape(subtitulo)} · voz argentina</div></div>
+  <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">Lepo · {html.escape(subtitulo)} · voz argentina</div></div>
  </div>
  <div class="mid">
   <button class="play" id="pp" aria-label="Reproducir o pausar">&#9654;</button>
@@ -434,7 +434,7 @@ def marquesina(dolares, riesgo_pais, precios):
                 (nombre, f"{prefijo}{fmt_numero(r['ultimo'], decimales)}", fmt_pct(r["var"]), r["var"] >= 0)
             )
     if not marquee_items:
-        marquee_items = [("NAPO", "Panel Táctico Financiero", None, None)]
+        marquee_items = [("Lepo", "Panel Táctico Financiero", None, None)]
 
     ticker_html = "".join(_item_marquesina(*item) for item in (marquee_items * 4))
     st.markdown(
@@ -444,7 +444,7 @@ def marquesina(dolares, riesgo_pais, precios):
 
 
 LOGO_SVG = (
-    '<svg class="napo-logo" width="42" height="42" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NAPO"><rect width="48" height="48" rx="12" fill="#2563EB"/><path d="M24 8 L32 24 L16 24 Z" fill="#FFFFFF"/><path d="M24 40 L32 24 L16 24 Z" fill="#FFFFFF" fill-opacity="0.38"/><circle cx="24" cy="24" r="2.6" fill="#2563EB"/></svg>'
+    '<svg class="napo-logo" width="42" height="42" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lepo"><rect width="48" height="48" rx="12" fill="#2563EB"/><path d="M24 8 L32 24 L16 24 Z" fill="#FFFFFF"/><path d="M24 40 L32 24 L16 24 Z" fill="#FFFFFF" fill-opacity="0.38"/><circle cx="24" cy="24" r="2.6" fill="#2563EB"/></svg>'
 )
 
 
@@ -473,7 +473,7 @@ def encabezado():
     """Cabecera tipo diario: logo y nombre a la izquierda; fecha y lema a la derecha."""
     st.markdown(
         f'<div class="napo-header"><div class="napo-brand">{LOGO_SVG}'
-        '<div class="napo-brand-text"><span class="napo-brand-mark">NAPO</span>'
+        '<div class="napo-brand-text"><span class="napo-brand-mark">Lepo</span>'
         '<span class="napo-brand-sub">Panel Táctico Financiero</span></div></div>'
         f'<div class="napo-header-der"><span class="napo-fecha">{fecha_larga_arg()}</span><span class="napo-hora">{hora_arg()}</span>'
         '<span class="napo-pill">Menos ruido, más decisión</span></div></div>',
@@ -494,7 +494,7 @@ def pie_de_pagina():
         <div class="napo-footer">
             <div class="napo-footer-links"><a href="?s=metodologia{extra}" target="_self">Cómo trabajamos</a>
             · <a href="?s=nosotros{extra}" target="_self">Quiénes somos</a> · <a href="?s=legal{extra}" target="_self">Aviso legal</a></div>
-            NAPO | Panel Táctico Financiero — Menos ruido, datos duros y decisiones tácticas.<br>
+            Lepo | Panel Táctico Financiero — Menos ruido, datos duros y decisiones tácticas.<br>
             {TEXTO_PIE}
         </div>
         """,
@@ -670,7 +670,7 @@ def estadisticas_html(e: dict, rango_largo: bool) -> str:
         f'<div class="napo-bloque"><div class="napo-bloque-t">Rendimiento</div><div class="napo-ficha-datos">{rendimiento}</div></div>'
         f'<div class="napo-bloque">{rango}</div>'
         f'<div class="napo-bloque"><div class="napo-bloque-t">Tendencia y riesgo</div><div class="napo-ficha-datos">{tendencia}</div>'
-        '<div class="napo-bloque-nota">Indicadores calculados por NAPO sobre precios de cierre diarios. Son descriptivos: '
+        '<div class="napo-bloque-nota">Indicadores calculados por Lepo sobre precios de cierre diarios. Son descriptivos: '
         'no anticipan lo que va a pasar ni constituyen una recomendación.</div>'
         + glosario_html("¿Qué significan estos datos? Explicado simple", GLOSARIO_INDICADORES) + '</div>'
         '</div>'

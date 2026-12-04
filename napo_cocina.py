@@ -125,7 +125,7 @@ def _cb_rellenar():
     ss["rep_crear_actualidad_al_publicar"] = False
     ss.pop("rep_actualidad_ultimo_fingerprint", None)
     ss.pop("rep_actualidad_ultimo_id", None)
-    ss["rep_impacto"] = "neutral"  # NAPO no califica activos: se ignora el alcista/bajista que traiga el texto
+    ss["rep_impacto"] = "neutral"  # Lepo no califica activos: se ignora el alcista/bajista que traiga el texto
     faltan = [nombre for nombre, valor in (("ticker", ss["rep_ticker"]), ("por qué importa", datos["justificacion"])) if not valor]
     _avisar("success", "Campos completados. Revisalos antes de publicar."
                        + (f" Falta completar: {', '.join(faltan)}." if faltan else ""))
@@ -555,7 +555,7 @@ def _seccion_actualidad_desde_reporte():
 
     with st.expander("🗞️ Vincular este reporte con Actualidad", expanded=bool(ss.get("rep_ia_resultado")) or pendiente):
         st.caption(
-            "Al publicar el reporte, NAPO creará automáticamente un borrador editorial con el mismo ticker, "
+            "Al publicar el reporte, Lepo creará automáticamente un borrador editorial con el mismo ticker, "
             "titular, contexto, efecto, fuentes y activos relacionados. No se publicará en Actualidad hasta tu revisión."
         )
         st.checkbox(
@@ -611,7 +611,7 @@ def _seccion_actualidad_desde_reporte():
 
 
 def _texto_prompt_desde_ia(resultado: dict) -> str:
-    """Convierte el JSON de IA al formato histórico que ya interpreta NAPO."""
+    """Convierte el JSON de IA al formato histórico que ya interpreta Lepo."""
     rep = resultado.get("report", {})
     fuentes = resultado.get("sources", []) or []
     partes = [f"**Ticker: ${resultado.get('ticker', '')}**", ""]
@@ -643,7 +643,7 @@ def _aplicar_reporte_ia(resultado: dict):
     ss["rep_titular"] = str(rep.get("titular", "")).strip()
     ss["rep_contexto"] = "\n".join(str(x).strip() for x in rep.get("contexto", []) if str(x).strip())
     ss["rep_efecto"] = "\n".join(str(x).strip() for x in rep.get("efecto", []) if str(x).strip())
-    ss["rep_impacto"] = "neutral"  # NAPO no califica activos
+    ss["rep_impacto"] = "neutral"  # Lepo no califica activos
     ss["rep_justif"] = str(rep.get("justificacion", "")).strip()
     if principal:
         ss["rep_fuente"] = (
@@ -701,9 +701,9 @@ def _aplicar_reporte_ia(resultado: dict):
 def _seccion_generador_ia():
     """Puente gratuito/manual: prepara un prompt y procesa la respuesta pegada por el operador."""
     ss = st.session_state
-    with st.expander("🧠 Prompt Maestro NAPO (modo gratuito, sin API)", expanded=True):
+    with st.expander("🧠 Prompt Maestro Lepo (modo gratuito, sin API)", expanded=True):
         st.caption(
-            "NAPO prepara una consigna completa para usar en ChatGPT. Después pegás aquí la respuesta JSON. "
+            "Lepo prepara una consigna completa para usar en ChatGPT. Después pegás aquí la respuesta JSON. "
             "No consume API ni requiere OPENAI_API_KEY; la investigación se realiza en el chat externo."
         )
         with st.form("rep_ia_investigar_form", clear_on_submit=False):
@@ -799,7 +799,7 @@ def _seccion_generador_ia():
                 f"{resultado_visible.get('model', 'Modo manual')} ."
             )
             st.warning(
-                "Modo gratuito/manual: NAPO validó el formato del JSON y los enlaces, pero no comprobó automáticamente "
+                "Modo gratuito/manual: Lepo validó el formato del JSON y los enlaces, pero no comprobó automáticamente "
                 "la autenticidad de las fuentes ni que respalden cada afirmación. Abrí las fuentes originales antes de publicar."
             )
             with st.expander("Ver fuentes declaradas en la respuesta", expanded=True):

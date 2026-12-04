@@ -1,4 +1,4 @@
-"""Lista personal de activos para seguimiento informativo de NAPO.
+"""Lista personal de activos para seguimiento informativo de Lepo.
 
 No representa una cartera de inversión ni registra cantidades, costos o patrimonio.
 La lista vive en la sesión del usuario y puede exportarse/importarse como CSV.
@@ -23,7 +23,7 @@ def limpiar_lista(df, validos):
     """Valida y deduplica una lista de tickers. Devuelve (DataFrame, avisos).
 
     Acepta también DataFrames antiguos de Mi cartera: cantidad y precio_compra
-    se ignoran deliberadamente porque NAPO pasa a ser una herramienta de seguimiento.
+    se ignoran deliberadamente porque Lepo pasa a ser una herramienta de seguimiento.
     """
     avisos = []
     if df is None or len(df) == 0:

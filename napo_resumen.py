@@ -128,7 +128,7 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     if frases:
         texto_voz = preparar_para_voz(
             "Hola. Este es el mercado de hoy, en un minuto. " + " ".join(voz)
-            + " Esto fue NAPO."  # la aclaración de demora y de que no es recomendación queda escrita en la tarjeta
+            + " Esto fue Lepo."  # la aclaración de demora y de que no es recomendación queda escrita en la tarjeta
         )
     return {"frases": frases, "voz": texto_voz}
 
@@ -184,7 +184,7 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
 
     texto_voz = preparar_para_voz(
         "Hola. Estos son tus activos hoy. " + " ".join(voz)
-        + " Esto fue NAPO."
+        + " Esto fue Lepo."
     )
     return {"frases": frases, "voz": texto_voz}
 
@@ -206,7 +206,7 @@ def audio_resumen(texto: str):
 
 
 def resumen_html(frases: list[tuple[str, str]], titulo: str = "🎧 El mercado hoy, en un minuto",
-                 fuentes: str = "Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en NAPO.") -> str:
+                 fuentes: str = "Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.") -> str:
     filas = "".join(
         f'<div class="napo-resumen-fila"><span>{html.escape(t)}</span><p>{html.escape(x)}</p></div>' for t, x in frases
     )

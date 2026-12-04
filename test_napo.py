@@ -1,4 +1,4 @@
-"""Tests automáticos de NAPO. Se corren con:  python -m pytest -q
+"""Tests automáticos de Lepo. Se corren con:  python -m pytest -q
 
 No usan internet: los datos de mercado, los dólares y Supabase se simulan.
 Si un test falla, GitHub avisa en el commit (ver .github/workflows/tests.yml).

@@ -1,4 +1,4 @@
-"""Gráficos interactivos (Plotly) con la identidad visual de NAPO."""
+"""Gráficos interactivos (Plotly) con la identidad visual de Lepo."""
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -196,7 +196,7 @@ def grafico_composicion(df: pd.DataFrame):
 
 # ---------------------------------------------------------------- comparar rendimientos (Explorador)
 # Colores categóricos fijos (paleta validada sobre el fondo oscuro de las tarjetas, sin verde ni rojo,
-# que en NAPO significan suba y baja). El orden no cambia: el activo siempre es azul.
+# que en Lepo significan suba y baja). El orden no cambia: el activo siempre es azul.
 COLORES_COMPARACION = ["#338CED", "#E76624", "#00A888"]
 
 

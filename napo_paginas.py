@@ -119,7 +119,7 @@ def render_reportes(lista, prefijo: str):
             analisis = reporte_html(rep, "analisis")
             if analisis:
                 st.markdown(analisis, unsafe_allow_html=True)
-            st.markdown(reporte_html(rep, "fuente") + compartir_html(f"Reporte de NAPO: {rep.get('titular', '')}", f"r={rep['id']}"),
+            st.markdown(reporte_html(rep, "fuente") + compartir_html(f"Reporte de Lepo: {rep.get('titular', '')}", f"r={rep['id']}"),
                         unsafe_allow_html=True)
 
 
@@ -185,7 +185,7 @@ def tab_explorador(precios, reportes):
         grafico_tradingview(info["yahoo"])
         st.caption(
             "Gráfico interactivo de TradingView (indicadores, dibujo y zoom). Los datos de acciones argentinas "
-            "pueden tener demora. NAPO no es parte de TradingView ni recomienda operar."
+            "pueden tener demora. Lepo no es parte de TradingView ni recomienda operar."
         )
         _bloque_comparar(ticker_sel, info, df_activo)
 
@@ -604,7 +604,7 @@ def tab_noticias(shorts):
         return
 
     st.markdown(shorts_html(shorts[:5]), unsafe_allow_html=True)
-    st.caption("Videos de YouTube de medios de confianza, elegidos por el equipo de NAPO. "
+    st.caption("Videos de YouTube de medios de confianza, elegidos por el equipo de Lepo. "
                "Tocá una tarjeta para verla en YouTube.")
     visibles = {f"{s['titulo']} — {s['canal']}": s for s in shorts[:5]}
     elegido = st.selectbox("Reproducir acá mismo", ["— Elegí un video —"] + list(visibles), key="short_sel")
@@ -658,7 +658,7 @@ def tab_reportes(reportes):
 
 def tab_academia():
     """Solapa 4: glosario."""
-    section_title("Academia NAPO · Glosario Táctico", "🎓")
+    section_title("Academia Lepo · Glosario Táctico", "🎓")
 
     glosario = GLOSARIO
 
@@ -669,7 +669,7 @@ def tab_academia():
 
 def tab_feedback(url: str):
     """Solapa 5: link al formulario de opinión (solo si hay FEEDBACK_URL configurado)."""
-    section_title("Ayudanos a mejorar NAPO", "💬")
+    section_title("Ayudanos a mejorar Lepo", "💬")
     boton = boton_link_html("Dejar mi opinión ↗", url)
     st.markdown(
         '<div class="napo-card"><div class="napo-card-label">Versión de prueba</div>'
@@ -772,7 +772,7 @@ def _bloque_resumen_mis_activos(tickers: list[str], precios):
     _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados()), "resumen_mis",
                      "🎧 Tus activos hoy", "🎧 Escuchar tus activos · 30 segundos",
                      "Escuchá tus activos de hoy", "Tus activos",
-                     fuentes="Fuentes: Yahoo Finance y noticias publicadas en NAPO.")
+                     fuentes="Fuentes: Yahoo Finance y noticias publicadas en Lepo.")
 
 
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
@@ -785,7 +785,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
     video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
     if video:
-        with st.expander("▶️ Mirá cómo funciona NAPO (1 minuto)", expanded=False):
+        with st.expander("▶️ Mirá cómo funciona Lepo (1 minuto)", expanded=False):
             st.video(video)
 
     izq, der = st.columns([1.55, 1], gap="large")
@@ -853,7 +853,7 @@ def _html_metodologia() -> str:
 
 def tab_ayuda(url_feedback: str = ""):
     """Metodología, preguntas frecuentes, quiénes somos y aviso legal."""
-    _titulo_pagina("Ayuda", "Cómo trabajamos, qué es NAPO y qué tener en cuenta antes de usar la información.")
+    _titulo_pagina("Ayuda", "Cómo trabajamos, qué es Lepo y qué tener en cuenta antes de usar la información.")
     solapa = selector_pildoras("Ver", SOLAPAS_AYUDA, "ayuda_solapa", st.session_state.pop("_ayuda_inicial", SOLAPAS_AYUDA[0]))
     if solapa == "Cómo trabajamos":
         st.markdown(_html_metodologia(), unsafe_allow_html=True)

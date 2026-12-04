@@ -1,5 +1,5 @@
 """
-NAPO | Panel Táctico Financiero
+Lepo | Panel Táctico Financiero
 -------------------------------
 Punto de entrada. Ejecutar con:  streamlit run app.py
 
@@ -45,7 +45,7 @@ except NameError:
 _FAVICON = _BASE_DIR / "favicon.png"
 
 st.set_page_config(
-    page_title="NAPO | Panel Táctico Financiero",
+    page_title="Lepo | Panel Táctico Financiero",
     page_icon=str(_FAVICON) if _FAVICON.exists() else "🧭",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -75,7 +75,7 @@ url_feedback = secreto("FEEDBACK_URL")
 mostrar_extras = secreto("MOSTRAR_EXTRAS", "0") == "1"  # Academia y Noticias en Shorts: ocultas hasta que tengan contenido
 SECCIONES = ["Inicio", "Actualidad", "Explorador", "Mercado", "Mis activos", "Reportes en audio", "Ayuda"]
 if mostrar_extras:
-    SECCIONES += ["Noticias en Shorts", "Academia NAPO"]
+    SECCIONES += ["Noticias en Shorts", "Academia Lepo"]
 if url_feedback:
     SECCIONES.append("Tu opinión")
 
@@ -146,7 +146,7 @@ elif seccion == "Ayuda":
     tab_ayuda(url_feedback)
 elif seccion == "Noticias en Shorts":
     tab_noticias(shorts)
-elif seccion == "Academia NAPO":
+elif seccion == "Academia Lepo":
     tab_academia()
 elif seccion == "Tu opinión":
     tab_feedback(url_feedback)

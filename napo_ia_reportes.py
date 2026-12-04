@@ -1,4 +1,4 @@
-"""Modo gratuito/manual del Prompt Maestro de NAPO.
+"""Modo gratuito/manual del Prompt Maestro de Lepo.
 
 No realiza llamadas a APIs ni búsquedas desde el servidor. Prepara un prompt
 para usar en ChatGPT (o en otra herramienta externa) y valida la respuesta JSON
@@ -71,7 +71,7 @@ def preparar_prompt_manual(
 
     fecha_hora = datetime.now(TIMEZONE).strftime("%d/%m/%Y %H:%M (Argentina)")
     contexto = str(contexto_adicional or "").strip() or "Ninguno"
-    prompt = f'''Actuá como el Prompt Maestro de NAPO: analista financiero senior y periodista especializado en acciones argentinas, CEDEARs, acciones internacionales y contexto macroeconómico.
+    prompt = f'''Actuá como el Prompt Maestro de Lepo: analista financiero senior y periodista especializado en acciones argentinas, CEDEARs, acciones internacionales y contexto macroeconómico.
 Tu prioridad absoluta es la veracidad, la trazabilidad de las fuentes y la atribución correcta.
 
 CONSULTA DE ESTA INVESTIGACIÓN
@@ -89,7 +89,7 @@ REGLAS EDITORIALES NO NEGOCIABLES
 5. Atribuí cada hecho a su fuente. Diferenciá lo confirmado de lo reportado. Que un medio publique algo confirma la publicación, no necesariamente el hecho.
 6. Indicá fecha de publicación de cada fuente en dd/mm/aaaa. Si no se puede determinar, indicá “fecha no informada”.
 7. Si hay contradicciones, describí qué informa cada fuente.
-8. Separá hechos de interpretación. NAPO NO califica activos: no digas si una noticia es alcista, bajista, positiva o negativa para la cotización, ni si conviene comprar, vender o mantener. En "justificacion" explicá por qué importa la noticia (qué cambia para la empresa o el mercado), sin dirección de precio.
+8. Separá hechos de interpretación. Lepo NO califica activos: no digas si una noticia es alcista, bajista, positiva o negativa para la cotización, ni si conviene comprar, vender o mantener. En "justificacion" explicá por qué importa la noticia (qué cambia para la empresa o el mercado), sin dirección de precio.
 9. Priorizá la ventana temporal indicada. Si una noticia es anterior, aclaralo.
 10. Si no tenés búsqueda web disponible o no encontrás fuentes admisibles, devolvé found_verified_info=false y no completes con suposiciones.
 11. No inventes URLs ni atribuyas a un medio información que no hayas abierto o podido comprobar.
@@ -131,7 +131,7 @@ Devolvé exclusivamente un objeto JSON válido, sin Markdown, sin bloques de có
 }}
 
 VALORES PERMITIDOS
-- report.impacto: siempre "neutral" (NAPO no califica activos).
+- report.impacto: siempre "neutral" (Lepo no califica activos).
 - editorial.alcance: global, pais, sector, empresa o instrumento.
 - editorial.estado: en_verificacion, reportada, confirmada, en_desarrollo, actualizada o desmentida.
 - editorial.importancia: alta, media o baja.
@@ -233,7 +233,7 @@ def parsear_respuesta_manual(texto: str) -> tuple[bool, dict[str, Any] | str]:
 
     sources = data.get("sources")
     if not isinstance(sources, list) or not sources:
-        return False, "El reporte no contiene fuentes. NAPO no permite preparar un borrador sin fuentes identificables."
+        return False, "El reporte no contiene fuentes. Lepo no permite preparar un borrador sin fuentes identificables."
     fuentes_limpias = []
     vistas = set()
     for source in sources[:3]:

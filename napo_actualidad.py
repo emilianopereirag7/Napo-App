@@ -1,4 +1,4 @@
-"""Prototipo del flujo editorial de actualidad de NAPO.
+"""Prototipo del flujo editorial de actualidad de Lepo.
 
 Esta primera versión usa acontecimientos ficticios de demostración. No consulta APIs,
 no persiste datos en Supabase y no debe presentarse como noticias reales.
@@ -421,7 +421,7 @@ def _plural(n: int, singular: str, plural: str) -> str:
 
 
 def correcciones(evento: dict) -> list[dict]:
-    """Correcciones de NAPO sobre un acontecimiento, de la más nueva a la más vieja.
+    """Correcciones de Lepo sobre un acontecimiento, de la más nueva a la más vieja.
 
     Cuenta las actualizaciones de tipo «correccion» y las fuentes retiradas o reemplazadas.
     No incluye las desmentidas: esas cambian el estado del hecho, no corrigen un error nuestro.

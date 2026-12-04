@@ -1,4 +1,4 @@
-"""Textos y contenido editorial de NAPO (lo que se edita sin tocar la lógica)."""
+"""Textos y contenido editorial de Lepo (lo que se edita sin tocar la lógica)."""
 
 # Links oficiales por activo: ticker -> (url, etiqueta del botón).
 # Solo van los que están verificados; sumá más a medida que los confirmes.
@@ -7,7 +7,7 @@ LINKS_OFICIALES = {
     "PAMP": ("https://ri.pampa.com", "Relaciones con Inversores"),
 }
 
-# Academia NAPO: glosario
+# Academia Lepo: glosario
 GLOSARIO = {
     "CEDEAR": "Certificado de Depósito Argentino que representa acciones de empresas extranjeras, "
               "operable en pesos dentro de ByMA.",
@@ -53,14 +53,14 @@ PASOS_COMO_FUNCIONA = [
 ]
 
 FAQ = [
-    ("¿Qué es NAPO?",
-     "NAPO es un panel informativo del mercado argentino: noticias con fuentes a la vista, cotizaciones, un mapa del mercado "
+    ("¿Qué es Lepo?",
+     "Lepo es un panel informativo del mercado argentino: noticias con fuentes a la vista, cotizaciones, un mapa del mercado "
      "y reportes con audio. Separamos los hechos de la interpretación para que cada persona decida con información."),
     ("¿Para qué sirve?",
      "Para enterarte rápido de qué pasó con las empresas y activos que te importan, ver cómo se movió el mercado en el día "
      "y entender el contexto sin tener que recorrer muchos sitios."),
-    ("¿NAPO es un broker o me dice qué comprar?",
-     "No. NAPO no opera, no custodia dinero y no da recomendaciones de compra o venta. Es una herramienta de información y educación."),
+    ("¿Lepo es un broker o me dice qué comprar?",
+     "No. Lepo no opera, no custodia dinero y no da recomendaciones de compra o venta. Es una herramienta de información y educación."),
     ("¿De dónde salen los datos?",
      "Las cotizaciones vienen de Yahoo Finance (pueden tener demora); los dólares, de DolarApi; el riesgo país, de ArgentinaDatos. "
      "Las noticias las cargamos y verificamos nosotros, y cada una indica sus fuentes."),
@@ -78,7 +78,7 @@ FAQ = [
 ]
 
 DISCLAIMER_LARGO = (
-    "NAPO es contenido informativo y educativo. No constituye asesoramiento financiero, legal ni impositivo, ni una "
+    "Lepo es contenido informativo y educativo. No constituye asesoramiento financiero, legal ni impositivo, ni una "
     "recomendación u oferta de compra o venta de ningún instrumento. Invertir implica riesgos, incluida la pérdida del capital. "
     "Los precios pueden tener demora y las fuentes externas pueden contener errores. Las decisiones son responsabilidad de cada persona; "
     "consultá a un profesional matriculado antes de invertir. Los logos y marcas pertenecen a sus titulares y se usan solo para identificar a las empresas."
@@ -127,15 +127,23 @@ METODO_BLOQUES = [
      "Cotizaciones: Yahoo Finance (pueden tener demora). Dólares: DolarApi. Riesgo país: ArgentinaDatos. "
      "Los indicadores del Explorador (medias, RSI, volatilidad, caída máxima) los calculamos sobre precios de cierre "
      "diarios: describen lo que ya pasó, no lo que va a pasar."),
+    ("♿", "Para todas las personas",
+     "Lepo se puede escuchar entero: el resumen del día, el de tus activos y cada reporte tienen audio. Y todo lo que se "
+     "escucha también está escrito, para quien no puede oír. Cuidamos el contraste, el tamaño de letra y que la página se "
+     "pueda recorrer con lectores de pantalla. Si algo no te resulta accesible, avisanos."),
     ("🚫", "Lo que no hacemos",
      "No recomendamos comprar ni vender. No operamos ni custodiamos dinero. No pedimos registrarte ni datos personales, "
      "y tu lista de «Mis activos» no se guarda en nuestros servidores: vive en el link de tu página."),
 ]
 
 QUIENES_SOMOS = (
-    "NAPO es un proyecto independiente, creado y editado por Emiliano Pereira García: periodista especializado en "
-    "contenido digital y SEO, con un posgrado en finanzas en curso. Nació de una idea simple: que entender el mercado "
-    "argentino no debería requerir abrir veinte pestañas ni creerle a cualquiera."
+    "Lepo lleva el nombre de mis abuelos, Leli y Pole. Con mi abuelo miraba fútbol, íbamos al club del barrio y me enseñó "
+    "a jugar al ajedrez. Mi abuela era no vidente: con ella jugábamos a la sopa de letras, le hacía las compras y me "
+    "cocinaba las mejores tartas. Por ella, Lepo está pensado para escucharse: el mercado contado en audio, en castellano "
+    "rioplatense, para que cualquiera pueda entenderlo, también quien no puede leer una pantalla. Y todo lo que se escucha "
+    "también está escrito, para quien no puede oírlo. "
+    "Lepo es un proyecto independiente, creado y editado por Emiliano Pereira García: periodista especializado en "
+    "contenido digital y SEO, con un posgrado en finanzas en curso."
 )
 QUIENES_SOMOS_BETA = (
     "Estamos en beta y lo construimos a la vista. Si ves un error, una fuente que falta o algo que no se entiende, "

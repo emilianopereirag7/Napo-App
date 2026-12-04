@@ -1,4 +1,4 @@
-# Corre los tests de NAPO en cada push y en cada pedido de cambios.
+# Corre los tests de Lepo en cada push y en cada pedido de cambios.
 # Si algo falla, GitHub marca el commit con una ❌ y manda un mail al dueño del repositorio.
 name: Tests
 
