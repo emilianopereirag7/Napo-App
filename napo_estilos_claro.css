@@ -145,3 +145,10 @@ hr { border-color: var(--border) !important; }
 .napo-ap.c0 { background: linear-gradient(160deg, #E8ECFF, #FFFFFF) !important; } .napo-ap.c1 { background: linear-gradient(160deg, #FFF0E6, #FFFFFF) !important; }
 .napo-ap.c2 { background: linear-gradient(160deg, #E6F7F2, #FFFFFF) !important; } .napo-ap.c3 { background: linear-gradient(160deg, #F2ECFF, #FFFFFF) !important; }
 .napo-ap p { color: #3B447A !important; }
+
+/* Tabla del mercado: encabezado claro (antes quedaba oscuro con letras oscuras) */
+.napo-tabla th { background: #F3F5FF !important; color: #4A5172 !important; }
+/* Desplegables: la barra del título siempre clara, abierto o cerrado */
+[data-testid="stExpander"] summary, [data-testid="stExpander"] details[open] > summary,
+[data-testid="stExpander"] summary:hover, [data-testid="stExpander"] summary:focus { background: #FFFFFF !important; color: var(--text) !important; }
+[data-testid="stExpander"] summary:hover { background: #F5F7FF !important; }

@@ -1033,3 +1033,19 @@ def test_reportes_por_tema(app_sin_internet, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     textos = " ".join(str(m.value) for m in at.markdown)
     assert "El BCRA compró dólares" in textos and "Nvidia presentó resultados" not in textos
+
+
+def test_mis_activos_y_en_seguimiento(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "mis-activos"
+    at.query_params["mis"] = "YPF,GGAL,META"
+    at.query_params["listas"] = "En seguimiento:META"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert "YPF" in textos and "Meta Platforms" not in textos  # «Mis activos» no muestra lo que está en seguimiento
+    at.session_state["lista_activa"] = "En seguimiento"
+    at.run()
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert "Meta Platforms" in textos and "YPF ·" not in textos

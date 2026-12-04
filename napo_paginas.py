@@ -449,8 +449,19 @@ def tab_ranking(precios):
     st.markdown(armar(), unsafe_allow_html=True)
     st.caption("Las 10 primeras · tocá cualquiera para ver su ficha.")
 
-    with st.expander("Ver tabla completa del mercado", expanded=False):
-        st.markdown(tabla_mercado_html(df_rend), unsafe_allow_html=True)
+    with st.expander("📋 Ver tabla completa del mercado", expanded=False):
+        buscado = st.text_input("Buscar en la tabla", key="rank_buscar", placeholder="Empresa, ticker o sector: YPF, banco, Nvidia…")
+        tabla = df_rend
+        if buscado.strip():
+            from napo_buscador import normalizar
+            q = normalizar(buscado)
+            tabla = df_rend[df_rend.apply(lambda r: q in normalizar(f"{r['Ticker']} {r.get('Activo', '')} "
+                                                                       f"{ACTIVOS.get(r['Ticker'], {}).get('sector', '')}"), axis=1)]
+        if tabla.empty:
+            st.caption("No hay activos que coincidan con esa búsqueda.")
+        else:
+            st.caption(f"{len(tabla)} {'activo' if len(tabla) == 1 else 'activos'} · tocá uno para ver su ficha.")
+            st.markdown(tabla_mercado_html(tabla), unsafe_allow_html=True)
 
 
 def _vaciar_seguimiento():
@@ -484,18 +495,35 @@ def inicializar_seguimiento():
 POPULARES = ["YPF", "GGAL", "PAMP", "MELI", "AAPL", "NVDA", "SPY", "KO"]  # accesos rápidos (siempre visibles en Mis activos)
 
 
-def _cb_seguir(ticker: str):
-    """Suma un activo a la lista con un toque (desde el Explorador o los accesos rápidos)."""
+EN_SEGUIMIENTO = "En seguimiento"  # lista fija: activos que mirás pero no tenés
+MIS_ACTIVOS = "Mis activos"  # vista fija: todo lo que seguís menos lo que está «En seguimiento»
+
+
+def _destino_elegido() -> str:
+    """A qué lista va lo que se agrega desde Mis activos (el selector al lado del buscador)."""
+    return EN_SEGUIMIENTO if st.session_state.get("seg_destino") == "👀 En seguimiento" else MIS_ACTIVOS
+
+
+def _cb_seguir(ticker: str, destino: str | None = None):
+    """Suma un activo con un toque. destino=«En seguimiento» lo pone en esa lista; si no, va a «Mis activos»."""
     ss = st.session_state
     inicializar_seguimiento()
     actuales = ss["seguimiento_base"]["ticker"].tolist()
+    if ticker in ACTIVOS and destino == EN_SEGUIMIENTO:
+        seg = ss.setdefault("listas", {}).setdefault(EN_SEGUIMIENTO, [])
+        if ticker not in seg:
+            seg.append(ticker)
+    elif ticker in ACTIVOS and destino == MIS_ACTIVOS and ticker in ss.get("listas", {}).get(EN_SEGUIMIENTO, []):
+        ss["listas"][EN_SEGUIMIENTO].remove(ticker)  # pasa de «En seguimiento» a «Mis activos»
     if ticker not in ACTIVOS or ticker in actuales:
+        if destino:
+            ss["_toast"] = f"✅ {ticker} quedó en «{destino}»."
         return
     combinada, _ = limpiar_lista(actuales + [ticker], list(ACTIVOS))
     ss["seguimiento_base"] = combinada
     ss["seguimiento_v"] = ss.get("seguimiento_v", 0) + 1
     ss["activos_seguidos"] = combinada["ticker"].tolist()
-    ss["_toast"] = f"✅ Ahora seguís {ticker}. Lo vas a ver en «Mis activos»."
+    ss["_toast"] = f"✅ Agregaste {ticker} a «{destino or MIS_ACTIVOS}»."
 
 
 def _cb_dejar_de_seguir(ticker: str):
@@ -554,27 +582,27 @@ def _cb_agregar_activo(prefijo: str):
     ss["_toast"] = f"✅ Agregamos {ticker} a tus activos."
 
 
-def _cb_agregar_desde_buscador(clave: str):
+def _cb_agregar_desde_buscador(clave: str, con_destino: bool = False):
     ticker = st.session_state.get(clave)
     if ticker:
-        _cb_seguir(ticker)
+        _cb_seguir(ticker, _destino_elegido() if con_destino else None)
     st.session_state[clave] = None  # el buscador queda vacío, listo para el próximo
 
 
-def _form_agregar(prefijo: str):
+def _form_agregar(prefijo: str, con_destino: bool = False, etiqueta: str = "Buscá un activo para seguir"):
     """Buscador para seguir un activo: se escribe el nombre o el ticker y se agrega al elegirlo.
     Los activos que ya seguís no aparecen (no se puede seguir dos veces el mismo)."""
     seguidos = set(st.session_state.get("activos_seguidos", []))
     opciones = [t for t in ACTIVOS if t not in seguidos]
     clave = f"{prefijo}_nuevo_ticker"
     st.selectbox(
-        "Buscá un activo para seguir", opciones, index=None, key=clave, on_change=_cb_agregar_desde_buscador, args=(clave,),
+        etiqueta, opciones, index=None, key=clave, on_change=_cb_agregar_desde_buscador, args=(clave, con_destino),
         placeholder="Escribí una empresa o un ticker: Nvidia, YPF, Galicia…",
         format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']} ({ACTIVOS[t]['tipo']})",
     )
 
 
-def _accesos_rapidos(prefijo: str):
+def _accesos_rapidos(prefijo: str, con_destino: bool = False):
     """Activos populares con un toque. Los que ya seguís se muestran con ✓ y no se pueden volver a agregar."""
     seguidos = set(st.session_state.get("activos_seguidos", []))
     st.markdown('<div class="napo-etiqueta">Los más seguidos</div>', unsafe_allow_html=True)
@@ -584,7 +612,7 @@ def _accesos_rapidos(prefijo: str):
             with col:
                 ya = ticker in seguidos
                 st.button(f"✓ {ticker}" if ya else f"+ {ticker}", key=f"{prefijo}_pop_{ticker}", on_click=_cb_seguir,
-                          args=(ticker,), disabled=ya, help=f"Ya seguís {ACTIVOS[ticker]['nombre']}" if ya else ACTIVOS[ticker]["nombre"],
+                          args=(ticker, _destino_elegido() if con_destino else None), disabled=ya, help=f"Ya seguís {ACTIVOS[ticker]['nombre']}" if ya else ACTIVOS[ticker]["nombre"],
                           use_container_width=True)
 
 
@@ -696,7 +724,7 @@ def _cb_crear_lista():
     if not nombre or not elegidos:
         ss["_toast"] = "⚠️ Poné un nombre y elegí al menos un activo."
         return
-    if nombre in ss.get("listas", {}) or nombre == "Todos":
+    if nombre in ss.get("listas", {}) or nombre in ("Todos", MIS_ACTIVOS, EN_SEGUIMIENTO):
         ss["_toast"] = f"⚠️ Ya tenés una lista «{nombre}»."
         return
     if len(ss.get("listas", {})) >= MAX_LISTAS:
@@ -713,7 +741,7 @@ def _cb_crear_lista():
 def _cb_guardar_lista(nombre: str):
     ss = st.session_state
     elegidos = [t for t in ss.get(f"el_{nombre}", []) if t in ACTIVOS]
-    if not elegidos:
+    if not elegidos and nombre != EN_SEGUIMIENTO:
         ss["_toast"] = "⚠️ La lista necesita al menos un activo (o borrala)."
         return
     for t in elegidos:
@@ -725,8 +753,8 @@ def _cb_guardar_lista(nombre: str):
 def _cb_borrar_lista(nombre: str):
     ss = st.session_state
     ss.get("listas", {}).pop(nombre, None)
-    ss["lista_activa"] = "Todos"
-    ss["_toast"] = f"Borraste la lista «{nombre}». Tus activos siguen en «Todos»."
+    ss["lista_activa"] = MIS_ACTIVOS
+    ss["_toast"] = f"Borraste la lista «{nombre}». Los activos siguen en «Mis activos»."
 
 
 def _mosaico_html(tickers: list[str]) -> str:
@@ -744,38 +772,49 @@ def _listas_html(listas: dict, todos: list[str]) -> str:
 
 
 def _bloque_listas(todos: list[str]) -> list[str]:
-    """Tarjetas de listas + selector. Devuelve los activos a mostrar (todos o los de la lista elegida)."""
+    """Listas en una sola fila: 💼 Mis activos · 👀 En seguimiento · tus listas · ➕ Nueva lista.
+
+    Devuelve los activos de la lista elegida. «Mis activos» = todo lo que seguís menos lo que está «En seguimiento».
+    """
     ss = st.session_state
     listas = ss.get("listas", {})
-    st.markdown(titulo_app("Tus listas"), unsafe_allow_html=True)
-    st.markdown(_listas_html(listas, todos), unsafe_allow_html=True)
-    nombres = ["Todos"] + list(listas)
-    if ss.get("lista_activa") not in nombres:
-        ss["lista_activa"] = "Todos"
+    seg = [t for t in listas.get(EN_SEGUIMIENTO, []) if t in todos]
+    propias = {n: [t for t in ts if t in todos] for n, ts in listas.items() if n != EN_SEGUIMIENTO}
+    vistas = {MIS_ACTIVOS: [t for t in todos if t not in seg], EN_SEGUIMIENTO: seg, **propias}
+    if ss.get("lista_activa") not in vistas:
+        ss["lista_activa"] = MIS_ACTIVOS
+    iconos = {MIS_ACTIVOS: "💼", EN_SEGUIMIENTO: "👀"}
+    etiqueta = lambda n: f"{iconos.get(n, '📁')} {n} · {len(vistas.get(n, []))}"
     with st.container(key="listas_ctl"):
-        col_ver, col_nueva = st.columns([3, 1], vertical_alignment="bottom")
+        col_ver, col_nueva = st.columns([5, 1.3], vertical_alignment="bottom")
         with col_ver:
-            activa = selector_pildoras("Ver", nombres, "lista_activa", "Todos")
+            activa = selector_pildoras("Tus listas", list(vistas), "lista_activa", MIS_ACTIVOS, format_func=etiqueta) or MIS_ACTIVOS
         with col_nueva:
             with st.popover("➕ Nueva lista", use_container_width=True):
-                st.text_input("Nombre de la lista", key="nl_nombre", max_chars=30, placeholder="Energía, Para mirar, Largo plazo…")
+                st.text_input("Nombre de la lista", key="nl_nombre", max_chars=30, placeholder="Energía, Largo plazo…")
                 st.multiselect("Activos", list(ACTIVOS), key="nl_activos", default=None,
                                format_func=lambda t: t if ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}",
                                placeholder="Elegí uno o más")
                 st.button("Crear lista", key="nl_crear", on_click=_cb_crear_lista, type="primary", use_container_width=True)
-    if activa != "Todos" and activa in listas:
+    if activa != MIS_ACTIVOS:
         with st.expander(f"✏️ Editar «{activa}»", expanded=False):
-            st.multiselect("Activos de la lista", list(ACTIVOS), default=listas[activa], key=f"el_{activa}",
+            st.multiselect("Activos de la lista", list(ACTIVOS), default=vistas[activa], key=f"el_{activa}",
                            format_func=lambda t: t if ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}")
             c1, c2 = st.columns(2)
             with c1:
                 st.button("Guardar cambios", key=f"el_guardar_{activa}", on_click=_cb_guardar_lista, args=(activa,),
                           use_container_width=True)
             with c2:
-                st.button("🗑 Borrar lista", key=f"el_borrar_{activa}", on_click=_cb_borrar_lista, args=(activa,),
-                          use_container_width=True)
-        return [t for t in listas[activa] if t in todos]
-    return todos
+                if activa != EN_SEGUIMIENTO:
+                    st.button("🗑 Borrar lista", key=f"el_borrar_{activa}", on_click=_cb_borrar_lista, args=(activa,),
+                              use_container_width=True)
+    if not vistas[activa]:
+        if activa == EN_SEGUIMIENTO:
+            estado_vacio("Todavía no tenés activos en seguimiento",
+                         "Elegí «👀 En seguimiento» al lado del buscador y agregá los que querés mirar sin tenerlos.", "👀")
+        else:
+            estado_vacio("Esta lista está vacía", "Agregá activos con el buscador de arriba.", "💼")
+    return vistas[activa]
 
 
 def tab_seguimiento(precios, reportes, dolares=None):
@@ -795,8 +834,14 @@ def tab_seguimiento(precios, reportes, dolares=None):
             '(o a la pantalla de inicio del celular) para volver a encontrarla. Si compartís el link, compartís la lista.</div>',
             unsafe_allow_html=True,
         )
-    _form_agregar("seguimiento")
-    _accesos_rapidos("seg")
+    with st.container(key="mis_barra"):
+        c_bus, c_dest = st.columns([3, 2], vertical_alignment="bottom")
+        with c_bus:
+            _form_agregar("seguimiento", con_destino=True, etiqueta="🔎 Buscá un activo para agregar")
+        with c_dest:
+            st.segmented_control("Agregar a", ["💼 Mis activos", "👀 En seguimiento"], default="💼 Mis activos",
+                                 key="seg_destino")
+    _accesos_rapidos("seg", con_destino=True)
 
     zona_activos = st.container()
     zona_noticias = st.container()
