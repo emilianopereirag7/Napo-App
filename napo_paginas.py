@@ -16,7 +16,7 @@ from napo_componentes import (
     aviso_legal_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, grilla_logos_html, indices_html, resultados_html, aprende_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
-from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
+from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS, TZ_ARG
 from napo_contenido import (
     ESTADOS_EXPLICADOS, GLOSARIO_DOLARES, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
 )
@@ -1017,9 +1017,26 @@ def tab_reportes(reportes):
         return
     cantidad = st.session_state.get("reportes_visibles", 5)
 
-    render_reportes(visibles[:cantidad], "tab")
-    if len(visibles) > cantidad:
-        st.button("Mostrar más reportes", key="mas_reportes", on_click=_mostrar_mas, args=(cantidad,))
+    # siempre del más nuevo al más viejo, y separados por día (como Actualidad)
+    from datetime import datetime as _dt, timezone as _tz
+    def _creado(r):
+        return parse_iso(r.get("creado")) or _dt.min.replace(tzinfo=_tz.utc)
+    visibles = sorted(visibles, key=_creado, reverse=True)
+    hoy = _dt.now(TZ_ARG).date()
+    de_hoy = [r for r in visibles if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == hoy]
+    anteriores = [r for r in visibles if r not in de_hoy]
+    if de_hoy:
+        st.markdown(f'<div class="napo-dia-t">Hoy <span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>',
+                    unsafe_allow_html=True)
+        render_reportes(de_hoy, "hoy")
+    else:
+        st.markdown('<div class="napo-dia-t">Hoy</div>', unsafe_allow_html=True)
+        st.caption("Todavía no hay reportes de hoy. Cada noticia que se publica suma su reporte en audio.")
+    if anteriores:
+        st.markdown('<div class="napo-dia-t anteriores">Días anteriores</div>', unsafe_allow_html=True)
+        render_reportes(anteriores[:cantidad], "tab")
+        if len(anteriores) > cantidad:
+            st.button("Mostrar más reportes", key="mas_reportes", on_click=_mostrar_mas, args=(cantidad,))
     st.caption(DISCLAIMER_REPORTES)
 
 

@@ -405,10 +405,17 @@ def test_link_a_reporte_compartido(app_sin_internet, monkeypatch):
 def test_tus_activos_hoy():
     from napo_resumen import armar_resumen_activos
 
-    eventos = [{"title": "YPF presenta resultados", "related_tickers": ["YPF"], "updated_at": "2026-12-03T15:00:00+00:00"}]
-    r = armar_resumen_activos(["YPF", "SPY", "NOEXISTE"], _precios_falsos(ruedas=22), eventos)
+    from datetime import datetime, timezone
+    hoy = datetime.now(timezone.utc).isoformat()
+    eventos = [{"title": "YPF presenta resultados", "related_tickers": ["YPF"], "updated_at": hoy},
+               {"title": "Noticia vieja de YPF", "related_tickers": ["YPF"], "updated_at": "2020-01-01T15:00:00+00:00"}]
+    from napo_config import ACTIVOS
+    precios = _precios_falsos([ACTIVOS["YPF"]["yahoo"], ACTIVOS["SPY"]["yahoo"], "^MERV", "^GSPC", "^IXIC"], ruedas=22)
+    r = armar_resumen_activos(["YPF", "SPY", "NOEXISTE"], precios, eventos)
     titulos = [t for t, _ in r["frases"]]
-    assert titulos[0] == "Balance" and set(titulos[1:3]) == {"YPF", "SPY"} and titulos[-1] == "Noticias"
+    assert titulos[0] == "Balance" and set(titulos[1:3]) == {"YPF", "SPY"} and titulos[-2:] == ["Contexto", "Noticias"]
+    assert "Merval" in dict(r["frases"])["Contexto"] and "1 de hoy" in dict(r["frases"])["Noticias"]
+    assert "para tener contexto" in r["voz"].lower()
     assert "(SPY)" not in r["voz"] and "$" not in r["voz"] and "de tus dos activos" in r["voz"].lower()
     assert armar_resumen_activos(["NOEXISTE"], None, None) == {"frases": [], "voz": ""}
 
@@ -1049,3 +1056,21 @@ def test_mis_activos_y_en_seguimiento(app_sin_internet):
     at.run()
     textos = " ".join(str(m.value) for m in at.markdown)
     assert "Meta Platforms" in textos and "YPF ·" not in textos
+
+
+def test_reportes_hoy_primero(app_sin_internet, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from streamlit.testing.v1 import AppTest
+
+    import napo_reportes
+    ahora = datetime.now(timezone.utc)
+    reps = [dict(REPORTE, id=1, titular="Reporte viejo", creado=(ahora - timedelta(days=2)).isoformat()),
+            dict(REPORTE, id=2, titular="Reporte de hoy", creado=ahora.isoformat())]
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: reps)
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "reportes"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert textos.index("Reporte de hoy") < textos.index("Días anteriores") < textos.index("Reporte viejo")

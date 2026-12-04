@@ -167,15 +167,28 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
     if total > maximo_voz:
         voz.append(f"Y tenés {total - maximo_voz} más en la lista.")
 
-    # noticias publicadas que nombran a tus activos
+    # contexto: cómo les fue a los índices (así hay reporte aunque no haya noticias de tus activos)
+    contexto_pantalla, contexto_voz = [], []
+    for nombre, simbolo in (("Merval", "^MERV"), ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC")):
+        r = resumen_serie(serie_activo(precios, simbolo))
+        if r:
+            contexto_pantalla.append(f"{nombre} {_mueve(r['var'])}")
+            contexto_voz.append(f"el {nombre} {_mueve(r['var'])}")
+    if contexto_pantalla:
+        frases.append(("Contexto", "; ".join(contexto_pantalla) + "."))
+        voz.append("Para tener contexto: " + ", ".join(contexto_voz[:-1]) + (" y " if len(contexto_voz) > 1 else "")
+                   + contexto_voz[-1] + ".")
+
+    # noticias publicadas de hoy que nombran a tus activos
     if eventos:
+        from napo_actualidad import es_de_hoy
         seguidos = {t.upper() for t in tickers}
-        propias = [e for e in eventos if seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
+        propias = [e for e in eventos if es_de_hoy(e) and seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
         if propias:
             ultima = max(propias, key=lambda e: str(e.get("updated_at") or ""))
             titulo = str(ultima.get("title", "")).strip().rstrip(".")
-            frases.append(("Noticias", f"{len(propias)} sobre tus activos. La última: «{titulo}»."))
-            voz.append(f"Sobre tus activos, la última noticia es: {titulo}.")
+            frases.append(("Noticias", f"{len(propias)} de hoy sobre tus activos. La última: «{titulo}»."))
+            voz.append(f"Sobre tus activos, la última noticia de hoy es: {titulo}.")
 
     texto_voz = preparar_para_voz(
         "Hola. Estos son tus activos hoy. " + " ".join(voz)
