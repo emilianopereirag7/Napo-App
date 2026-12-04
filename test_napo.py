@@ -953,3 +953,37 @@ def test_frescura_de_precios():
     assert napo_datos.frescura_precios(viejo) == "Cierre del vie 03/01"
     hoy = pd.DataFrame({"x": [1]}, index=[pd.Timestamp.now(tz="America/Argentina/Buenos_Aires").normalize().tz_localize(None)])
     assert "demora" in napo_datos.frescura_precios(hoy)
+
+
+def test_noticias_del_sector(monkeypatch):
+    import napo_actualidad as na
+    bancos = {"id": "1", "title": "Medida para bancos", "sectors": ["Bancos"], "related_tickers": ["BBAR"], "updated_at": "2026-12-04T12:00:00-03:00"}
+    otra = {"id": "2", "title": "Petróleo", "sectors": ["Energía"], "related_tickers": ["YPF"], "updated_at": "2026-12-04T11:00:00-03:00"}
+    monkeypatch.setattr(na, "cargar_actualidad_publicada", lambda: {"status": "ok", "events": [bancos, otra]})
+    assert [e["id"] for e in na.noticias_del_sector("GGAL")] == ["1"]  # GGAL no está nombrado, pero es banco
+    assert na.noticias_del_sector("BBAR") == []  # BBAR ya la tiene como noticia propia
+    assert na.noticias_del_sector("NVDA") == []
+    from napo_config import ACTIVOS
+    assert ACTIVOS["TSLA"]["sector"] == "Tecnología" and ACTIVOS["MA"]["sector"] == "Finanzas"
+
+
+def test_vincular_activos(monkeypatch):
+    import requests
+
+    import napo_actualidad_admin as adm
+    enviados = {}
+
+    class R:
+        status_code = 201
+        text = ""
+
+    def post(url, headers=None, params=None, json=None, timeout=None):
+        enviados.update(url=url, params=params, filas=json, prefer=headers.get("Prefer"))
+        return R()
+    monkeypatch.setattr(adm, "_credenciales", lambda: ("https://x.supabase.co", "k"))
+    monkeypatch.setattr(requests, "post", post)
+    assert adm.vincular_activos("e1", ["GGAL", "bma", "NOEXISTE", "GGAL"], "transversal", "Alcanza a los bancos")[0]
+    assert [f["ticker"] for f in enviados["filas"]] == ["GGAL", "BMA"] and "ignore-duplicates" in enviados["prefer"]
+    assert enviados["params"] == {"on_conflict": "evento_id,ticker"}
+    assert not adm.vincular_activos("e1", ["GGAL"], "transversal", "")[0]  # sin justificación no
+    assert not adm.vincular_activos("e1", [], "directo", "x")[0]

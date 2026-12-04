@@ -110,7 +110,7 @@ _LISTA_ACTIVOS = [
     ("QQQ", "ETF Nasdaq 100 (QQQ)", "ETF", "CEDEAR", "QQQ.BA"),
     ("SNDK", "SanDisk", "Tecnología", "CEDEAR", "SNDK.BA"),
     ("SPY", "ETF S&P 500 (SPY)", "ETF", "CEDEAR", "SPY.BA"),
-    ("TSLA", "Tesla", "Autos", "CEDEAR", "TSLA.BA"),
+    ("TSLA", "Tesla", "Tecnología", "CEDEAR", "TSLA.BA"),
     ("V", "Visa", "Finanzas", "CEDEAR", "V.BA"),
     ("VALE", "Vale", "Minería", "CEDEAR", "VALE.BA"),
     ("VIST", "Vista Energy", "Energía", "CEDEAR", "VIST.BA"),

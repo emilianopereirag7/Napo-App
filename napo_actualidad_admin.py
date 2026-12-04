@@ -451,6 +451,76 @@ def _mostrar_error(resultado: Any):
         st.error(texto[:700])
 
 
+TIPOS_VINCULO = {"directo": "Directo (la noticia es sobre esta empresa)",
+                 "transversal": "De costado (la alcanza por su sector o negocio)",
+                 "benchmark": "Referencia (índice o ETF que sirve de comparación)"}
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def activos_vinculados(ids: tuple[str, ...]) -> dict[str, list[str]]:
+    """{evento_id: [tickers vigentes]} de una sola consulta."""
+    if not ids:
+        return {}
+    ok, filas = _get("actualidad_evento_activos", {"select": "evento_id,ticker", "vigente": "eq.true",
+                                                    "evento_id": "in.(" + ",".join(ids) + ")"})
+    salida: dict[str, list[str]] = {}
+    for f in (filas if ok else []):
+        salida.setdefault(str(f.get("evento_id")), []).append(str(f.get("ticker")))
+    return salida
+
+
+def vincular_activos(evento_id: str, tickers: list[str], tipo: str, justificacion: str) -> tuple[bool, Any]:
+    """Suma activos vinculados a una noticia (si ya estaba, no lo duplica)."""
+    justificacion = str(justificacion or "").strip()
+    tickers = [t for t in dict.fromkeys(str(x).upper() for x in tickers) if t in ACTIVOS]
+    if not tickers:
+        return False, "Elegí al menos un activo."
+    if not justificacion:
+        return False, "Escribí por qué se vinculan (se muestra como explicación editorial)."
+    if tipo not in TIPOS_VINCULO:
+        return False, "Elegí el tipo de vínculo."
+    cred = _credenciales()
+    if not cred:
+        return False, "Falta la credencial privada de Actualidad (SUPABASE_API_KEY)."
+    base, key = cred
+    filas = [{"evento_id": evento_id, "ticker": t, "nombre_activo": ACTIVOS[t]["nombre"],
+              "mercado": "BYMA" if ACTIVOS[t]["tipo"] != "CEDEAR" else "CEDEAR", "tipo_vinculo": tipo,
+              "relevancia": "alta" if tipo == "directo" else "media", "justificacion": justificacion[:300],
+              "vigente": True} for t in tickers]
+    try:
+        r = requests.post(f"{base}/rest/v1/actualidad_evento_activos", headers={
+            **_headers(key), "Prefer": "resolution=ignore-duplicates,return=minimal"},
+            params={"on_conflict": "evento_id,ticker"}, json=filas, timeout=20)
+    except requests.RequestException as exc:
+        return False, f"No se pudo conectar con Supabase ({type(exc).__name__})."
+    if r.status_code >= 400:
+        return False, f"Supabase respondió HTTP {r.status_code}: {r.text[:300]}"
+    activos_vinculados.clear()
+    cargar_actualidad_publicada.clear()
+    return True, f"Se vincularon {len(tickers)} activo(s)."
+
+
+def _editor_activos(evento: dict, actuales: list[str]):
+    """Ventanita para sumar las empresas que la noticia alcanza (por ejemplo, todos los bancos)."""
+    eid = evento["id"]
+    etiqueta = "🏷️ Activos vinculados" + (f" ({len(actuales)})" if actuales else "")
+    with st.popover(etiqueta):
+        st.caption("Vinculados ahora: " + (", ".join(actuales) if actuales else "ninguno") +
+                   ". Sumá todas las empresas que la noticia toca, de lleno o de costado.")
+        sectores = sorted({a["sector"] for a in ACTIVOS.values()})
+        sector = st.selectbox("Atajo: todo un sector", ["(ninguno)"] + sectores, key=f"vinc_sec_{eid}")
+        sugeridos = [t for t, a in ACTIVOS.items() if a["sector"] == sector and t not in actuales]
+        elegidos = st.multiselect("Activos a sumar", [t for t in ACTIVOS if t not in actuales], default=sugeridos,
+                                  key=f"vinc_sel_{eid}_{sector}",
+                                  format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}")
+        tipo = st.selectbox("Tipo de vínculo", list(TIPOS_VINCULO), index=1, format_func=TIPOS_VINCULO.get,
+                            key=f"vinc_tipo_{eid}")
+        justificacion = st.text_input("Por qué se vinculan", key=f"vinc_just_{eid}",
+                                      placeholder="Ej.: la medida alcanza a todos los bancos que operan en el país")
+        if st.button("Vincular", key=f"vinc_ok_{eid}", type="primary"):
+            _ejecutar(vincular_activos, eid, elegidos, tipo, justificacion, exito=f"Listo: se sumaron {len(elegidos)} activo(s).")
+
+
 def _editor_imagen(evento: dict):
     """Ventanita para cargar la imagen de portada de una noticia (migración v12)."""
     evento_id = evento["id"]
@@ -486,6 +556,7 @@ def _seccion_revision():
 
     borradores = [e for e in eventos if not e.get("publicable")]
     publicados = [e for e in eventos if e.get("publicable")]
+    vinculos = activos_vinculados(tuple(str(e["id"]) for e in eventos[:40]))
     if borradores:
         st.markdown("**Pendientes de revisión / publicación**")
         for evento in borradores:
@@ -498,6 +569,7 @@ def _seccion_revision():
                 st.caption("🎧 ¿Por qué importa? (va al reporte en audio): " + por_que if por_que else
                            "🎧 Sin «¿Por qué importa?»: el reporte en audio va a tener solo el resumen.")
                 _editor_imagen(evento)
+                _editor_activos(evento, vinculos.get(str(evento["id"]), []))
                 _acciones_borrador(evento)
     else:
         st.success("No hay borradores pendientes.")
@@ -510,6 +582,7 @@ def _seccion_revision():
                 st.markdown(f"**{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · {VIGENCIAS.get(evento.get('vigencia'), evento.get('vigencia'))} · {evento.get('actualizado_en', '')}")
                 _editor_imagen(evento)
+                _editor_activos(evento, vinculos.get(str(evento["id"]), []))
                 _accion_despublicar(evento)
 
 

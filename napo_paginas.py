@@ -24,7 +24,7 @@ from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIME
 from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
-from napo_actualidad import noticias_del_activo, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
+from napo_actualidad import noticias_del_activo, noticias_del_sector, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
 from napo_actualidad_datos import cargar_actualidad_publicada
 import napo_buscador as buscador
 from napo_calendario import agenda, dia_corto, resultados_proximos
@@ -274,6 +274,12 @@ def tab_explorador(precios, reportes, dolares=None):
     else:
         st.caption(f"Todavía no publicamos noticias verificadas de {ticker_sel}. Cuando salga una, aparece acá "
                    "(y si lo seguís, también en «Mis activos»).")
+    del_sector = noticias_del_sector(ticker_sel)
+    if del_sector:
+        sector = ACTIVOS[ticker_sel]["sector"]
+        st.markdown(titulo_app(f"Del sector {sector}"), unsafe_allow_html=True)
+        st.caption(f"Noticias de {sector.lower()} que no nombran a {ticker_sel}, pero pueden alcanzarla.")
+        render_noticias_del_activo(ticker_sel, del_sector)
     if resumen is not None:
         with st.container(key="exp_solapas"):
             solapa = selector_pildoras("Ver", ["Datos generales", "Rendimiento", "Gráfico"], "exp_solapa", "Datos generales")
@@ -391,8 +397,9 @@ def _filas_mercado(precios, tipo_sel: str = "Todos") -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
-def _lista_ranking(df: pd.DataFrame, columna: str, ascendente: bool, derecha, con_variacion: bool = True) -> str:
-    top = df.sort_values(columna, ascending=ascendente).head(5)
+def _lista_ranking(df: pd.DataFrame, columna: str, ascendente: bool, derecha, con_variacion: bool = True,
+                   cantidad: int = 5) -> str:
+    top = df.sort_values(columna, ascending=ascendente).head(cantidad)
     return lista_activos_html([
         dict(ticker=r["Ticker"], nombre=r["Activo"], detalle=f"{r['Ticker']} · {r['Tipo']}", derecha=derecha(r),
              var=r["Variación (%)"] if con_variacion else None)
@@ -411,32 +418,30 @@ def tab_ranking(precios):
         return
     df_rend = df_rend.sort_values("Variación (%)", ascending=False).reset_index(drop=True)
 
+    st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
     st.markdown(leyenda_heatmap_html(), unsafe_allow_html=True)
     st.markdown(mosaico_calor_html(df_rend, "monto"), unsafe_allow_html=True)
     st.caption("Variación diaria vs. cierre anterior · Agrupado por sector · Los casilleros más grandes son los de mayor monto "
                "operado del día (no la capitalización) · Fuente: Yahoo Finance, con posible demora.")
 
     precio = lambda r: fmt_pesos(r["Último"])
-    col1, col2 = st.columns(2)
-    with col1:
-        section_title("Top ganadores", "")
-        st.caption("Las que más subieron hoy.")
-        st.markdown(_lista_ranking(df_rend, "Variación (%)", False, precio), unsafe_allow_html=True)
-    with col2:
-        section_title("Top perdedores", "")
-        st.caption("Las que más bajaron hoy.")
-        st.markdown(_lista_ranking(df_rend, "Variación (%)", True, precio), unsafe_allow_html=True)
-    col3, col4 = st.columns(2)
-    with col3:
-        section_title("Más operados del día", "")
-        st.caption("Las que movieron más plata hoy (precio por volumen).")
-        st.markdown(_lista_ranking(df_rend, "Monto (M $)", False, lambda r: f"$ {fmt_numero(r['Monto (M $)'], 0)} M"),
-                    unsafe_allow_html=True)
-    with col4:
-        section_title("Más movimiento dentro del día", "")
-        st.caption("Diferencia entre el precio más alto y el más bajo de la rueda, en %. No indica si cerró arriba o abajo.")
-        st.markdown(_lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"↕ {fmt_pct(r['Amplitud (%)'])}",
-                                   con_variacion=False), unsafe_allow_html=True)
+    TOPS = {
+        "📈 Suben más": ("Las que más subieron hoy.", lambda: _lista_ranking(df_rend, "Variación (%)", False, precio, cantidad=10)),
+        "📉 Bajan más": ("Las que más bajaron hoy.", lambda: _lista_ranking(df_rend, "Variación (%)", True, precio, cantidad=10)),
+        "💰 Más operadas": ("Las que movieron más plata hoy (precio por volumen).",
+                           lambda: _lista_ranking(df_rend, "Monto (M $)", False, lambda r: f"$ {fmt_numero(r['Monto (M $)'], 0)} M",
+                                                 cantidad=10)),
+        "↕ Más movimiento": ("Diferencia entre el precio más alto y el más bajo de la rueda, en %. No indica si cerró arriba o abajo.",
+                            lambda: _lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"↕ {fmt_pct(r['Amplitud (%)'])}",
+                                                   con_variacion=False, cantidad=10)),
+    }
+    st.markdown(titulo_app("Los tops del día"), unsafe_allow_html=True)
+    with st.container(key="rank_tops"):
+        top = selector_pildoras("Ver", list(TOPS), "rank_top", "📈 Suben más")
+    explicacion, armar = TOPS.get(top, TOPS["📈 Suben más"])
+    st.caption(explicacion)
+    st.markdown(armar(), unsafe_allow_html=True)
+    st.caption("Las 10 primeras · tocá cualquiera para ver su ficha.")
 
     with st.expander("Ver tabla completa del mercado", expanded=False):
         st.markdown(tabla_mercado_html(df_rend), unsafe_allow_html=True)

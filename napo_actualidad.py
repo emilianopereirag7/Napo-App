@@ -275,7 +275,7 @@ def filtrar_eventos(
         if filtro == "Tecnología" and not any(x.startswith(("tecnolog", "technolog")) for x in sectores):
             continue
         if filtro not in FILTROS and filtro != "Todo el mercado":
-            if _norm(filtro) not in sectores:
+            if _norm(filtro) not in sectores:  # incluye los sectores de las empresas vinculadas (_sectores_de)
                 continue
         if consulta:
             nombres = [ACTIVOS[_clave_ticker(t)]["nombre"] for t in evento.get("related_tickers", []) if _clave_ticker(t) in ACTIVOS]
@@ -908,6 +908,26 @@ def noticias_del_activo(ticker: str, limite: int = 3) -> list[dict]:
     if resultado.get("status") != "ok":
         return []
     return eventos_de_activos(resultado.get("events", []), [ticker], limite)
+
+
+def noticias_del_sector(ticker: str, limite: int = 3) -> list[dict]:
+    """Noticias del sector del activo que no lo nombran (por ejemplo, una medida para todos los bancos).
+
+    Se muestran aparte y rotuladas «del sector»: compartir sector no es lo mismo que un vínculo explícito.
+    """
+    info = ACTIVOS.get(str(ticker or "").upper())
+    resultado = cargar_actualidad_publicada()
+    if not info or resultado.get("status") != "ok":
+        return []
+    sector = _norm(info["sector"])
+    salida = []
+    for e in ordenar_eventos(resultado.get("events", [])):
+        relacionados = {_clave_ticker(t) for t in e.get("related_tickers", [])}
+        if ticker.upper() in relacionados:
+            continue
+        if sector in _sectores_de(e):
+            salida.append(e)
+    return salida[:limite]
 
 
 def render_noticias_del_activo(ticker: str, lista: list[dict]):
