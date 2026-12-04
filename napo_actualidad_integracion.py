@@ -409,6 +409,9 @@ def armar_payload_macro(datos: dict[str, Any]) -> tuple[dict[str, Any] | None, l
     fuente_url = str(datos.get("fuente_url") or "").strip()
     nota_fuente = str(datos.get("nota_fuente") or "").strip()
     nota_interna = str(datos.get("nota_interna") or "").strip()
+    from napo_reporte_noticia import agregar_por_que, error_por_que
+    error_pq = error_por_que(datos.get("por_que_importa"))
+    nota_interna = agregar_por_que(nota_interna, datos.get("por_que_importa"))
     idioma = str(datos.get("idioma") or "es-AR").strip()
     dominio = dominio_de_url(fuente_url)
     fecha_hecho, error_fecha = parsear_fecha_hecho(datos.get("fecha_hecho"))
@@ -423,6 +426,8 @@ def armar_payload_macro(datos: dict[str, Any]) -> tuple[dict[str, Any] | None, l
     if error_fecha:
         errores.append(error_fecha)
     errores.extend(errores_activos)
+    if error_pq:
+        errores.append(error_pq)
 
     if not titular:
         errores.append("La noticia necesita un titular.")

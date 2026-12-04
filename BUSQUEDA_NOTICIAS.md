@@ -13,7 +13,11 @@ La Cocina crea sola el reporte en audio de cada noticia.
 3. **Redacción propia**, en castellano rioplatense neutro, hasta 1.200 caracteres, sin copiar párrafos.
 4. **Lepo informa, no recomienda ni califica**: nada de «alcista», «bajista», «comprar», «vender», ni
    anticipar precios. Solo el hecho.
-5. Cada noticia con `fecha_hecho` (dd/mm/aaaa), `tipo_fuente` (`primaria` si es organismo o empresa;
+5. **«¿Por qué importa?»** (`por_que_importa`, hasta 500 caracteres, 1 a 3 oraciones): interpretación prudente
+   que va al reporte en audio. Explicá a quién afecta y por qué (empresas, sectores, el bolsillo, el mercado),
+   con lo que dicen las fuentes. Prohibido: «alcista», «bajista», «comprar», «vender», «recomendamos» y anticipar
+   precios («va a subir»). La validación rechaza esas palabras.
+6. Cada noticia con `fecha_hecho` (dd/mm/aaaa), `tipo_fuente` (`primaria` si es organismo o empresa;
    `periodistica` si es medio o agencia; `mercado` si es una bolsa) y `nota_interna`:
    «Preparada con asistencia de IA (fecha y hora). Abrí la fuente antes de publicar.»
 
@@ -36,7 +40,8 @@ Archivo `noticias_preparadas.json` (se reemplaza en cada corrida):
                "fuente_titulo": "Título original de la nota", "fuente_url": "https://...",
                "nota_fuente": "Contraste: ...", "nota_interna": "...",
                "activos_tickers": ["YPF"], "activos_justificacion": "Por qué se vincula",
-               "activos_tipo": "directo|transversal|benchmark", "activos_relevancia": "alta|media|baja"}]}
+               "activos_tipo": "directo|transversal|benchmark", "activos_relevancia": "alta|media|baja",
+               "por_que_importa": "Interpretación breve: a quién afecta y por qué."}]}
 ```
 Los tickers tienen que existir en `napo_config.ACTIVOS`. `alcance: "pais"` necesita `paises`; `"sector"` necesita
 `sectores`; `"empresa"` necesita `activos_tickers`.

@@ -237,7 +237,8 @@ def guardar_borrador_y_vincular_reporte(
 
 @st.cache_data(ttl=15, show_spinner=False)
 def listar_eventos_admin(limite: int = 50) -> tuple[bool, Any]:
-    columnas = "id,titular,resumen_actual,alcance,estado_editorial,vigencia,importancia,publicable,requiere_revision,creado_en,actualizado_en"
+    columnas = ("id,titular,resumen_actual,alcance,estado_editorial,vigencia,importancia,publicable,requiere_revision,"
+                "creado_en,actualizado_en,notas_editoriales_internas")
     params = {"order": "actualizado_en.desc", "limit": str(max(1, min(int(limite), 100)))}
     ok, datos = _get("actualidad_eventos", {"select": columnas + ",imagen_url,imagen_credito,publicar_programado_en", **params})
     if not ok and _falta_columna(datos, "publicar_programado_en"):  # migración v13 sin correr
@@ -492,6 +493,10 @@ def _seccion_revision():
                 st.markdown(f"{_etiqueta_borrador(evento)} **{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ALCANCES.get(evento.get('alcance'), evento.get('alcance'))} · {ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · Importancia {evento.get('importancia', 'media')}")
                 st.write(str(evento.get("resumen_actual") or ""))
+                from napo_reporte_noticia import extraer_por_que
+                por_que = extraer_por_que(evento.get("notas_editoriales_internas"))
+                st.caption("🎧 ¿Por qué importa? (va al reporte en audio): " + por_que if por_que else
+                           "🎧 Sin «¿Por qué importa?»: el reporte en audio va a tener solo el resumen.")
                 _editor_imagen(evento)
                 _acciones_borrador(evento)
     else:
@@ -693,7 +698,7 @@ def _titulares_existentes() -> set[str]:
 
 CAMPOS_CARGA = ("titular", "resumen", "alcance", "paises", "sectores", "importancia", "fecha_hecho", "tipo_fuente",
                 "fuente_nombre", "fuente_titulo", "fuente_url", "nota_fuente", "nota_interna", "activos_tickers",
-                "activos_justificacion", "activos_tipo", "activos_relevancia")
+                "activos_justificacion", "activos_tipo", "activos_relevancia", "por_que_importa")
 
 
 def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[list[dict], str | None]:
@@ -822,6 +827,9 @@ def _seccion_carga_multiple():
                 st.error(" ".join(n["errores"]))
             else:
                 url = str(n["datos"].get("fuente_url", ""))
+                if n["datos"].get("por_que_importa"):
+                    st.caption("🎧 ¿Por qué importa? (interpretación, va al reporte en audio): "
+                               + str(n["datos"]["por_que_importa"]))
                 st.markdown(f"✅ Lista para guardar · [abrir la fuente original]({url})")
                 validas.append(n["datos"])
     huella = hash(texto.strip() + estado)
@@ -895,6 +903,10 @@ def _seccion_macro():
             fuente_titulo = st.text_input("Título original de la publicación", key=f"macro_ftitulo_{n}")
             fuente_url = st.text_input("URL de la publicación original", key=f"macro_furl_{n}")
         nota_fuente = st.text_input("Nota de verificación de la fuente (opcional)", key=f"macro_nota_{n}")
+        por_que_importa = st.text_area(
+            "¿Por qué importa? (opcional · interpretación para el reporte en audio, máx. 500 caracteres)",
+            key=f"macro_porque_{n}", height=80,
+            help="A quién afecta y por qué. Sin «alcista/bajista», sin recomendar y sin anticipar precios.")
         nota_interna = st.text_input("Nota interna (no se publica)", key=f"macro_interna_{n}")
         guardar = st.form_submit_button("Guardar borrador de noticia", type="primary", use_container_width=True)
     if not guardar:
@@ -908,7 +920,7 @@ def _seccion_macro():
             "paises": paises, "sectores": sectores, "estado": estado, "importancia": importancia,
             "tipo_fuente": tipo_fuente, "fuente_nombre": fuente_nombre,
             "fuente_titulo": fuente_titulo, "fuente_url": fuente_url,
-            "nota_fuente": nota_fuente, "nota_interna": nota_interna,
+            "nota_fuente": nota_fuente, "nota_interna": nota_interna, "por_que_importa": por_que_importa,
             "fecha_hecho": fecha_hecho, "activos_tickers": activos_tickers,
             "activos_justificacion": activos_justificacion, "activos_tipo": activos_tipo,
             "activos_relevancia": activos_relevancia,

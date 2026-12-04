@@ -903,3 +903,22 @@ def test_link_abre_el_explorador_en_el_activo(app_sin_internet):
     assert not at.exception, [e.value for e in at.exception]
     assert at.session_state["seccion"] == "Explorador"
     assert at.selectbox(key="exp_ticker_Todos").value == "GGAL"
+
+
+def test_por_que_importa_llega_al_reporte():
+    from napo_actualidad_integracion import armar_payload_macro
+    from napo_reporte_noticia import error_por_que, extraer_por_que, reporte_desde_noticia
+    from napo_reportes import guion_audio
+    base = {"titular": "T", "resumen": "R.", "alcance": "pais", "paises": "Argentina", "tipo_fuente": "periodistica",
+            "fuente_nombre": "Infobae", "fuente_titulo": "Nota", "fuente_url": "https://www.infobae.com/x",
+            "nota_interna": "Preparada con IA."}
+    payload, errores = armar_payload_macro({**base, "por_que_importa": "Afecta a los bancos porque cambia la tasa."})
+    assert not errores
+    nota = payload["p_evento"]["notas_editoriales_internas"]
+    assert nota.startswith("Preparada con IA.") and extraer_por_que(nota) == "Afecta a los bancos porque cambia la tasa."
+    # Lepo no califica ni recomienda
+    _, errores = armar_payload_macro({**base, "por_que_importa": "Es una señal alcista para YPF."})
+    assert any("alcista" in e for e in errores)
+    assert error_por_que("Conviene comprar ahora") and error_por_que("x" * 501) and not error_por_que("")
+    rep = reporte_desde_noticia({"title": "T", "summary": "R.", "countries": ["Argentina"]}, "Afecta a los bancos.")
+    assert rep["justificacion"] == "Afecta a los bancos." and "¿Por qué importa? Afecta a los bancos." in guion_audio(rep)
