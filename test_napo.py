@@ -529,3 +529,39 @@ def test_cinta_se_lee_una_vez(app_sin_internet):
     html_cinta = [str(m.value) for m in at.markdown if '<div class="napo-ticker-wrap"' in str(m.value)][0]
     assert '<div class="napo-ticker-wrap" aria-hidden="true">' in html_cinta and html_cinta.count('class="napo-sr"') == 1
     assert html_cinta.count("Merval") == 1 + 4  # una vez para el lector, cuatro en la cinta visual (oculta para él)
+
+
+# ---------------------------------------------------------------- buscador y Mis activos
+
+def test_buscador():
+    import napo_buscador as b
+
+    assert b.interpretar("NVDA · Nvidia") == ("activo", "NVDA")
+    assert b.interpretar("nvidia") == ("activo", "NVDA") and b.interpretar("galicia")[1] == "GGAL"
+    assert b.interpretar("Tema: Dólar") == ("texto", "Dólar")
+    assert b.interpretar("tasas de la fed") == ("texto", "tasas de la fed")
+    assert "mep" in b.palabras_de("dolar") and "mep" in b.palabras_de("Dólar")
+    energia = b.activos_que_coinciden("energía")
+    assert energia and all(ACTIVOS[t]["sector"] == "Energía" for t in energia)
+    assert b.activos_que_coinciden("pampa")[0] == "PAMP"
+    ev = [_evento(title="Una empresa energética informa una novedad", related_tickers=["PAMP"]), _evento(id="e2", title="Otra cosa")]
+    assert [e["id"] for e in b.noticias_que_coinciden(ev, consulta="energetica")] == ["e1"]
+    assert [e["id"] for e in b.noticias_que_coinciden(ev, ticker="PAMP")] == ["e1"]
+    assert b.reportes_que_coinciden([REPORTE], consulta="plan de inversion")[0]["id"] == 3
+    assert len(b.opciones()) == len(b.TEMAS) + len(ACTIVOS)
+
+
+def test_no_se_sigue_dos_veces(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "mis-activos"
+    at.query_params["mis"] = "YPF"
+    at.run()
+    boton = next(x for x in at.button if x.key == "seg_pop_YPF")
+    assert boton.disabled and boton.label.startswith("✓")  # el que ya seguís no se puede volver a agregar
+    selector = next(x for x in at.selectbox if x.key == "seguimiento_nuevo_ticker")
+    assert "YPF" not in selector.options and "GGAL" in [o.split(" ·")[0] for o in selector.options]
+    next(x for x in at.button if x.key == "seg_pop_GGAL").click().run()
+    next(x for x in at.button if x.key == "seg_pop_GGAL").click().run() if not next(x for x in at.button if x.key == "seg_pop_GGAL").disabled else None
+    assert at.session_state["activos_seguidos"] == ["YPF", "GGAL"]

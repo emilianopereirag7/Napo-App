@@ -1402,3 +1402,36 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
 /* Foco visible al navegar con teclado */
 a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
     outline: 3px solid #93C5FD !important; outline-offset: 2px; border-radius: 10px; }
+
+/* ===================== RONDA 23: buscador general y Mis activos ===================== */
+.st-key-buscador { margin: -6px 0 12px 0; }
+.st-key-buscador [data-testid="stSelectbox"] > div > div { min-height: 50px; border-radius: 999px !important; padding-left: 8px;
+    background: var(--card) !important; border: 1px solid rgba(59, 130, 246, 0.35) !important; }
+.st-key-busqueda_res { background: var(--card); border: 1px solid rgba(59, 130, 246, 0.4); border-radius: 20px; padding: 14px 16px; margin: 0 0 18px 0; gap: 10px !important; }
+.napo-bus-t { font-size: 17px; font-weight: 800; color: var(--text); padding-top: 6px; }
+.napo-bus-fila { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(31, 42, 60, 0.7); }
+.napo-bus-fila:last-child { border-bottom: 0; }
+.napo-bus-ic { font-size: 18px; }
+.napo-bus-fila b { color: var(--text); font-size: 14.5px; margin-right: 8px; }
+.napo-bus-fila span { color: var(--text-2); font-size: 14px; }
+[class*="st-key-seg_populares"] button { border-radius: 999px !important; font-weight: 700; }
+[class*="st-key-seg_populares"] button:disabled { opacity: 1; background: rgba(34, 197, 94, 0.12) !important; color: #86EFAC !important;
+    border-color: rgba(34, 197, 94, 0.4) !important; }
+@media (max-width: 768px) {
+    [class*="st-key-seg_populares"] [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; flex-direction: row !important; gap: 6px !important; }
+    [class*="st-key-seg_populares"] [data-testid="stColumn"] { flex: 1 1 22% !important; min-width: 22% !important; width: auto !important; }
+}
+[class*="st-key-seg_populares"] button { padding: 0 6px !important; min-height: 38px; }
+[class*="st-key-seg_populares"] button p { font-size: 13px !important; white-space: nowrap; }
+.st-key-bus_cerrar button, .st-key-busqueda_res [class*="st-key-bus_cerrar"] button { background: transparent !important; border: 1px solid var(--border) !important;
+    box-shadow: none !important; min-height: 36px; color: var(--text-2) !important; }
+.st-key-bus_cab [data-testid="stHorizontalBlock"] { align-items: center; }
+@media (max-width: 768px) {
+    .st-key-bus_cab [data-testid="stHorizontalBlock"] { flex-direction: row !important; flex-wrap: nowrap !important; }
+    .st-key-bus_cab [data-testid="stColumn"]:last-child { flex: 0 0 96px !important; min-width: 96px !important; }
+}
+@media (max-width: 768px) {
+    .st-key-bus_cab [data-testid="stColumn"]:first-child { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; }
+    .st-key-bus_cab [data-testid="stColumn"]:last-child { width: 96px !important; }
+    .napo-bus-t { font-size: 15.5px; }
+}

@@ -23,6 +23,7 @@ from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import noticias_del_activo, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
 from napo_actualidad_datos import cargar_actualidad_publicada
+import napo_buscador as buscador
 from napo_calendario import agenda, dia_corto, resultados_proximos
 from napo_resumen import armar_resumen, armar_resumen_activos, audio_resumen, resumen_html
 from napo_graficos import (
@@ -121,6 +122,92 @@ def render_reportes(lista, prefijo: str):
                 st.markdown(analisis, unsafe_allow_html=True)
             st.markdown(reporte_html(rep, "fuente") + compartir_html(f"Reporte de Lepo: {rep.get('titular', '')}", f"r={rep['id']}"),
                         unsafe_allow_html=True)
+
+
+def _cb_cerrar_busqueda():
+    st.session_state["busqueda_global"] = None
+
+
+def _cb_abrir_reporte(reporte_id: int):
+    st.session_state["_reporte_destacado"] = reporte_id
+    st.session_state["seccion"] = "Reportes en audio"
+    st.session_state["busqueda_global"] = None
+
+
+def bloque_buscador(precios, reportes, dolares):
+    """Buscador general debajo del menú: empresas, temas, noticias y reportes."""
+    with st.container(key="buscador"):
+        eleccion = st.selectbox(
+            "Buscar en Lepo", buscador.opciones(), index=None, key="busqueda_global", accept_new_options=True,
+            placeholder="🔎 Buscá una empresa, un ticker o un tema: Nvidia, YPF, dólar, petróleo…",
+            label_visibility="collapsed",
+        )
+    if not eleccion:
+        return
+    registrar_cambio("busqueda", str(eleccion)[:60], "_busqueda_medida")
+    tipo, valor = buscador.interpretar(eleccion)
+    eventos = _eventos_publicados()
+    with st.container(key="busqueda_res"):
+        with st.container(key="bus_cab"):
+            col_t, col_x = st.columns([5, 1])
+        with col_t:
+            nombre = ACTIVOS[valor]["nombre"] if tipo == "activo" else valor
+            st.markdown(f'<div class="napo-bus-t">Resultados para «{html.escape(nombre)}»</div>', unsafe_allow_html=True)
+        with col_x:
+            with st.container(key="bus_cerrar"):
+                st.button("✕ Cerrar", key="bus_cerrar_btn", on_click=_cb_cerrar_busqueda, use_container_width=True)
+
+        hubo = False
+        if tipo == "activo":
+            hubo = True
+            r = resumen_serie(serie_activo(precios, ACTIVOS[valor]["yahoo"]))
+            st.markdown(lista_activos_html([dict(
+                ticker=valor, nombre=ACTIVOS[valor]["nombre"], detalle=f"{valor} · {ACTIVOS[valor]['tipo']} · {ACTIVOS[valor]['sector']}",
+                derecha=fmt_pesos(r["ultimo"]) if r else "Sin cotización", var=r["var"] if r else None)]), unsafe_allow_html=True)
+            c1, c2 = st.columns(2)
+            with c1:
+                boton_ir("📊 Ver la ficha completa", "Explorador", "bus_ir_exp",
+                         {"exp_tipo": "Todos", "exp_ticker_Todos": valor, "busqueda_global": None}, ancho=True)
+            with c2:
+                if valor in st.session_state.get("activos_seguidos", []):
+                    st.button(f"✓ Ya seguís {valor}", key="bus_seguido", disabled=True, use_container_width=True)
+                else:
+                    st.button(f"⭐ Seguir {valor}", key="bus_seguir", on_click=_cb_seguir, args=(valor,), type="primary",
+                              use_container_width=True)
+            noticias = buscador.noticias_que_coinciden(eventos, ticker=valor)
+            reps = buscador.reportes_que_coinciden(reportes, ticker=valor)
+        else:
+            palabras = buscador.palabras_de(valor)
+            if "dolar" in palabras and dolares:
+                hubo = True
+                datos = [(n, (dolares.get(c) or {}).get("venta")) for n, c in DOLARES_PANEL]
+                st.markdown('<div class="napo-etiqueta">Dólar hoy (venta)</div>' + "".join(
+                    buscador.fila_resultado_html("💵", n, fmt_pesos(v)) for n, v in datos if v is not None), unsafe_allow_html=True)
+            coinciden = buscador.activos_que_coinciden(valor)
+            if coinciden:
+                hubo = True
+                filas = []
+                for t in coinciden:
+                    r = resumen_serie(serie_activo(precios, ACTIVOS[t]["yahoo"]))
+                    filas.append(dict(ticker=t, nombre=ACTIVOS[t]["nombre"], detalle=f"{t} · {ACTIVOS[t]['tipo']}",
+                                      derecha=fmt_pesos(r["ultimo"]) if r else "—", var=r["var"] if r else None))
+                st.markdown('<div class="napo-etiqueta">Empresas y activos</div>' + lista_activos_html(filas), unsafe_allow_html=True)
+            noticias = buscador.noticias_que_coinciden(eventos, consulta=valor)
+            reps = buscador.reportes_que_coinciden(reportes, consulta=valor)
+
+        if noticias:
+            hubo = True
+            st.markdown('<div class="napo-etiqueta">Noticias verificadas</div>', unsafe_allow_html=True)
+            render_noticias_del_activo("", noticias)
+        if reps:
+            hubo = True
+            st.markdown('<div class="napo-etiqueta">Reportes en audio</div>', unsafe_allow_html=True)
+            for rep in reps:
+                st.button(f"🎧 {rep['ticker']} · {str(rep.get('titular', ''))[:90]}", key=f"bus_rep_{rep['id']}",
+                          on_click=_cb_abrir_reporte, args=(rep["id"],), use_container_width=True)
+        if not hubo:
+            st.caption("No encontramos nada con esa búsqueda. Probá con el nombre de una empresa (por ejemplo, Galicia), "
+                       "un ticker (YPF) o un tema (dólar, petróleo, bancos).")
 
 
 def tab_explorador(precios, reportes):
@@ -361,7 +448,7 @@ def inicializar_seguimiento():
     ss.setdefault("activos_seguidos", ss["seguimiento_base"]["ticker"].tolist())
 
 
-POPULARES = ["YPF", "GGAL", "PAMP", "MELI", "AAPL", "SPY"]  # accesos rápidos cuando la lista está vacía
+POPULARES = ["YPF", "GGAL", "PAMP", "MELI", "AAPL", "NVDA", "SPY", "KO"]  # accesos rápidos (siempre visibles en Mis activos)
 
 
 def _cb_seguir(ticker: str):
@@ -429,15 +516,38 @@ def _cb_agregar_activo(prefijo: str):
     ss["_toast"] = f"✅ Agregamos {ticker} a tus activos."
 
 
+def _cb_agregar_desde_buscador(clave: str):
+    ticker = st.session_state.get(clave)
+    if ticker:
+        _cb_seguir(ticker)
+    st.session_state[clave] = None  # el buscador queda vacío, listo para el próximo
+
+
 def _form_agregar(prefijo: str):
-    """Formulario sencillo para seguir un activo desde Inicio o Mis activos."""
-    validos = list(ACTIVOS.keys())
-    with st.form(f"{prefijo}_form", clear_on_submit=True):
-        ticker = st.selectbox(
-            "Activo para seguir", validos, key=f"{prefijo}_nuevo_ticker",
-            format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']} ({ACTIVOS[t]['tipo']})",
-        )
-        st.form_submit_button("➕ Seguir activo", on_click=_cb_agregar_activo, args=(prefijo,))
+    """Buscador para seguir un activo: se escribe el nombre o el ticker y se agrega al elegirlo.
+    Los activos que ya seguís no aparecen (no se puede seguir dos veces el mismo)."""
+    seguidos = set(st.session_state.get("activos_seguidos", []))
+    opciones = [t for t in ACTIVOS if t not in seguidos]
+    clave = f"{prefijo}_nuevo_ticker"
+    st.selectbox(
+        "Buscá un activo para seguir", opciones, index=None, key=clave, on_change=_cb_agregar_desde_buscador, args=(clave,),
+        placeholder="Escribí una empresa o un ticker: Nvidia, YPF, Galicia…",
+        format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']} ({ACTIVOS[t]['tipo']})",
+    )
+
+
+def _accesos_rapidos(prefijo: str):
+    """Activos populares con un toque. Los que ya seguís se muestran con ✓ y no se pueden volver a agregar."""
+    seguidos = set(st.session_state.get("activos_seguidos", []))
+    st.markdown('<div class="napo-etiqueta">Los más seguidos</div>', unsafe_allow_html=True)
+    with st.container(key=f"{prefijo}_populares"):
+        cols = st.columns(len(POPULARES))
+        for col, ticker in zip(cols, POPULARES):
+            with col:
+                ya = ticker in seguidos
+                st.button(f"✓ {ticker}" if ya else f"+ {ticker}", key=f"{prefijo}_pop_{ticker}", on_click=_cb_seguir,
+                          args=(ticker,), disabled=ya, help=f"Ya seguís {ACTIVOS[ticker]['nombre']}" if ya else ACTIVOS[ticker]["nombre"],
+                          use_container_width=True)
 
 
 def _tabla_seguimiento(filas):
@@ -473,22 +583,19 @@ def tab_seguimiento(precios, reportes, dolares=None):
     inicializar_seguimiento()
     validos = list(ACTIVOS.keys())
 
-    cab, accion = st.columns([3, 1])
-    with cab:
+    st.markdown(
+        '<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Mis activos</div>'
+        "<p>Seguí las empresas, acciones, CEDEARs y ETF que te interesan. No hace falta informar cuántas unidades tenés ni cuánto pagaste.</p></div>",
+        unsafe_allow_html=True,
+    )
+    if ss.get("activos_seguidos"):
         st.markdown(
-            '<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Mis activos</div>'
-            "<p>Seguí las empresas, acciones, CEDEARs y ETF que te interesan. No hace falta informar cuántas unidades tenés ni cuánto pagaste.</p></div>",
+            '<div class="napo-tip">🔖 <b>Tu lista queda guardada en el link de esta página.</b> Agregala a favoritos '
+            '(o a la pantalla de inicio del celular) para volver a encontrarla. Si compartís el link, compartís la lista.</div>',
             unsafe_allow_html=True,
         )
-        if ss.get("activos_seguidos"):
-            st.markdown(
-                '<div class="napo-tip">🔖 <b>Tu lista queda guardada en el link de esta página.</b> Agregala a favoritos '
-                '(o a la pantalla de inicio del celular) para volver a encontrarla. Si compartís el link, compartís la lista.</div>',
-                unsafe_allow_html=True,
-            )
-    with accion:
-        with st.popover("➕ Seguir un activo", use_container_width=True):
-            _form_agregar("seguimiento")
+    _form_agregar("seguimiento")
+    _accesos_rapidos("seg")
 
     zona_activos = st.container()
     zona_noticias = st.container()
@@ -550,15 +657,10 @@ def tab_seguimiento(precios, reportes, dolares=None):
         if vigente.empty:
             estado_vacio(
                 "Todavía no seguís activos",
-                "Armá tu lista y vas a ver sus cotizaciones, noticias y reportes en un solo lugar. Empezá con un toque:",
+                "Buscá una empresa arriba o tocá alguna de las más seguidas: vas a ver sus cotizaciones, noticias y "
+                "reportes en un solo lugar.",
                 "📌",
             )
-            with st.container(key="seg_populares"):
-                cols = st.columns(len(POPULARES))
-                for col, ticker in zip(cols, POPULARES):
-                    with col:
-                        st.button(f"+ {ticker}", key=f"seg_pop_{ticker}", on_click=_cb_seguir, args=(ticker,),
-                                  help=ACTIVOS[ticker]["nombre"], use_container_width=True)
         else:
             registrar_una_vez("cartera", "", "_seguimiento_evento")
             _bloque_resumen_mis_activos(vigente["ticker"].tolist(), precios)
@@ -822,7 +924,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             ]), unsafe_allow_html=True)
 
         _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
-        with st.popover("➕ Seguir un activo"):
+        with st.popover("➕ Seguir un activo", use_container_width=True):
             _form_agregar("inicio")
 
     st.caption(DISCLAIMER_CARTERA)

@@ -32,7 +32,7 @@ from napo_estilos import cargar_estilos
 from napo_actualidad import tab_actualidad
 from napo_eventos import ajustes_del_navegador, registrar, registrar_cambio, registrar_visita
 from napo_paginas import (
-    guardar_lista_en_link, inicializar_seguimiento, tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
+    bloque_buscador, guardar_lista_en_link, inicializar_seguimiento, tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
 )
 from napo_reportes import listar_reportes
 from napo_secretos import secreto
@@ -130,6 +130,7 @@ st.session_state["_ultima_seccion"] = seccion
 registrar_cambio("seccion", seccion, "_seccion_medida")  # cuenta los cambios de sección, no la de entrada
 
 inicializar_seguimiento()
+bloque_buscador(precios, reportes, dolares)
 if seccion == "Inicio":
     tab_inicio(precios, reportes, shorts, dolares, riesgo_pais)
 elif seccion == "Actualidad":
