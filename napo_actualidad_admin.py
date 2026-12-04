@@ -561,6 +561,18 @@ MERCADOS_VINCULO = {
 }
 
 
+def _cb_limpiar_vinculo(eid: str):
+    """Vacía lo elegido para vincular (atajos y lista), para arrancar de cero."""
+    ss = st.session_state
+    ss[f"vinc_merc_{eid}"] = []
+    ss[f"vinc_secs_{eid}"] = []
+    ss[f"vinc_sel_{eid}__"] = []
+
+
+def _cb_marcar_todas(eid: str, tickers: list[str]):
+    st.session_state[f"vinc_quitar_{eid}"] = tickers
+
+
 def _editor_activos(evento: dict, actuales: list[str]):
     """Ventanita para sumar las empresas que la noticia alcanza (todo un mercado, varios sectores o una por una)
     y para quitar las que se vincularon por error."""
@@ -580,6 +592,8 @@ def _editor_activos(evento: dict, actuales: list[str]):
                                   [t for t in ACTIVOS if t not in actuales], default=sugeridos,
                                   key=f"vinc_sel_{eid}_{'|'.join(mercados)}_{'|'.join(sectores)}",
                                   format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}")
+        st.button("🧹 Borrar toda la selección", key=f"vinc_limpiar_{eid}", on_click=_cb_limpiar_vinculo, args=(eid,),
+                  disabled=not (elegidos or mercados or sectores))
         tipo = st.selectbox("Tipo de vínculo", list(TIPOS_VINCULO), index=1, format_func=TIPOS_VINCULO.get,
                             key=f"vinc_tipo_{eid}")
         motivo = " ".join(MERCADOS_VINCULO[m][1] for m in mercados) or (
@@ -593,6 +607,8 @@ def _editor_activos(evento: dict, actuales: list[str]):
             st.divider()
             quitar = st.multiselect("🗑️ Quitar activos que no van", sorted(actuales), key=f"vinc_quitar_{eid}",
                                     format_func=lambda t: f"{t} · {ACTIVOS.get(t, {}).get('nombre', t)}")
+            st.button(f"Marcar las {len(actuales)} para quitar", key=f"vinc_quitar_todas_{eid}",
+                      on_click=_cb_marcar_todas, args=(eid, sorted(actuales)))
             if st.button(f"Quitar {len(quitar)}" if quitar else "Quitar", key=f"vinc_quitar_ok_{eid}", disabled=not quitar):
                 _ejecutar(quitar_activos, eid, quitar, exito=f"Listo: se quitaron {len(quitar)} activo(s).")
 
