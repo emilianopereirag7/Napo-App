@@ -152,9 +152,12 @@ def tab_explorador(precios, reportes):
             boton_ir(f"🗞️ Noticias de {ticker_sel}", "Actualidad", "exp_ir_noticias",
                      {"actualidad_activo_publicado": ticker_sel}, ancho=True)
     noticias = noticias_del_activo(ticker_sel)
-    if noticias:  # sin noticias no se muestra el bloque: el botón «Noticias de…» ya lleva a Actualidad
-        st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
+    st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
+    if noticias:
         render_noticias_del_activo(ticker_sel, noticias)
+    else:
+        st.caption(f"Todavía no publicamos noticias verificadas de {ticker_sel}. Cuando salga una, aparece acá "
+                   "(y si lo seguís, también en «Mis activos»).")
     if resumen is not None:
         st.markdown(titulo_app("Datos y estadísticas"), unsafe_allow_html=True)
         st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150), unsafe_allow_html=True)
