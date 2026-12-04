@@ -369,7 +369,7 @@ def test_botones_de_compartir():
 
     h = compartir_html("YPF publica resultados", "r=7")
     assert "wa.me/?text=" in h and "linkedin.com/sharing" in h and "twitter.com/intent/tweet" in h
-    assert "napofinanzas.streamlit.app/?r=7&utm_source=whatsapp" in unquote(h)
+    assert "lepofinanzas.streamlit.app/?r=7&utm_source=whatsapp" in unquote(h)
     assert "utm_source=linkedin" in unquote(h) and "utm_source=x" in unquote(h)
 
 

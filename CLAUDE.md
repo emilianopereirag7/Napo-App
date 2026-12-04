@@ -8,7 +8,7 @@
 
 ## Qué es el producto
 **Nombre: Lepo** (dic-2026), por Leli y Pole, los abuelos de Emiliano; su abuela era no vidente, por eso el audio y la accesibilidad son parte de la misión. El nombre de marca vive en `napo_config.MARCA`; los archivos `napo_*.py`, las clases `napo-*` y la cookie `napo_v` son nombres internos y no se renombran.
-Panel informativo y educativo del mercado argentino, en Streamlit Community Cloud (`napofinanzas.streamlit.app`), con Supabase y GitHub. Panel operador oculto en `?cocina=1` ("La Cocina").
+Panel informativo y educativo del mercado argentino, en Streamlit Community Cloud (`lepofinanzas.streamlit.app`), con Supabase y GitHub. Panel operador oculto en `?cocina=1` ("La Cocina").
 Principios innegociables:
 - **Accesible:** todo lo que se escucha también está escrito; todo lo importante se puede escuchar; contraste y lectores de pantalla.
 0. **Lepo no califica activos:** nada de «alcista / bajista / neutral» ni dirección de precio en reportes, audios o textos. En su lugar, «Por qué importa» (rotulado como interpretación).
@@ -28,7 +28,7 @@ Principios innegociables:
 - `napo_buscador.py`: buscador general debajo del menú (`bloque_buscador` en `napo_paginas.py`): sugerencias precargadas (temas + activos), acepta texto libre, busca en activos, noticias y reportes sin acentos. Mis activos: buscador que agrega al elegir y «Los más seguidos» siempre visibles; los ya seguidos no se ofrecen (no hay duplicados).
 - `napo_borradores.py`: cola de borradores de La Cocina (tabla `cocina_borradores`, migración `supabase_migracion_v11_borradores.sql`; usa `SUPABASE_API_KEY`, RLS sin políticas). Sin la migración corrida, La Cocina avisa y el resto sigue andando.
 - `napo_estilos.py` (**cargador**, no tocar) ≠ `napo_estilos.css` (**estilos**). Son archivos distintos.
-- Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio), canal de retorno `CANAL_WHATSAPP`, `CANAL_TELEGRAM`, `NEWSLETTER_URL`, `CANAL_INSTAGRAM` (links https; la tarjeta solo aparece si hay alguno). `APP_URL` (dirección pública para los links de «Compartir»; por defecto `https://napofinanzas.streamlit.app`).
+- Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio), canal de retorno `CANAL_WHATSAPP`, `CANAL_TELEGRAM`, `NEWSLETTER_URL`, `CANAL_INSTAGRAM` (links https; la tarjeta solo aparece si hay alguno). `APP_URL` (dirección pública para los links de «Compartir»; por defecto `https://lepofinanzas.streamlit.app`).
 - Zona horaria fija Argentina (UTC-3, `TZ_ARG`).
 - Links a contenido puntual (botones «Compartir»): `?n=<id de noticia>` abre Actualidad con esa noticia arriba; `?r=<id de reporte>` abre Reportes con ese reporte arriba.
 - Links directos a secciones (para redes): `?s=` + `inicio`, `actualidad`, `explorador`, `mercado`, `mis-activos`, `reportes`, `ayuda`, `faq`, `metodologia`, `nosotros`, `legal` (tabla `ENLACES` en `app.py`).

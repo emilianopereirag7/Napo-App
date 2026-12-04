@@ -21,7 +21,7 @@ Para grabar y narrar vos. Todo lo que se muestra sale de la app real: no hace fa
 | 30–38 s | **Mercado**: el mosaico de colores; scrollear por sectores. | **Todo el mercado de un vistazo** | "Ves cómo se mueve todo el mercado argentino y los CEDEARs, por sector, de un vistazo." |
 | 38–46 s | **Explorador**: elegir una empresa, mostrar la ficha y tocar "⭐ Seguir". Después, **Mis activos** con 3–4 activos. | **Seguí lo que te importa** | "Elegís las empresas que te interesan y las seguís. Sin registrarte y sin cargar cuánto tenés." |
 | 46–52 s | Ayuda › **Cómo trabajamos**: scroll por los cuatro pasos. | **Hechos por un lado. Interpretación por el otro.** | "Separamos los hechos de la interpretación. Y te contamos cómo trabajamos." |
-| 52–60 s | Vos a cámara, o el logo de Lepo sobre fondo azul. | **Lepo · napofinanzas.streamlit.app** (+ chico: *Contenido informativo. No es recomendación de inversión.*) | "Lepo. Menos ruido, más información. Entrá, es gratis. El link está en mi perfil." |
+| 52–60 s | Vos a cámara, o el logo de Lepo sobre fondo azul. | **Lepo · lepofinanzas.streamlit.app** (+ chico: *Contenido informativo. No es recomendación de inversión.*) | "Lepo. Menos ruido, más información. Entrá, es gratis. El link está en mi perfil." |
 
 **Música:** instrumental tranquila con algo de pulso (lo-fi o electrónica suave), sin letra, para que se escuche la voz. Usá la biblioteca de audio de la red donde publicás: así no tenés problemas de derechos.
 
@@ -35,7 +35,7 @@ Para grabar y narrar vos. Todo lo que se muestra sale de la app real: no hace fa
 |---|---|---|---|
 | 0–3 s | 20 pestañas abiertas → corte a Lepo | **Una sola pestaña** | "El mercado argentino, en una sola pestaña." |
 | 3–9 s | Actualidad con la etiqueta "Confirmada" + reporte en audio sonando | **Con fuentes. Y en audio.** | "Noticias con fuentes a la vista y reportes para escuchar." |
-| 9–15 s | Logo + link | **napofinanzas.streamlit.app** · *No es recomendación de inversión* | "Lepo. Entrá gratis." |
+| 9–15 s | Logo + link | **lepofinanzas.streamlit.app** · *No es recomendación de inversión* | "Lepo. Entrá gratis." |
 
 ---
 
@@ -67,11 +67,11 @@ Para grabar y narrar vos. Todo lo que se muestra sale de la app real: no hace fa
 
 Usá un link distinto en cada red. En La Cocina › Uso vas a ver de cuál llegó más gente («De dónde llegan»):
 
-- Instagram: `https://napofinanzas.streamlit.app/?utm_source=instagram`
-- TikTok: `https://napofinanzas.streamlit.app/?utm_source=tiktok`
-- LinkedIn: `https://napofinanzas.streamlit.app/?utm_source=linkedin`
-- YouTube: `https://napofinanzas.streamlit.app/?utm_source=youtube`
-- X / Twitter: `https://napofinanzas.streamlit.app/?utm_source=x`
+- Instagram: `https://lepofinanzas.streamlit.app/?utm_source=instagram`
+- TikTok: `https://lepofinanzas.streamlit.app/?utm_source=tiktok`
+- LinkedIn: `https://lepofinanzas.streamlit.app/?utm_source=linkedin`
+- YouTube: `https://lepofinanzas.streamlit.app/?utm_source=youtube`
+- X / Twitter: `https://lepofinanzas.streamlit.app/?utm_source=x`
 
 Para llevar a una sección puntual, sumá `&s=`: por ejemplo, `?utm_source=instagram&s=mercado` abre directo el mapa del mercado.
 

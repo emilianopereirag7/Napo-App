@@ -226,7 +226,7 @@ def canal_retorno_html(variante: str = "normal") -> str:
     )
 
 
-APP_URL_POR_DEFECTO = "https://napofinanzas.streamlit.app"
+APP_URL_POR_DEFECTO = "https://lepofinanzas.streamlit.app"
 
 
 def url_app() -> str:
@@ -381,7 +381,7 @@ def tradingview_html(simbolo: str, altura: int = 640) -> str:
     params = (
         f"frameElementId=napo_tv&symbol={quote(seguro, safe='')}&interval=D&hidesidetoolbar=0&symboledit=0"
         f"&saveimage=1&toolbarbg={c['barra_tv']}&studies=%5B%5D&theme={c['tradingview']}&style=1&timezone=America%2FArgentina%2FBuenos_Aires"
-        "&withdateranges=1&hideideas=1&locale=es&utm_source=napofinanzas.streamlit.app&utm_medium=widget"
+        "&withdateranges=1&hideideas=1&locale=es&utm_source=lepofinanzas.streamlit.app&utm_medium=widget"
     )
     enlace = f"https://www.tradingview.com/symbols/{seguro.replace(':', '-')}/"
     return (

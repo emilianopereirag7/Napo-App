@@ -84,7 +84,7 @@ if url_feedback:
     SECCIONES.append("Tu opinión")
 
 
-# Links directos a una sección, para compartir en redes: napofinanzas.streamlit.app/?s=mercado
+# Links directos a una sección, para compartir en redes: lepofinanzas.streamlit.app/?s=mercado
 ENLACES = {
     "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "explorador": ("Explorador", None),
     "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
