@@ -17,6 +17,8 @@ import streamlit as st
 
 from napo_secretos import secreto
 
+ORDEN_VINCULO = {"directo": 0, "benchmark": 1, "referencia": 1, "transversal": 2}
+
 TABLAS = {
     "eventos": "actualidad_eventos",
     "actualizaciones": "actualidad_actualizaciones",
@@ -205,6 +207,7 @@ def normalizar_registros(
         })
 
     tickers_por_evento: dict[str, list[str]] = {}
+    prioridad: dict[tuple[str, str], int] = {}
     for fila in filas_activos or []:
         if not fila.get("vigente", True):
             continue
@@ -212,6 +215,7 @@ def normalizar_registros(
         ticker = str(fila.get("ticker", "")).strip().upper()
         if evento_id and ticker:
             tickers_por_evento.setdefault(evento_id, []).append(ticker)
+            prioridad[(evento_id, ticker)] = ORDEN_VINCULO.get(str(fila.get("tipo_vinculo") or ""), 1)
 
     salida = []
     for fila in filas_eventos or []:
@@ -222,7 +226,9 @@ def normalizar_registros(
         # cronológico descendente; preservamos ese orden sin comparar strings
         # de timestamps que podrían tener offsets distintos.
         updates = actualizaciones_por_evento.get(evento_id, [])
-        tickers = sorted(set(tickers_por_evento.get(evento_id, [])))
+        # Primero los vinculados de lleno: son los que se ven como logos en la tarjeta.
+        tickers = sorted(set(tickers_por_evento.get(evento_id, [])),
+                         key=lambda t: (prioridad.get((evento_id, t), 1), t))
         salida.append({
             "id": evento_id,
             "title": str(fila.get("titular") or "Sin título"),
@@ -312,10 +318,11 @@ def cargar_actualidad_publicada(limite: int = 100) -> dict[str, Any]:
             "limit": "500",
         }),
         ("activos", {
-            "select": "evento_id,ticker,vigente",
+            "select": "evento_id,ticker,vigente,tipo_vinculo",
             "evento_id": filtro_eventos,
             "vigente": "eq.true",
-            "limit": "500",
+            "order": "evento_id,ticker",
+            "limit": "1000",  # una noticia puede vincular todo un mercado: se pide por páginas (ver abajo)
         }),
     ]
     resultados: dict[str, list[dict]] = {}
@@ -323,6 +330,12 @@ def cargar_actualidad_publicada(limite: int = 100) -> dict[str, Any]:
         ok, filas = _pedir_lista(TABLAS[clave], params)
         if not ok:
             return {"status": "error", "events": [], "message": _mensaje_error(filas)}
+        # Supabase entrega como mucho 1000 filas por pedido: los activos (que pueden ser muchos) se piden por páginas.
+        while clave == "activos" and len(filas) and len(filas) % 1000 == 0 and len(filas) < 10000:
+            ok, mas = _pedir_lista(TABLAS[clave], {**params, "offset": str(len(filas))})
+            if not ok or not mas:
+                break
+            filas = filas + mas
         resultados[clave] = filas
 
     ids_actualizaciones = [str(x.get("id", "")) for x in resultados["actualizaciones"] if x.get("id")]

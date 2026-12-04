@@ -44,6 +44,16 @@ ALCANCES = {
 FILTROS = ["Todo el mercado", "Mis activos", "Global", "Argentina", "Tecnología"]
 
 
+
+def lista_activos_corta(tickers: list, maximo: int = 10) -> str:
+    """«YPF, GGAL, …» sin hacer un renglón eterno cuando la noticia vincula todo un mercado."""
+    tickers = [str(t) for t in tickers or []]
+    if not tickers:
+        return "Sin activos específicos vinculados"
+    if len(tickers) <= maximo + 2:
+        return ", ".join(tickers)
+    return ", ".join(tickers[:maximo]) + f" y {len(tickers) - maximo} más"
+
 def _ahora() -> datetime:
     return datetime.now(TZ_ARG)
 
@@ -530,7 +540,7 @@ def _render_evento(evento: dict):
         alcance = ALCANCES.get(evento.get("scope"), "Sin clasificar")
         paises = ", ".join(evento.get("countries", [])) or "Sin país asignado"
         sectores = ", ".join(evento.get("sectors", [])) or "Sin sector asignado"
-        tickers = ", ".join(evento.get("related_tickers", [])) or "Sin activos específicos vinculados"
+        tickers = lista_activos_corta(evento.get("related_tickers", []))
         st.caption(f"Alcance: {alcance} · Mercado: {paises} · Sector: {sectores}")
         st.caption(f"Activos vinculados: {tickers}")
 
@@ -613,7 +623,7 @@ def _render_detalle(evento: dict):
             st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
         _render_correcciones(evento)
         paises = ", ".join(evento.get("countries", [])) or "Sin país asignado"
-        activos = ", ".join(evento.get("related_tickers", [])) or "Sin activos específicos vinculados"
+        activos = lista_activos_corta(evento.get("related_tickers", []))
         st.caption(f"Mercado: {paises} · Activos vinculados: {activos}")
         st.markdown("**Evolución del hecho**")
         if not actualizaciones:

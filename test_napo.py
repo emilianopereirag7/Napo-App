@@ -990,7 +990,7 @@ def test_vincular_activos(monkeypatch):
     monkeypatch.setattr(adm, "_credenciales", lambda: ("https://x.supabase.co", "k"))
     monkeypatch.setattr(requests, "post", post)
     assert adm.vincular_activos("e1", ["GGAL", "bma", "NOEXISTE", "GGAL"], "transversal", "Alcanza a los bancos")[0]
-    assert [f["ticker"] for f in enviados["filas"]] == ["GGAL", "BMA"] and "ignore-duplicates" in enviados["prefer"]
+    assert [f["ticker"] for f in enviados["filas"]] == ["GGAL", "BMA"] and "merge-duplicates" in enviados["prefer"]
     assert enviados["params"] == {"on_conflict": "evento_id,ticker"}
     assert not adm.vincular_activos("e1", ["GGAL"], "transversal", "")[0]  # sin justificación no
     assert not adm.vincular_activos("e1", [], "directo", "x")[0]
@@ -1085,3 +1085,20 @@ def test_videos_para_aprender():
     assert v == [("¿Qué es un CEDEAR?", "dQw4w9WgXcQ", "Canal X")]
     h = videos_html(v)
     assert "i.ytimg.com/vi/dQw4w9WgXcQ" in h and 'target="_blank"' in h and "Canal X" in h
+
+
+def test_quitar_activos_y_lista_corta(monkeypatch):
+    import napo_actualidad_admin as adm
+    from napo_actualidad import lista_activos_corta
+    pedido = {}
+
+    def patch(tabla, params, cuerpo):
+        pedido.update(tabla=tabla, params=params, cuerpo=cuerpo)
+        return True, [{"ticker": "AAPL"}, {"ticker": "MSFT"}]
+    monkeypatch.setattr(adm, "_patch", patch)
+    ok, msg = adm.quitar_activos("e1", ["aapl", "MSFT", "AAPL"])
+    assert ok and pedido["cuerpo"] == {"vigente": False} and pedido["params"]["ticker"] == "in.(AAPL,MSFT)"
+    assert not adm.quitar_activos("e1", [])[0]
+    assert lista_activos_corta([]) == "Sin activos específicos vinculados"
+    assert lista_activos_corta(["YPF", "GGAL"]) == "YPF, GGAL"
+    assert lista_activos_corta([f"T{i}" for i in range(30)]).endswith("y 20 más")
