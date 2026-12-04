@@ -1135,3 +1135,36 @@ def test_seguir_con_destino_y_mover():
     assert ss["listas"][pg.EN_SEGUIMIENTO] == [] and ss["activos_seguidos"].count("NVDA") == 1
     pg._cb_seguir("YPF")
     assert ss["activos_seguidos"] == ["NVDA", "YPF"]
+
+
+def test_editar_borrador(monkeypatch):
+    import napo_actualidad_admin as adm
+    enviados = []
+    monkeypatch.setattr(adm, "_patch", lambda tabla, params, cuerpo: (enviados.append((params, cuerpo)) or True, [{"id": "e1"}]))
+    refrescos = []
+    monkeypatch.setattr(adm, "refrescar_sitio", lambda: refrescos.append(1))
+    ok, msg = adm.editar_borrador("e1", {"titular": "  Nuevo   título ", "resumen": "Resumen nuevo.", "importancia": "alta",
+                                         "por_que_importa": "Afecta a los bancos.",
+                                         "nota_anterior": "Preparada con IA.\n\n[Por qué importa] Texto viejo."})
+    assert ok and refrescos == [1]
+    params, cuerpo = enviados[0]
+    assert params["publicable"] == "eq.false"  # solo borradores
+    assert cuerpo["titular"] == "Nuevo título" and cuerpo["importancia"] == "alta"
+    assert cuerpo["notas_editoriales_internas"] == "Preparada con IA.\n\n[Por qué importa] Afecta a los bancos."
+    assert not adm.editar_borrador("e1", {"titular": "", "resumen": "x"})[0]
+    assert not adm.editar_borrador("e1", {"titular": "T", "resumen": "x", "por_que_importa": "Señal alcista"})[0]
+    monkeypatch.setattr(adm, "_patch", lambda tabla, params, cuerpo: (True, []))
+    assert "volvelo a borrador" in adm.editar_borrador("e1", {"titular": "T", "resumen": "x"})[1]
+
+
+def test_despublicar_saca_el_reporte_aunque_cambie_el_titulo(monkeypatch):
+    import napo_actualidad_admin as adm
+    import napo_reportes
+    monkeypatch.setattr(adm, "_patch", lambda tabla, params, cuerpo: (True, [{"id": "e1"}]))
+    borrados = []
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: [
+        {"id": 7, "titular": "Título viejo", "contexto": "El resumen de la nota."},
+        {"id": 8, "titular": "Otra cosa", "contexto": "Otro texto."}])
+    monkeypatch.setattr(napo_reportes, "eliminar_reporte", lambda rid: borrados.append(rid) or (True, ""))
+    ok, _ = adm.despublicar_evento("e1", "Título nuevo", "El resumen de la nota.")
+    assert ok and borrados == [7]

@@ -1939,3 +1939,6 @@ div[data-testid="stSpinner"] p { animation: napo-parpadeo 1.6s ease-in-out infin
     60% { opacity: 0; visibility: visible; } 100% { opacity: 1; transform: none; visibility: visible; } }
 /* barrido de luz de la portada: suave en el oscuro */
 .napo-hero2::after { background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .07), transparent); }
+/* Solapas (La Cocina): la elegida siempre legible */
+.stApp [role="tab"] p, .stApp [role="tab"] { color: var(--text-2) !important; }
+.stApp [role="tab"][aria-selected="true"] p, .stApp [role="tab"][aria-selected="true"] { color: var(--text) !important; font-weight: 700 !important; }

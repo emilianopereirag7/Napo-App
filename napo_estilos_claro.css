@@ -162,3 +162,6 @@ hr { border-color: var(--border) !important; }
 .stApp .st-key-btn_arriba button, .stApp .st-key-btn_arriba [data-testid^="stBaseButton"] { background: #0B1030 !important; border-color: rgba(255, 255, 255, .18) !important; }
 .stApp .st-key-btn_arriba button p, .stApp .st-key-btn_arriba button * { color: #FFFFFF !important; }
 .napo-hero2::after { background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent) !important; }
+/* Solapas (La Cocina): la elegida siempre legible */
+.stApp [role="tab"] p, .stApp [role="tab"] { color: var(--text-2) !important; }
+.stApp [role="tab"][aria-selected="true"] p, .stApp [role="tab"][aria-selected="true"] { color: var(--text) !important; font-weight: 700 !important; }
