@@ -416,6 +416,9 @@ def test_tus_activos_hoy():
     assert titulos[0] == "Balance" and set(titulos[1:3]) == {"YPF", "SPY"} and titulos[-2:] == ["Contexto", "Noticias"]
     assert "Merval" in dict(r["frases"])["Contexto"] and "1 de hoy" in dict(r["frases"])["Noticias"]
     assert "para tener contexto" in r["voz"].lower()
+    r2 = armar_resumen_activos(["YPF"], precios, None, dolares={"bolsa": {"venta": 1490.0}}, riesgo_pais={"valor": 612.0})
+    contexto = dict(r2["frases"])["Contexto"]
+    assert "dólar MEP" in contexto and "612 pb" in contexto and "riesgo país en seiscientos doce puntos" in r2["voz"]
     assert "(SPY)" not in r["voz"] and "$" not in r["voz"] and "de tus dos activos" in r["voz"].lower()
     assert armar_resumen_activos(["NOEXISTE"], None, None) == {"frases": [], "voz": ""}
 
@@ -990,7 +993,7 @@ def test_vincular_activos(monkeypatch):
     monkeypatch.setattr(adm, "_credenciales", lambda: ("https://x.supabase.co", "k"))
     monkeypatch.setattr(requests, "post", post)
     assert adm.vincular_activos("e1", ["GGAL", "bma", "NOEXISTE", "GGAL"], "transversal", "Alcanza a los bancos")[0]
-    assert [f["ticker"] for f in enviados["filas"]] == ["GGAL", "BMA"] and "ignore-duplicates" in enviados["prefer"]
+    assert [f["ticker"] for f in enviados["filas"]] == ["GGAL", "BMA"] and "merge-duplicates" in enviados["prefer"]
     assert enviados["params"] == {"on_conflict": "evento_id,ticker"}
     assert not adm.vincular_activos("e1", ["GGAL"], "transversal", "")[0]  # sin justificación no
     assert not adm.vincular_activos("e1", [], "directo", "x")[0]
@@ -1085,3 +1088,50 @@ def test_videos_para_aprender():
     assert v == [("¿Qué es un CEDEAR?", "dQw4w9WgXcQ", "Canal X")]
     h = videos_html(v)
     assert "i.ytimg.com/vi/dQw4w9WgXcQ" in h and 'target="_blank"' in h and "Canal X" in h
+
+
+def test_quitar_activos_y_lista_corta(monkeypatch):
+    import napo_actualidad_admin as adm
+    from napo_actualidad import lista_activos_corta
+    pedido = {}
+
+    def patch(tabla, params, cuerpo):
+        pedido.update(tabla=tabla, params=params, cuerpo=cuerpo)
+        return True, [{"ticker": "AAPL"}, {"ticker": "MSFT"}]
+    monkeypatch.setattr(adm, "_patch", patch)
+    ok, msg = adm.quitar_activos("e1", ["aapl", "MSFT", "AAPL"])
+    assert ok and pedido["cuerpo"] == {"vigente": False} and pedido["params"]["ticker"] == "in.(AAPL,MSFT)"
+    assert not adm.quitar_activos("e1", [])[0]
+    assert lista_activos_corta([]) == "Sin activos específicos vinculados"
+    assert lista_activos_corta(["YPF", "GGAL"]) == "YPF, GGAL"
+    assert lista_activos_corta([f"T{i}" for i in range(30)]).endswith("y 20 más")
+
+
+def test_llave_de_la_cocina(monkeypatch):
+    import napo_cocina
+    monkeypatch.setattr(napo_cocina, "secreto", lambda nombre, default="": "clave-secreta" if nombre == "COCINA_CLAVE" else default)
+    llave = napo_cocina.crear_llave(ahora=1_000_000)
+    assert "clave-secreta" not in llave
+    assert napo_cocina.llave_valida(llave, ahora=1_000_000 + 3600)                     # sirve durante 12 horas
+    assert not napo_cocina.llave_valida(llave, ahora=1_000_000 + 13 * 3600)            # vence sola
+    assert not napo_cocina.llave_valida(llave.replace(".", ".0", 1), ahora=1_000_001)  # firma alterada
+    vence = llave.split(".")[0]
+    assert not napo_cocina.llave_valida(f"{int(vence) + 99999}.{llave.split('.')[1]}", ahora=1_000_001)  # no se puede estirar
+    assert not napo_cocina.llave_valida("cualquier-cosa") and not napo_cocina.llave_valida("")
+    monkeypatch.setattr(napo_cocina, "secreto", lambda nombre, default="": "otra-clave" if nombre == "COCINA_CLAVE" else default)
+    assert not napo_cocina.llave_valida(llave, ahora=1_000_001)  # si cambia la clave, la llave vieja no sirve
+
+
+def test_seguir_con_destino_y_mover():
+    import streamlit as st
+
+    import napo_paginas as pg
+    ss = st.session_state
+    for k in list(ss.keys()):
+        del ss[k]
+    pg._cb_seguir("NVDA", pg.EN_SEGUIMIENTO)
+    assert "NVDA" in ss["activos_seguidos"] and ss["listas"][pg.EN_SEGUIMIENTO] == ["NVDA"]
+    pg._cb_seguir("NVDA", pg.MIS_ACTIVOS)  # ya la seguía: solo cambia de lista
+    assert ss["listas"][pg.EN_SEGUIMIENTO] == [] and ss["activos_seguidos"].count("NVDA") == 1
+    pg._cb_seguir("YPF")
+    assert ss["activos_seguidos"] == ["NVDA", "YPF"]

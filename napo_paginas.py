@@ -259,12 +259,23 @@ def tab_explorador(precios, reportes, dolares=None):
     with st.container(key="exp_acciones"):
         col_seguir, col_noticias, _ = st.columns([1, 1, 1.4])
         with col_seguir:
+            en_seg = ticker_sel in st.session_state.get("listas", {}).get(EN_SEGUIMIENTO, [])
             if ticker_sel in st.session_state.get("activos_seguidos", []):
-                st.button(f"✓ Seguís {ticker_sel}", key="exp_dejar", on_click=_cb_dejar_de_seguir, args=(ticker_sel,),
-                          help="Tocá para dejar de seguirlo.", use_container_width=True)
+                donde = "👀 En seguimiento" if en_seg else "💼 Mis activos"
+                with st.popover(f"✓ {donde}", use_container_width=True):
+                    st.caption(f"{ticker_sel} está en «{donde[2:]}».")
+                    otro, destino = (("💼 Pasar a Mis activos", MIS_ACTIVOS) if en_seg
+                                     else ("👀 Pasar a En seguimiento", EN_SEGUIMIENTO))
+                    st.button(otro, key="exp_mover", on_click=_cb_seguir, args=(ticker_sel, destino), use_container_width=True)
+                    st.button("Dejar de seguir", key="exp_dejar", on_click=_cb_dejar_de_seguir, args=(ticker_sel,),
+                              use_container_width=True)
             else:
-                st.button(f"⭐ Seguir {ticker_sel}", key="exp_seguir", on_click=_cb_seguir, args=(ticker_sel,),
-                          type="primary", use_container_width=True)
+                with st.popover(f"⭐ Seguir {ticker_sel}", use_container_width=True, type="primary"):
+                    st.caption("¿Dónde lo guardás?")
+                    st.button("💼 Mis activos", key="exp_seguir", on_click=_cb_seguir, args=(ticker_sel, MIS_ACTIVOS),
+                              type="primary", use_container_width=True, help="Los que tenés")
+                    st.button("👀 En seguimiento", key="exp_seguir_seg", on_click=_cb_seguir, args=(ticker_sel, EN_SEGUIMIENTO),
+                              use_container_width=True, help="Los que mirás sin tenerlos")
         with col_noticias:
             boton_ir(f"🗞️ Noticias de {ticker_sel}", "Actualidad", "exp_ir_noticias",
                      {"actualidad_activo_publicado": ticker_sel}, ancho=True)
@@ -299,7 +310,7 @@ def tab_explorador(precios, reportes, dolares=None):
                 "pueden tener demora. Lepo no es parte de TradingView ni recomienda operar."
             )
 
-    st.markdown(titulo_app("Último reporte táctico"), unsafe_allow_html=True)
+    st.markdown(titulo_app("🎧 Último reporte en audio"), unsafe_allow_html=True)
     propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]
     if propios:
         render_reportes(propios[:1], "exp")
@@ -1042,7 +1053,7 @@ def tab_reportes(reportes):
 
 def tab_academia():
     """Solapa 4: glosario."""
-    section_title("Academia Lepo · Glosario Táctico", "🎓")
+    section_title("Academia Lepo · Glosario", "🎓")
 
     glosario = GLOSARIO
 
@@ -1180,10 +1191,16 @@ def _bloque_resumen_dia(precios, dolares, riesgo_pais):
 
 def _bloque_resumen_mis_activos(tickers: list[str], precios):
     """«Tus activos hoy»: el mismo formato, con la lista de la persona."""
-    _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados()), "resumen_mis",
+    from napo_datos import obtener_dolares, obtener_riesgo_pais
+    try:
+        dolares, riesgo = obtener_dolares(), obtener_riesgo_pais()
+    except Exception:
+        dolares, riesgo = None, None
+    _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados(), dolares=dolares, riesgo_pais=riesgo),
+                     "resumen_mis",
                      "🎧 Tus activos hoy", "🎧 Escuchar tus activos · 30 segundos",
                      "Escuchá tus activos de hoy", "Tus activos",
-                     fuentes="Fuentes: Yahoo Finance y noticias publicadas en Lepo.")
+                     fuentes="Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.")
 
 
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):

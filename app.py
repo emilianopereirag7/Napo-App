@@ -1,5 +1,5 @@
 """
-Lepo | Panel Táctico Financiero
+Lepo — El mercado, para escuchar
 -------------------------------
 Punto de entrada. Ejecutar con:  streamlit run app.py
 
@@ -188,6 +188,15 @@ elif seccion == "Tu opinión":
     tab_feedback(url_feedback)
 
 pie_de_pagina()
+
+
+def _cb_subir():
+    st.session_state["_subir_arriba"] = st.session_state.get("_subir_n", 0) + 1
+    st.session_state["_subir_n"] = st.session_state["_subir_arriba"]
+
+
+with st.container(key="btn_arriba"):  # botón flotante para volver arriba (abajo a la derecha)
+    st.button("↑", key="volver_arriba", on_click=_cb_subir, help="Volver arriba")
 guardar_lista_en_link()
 ajustes_del_navegador()
 

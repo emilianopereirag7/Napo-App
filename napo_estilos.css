@@ -1862,3 +1862,80 @@ a.napo-vid small { display: block; font-size: 12px; color: var(--text-2); margin
     background: radial-gradient(circle, rgba(139, 124, 240, .45), transparent 65%); animation: napo-deriva3 26s ease-in-out infinite alternate; }
 @keyframes napo-deriva3 { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-22vw, -18vh) scale(1.2); } 100% { transform: translate(16vw, 10vh) scale(.9); } }
 @media (prefers-reduced-motion: reduce) { [data-testid="stAppViewContainer"]::before { animation: none !important; } }
+/* Botones principales (también los de formularios, como «Entrar a La Cocina»): texto blanco sobre azul */
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"],
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primaryFormSubmit"] p { color: #FFFFFF !important; }
+
+/* Botón flotante «volver arriba» */
+.st-key-btn_arriba { position: fixed !important; right: 22px; bottom: 26px; z-index: 998; width: auto !important; }
+.st-key-btn_arriba button { width: 48px !important; height: 48px !important; min-height: 48px !important; border-radius: 50% !important;
+    padding: 0 !important; background: #0B1030 !important; border: 1px solid rgba(255, 255, 255, .18) !important;
+    box-shadow: 0 10px 26px rgba(11, 16, 48, .3) !important; animation: napo-subir .5s ease both; }
+.st-key-btn_arriba button p { color: #FFFFFF !important; font-size: 22px !important; font-weight: 800 !important; line-height: 1 !important; }
+@media (hover: hover) { .st-key-btn_arriba button:hover { transform: translateY(-3px); background: #4058F2 !important; } }
+@media (max-width: 640px) { .st-key-btn_arriba { right: 14px; bottom: 96px; } .st-key-btn_arriba button { width: 42px !important; height: 42px !important; min-height: 42px !important; } }
+
+/* ===================== MOVIMIENTO, TANDA 3: una página que respira (dic-2026) ===================== */
+/* Todo lo nuevo que aparece entra con un fundido suave (al cambiar de sección o de solapa). Lo que ya estaba no se
+   vuelve a animar: Streamlit reutiliza los elementos que no cambian, así que no parpadea al tocar botones. */
+[data-testid="stMainBlockContainer"] [data-testid="stElementContainer"] { animation: napo-aparecer .45s ease both; }
+
+/* El peón de la marca flota apenas, como si respirara */
+.napo-brand svg { animation: napo-flotar 5s ease-in-out infinite; }
+
+/* Título de cada sección: una línea de color que se dibuja debajo */
+.napo-pagina-titulo .napo-pt { position: relative; display: inline-block; }
+.napo-pagina-titulo .napo-pt::after { content: ""; position: absolute; left: 2px; bottom: -4px; height: 4px; width: 64px; border-radius: 4px;
+    background: linear-gradient(90deg, #4058F2, #8B7CF0, #F6B99A); transform-origin: left; animation: napo-linea .9s cubic-bezier(.2, .7, .2, 1) .2s both; }
+@keyframes napo-linea { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Portada: el fondo cambia de tono muy lento y una luz la cruza cada tanto */
+.napo-hero2 { background-size: 200% 200% !important; animation: napo-tono 16s ease-in-out infinite alternate; }
+@keyframes napo-tono { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+.napo-hero2::after { content: ""; position: absolute; top: 0; bottom: 0; width: 30%; left: -40%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent); transform: skewX(-16deg);
+    animation: napo-barrido 9s ease-in-out 2s infinite; }
+@keyframes napo-barrido { 0%, 70% { left: -40%; } 100% { left: 130%; } }
+
+/* Listas de activos: las filas entran una atrás de otra */
+.napo-lista > * { animation: napo-subir .45s cubic-bezier(.2, .7, .2, 1) both; }
+.napo-lista > *:nth-child(2) { animation-delay: .05s; } .napo-lista > *:nth-child(3) { animation-delay: .1s; }
+.napo-lista > *:nth-child(4) { animation-delay: .15s; } .napo-lista > *:nth-child(5) { animation-delay: .2s; }
+.napo-lista > *:nth-child(n+6) { animation-delay: .25s; }
+a.napo-fila:hover .napo-av, a.napo-mv:hover .napo-av { transform: scale(1.08) rotate(-4deg); transition: transform .2s ease; }
+
+/* Pastillas de variación: aparecen con un pequeño «pop» */
+.napo-badge-up, .napo-badge-down { display: inline-block; animation: napo-pop .5s cubic-bezier(.2, .8, .3, 1.4) .15s both; }
+
+/* Noticias: la imagen/portada se acerca un poco al pasar el mouse */
+.napo-nota { overflow: hidden; }
+.napo-nota > div:first-child { transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+@media (hover: hover) { .napo-nota:hover > div:first-child { transform: scale(1.03); } }
+
+/* Menú: subrayado animado al pasar por una sección (computadora) */
+@media (hover: hover) and (min-width: 641px) {
+    .st-key-navprincipal [data-testid="stButtonGroup"] button { position: relative; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"]::after { content: ""; position: absolute; left: 22%; right: 22%;
+        bottom: 8px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #4058F2, #8B7CF0); transform: scaleX(0);
+        transition: transform .25s ease; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"]:hover::after { transform: scaleX(1); }
+}
+
+/* Mientras carga algo: el texto de espera titila suave en vez de quedarse quieto */
+div[data-testid="stSpinner"] p { animation: napo-parpadeo 1.6s ease-in-out infinite; }
+
+/* Cinta de cotizaciones: se frena cuando pasás el mouse, para poder leerla */
+@media (hover: hover) { .napo-ticker-wrap:hover .napo-ticker-inner { animation-play-state: paused; } }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-testid="stMainBlockContainer"] [data-testid="stElementContainer"], .napo-brand svg, .napo-pagina-titulo .napo-pt::after,
+    .napo-hero2, .napo-hero2::after, .napo-lista > *, .napo-badge-up, .napo-badge-down, div[data-testid="stSpinner"] p { animation: none !important; }
+}
+/* El botón «↑» aparece recién cuando bajaste un poco (donde el navegador lo soporta; si no, queda siempre visible) */
+@supports (animation-timeline: scroll()) {
+    .st-key-btn_arriba { animation: napo-mostrar-arriba linear both; animation-timeline: --napo-scroll; animation-range: 0 420px; }
+}
+@keyframes napo-mostrar-arriba { 0% { opacity: 0; transform: translateY(16px) scale(.8); visibility: hidden; }
+    60% { opacity: 0; visibility: visible; } 100% { opacity: 1; transform: none; visibility: visible; } }
+/* barrido de luz de la portada: suave en el oscuro */
+.napo-hero2::after { background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .07), transparent); }

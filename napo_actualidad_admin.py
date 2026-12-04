@@ -469,8 +469,45 @@ def activos_vinculados(ids: tuple[str, ...]) -> dict[str, list[str]]:
     return salida
 
 
+@st.cache_data(ttl=15, show_spinner=False)
+def fuentes_de_eventos(ids: tuple[str, ...]) -> dict[str, list[dict]]:
+    """{evento_id: [fuentes vigentes]} para mostrar en cada borrador de dónde sale la noticia."""
+    if not ids:
+        return {}
+    ok, rel = _get("actualidad_evento_fuentes", {"select": "evento_id,fuente_id", "vigente": "eq.true",
+                                                 "evento_id": "in.(" + ",".join(ids) + ")"})
+    if not ok or not rel:
+        return {}
+    fids = sorted({str(r.get("fuente_id")) for r in rel if r.get("fuente_id")})
+    ok, filas = _get("actualidad_fuentes", {"select": "id,nombre_fuente,titulo_original,url",
+                                            "id": "in.(" + ",".join(fids) + ")"})
+    por_id = {str(f.get("id")): f for f in (filas if ok else [])}
+    salida: dict[str, list[dict]] = {}
+    for r in rel:
+        fuente = por_id.get(str(r.get("fuente_id")))
+        if fuente:
+            salida.setdefault(str(r.get("evento_id")), []).append(fuente)
+    return salida
+
+
+def marcar_reportada(evento_id: str) -> tuple[bool, Any]:
+    """Pasa un borrador de «En verificación» a «Reportada» cuando el editor ya abrió la fuente.
+
+    Solo toca borradores (nunca algo publicado) y conserva la fuente que ya tenía: no hay que volver a cargarla.
+    """
+    ok, res = _patch("actualidad_eventos",
+                     {"id": f"eq.{evento_id}", "publicable": "eq.false", "estado_editorial": "eq.en_verificacion",
+                      "select": "id"},
+                     {"estado_editorial": "reportada"})
+    if ok and not res:
+        return False, "No encontré ese borrador en verificación (puede que ya haya cambiado)."
+    if ok:
+        listar_eventos_admin.clear()
+    return ok, res
+
+
 def vincular_activos(evento_id: str, tickers: list[str], tipo: str, justificacion: str) -> tuple[bool, Any]:
-    """Suma activos vinculados a una noticia (si ya estaba, no lo duplica)."""
+    """Suma activos vinculados a una noticia. Si alguno se había quitado antes, vuelve a quedar vigente."""
     justificacion = str(justificacion or "").strip()
     tickers = [t for t in dict.fromkeys(str(x).upper() for x in tickers) if t in ACTIVOS]
     if not tickers:
@@ -489,7 +526,7 @@ def vincular_activos(evento_id: str, tickers: list[str], tipo: str, justificacio
               "vigente": True} for t in tickers]
     try:
         r = requests.post(f"{base}/rest/v1/actualidad_evento_activos", headers={
-            **_headers(key), "Prefer": "resolution=ignore-duplicates,return=minimal"},
+            **_headers(key), "Prefer": "resolution=merge-duplicates,return=minimal"},
             params={"on_conflict": "evento_id,ticker"}, json=filas, timeout=20)
     except requests.RequestException as exc:
         return False, f"No se pudo conectar con Supabase ({type(exc).__name__})."
@@ -500,25 +537,80 @@ def vincular_activos(evento_id: str, tickers: list[str], tipo: str, justificacio
     return True, f"Se vincularon {len(tickers)} activo(s)."
 
 
+def quitar_activos(evento_id: str, tickers: list[str]) -> tuple[bool, Any]:
+    """Saca activos vinculados por error. Quedan marcados como no vigentes (la base no permite borrar filas)."""
+    tickers = [t for t in dict.fromkeys(str(x).upper() for x in tickers) if t]
+    if not tickers:
+        return False, "Elegí al menos un activo para quitar."
+    ok, res = _patch("actualidad_evento_activos",
+                     {"evento_id": f"eq.{evento_id}", "ticker": "in.(" + ",".join(tickers) + ")", "select": "ticker"},
+                     {"vigente": False})
+    if ok and not res:
+        return False, "No encontré esos activos en la noticia."
+    if ok:
+        activos_vinculados.clear()
+        cargar_actualidad_publicada.clear()
+        return True, f"Se quitaron {len(res)} activo(s)."
+    return ok, res
+
+
+# Atajos para vincular de una vez todo un mercado (en ACTIVOS: «Acción» = BYMA, «CEDEAR» = cotiza en EE. UU.)
+MERCADOS_VINCULO = {
+    "🇦🇷 Argentina (todas las de BYMA)": ("Acción", "Noticia del mercado argentino: alcanza a todas las acciones que cotizan en BYMA."),
+    "🇺🇸 Estados Unidos (todos los CEDEARs)": ("CEDEAR", "Noticia del mercado de Estados Unidos: alcanza a todas las empresas que cotizan en Wall Street."),
+}
+
+
+def _cb_limpiar_vinculo(eid: str):
+    """Vacía lo elegido para vincular (atajos y lista), para arrancar de cero."""
+    ss = st.session_state
+    ss[f"vinc_merc_{eid}"] = []
+    ss[f"vinc_secs_{eid}"] = []
+    ss[f"vinc_sel_{eid}__"] = []
+
+
+def _cb_marcar_todas(eid: str, tickers: list[str]):
+    st.session_state[f"vinc_quitar_{eid}"] = tickers
+
+
 def _editor_activos(evento: dict, actuales: list[str]):
-    """Ventanita para sumar las empresas que la noticia alcanza (por ejemplo, todos los bancos)."""
+    """Ventanita para sumar las empresas que la noticia alcanza (todo un mercado, varios sectores o una por una)
+    y para quitar las que se vincularon por error."""
     eid = evento["id"]
     etiqueta = "🏷️ Activos vinculados" + (f" ({len(actuales)})" if actuales else "")
     with st.popover(etiqueta):
-        st.caption("Vinculados ahora: " + (", ".join(actuales) if actuales else "ninguno") +
+        st.caption("Vinculados ahora: " + (", ".join(sorted(actuales)) if actuales else "ninguno") +
                    ". Sumá todas las empresas que la noticia toca, de lleno o de costado.")
-        sectores = sorted({a["sector"] for a in ACTIVOS.values()})
-        sector = st.selectbox("Atajo: todo un sector", ["(ninguno)"] + sectores, key=f"vinc_sec_{eid}")
-        sugeridos = [t for t, a in ACTIVOS.items() if a["sector"] == sector and t not in actuales]
-        elegidos = st.multiselect("Activos a sumar", [t for t in ACTIVOS if t not in actuales], default=sugeridos,
-                                  key=f"vinc_sel_{eid}_{sector}",
+        mercados = st.multiselect("Atajo: todo un mercado", list(MERCADOS_VINCULO), key=f"vinc_merc_{eid}",
+                                  placeholder="Argentina, Estados Unidos…")
+        sectores = st.multiselect("Atajo: uno o varios sectores", sorted({a["sector"] for a in ACTIVOS.values()}),
+                                  key=f"vinc_secs_{eid}", placeholder="Bancos, Energía…")
+        tipos_merc = {MERCADOS_VINCULO[m][0] for m in mercados}
+        sugeridos = [t for t, a in ACTIVOS.items()
+                     if (a["tipo"] in tipos_merc or a["sector"] in sectores) and t not in actuales]
+        elegidos = st.multiselect("Activos a sumar (podés agregar o sacar uno por uno)",
+                                  [t for t in ACTIVOS if t not in actuales], default=sugeridos,
+                                  key=f"vinc_sel_{eid}_{'|'.join(mercados)}_{'|'.join(sectores)}",
                                   format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}")
+        st.button("🧹 Borrar toda la selección", key=f"vinc_limpiar_{eid}", on_click=_cb_limpiar_vinculo, args=(eid,),
+                  disabled=not (elegidos or mercados or sectores))
         tipo = st.selectbox("Tipo de vínculo", list(TIPOS_VINCULO), index=1, format_func=TIPOS_VINCULO.get,
                             key=f"vinc_tipo_{eid}")
-        justificacion = st.text_input("Por qué se vinculan", key=f"vinc_just_{eid}",
+        motivo = " ".join(MERCADOS_VINCULO[m][1] for m in mercados) or (
+            f"La noticia alcanza al sector {', '.join(sectores)}." if sectores else "")
+        justificacion = st.text_input("Por qué se vinculan", value=motivo,
+                                      key=f"vinc_just_{eid}_{'|'.join(mercados)}_{'|'.join(sectores)}",
                                       placeholder="Ej.: la medida alcanza a todos los bancos que operan en el país")
-        if st.button("Vincular", key=f"vinc_ok_{eid}", type="primary"):
+        if st.button(f"Vincular {len(elegidos)}" if elegidos else "Vincular", key=f"vinc_ok_{eid}", type="primary"):
             _ejecutar(vincular_activos, eid, elegidos, tipo, justificacion, exito=f"Listo: se sumaron {len(elegidos)} activo(s).")
+        if actuales:
+            st.divider()
+            quitar = st.multiselect("🗑️ Quitar activos que no van", sorted(actuales), key=f"vinc_quitar_{eid}",
+                                    format_func=lambda t: f"{t} · {ACTIVOS.get(t, {}).get('nombre', t)}")
+            st.button(f"Marcar las {len(actuales)} para quitar", key=f"vinc_quitar_todas_{eid}",
+                      on_click=_cb_marcar_todas, args=(eid, sorted(actuales)))
+            if st.button(f"Quitar {len(quitar)}" if quitar else "Quitar", key=f"vinc_quitar_ok_{eid}", disabled=not quitar):
+                _ejecutar(quitar_activos, eid, quitar, exito=f"Listo: se quitaron {len(quitar)} activo(s).")
 
 
 def _editor_imagen(evento: dict):
@@ -557,6 +649,7 @@ def _seccion_revision():
     borradores = [e for e in eventos if not e.get("publicable")]
     publicados = [e for e in eventos if e.get("publicable")]
     vinculos = activos_vinculados(tuple(str(e["id"]) for e in eventos[:40]))
+    fuentes = fuentes_de_eventos(tuple(str(e["id"]) for e in borradores[:40]))
     if borradores:
         st.markdown("**Pendientes de revisión / publicación**")
         for evento in borradores:
@@ -564,6 +657,13 @@ def _seccion_revision():
                 st.markdown(f"{_etiqueta_borrador(evento)} **{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ALCANCES.get(evento.get('alcance'), evento.get('alcance'))} · {ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · Importancia {evento.get('importancia', 'media')}")
                 st.write(str(evento.get("resumen_actual") or ""))
+                propias = fuentes.get(str(evento["id"]), [])
+                if propias:
+                    st.markdown("📰 **Fuente:** " + " · ".join(
+                        f"{f.get('nombre_fuente', '')} — [«{str(f.get('titulo_original', ''))[:90]}»]({f.get('url', '')})"
+                        for f in propias))
+                else:
+                    st.caption("📰 No encontré la fuente de este borrador.")
                 from napo_reporte_noticia import extraer_por_que
                 por_que = extraer_por_que(evento.get("notas_editoriales_internas"))
                 st.caption("🎧 ¿Por qué importa? (va al reporte en audio): " + por_que if por_que else
@@ -621,8 +721,10 @@ def _acciones_borrador(evento: dict):
     eid = evento["id"]
     sin_verificar = evento.get("estado_editorial") == "en_verificacion"
     if sin_verificar:
-        st.warning("Todavía está en verificación: para publicarla o programarla, primero agregá una corroboración "
-                   "o cambiá su estado con una actualización.")
+        st.warning("Todavía está «En verificación»: abrí la fuente de arriba, revisá los datos y, si está todo bien, "
+                   "tocá el botón de abajo. La fuente se mantiene: no hay que volver a cargarla.")
+        if st.button("✅ Ya abrí la fuente: pasar a «Reportada»", key=f"act_rep_{eid}", use_container_width=True):
+            _ejecutar(marcar_reportada, eid, exito="Lista: ahora está «Reportada» y ya la podés publicar o programar.")
     c1, c2, c3 = st.columns(3)
     with c1:
         deshabilitado = sin_verificar or evento.get("vigencia") == "archivada"

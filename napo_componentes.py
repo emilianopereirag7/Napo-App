@@ -445,7 +445,7 @@ def marquesina(dolares, riesgo_pais, precios):
                 (nombre, f"{prefijo}{fmt_numero(r['ultimo'], decimales)}", fmt_pct(r["var"]), r["var"] >= 0)
             )
     if not marquee_items:
-        marquee_items = [("Lepo", "Panel Táctico Financiero", None, None)]
+        marquee_items = [("Lepo", "El mercado, para escuchar", None, None)]
 
     ticker_html = "".join(_item_marquesina(*item) for item in (marquee_items * 4))
     # Para lectores de pantalla: cada dato una sola vez (la cinta visual se repite 4 veces y queda oculta para ellos)
@@ -514,7 +514,7 @@ def pie_de_pagina():
         <div class="napo-footer">
             <div class="napo-footer-links"><a href="?s=metodologia{extra}" target="_self">Cómo trabajamos</a>
             · <a href="?s=nosotros{extra}" target="_self">Quiénes somos</a> · <a href="?s=legal{extra}" target="_self">Aviso legal</a></div>
-            Lepo | Panel Táctico Financiero — Menos ruido, datos duros y decisiones tácticas.<br>
+            Lepo — El mercado, para escuchar. Por Leli y Pole.<br>
             {TEXTO_PIE}
         </div>
         """,
@@ -638,7 +638,8 @@ def indices_html(precios) -> str:
         tarjetas += (f'<div class="napo-ix {clase}"><small>{html.escape(nombre)}</small>'
                      f'<b>{html.escape(prefijo)}{fmt_numero(r["ultimo"], decimales)}</b>{pill_html(r["var"])}'
                      f'<div class="napo-ix-spark">{sparkline_svg(serie, 200, 40)}</div></div>')
-    return f'<div class="napo-ixs">{tarjetas}</div>' if tarjetas else ""
+    return (f'<div class="napo-ixs" role="region" aria-label="Índices del día" tabindex="0">{tarjetas}</div>'
+            if tarjetas else "")
 
 
 def grilla_logos_html(items: list) -> str:
