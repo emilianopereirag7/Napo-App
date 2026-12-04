@@ -1579,3 +1579,17 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:foc
 .napo-fuentes-grupo { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px 18px; }
 .napo-fuentes-grupo b { display: block; font-size: 15px; color: var(--text); margin-bottom: 6px; }
 .napo-fuentes-grupo p { color: var(--text-2); font-size: 14px; line-height: 1.6; margin: 0; }
+
+/* ===== Activos que llevan a su ficha (links ?s=explorador&a=TICKER) ===== */
+a.napo-link-activo, a.napo-link-activo:hover, a.napo-link-activo:visited, a.napo-logo-link {
+    color: inherit !important; text-decoration: none !important; cursor: pointer;
+}
+.napo-rep-link, .napo-td-link { display: contents; }
+a.napo-fila, a.napo-mv, a.napo-tile { transition: transform .12s ease, box-shadow .12s ease, background-color .12s ease; }
+a.napo-fila:hover { background: rgba(64, 88, 242, 0.06); }
+a.napo-mv:hover, a.napo-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(11, 16, 48, 0.12); }
+a.napo-link-activo:focus-visible, a.napo-logo-link:focus-visible { outline: 2px solid var(--klein, #4058F2); outline-offset: 2px; border-radius: 12px; }
+a.napo-logo-link { display: inline-flex; border-radius: 50%; }
+a.napo-logo-link:hover { transform: scale(1.08); }
+.napo-rep-head a.napo-rep-link:hover .napo-rep-emp, .napo-tabla a.napo-td-link:hover b { text-decoration: underline !important; }
+a.napo-tile.napo-link-activo, a.napo-tile.napo-link-activo:hover, a.napo-tile.napo-link-activo:visited { color: #FFFFFF !important; }

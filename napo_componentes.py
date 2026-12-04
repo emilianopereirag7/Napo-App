@@ -136,11 +136,12 @@ def reporte_html(rep: dict, parte: str = "cabeza", precio: dict | None = None) -
                 f'<b>{fmt_pesos(precio["ultimo"])}</b>{pastilla}</div>'
                 f'<div class="napo-rep-spark">{sparkline_svg(precio["serie"])}<small>último mes</small></div></div>'
             )
+        abre, cierra = _abrir(ticker, "napo-rep-link")
+        etiqueta = f'<span class="napo-tag">{html.escape(ticker)}</span>' if nombre and nombre != ticker else ""
         return (
             '<div class="napo-rep2">'
-            f'<div class="napo-rep-head"><span class="napo-rep-id">{avatar_html(ticker, 34)}'
-            f'<span><b class="napo-rep-emp">{html.escape(nombre or ticker)}</b>'
-            + (f'<span class="napo-tag">{html.escape(ticker)}</span>' if nombre and nombre != ticker else "") + '</span></span>'
+            f'<div class="napo-rep-head">{abre}<span class="napo-rep-id">{avatar_html(ticker, 34)}'
+            f'<span><b class="napo-rep-emp">{html.escape(nombre or ticker)}</b>{etiqueta}</span></span>{cierra}'
             f'<span class="napo-rep-fecha">{fecha.strftime("%d/%m · %H:%M") if fecha else ""}</span></div>'
             f'<div class="napo-rep-titular">{html.escape(str(rep.get("titular", "")))}</div>{bajada}{mercado}</div>'
         )
@@ -552,12 +553,59 @@ def _hay(valor) -> bool:
     return valor is not None and valor == valor  # descarta None y NaN
 
 
+def _extra_lista() -> str:
+    """«&mis=…&listas=…» para que un link que recarga la página no pierda la lista de Mis activos."""
+    from urllib.parse import quote
+
+    try:
+        import streamlit as st
+
+        from napo_seguimiento import escribir_listas
+        mis = ",".join(st.session_state.get("activos_seguidos", []))
+        listas = escribir_listas(st.session_state.get("listas", {}))
+    except Exception:
+        return ""
+    return (f"&mis={quote(mis, safe=',')}" if mis else "") + (f"&listas={quote(listas)}" if listas else "")
+
+
+def href_activo(ticker: str) -> str:
+    """Link a la ficha del activo en el Explorador (vacío si no es un activo de Lepo). Ya escapado para HTML."""
+    from urllib.parse import quote
+
+    from napo_config import ACTIVOS
+    t = str(ticker or "").upper()
+    if t not in ACTIVOS:
+        return ""
+    return html.escape(f"?s=explorador&a={quote(t)}&ref=lepo{_extra_lista()}", quote=True)
+
+
+def _abrir(ticker: str, clase: str, extra_attrs: str = "") -> tuple[str, str]:
+    """(<a … o <div …, cierre) para envolver una pieza con el link a la ficha, si corresponde."""
+    href = href_activo(ticker)
+    if href:
+        nombre = html.escape(str(ticker), quote=True)
+        return (f'<a class="{clase} napo-link-activo" href="{href}" target="_self" '
+                f'aria-label="Ver la ficha de {nombre}"{extra_attrs}>', "</a>")
+    return f'<div class="{clase}"{extra_attrs}>', "</div>"
+
+
+def logo_link_html(ticker: str, tam: int = 24) -> str:
+    """Logo chico que lleva a la ficha del activo (en las tarjetas de noticias)."""
+    href = href_activo(ticker)
+    logo = avatar_html(ticker, tam)
+    if not href:
+        return logo
+    return (f'<a class="napo-logo-link" href="{href}" target="_self" '
+            f'title="Ver {html.escape(str(ticker), quote=True)}">{logo}</a>')
+
+
 def fila_activo_html(ticker: str, nombre: str, detalle: str, derecha: str, var=None) -> str:
     pastilla = pill_html(var) if _hay(var) else ""
+    abre, cierra = _abrir(ticker, "napo-fila", f' data-t="{html.escape(ticker)}"')
     return (
-        f'<div class="napo-fila" data-t="{html.escape(ticker)}">{avatar_html(ticker)}'
+        f'{abre}{avatar_html(ticker)}'
         f'<div class="napo-fila-t"><b>{html.escape(nombre)}</b><span>{html.escape(detalle)}</span></div>'
-        f'<div class="napo-fila-d"><b>{html.escape(derecha)}</b>{pastilla}</div></div>'
+        f'<div class="napo-fila-d"><b>{html.escape(derecha)}</b>{pastilla}</div>{cierra}'
     )
 
 
@@ -568,11 +616,11 @@ def lista_activos_html(filas: list) -> str:
 
 def movers_html(items: list) -> str:
     """Fila que se desliza con los activos que más se mueven. items: (ticker, nombre, variación)."""
-    tarjetas = "".join(
-        f'<div class="napo-mv" data-t="{html.escape(t)}">{avatar_html(t, 34)}<b>{html.escape(t)}</b>'
-        f'<span>{html.escape(n)}</span>{pill_html(v)}</div>'
-        for t, n, v in items
-    )
+    tarjetas = ""
+    for t, n, v in items:
+        abre, cierra = _abrir(t, "napo-mv", f' data-t="{html.escape(t)}"')
+        tarjetas += f'{abre}{avatar_html(t, 34)}<b>{html.escape(t)}</b><span>{html.escape(n)}</span>{pill_html(v)}{cierra}'
+
     return f'<div class="napo-movers">{tarjetas}</div>'
 
 
@@ -781,11 +829,11 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
                 clase = " big" if m >= umbral_grande and m > 0 else " wide" if m >= umbral_ancho and m > 0 else ""
             ticker = html.escape(str(fila["Ticker"]))
             nombre = html.escape(str(fila.get("Activo", fila["Ticker"])))
+            abre, cierra = _abrir(str(fila["Ticker"]), f"napo-tile{clase}",
+                                  f' style="background:{_color_var(var)}" title="{ticker} · {nombre} · {fmt_var(var)}"')
             casilleros.append(
-                f'<div class="napo-tile{clase}" style="background:{_color_var(var)}" '
-                f'title="{ticker} · {nombre} · {fmt_var(var)}">'
-                f'<div class="napo-tile-top">{avatar_html(str(fila["Ticker"]), 30 if clase == " big" else 22)}<b>{ticker}</b></div>'
-                f'<div class="napo-tile-var">{fmt_var(var)}</div></div>'
+                f'{abre}<div class="napo-tile-top">{avatar_html(str(fila["Ticker"]), 30 if clase == " big" else 22)}<b>{ticker}</b></div>'
+                f'<div class="napo-tile-var">{fmt_var(var)}</div>{cierra}'
             )
         prom = sum(float(f["Variación (%)"]) for f in filas) / len(filas)
         clase_prom = "napo-up" if prom >= 0 else "napo-down"
@@ -801,10 +849,10 @@ def tabla_mercado_html(df) -> str:
     filas = []
     for _, r in df.iterrows():
         ticker = str(r["Ticker"])
+        abre, cierra = _abrir(ticker, "napo-td-link")
         filas.append(
-            "<tr>"
-            f'<td class="activo">{avatar_html(ticker, 30)}<div><b>{html.escape(ticker)}</b>'
-            f'<span>{html.escape(str(r.get("Activo", "")))}</span></div></td>'
+            f'<tr><td class="activo">{abre}{avatar_html(ticker, 30)}<div><b>{html.escape(ticker)}</b>'
+            f'<span>{html.escape(str(r.get("Activo", "")))}</span></div>{cierra}</td>'
             f'<td>{html.escape(fmt_pesos(r["Último"]))}</td>'
             f'<td>{pill_html(float(r["Variación (%)"]))}</td>'
             f'<td class="sec">{fmt_numero(r["Volumen"], 0)}</td>'
@@ -836,8 +884,8 @@ def tarjeta_activo_html(fila: dict) -> str:
                if _hay(fila.get("precio_usd_ccl")) else "")
     return (
         '<div class="napo-act">'
-        f'<div class="napo-act-top">{avatar_html(ticker, 44)}<div class="napo-act-nombre"><b>{html.escape(str(fila["nombre"]))}</b>'
-        f'<span>{html.escape(ticker)} · {html.escape(str(fila.get("tipo", "")))}</span></div></div>'
+        f'{_abrir(ticker, "napo-act-top")[0]}{avatar_html(ticker, 44)}<div class="napo-act-nombre"><b>{html.escape(str(fila["nombre"]))}</b>'
+        f'<span>{html.escape(ticker)} · {html.escape(str(fila.get("tipo", "")))}</span></div>{_abrir(ticker, "napo-act-top")[1]}'
         f'{precio}{usd}'
         f'<div class="napo-act-pers">{_pastilla_periodo("Día", fila.get("var_dia"))}'
         f'{_pastilla_periodo("Semana", fila.get("var_semana"))}{_pastilla_periodo("Mes", fila.get("var_mes"))}</div>'

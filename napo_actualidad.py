@@ -16,7 +16,7 @@ from typing import Any
 import streamlit as st
 
 from napo_actualidad_datos import cargar_actualidad_publicada
-from napo_componentes import avatar_html, boton_ir, canal_retorno_html, compartir_html, estado_vacio
+from napo_componentes import avatar_html, boton_ir, logo_link_html, canal_retorno_html, compartir_html, estado_vacio
 from napo_config import ACTIVOS
 from napo_eventos import registrar_cambio
 from napo_secretos import secreto
@@ -821,7 +821,7 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     bajada = html.escape(_bajada(evento.get("summary", ""), 220 if modo == "destacada" else 150))
 
     if modo == "compacta":
-        logos = "".join(avatar_html(t, 24) for t in tickers[:3]) + "".join(
+        logos = "".join(logo_link_html(t, 24) for t in tickers[:3]) + "".join(
             f'<span class="napo-mini-emoji">{e}</span>' for e in iconos_tema(evento, 1))
         return (
             f'<div class="napo-nota compacta"><div class="napo-nota-body"><div class="napo-nota-fila">{chip}'
@@ -839,7 +839,7 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     else:
         fondo = ""
         emojis = "".join(f'<span class="napo-cover-emoji">{e}</span>' for e in iconos_tema(evento))
-        centro = "".join(avatar_html(t, 60 if modo == "destacada" else 48) for t in tickers[:3]) + emojis
+        centro = "".join(logo_link_html(t, 60 if modo == "destacada" else 48) for t in tickers[:3]) + emojis
     return (
         f'<div class="napo-nota {modo}"><div class="napo-nota-cover{" con-imagen" if imagen else ""}" style="{fondo}">'
         f'<div class="napo-cover-logos">{centro}</div>{chip}</div>'

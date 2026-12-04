@@ -36,6 +36,7 @@ Principios innegociables:
 - Secrets: `SUPABASE_URL`, `SUPABASE_API_KEY`, `COCINA_CLAVE`; opcionales `FEEDBACK_URL`, `NAV_INFERIOR`, `LOGOS` ("0" apaga logos), `MOSTRAR_EXTRAS` ("1" muestra Academia/Shorts/demo), `VIDEO_URL` (video de YouTube en Inicio), canal de retorno `CANAL_WHATSAPP`, `CANAL_TELEGRAM`, `NEWSLETTER_URL`, `CANAL_INSTAGRAM` (links https; la tarjeta solo aparece si hay alguno). `APP_URL` (dirección pública para los links de «Compartir»; por defecto `https://lepofinanzas.streamlit.app`).
 - Zona horaria fija Argentina (UTC-3, `TZ_ARG`).
 - Links a contenido puntual (botones «Compartir»): `?n=<id de noticia>` abre Actualidad con esa noticia arriba; `?r=<id de reporte>` abre Reportes con ese reporte arriba.
+- **Activos clickeables (dic-2026):** todo activo (filas, mosaico, tabla, movimientos, tarjetas de Mis activos, logos de noticias, cabecera de reportes) es un link `?s=explorador&a=TICKER&ref=lepo` + `mis`/`listas` (`href_activo`/`_abrir` en `napo_componentes.py`); `app.py` abre la ficha. `ref=lepo` = link interno: no cuenta como entrada en las métricas.
 - Links directos a secciones (para redes): `?s=` + `inicio`, `actualidad`, `explorador`, `mercado`, `mis-activos`, `reportes`, `ayuda`, `faq`, `metodologia`, `nosotros`, `legal` (tabla `ENLACES` en `app.py`).
 
 ## Diseño (sistema visual)

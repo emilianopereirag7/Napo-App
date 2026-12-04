@@ -109,13 +109,19 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
     pedido = str(st.query_params.get("s", "")).strip().lower()
     noticia = str(st.query_params.get("n", "")).strip()[:40]
     reporte = str(st.query_params.get("r", "")).strip()[:12]
+    activo = str(st.query_params.get("a", "")).strip().upper()[:12]
+    from napo_config import ACTIVOS as _ACTIVOS
+    if activo in _ACTIVOS:  # link a la ficha de un activo (tocar un activo en cualquier parte de Lepo)
+        pedido = pedido or "explorador"
+        st.session_state["exp_tipo"] = "Todos"
+        st.session_state["exp_ticker_Todos"] = activo
     if noticia:  # link a una noticia puntual (botón «Compartir»)
         pedido = pedido or "actualidad"
         st.session_state["_noticia_destacada"] = noticia
     elif reporte.isdigit():  # link a un reporte puntual
         pedido = pedido or "reportes"
         st.session_state["_reporte_destacado"] = int(reporte)
-    if origen or pedido:  # de dónde llega la gente (por ejemplo, ?s=mercado&utm_source=instagram)
+    if (origen or pedido) and origen != "lepo":  # de dónde llega la gente (los links internos, ref=lepo, no cuentan) (por ejemplo, ?s=mercado&utm_source=instagram)
         que = "noticia compartida" if noticia else "reporte compartido" if reporte.isdigit() else (pedido or "inicio")
         registrar("entrada", f"{origen or 'directo'} → {que}")
     destino = ENLACES.get(pedido)
@@ -123,7 +129,7 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
         seccion_inicial = destino[0]
         if destino[1]:
             st.session_state["_ayuda_inicial"] = destino[1]
-    for clave in ("s", "n", "r", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
+    for clave in ("s", "n", "r", "a", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
         if clave in st.query_params:
             del st.query_params[clave]
 

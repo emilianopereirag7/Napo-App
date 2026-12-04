@@ -881,3 +881,25 @@ def test_aviso_falta_migracion_v13(monkeypatch):
                                                          '"Could not find the function public.actualidad_eliminar_borrador"}'))
     ok, msg = adm.eliminar_borrador("x")
     assert not ok and "v13" in msg
+
+
+def test_link_a_la_ficha_del_activo():
+    from napo_componentes import fila_activo_html, href_activo, logo_link_html, movers_html
+    assert href_activo("YPF") == "?s=explorador&amp;a=YPF&amp;ref=lepo"
+    assert href_activo("ARG") == "" and href_activo("") == ""  # temas y desconocidos no llevan link
+    fila = fila_activo_html("YPF", "YPF", "Energía", "$ 1.000", 1.2)
+    assert fila.startswith('<a class="napo-fila napo-link-activo" href="?s=explorador') and fila.endswith("</a>")
+    assert fila_activo_html("ARG", "Economía", "", "", None).startswith('<div class="napo-fila"')
+    assert 'href="?s=explorador&amp;a=NVDA' in logo_link_html("NVDA") and 'href=' in movers_html([("GGAL", "Galicia", 2.0)])
+
+
+def test_link_abre_el_explorador_en_el_activo(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "explorador"
+    at.query_params["a"] = "GGAL"
+    at.query_params["ref"] = "lepo"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["seccion"] == "Explorador"
+    assert at.selectbox(key="exp_ticker_Todos").value == "GGAL"
