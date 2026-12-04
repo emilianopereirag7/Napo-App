@@ -948,12 +948,28 @@ def tab_reportes(reportes):
             st.button("Ver todos los reportes", key="cerrar_rep_compartido",
                       on_click=lambda: st.session_state.pop("_reporte_destacado", None))
 
-    tickers = ["Todos"] + sorted({r["ticker"] for r in reportes})
+    from napo_reporte_noticia import TEMAS, nombre_tema
+    seguidos = set(st.session_state.get("activos_seguidos", []))
+    temas = {
+        "Todos": lambda r: True,
+        "🇦🇷 Economía argentina": lambda r: r["ticker"] == "ARG" or ACTIVOS.get(r["ticker"], {}).get("tipo") == "Acción",
+        "🌎 Internacional": lambda r: r["ticker"] == "GLOBAL" or ACTIVOS.get(r["ticker"], {}).get("tipo") in ("CEDEAR", "ETF"),
+        "⭐ Mis activos": lambda r: r["ticker"] in seguidos,
+    }
+    with st.container(key="rep_temas"):
+        tema = selector_pildoras("Ver", list(temas), "rep_tema", "Todos")
+    tickers = ["Todos"] + sorted({r["ticker"] for r in reportes if r["ticker"] not in TEMAS})
     col_filtro, _ = st.columns([1, 2])
     with col_filtro:
         st.markdown('<div class="napo-etiqueta">Filtrar por activo</div>', unsafe_allow_html=True)
-        filtro = st.selectbox("Filtrar por activo", tickers, key="filtro_reportes", label_visibility="collapsed")
-    visibles = [r for r in reportes if filtro == "Todos" or r["ticker"] == filtro]
+        filtro = st.selectbox("Filtrar por activo", tickers, key="filtro_reportes", label_visibility="collapsed",
+                              format_func=lambda t: t if t == "Todos" else f"{t} · {ACTIVOS.get(t, {}).get('nombre', nombre_tema(t) or t)}")
+    elegir = temas.get(tema, temas["Todos"])
+    visibles = [r for r in reportes if elegir(r) and (filtro == "Todos" or r["ticker"] == filtro)]
+    if not visibles:
+        estado_vacio("Sin reportes para esta selección",
+                     "Seguí activos en «Mis activos» o elegí otro tema." if tema == "⭐ Mis activos" else "Probá con otro tema o activo.", "🎧")
+        return
     cantidad = st.session_state.get("reportes_visibles", 5)
 
     render_reportes(visibles[:cantidad], "tab")

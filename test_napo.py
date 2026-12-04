@@ -1017,3 +1017,19 @@ def test_indices_del_dia():
     h = indices_html(precios)
     assert h.count('class="napo-ix ') == 6 and "Nasdaq" in h and "Dow Jones" in h and "<svg" in h
     assert indices_html(None) == ""
+
+
+def test_reportes_por_tema(app_sin_internet, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    import napo_reportes
+    reps = [dict(REPORTE, id=1, ticker="ARG", titular="El BCRA compró dólares"),
+            dict(REPORTE, id=2, ticker="NVDA", titular="Nvidia presentó resultados")]
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: reps)
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "reportes"
+    at.session_state["rep_tema"] = "🇦🇷 Economía argentina"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert "El BCRA compró dólares" in textos and "Nvidia presentó resultados" not in textos
