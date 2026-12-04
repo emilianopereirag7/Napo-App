@@ -638,7 +638,8 @@ def indices_html(precios) -> str:
         tarjetas += (f'<div class="napo-ix {clase}"><small>{html.escape(nombre)}</small>'
                      f'<b>{html.escape(prefijo)}{fmt_numero(r["ultimo"], decimales)}</b>{pill_html(r["var"])}'
                      f'<div class="napo-ix-spark">{sparkline_svg(serie, 200, 40)}</div></div>')
-    return f'<div class="napo-ixs">{tarjetas}</div>' if tarjetas else ""
+    return (f'<div class="napo-ixs" role="region" aria-label="Índices del día" tabindex="0">{tarjetas}</div>'
+            if tarjetas else "")
 
 
 def grilla_logos_html(items: list) -> str:
