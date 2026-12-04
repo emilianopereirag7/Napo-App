@@ -214,6 +214,9 @@ def app_sin_internet(monkeypatch):
         [simbolos] if isinstance(simbolos, str) else list(simbolos), ruedas=260 if period == "1y" else 22))
     monkeypatch.setattr(napo_datos, "obtener_dolares", lambda: DOLARES)
     monkeypatch.setattr(napo_datos, "obtener_riesgo_pais", lambda: {"valor": 612.0, "fecha": "2026-12-03"})
+    import napo_calendario
+
+    monkeypatch.setattr(napo_calendario, "bajar_resultados", lambda tickers: {})  # sin internet
 
 
 @pytest.mark.parametrize("enlace, texto", [
@@ -461,3 +464,34 @@ def test_retorno_a_7_dias():
     r = resumir(filas)
     assert r["visitantes_30d"] == 4 and r["recurrentes_30d"] == 3
     assert r["cohorte_7d"] == 3 and r["retorno_7d"] == pytest.approx(33.3)
+
+
+
+# ---------------------------------------------------------------- calendario
+
+def test_calendario_lectura_y_agenda(monkeypatch):
+    from datetime import date, datetime, timedelta
+
+    import napo_calendario as cal
+
+    # dos formas posibles de la respuesta de feriados: se aceptan las dos; lo que no tiene fecha o nombre se descarta
+    leidos = cal.leer_feriados([{"fecha": "2026-12-08", "tipo": "inamovible", "nombre": "Inmaculada Concepción"},
+                                {"date": "2026-12-25", "name": "Navidad"}, {"fecha": "sin fecha", "nombre": "x"}, "basura"])
+    assert [(f["fecha"], f["tipo"]) for f in leidos] == [(date(2026, 12, 8), "Feriado nacional"), (date(2026, 12, 25), "Feriado")]
+    assert cal.leer_feriados({"error": "x"}) == []
+
+    assert cal.leer_fecha_resultados({"Earnings Date": [date(2027, 1, 29), date(2027, 2, 2)]}) == date(2027, 1, 29)
+    assert cal.leer_fecha_resultados({"Earnings Date": datetime(2027, 1, 29, 21, 0)}) == date(2027, 1, 29)
+    assert cal.leer_fecha_resultados({}) is None and cal.leer_fecha_resultados(None) is None
+
+    hoy = cal.hoy()
+    cal._almacen.clear()
+    almacen = cal._almacen()
+    almacen["feriados"], almacen["feriados_ts"] = [{"fecha": hoy + timedelta(days=4), "nombre": "Feriado X", "tipo": "Feriado nacional"}], 9e12
+    for t in cal.EMPRESAS_DESTACADAS + ["YPF"]:
+        almacen["resultados_ts"][t] = 9e12  # todo «fresco»: no sale a buscar nada
+    almacen["resultados"] = {"AAPL": hoy + timedelta(days=10), "MSFT": hoy + timedelta(days=200)}
+    items = cal.agenda(["YPF"])
+    assert [(i["tipo"], i["titulo"]) for i in items] == [("feriado", "Feriado X"), ("resultados", "Apple presenta resultados")]
+    assert "estimada" in items[1]["detalle"].lower()
+    cal._almacen.clear()

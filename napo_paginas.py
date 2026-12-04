@@ -23,6 +23,7 @@ from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import noticias_del_activo, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
 from napo_actualidad_datos import cargar_actualidad_publicada
+from napo_calendario import agenda, dia_corto, resultados_proximos
 from napo_resumen import armar_resumen, armar_resumen_activos, audio_resumen, resumen_html
 from napo_graficos import (
     grafico_comparacion, grafico_heatmap, grafico_precio, leyenda_heatmap_html, metricas_comparacion, rendimiento_acumulado,
@@ -139,6 +140,10 @@ def tab_explorador(precios, reportes):
         estado_vacio("Sin precios por ahora", "No pudimos traer los precios de este activo. Probá recargar en unos minutos.", "📉")
     else:
         st.markdown(ficha_activo_html(ticker_sel, info, resumen, len(df_activo) > 150, link_oficial), unsafe_allow_html=True)
+    fecha_res = resultados_proximos([ticker_sel], dias=120).get(ticker_sel)
+    if fecha_res:
+        st.markdown(f'<div class="napo-tip">📅 <b>Próxima presentación de resultados: {html.escape(dia_corto(fecha_res))}</b> '
+                    '(fecha estimada por Yahoo Finance, puede cambiar).</div>', unsafe_allow_html=True)
     with st.container(key="exp_acciones"):
         col_seguir, col_noticias, _ = st.columns([1, 1, 1.4])
         with col_seguir:
@@ -690,6 +695,25 @@ def _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos):
         estado_vacio("Mercado sin datos por ahora", "No pudimos traer los precios del mercado. Probá recargar en unos minutos.", "📉")
 
 
+def _agenda_html(items: list[dict]) -> str:
+    filas = "".join(
+        f'<div class="napo-agenda-fila {i["tipo"]}"><div class="napo-agenda-dia">{html.escape(dia_corto(i["fecha"]))}</div>'
+        f'<div><b>{html.escape(i["titulo"])}</b><span>{html.escape(i["detalle"])}</span></div></div>'
+        for i in items
+    )
+    return f'<div class="napo-agenda">{filas}</div>'
+
+
+def _bloque_agenda(tickers_seguidos: list[str]):
+    """«Próximos días»: feriados y presentaciones de resultados. Si todavía no hay datos, no se muestra."""
+    items = agenda(tickers_seguidos)
+    if not items:
+        return
+    st.markdown(titulo_app("Próximos días"), unsafe_allow_html=True)
+    st.markdown(_agenda_html(items), unsafe_allow_html=True)
+    st.caption("Feriados: ArgentinaDatos. Resultados: fechas estimadas por Yahoo Finance, pueden cambiar.")
+
+
 def _cb_pedir_audio(clave: str, detalle: str):
     st.session_state[clave] = True
     registrar("audio", detalle)
@@ -767,6 +791,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 
     with der:
         panel_cambiario(dolares, riesgo_pais)
+        _bloque_agenda(tickers_seguidos)
 
         mercado = _filas_mercado(precios)
         if not mercado.empty:
