@@ -13,9 +13,28 @@ La Cocina crea sola el reporte en audio de cada noticia.
 3. **Redacción propia**, en castellano rioplatense neutro, hasta 1.200 caracteres, sin copiar párrafos.
 4. **Lepo informa, no recomienda ni califica**: nada de «alcista», «bajista», «comprar», «vender», ni
    anticipar precios. Solo el hecho.
-5. Cada noticia con `fecha_hecho` (dd/mm/aaaa), `tipo_fuente` (`primaria` si es organismo o empresa;
+5. **«¿Por qué importa?»** (`por_que_importa`, hasta 500 caracteres, 1 a 3 oraciones): interpretación prudente
+   que va al reporte en audio. Explicá a quién afecta y por qué (empresas, sectores, el bolsillo, el mercado),
+   con lo que dicen las fuentes. Prohibido: «alcista», «bajista», «comprar», «vender», «recomendamos» y anticipar
+   precios («va a subir»). La validación rechaza esas palabras.
+6. Cada noticia con `fecha_hecho` (dd/mm/aaaa), `tipo_fuente` (`primaria` si es organismo o empresa;
    `periodistica` si es medio o agencia; `mercado` si es una bolsa) y `nota_interna`:
    «Preparada con asistencia de IA (fecha y hora). Abrí la fuente antes de publicar.»
+
+## Noticias del día (nunca reciclar)
+- Lo que cambia todos los días (cierre o apertura del Merval, riesgo país, dólar, compras del BCRA, Wall Street, petróleo)
+  va **siempre en una noticia nueva con la fecha de hoy**. Nunca se actualiza una noticia de un día anterior: esa queda
+  como «Días anteriores» y la de hoy la reemplaza en Lepo.
+- El titular dice el día cuando ayuda a entender («Hoy, viernes 4/12: …» o «Wall Street abrió en baja este viernes»).
+- `fecha_hecho` = el día en que pasó el hecho (no el de publicación).
+
+## Activos vinculados: todos los afectados
+- Vinculá **todas** las empresas que la noticia toca de lleno (`directo`) y las que toca de costado (`transversal`).
+  Ejemplos: una medida para bancos → todos los bancos de Lepo (GGAL, BMA, BBAR, SUPV, BHIP…) y las billeteras o
+  fintech alcanzadas (MELI por Mercado Pago, NU); un dato del petróleo → YPF, VIST, PAMP, CVX, XOM, PBR.
+- Usá `activos_tickers` con la lista completa y una `activos_justificacion` que explique el vínculo.
+- Noticias de todo el mercado argentino (Merval, riesgo país, dólar, BCRA, medidas económicas): `alcance: "pais"`,
+  `paises: ["Argentina"]`; así aparecen en el filtro «Argentina» aunque no nombren una empresa.
 
 ## Qué buscar
 Las **3 noticias más importantes** de las últimas ~4 horas para quien invierte desde Argentina, en este orden de
@@ -36,7 +55,8 @@ Archivo `noticias_preparadas.json` (se reemplaza en cada corrida):
                "fuente_titulo": "Título original de la nota", "fuente_url": "https://...",
                "nota_fuente": "Contraste: ...", "nota_interna": "...",
                "activos_tickers": ["YPF"], "activos_justificacion": "Por qué se vincula",
-               "activos_tipo": "directo|transversal|benchmark", "activos_relevancia": "alta|media|baja"}]}
+               "activos_tipo": "directo|transversal|benchmark", "activos_relevancia": "alta|media|baja",
+               "por_que_importa": "Interpretación breve: a quién afecta y por qué."}]}
 ```
 Los tickers tienen que existir en `napo_config.ACTIVOS`. `alcance: "pais"` necesita `paises`; `"sector"` necesita
 `sectores`; `"empresa"` necesita `activos_tickers`.

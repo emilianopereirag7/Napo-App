@@ -87,6 +87,10 @@ def ajustes_del_navegador():
         import napo_bienvenida
 
         cookie += napo_tema.cookie_js() + napo_bienvenida.cookie_js()
+        subir = ss.pop("_subir_arriba", 0)
+        if subir:  # cambió la sección: arranca desde arriba (con el menú abajo en el celular, si no, quedaba a mitad de página)
+            cookie += (f"/*{subir}*/const m=window.parent.document.querySelector('[data-testid=\"stMain\"]');"
+                       "if(m){m.scrollTo({top:0});} window.parent.scrollTo({top:0});")
         with st.container(key="napo_cookie"):
             components.html(
                 "<script>try{" + cookie

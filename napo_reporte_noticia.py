@@ -9,6 +9,40 @@ from __future__ import annotations
 
 from typing import Any
 
+import re
+
+MARCA_POR_QUE = "[Por qué importa]"
+MAX_POR_QUE = 500
+_PALABRAS_PROHIBIDAS = re.compile(
+    r"\b(alcista|bajista|compr[aá]|comprar|vend[eé]|vender|recomend\w*|oportunidad de compra|va a subir|va a bajar)\b",
+    re.IGNORECASE)
+
+
+def error_por_que(texto: str) -> str:
+    """Mensaje si «Por qué importa» no cumple las reglas de Lepo; vacío si está bien."""
+    texto = str(texto or "").strip()
+    if len(texto) > MAX_POR_QUE:
+        return f"«Por qué importa» tiene {len(texto)} caracteres y el máximo es {MAX_POR_QUE}."
+    m = _PALABRAS_PROHIBIDAS.search(texto)
+    if m:
+        return (f"«Por qué importa» dice «{m.group(0)}»: Lepo no califica activos ni recomienda. "
+                "Explicá a quién afecta y por qué, sin anticipar precios.")
+    return ""
+
+
+def agregar_por_que(nota_interna: str, por_que: str) -> str:
+    """Guarda «Por qué importa» dentro de la nota interna (no se publica en la noticia; va al reporte en audio)."""
+    por_que = " ".join(str(por_que or "").split())
+    nota = str(nota_interna or "").strip()
+    return f"{nota}\n\n{MARCA_POR_QUE} {por_que}".strip() if por_que else nota
+
+
+def extraer_por_que(nota_interna: str) -> str:
+    nota = str(nota_interna or "")
+    i = nota.find(MARCA_POR_QUE)
+    return nota[i + len(MARCA_POR_QUE):].strip() if i >= 0 else ""
+
+
 # Temas para noticias sin activo vinculado: (nombre en pantalla, cómo lo dice la voz)
 TEMAS = {
     "ARG": ("Economía argentina", "la economía argentina"),
@@ -38,8 +72,11 @@ def ticker_de_noticia(evento: dict) -> str:
     return "ARG" if "argentina" in paises else "GLOBAL"
 
 
-def reporte_desde_noticia(evento: dict) -> dict[str, Any]:
-    """Arma el reporte con los datos de la noticia publicada (formato de cargar_actualidad_publicada)."""
+def reporte_desde_noticia(evento: dict, por_que: str = "") -> dict[str, Any]:
+    """Arma el reporte con los datos de la noticia publicada (formato de cargar_actualidad_publicada).
+
+    `por_que`: «Por qué importa» preparado en La Cocina (interpretación, se rotula como tal en el reporte).
+    """
     fuentes = []
     for f in evento.get("sources") or []:
         partes = [str(f.get("name") or "").strip(), str(f.get("title") or "").strip(), str(f.get("url") or "").strip()]
@@ -51,7 +88,7 @@ def reporte_desde_noticia(evento: dict) -> dict[str, Any]:
         "contexto": str(evento.get("summary") or "").strip(),
         "efecto": "",
         "impacto": "neutral",  # la base lo exige; Lepo no muestra ni dice calificaciones
-        "justificacion": "",
+        "justificacion": "" if error_por_que(por_que) else str(por_que or "").strip(),
         "fuente": "\n".join(fuentes[:3]),
     }
 
@@ -61,11 +98,26 @@ def noticias_sin_reporte(eventos: list[dict], reportes: list[dict] | None) -> li
     return [e for e in eventos if e.get("title") and not e.get("is_demo") and _clave(e["title"]) not in hechos]
 
 
-def crear_reporte(evento: dict) -> tuple[bool, str]:
+def _por_que_de(ids: list[str]) -> dict[str, str]:
+    """{id: «Por qué importa»} leído de la nota interna de cada noticia (no se publica en Actualidad)."""
+    if not ids:
+        return {}
+    try:
+        from napo_actualidad_admin import _get
+        ok, filas = _get("actualidad_eventos", {"select": "id,notas_editoriales_internas",
+                                                "id": "in.(" + ",".join(str(i) for i in ids) + ")"})
+    except Exception:
+        return {}
+    if not ok:
+        return {}
+    return {str(f.get("id")): extraer_por_que(f.get("notas_editoriales_internas")) for f in filas or []}
+
+
+def crear_reporte(evento: dict, por_que: str = "") -> tuple[bool, str]:
     """Genera la voz y publica el reporte de una noticia. Devuelve (ok, mensaje)."""
     from napo_reportes import generar_audio, guion_audio, publicar_reporte
 
-    rep = reporte_desde_noticia(evento)
+    rep = reporte_desde_noticia(evento, por_que)
     if not rep["titular"]:
         return False, "La noticia no tiene titular."
     audio, aviso = generar_audio(guion_audio(rep))
@@ -92,9 +144,10 @@ def crear_reportes_faltantes(ids: list[str] | None = None) -> tuple[int, list[st
     pendientes = noticias_sin_reporte(datos.get("events", []), reportes)
     if ids is not None:
         pendientes = [e for e in pendientes if str(e.get("id")) in {str(i) for i in ids}]
+    por_que = _por_que_de([str(e.get("id")) for e in pendientes if e.get("id")])
     creados, errores = 0, []
     for evento in pendientes:
-        ok, msg = crear_reporte(evento)
+        ok, msg = crear_reporte(evento, por_que.get(str(evento.get("id")), ""))
         if ok:
             creados += 1
         else:

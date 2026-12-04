@@ -405,10 +405,17 @@ def test_link_a_reporte_compartido(app_sin_internet, monkeypatch):
 def test_tus_activos_hoy():
     from napo_resumen import armar_resumen_activos
 
-    eventos = [{"title": "YPF presenta resultados", "related_tickers": ["YPF"], "updated_at": "2026-12-03T15:00:00+00:00"}]
-    r = armar_resumen_activos(["YPF", "SPY", "NOEXISTE"], _precios_falsos(ruedas=22), eventos)
+    from datetime import datetime, timezone
+    hoy = datetime.now(timezone.utc).isoformat()
+    eventos = [{"title": "YPF presenta resultados", "related_tickers": ["YPF"], "updated_at": hoy},
+               {"title": "Noticia vieja de YPF", "related_tickers": ["YPF"], "updated_at": "2020-01-01T15:00:00+00:00"}]
+    from napo_config import ACTIVOS
+    precios = _precios_falsos([ACTIVOS["YPF"]["yahoo"], ACTIVOS["SPY"]["yahoo"], "^MERV", "^GSPC", "^IXIC"], ruedas=22)
+    r = armar_resumen_activos(["YPF", "SPY", "NOEXISTE"], precios, eventos)
     titulos = [t for t, _ in r["frases"]]
-    assert titulos[0] == "Balance" and set(titulos[1:3]) == {"YPF", "SPY"} and titulos[-1] == "Noticias"
+    assert titulos[0] == "Balance" and set(titulos[1:3]) == {"YPF", "SPY"} and titulos[-2:] == ["Contexto", "Noticias"]
+    assert "Merval" in dict(r["frases"])["Contexto"] and "1 de hoy" in dict(r["frases"])["Noticias"]
+    assert "para tener contexto" in r["voz"].lower()
     assert "(SPY)" not in r["voz"] and "$" not in r["voz"] and "de tus dos activos" in r["voz"].lower()
     assert armar_resumen_activos(["NOEXISTE"], None, None) == {"frases": [], "voz": ""}
 
@@ -826,3 +833,255 @@ def test_traer_noticias_preparadas(monkeypatch):
     assert error is None and noticias[0]["datos"]["titular"] == "T"
     R.status_code = 404
     assert adm.traer_preparadas()[:2] == (False, "Todavía no hay noticias preparadas.")
+
+
+def test_cocina_borrador_eliminar_y_programar(app_sin_internet, monkeypatch):
+    """Cada borrador tiene Publicar ahora · Programar · Eliminar; eliminar pide confirmación y llama a la base."""
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad_admin
+
+    borrador = {"id": "00000000-0000-0000-0000-000000000003", "titular": "Nota de Mi Bolsillo", "resumen_actual": "R",
+                "alcance": "empresa", "estado_editorial": "reportada", "vigencia": "activa", "importancia": "media",
+                "publicable": False, "requiere_revision": True, "creado_en": "2026-12-03", "actualizado_en": "2026-12-03",
+                "publicar_programado_en": "2026-12-05T13:00:00+00:00"}
+    eliminados = []
+    monkeypatch.setattr(napo_actualidad_admin, "listar_eventos_admin",
+                        lambda limite=50: (True, [b for b in [borrador] if b["id"] not in eliminados]))
+    monkeypatch.setattr(napo_actualidad_admin, "_credenciales", lambda: ("https://x.supabase.co", "sb_secret_x"))
+    monkeypatch.setattr(napo_actualidad_admin, "eliminar_borrador", lambda eid: (eliminados.append(eid) or True, {}))
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.secrets["COCINA_CLAVE"] = "clave-de-test"
+    at.query_params["cocina"] = "1"
+    at.session_state["cocina_ok"] = True
+    at.session_state["cocina_seccion"] = "🗞️ Actualidad"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Programada · 05/12 10:00" in str(m.value) for m in at.markdown)  # se muestra en hora Argentina
+    assert any(b.key == f"act_pub_{borrador['id']}" for b in at.button)
+    next(b for b in at.button if b.key == f"act_del_{borrador['id']}").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert eliminados == [borrador["id"]]
+    assert any("Se eliminó «Nota de Mi Bolsillo»" in str(s.value) for s in at.success)
+
+
+def test_publicar_programadas(monkeypatch):
+    import napo_actualidad_admin as adm
+
+    monkeypatch.setattr(adm, "_credenciales", lambda: ("https://x.supabase.co", "k"))
+    monkeypatch.setattr(adm, "_get", lambda tabla, params: (True, [
+        {"id": "a", "estado_editorial": "reportada"}, {"id": "b", "estado_editorial": "en_verificacion"}]))
+    publicados, parches, reportes = [], [], []
+    monkeypatch.setattr(adm, "publicar_evento", lambda eid: (publicados.append(eid) or True, {}))
+    monkeypatch.setattr(adm, "_patch", lambda tabla, params, cuerpo: (parches.append((params["id"], cuerpo)) or True, [{}]))
+    monkeypatch.setattr(adm, "_crear_reportes", lambda ids: (reportes.extend(ids) or len(ids), []))
+    assert adm.publicar_programadas() == 1
+    assert publicados == ["a"] and reportes == ["a"]  # lo que está en verificación nunca se publica solo
+    assert parches == [("eq.a", {"publicar_programado_en": None})]
+
+
+def test_aviso_falta_migracion_v13(monkeypatch):
+    import napo_actualidad_admin as adm
+
+    monkeypatch.setattr(adm, "_rpc", lambda n, p: (False, 'Supabase respondió HTTP 404: {"code":"PGRST202","message":'
+                                                         '"Could not find the function public.actualidad_eliminar_borrador"}'))
+    ok, msg = adm.eliminar_borrador("x")
+    assert not ok and "v13" in msg
+
+
+def test_link_a_la_ficha_del_activo():
+    from napo_componentes import fila_activo_html, href_activo, logo_link_html, movers_html
+    assert href_activo("YPF") == "?s=explorador&amp;a=YPF&amp;ref=lepo"
+    assert href_activo("ARG") == "" and href_activo("") == ""  # temas y desconocidos no llevan link
+    fila = fila_activo_html("YPF", "YPF", "Energía", "$ 1.000", 1.2)
+    assert fila.startswith('<a class="napo-fila napo-link-activo" href="?s=explorador') and fila.endswith("</a>")
+    assert fila_activo_html("ARG", "Economía", "", "", None).startswith('<div class="napo-fila"')
+    assert 'href="?s=explorador&amp;a=NVDA' in logo_link_html("NVDA") and 'href=' in movers_html([("GGAL", "Galicia", 2.0)])
+
+
+def test_link_abre_el_explorador_en_el_activo(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "explorador"
+    at.query_params["a"] = "GGAL"
+    at.query_params["ref"] = "lepo"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["seccion"] == "Explorador"
+    assert at.selectbox(key="exp_ticker_Todos").value == "GGAL"
+
+
+def test_por_que_importa_llega_al_reporte():
+    from napo_actualidad_integracion import armar_payload_macro
+    from napo_reporte_noticia import error_por_que, extraer_por_que, reporte_desde_noticia
+    from napo_reportes import guion_audio
+    base = {"titular": "T", "resumen": "R.", "alcance": "pais", "paises": "Argentina", "tipo_fuente": "periodistica",
+            "fuente_nombre": "Infobae", "fuente_titulo": "Nota", "fuente_url": "https://www.infobae.com/x",
+            "nota_interna": "Preparada con IA."}
+    payload, errores = armar_payload_macro({**base, "por_que_importa": "Afecta a los bancos porque cambia la tasa."})
+    assert not errores
+    nota = payload["p_evento"]["notas_editoriales_internas"]
+    assert nota.startswith("Preparada con IA.") and extraer_por_que(nota) == "Afecta a los bancos porque cambia la tasa."
+    # Lepo no califica ni recomienda
+    _, errores = armar_payload_macro({**base, "por_que_importa": "Es una señal alcista para YPF."})
+    assert any("alcista" in e for e in errores)
+    assert error_por_que("Conviene comprar ahora") and error_por_que("x" * 501) and not error_por_que("")
+    rep = reporte_desde_noticia({"title": "T", "summary": "R.", "countries": ["Argentina"]}, "Afecta a los bancos.")
+    assert rep["justificacion"] == "Afecta a los bancos." and "¿Por qué importa? Afecta a los bancos." in guion_audio(rep)
+
+
+def test_noticiero_del_dia():
+    from datetime import datetime, timedelta
+
+    from napo_actualidad import TZ_ARG, noticias_para_noticiero, texto_noticiero
+    ahora = datetime.now(TZ_ARG)
+    hoy = {"title": "El BCRA compró US$61 millones", "summary": "Primera oración. " + "Larga " * 100 + "fin.",
+           "updated_at": ahora.isoformat(), "sources": [{"name": "Ámbito"}]}
+    ayer = {"title": "Noticia de ayer", "summary": "Algo.", "updated_at": (ahora - timedelta(days=1)).isoformat()}
+    demo = {"title": "Demo", "summary": "x", "updated_at": ahora.isoformat(), "is_demo": True}
+    noticias, de_hoy = noticias_para_noticiero([ayer, hoy, demo])
+    assert de_hoy and [n["title"] for n in noticias] == ["El BCRA compró US$61 millones"]
+    texto = texto_noticiero(noticias, de_hoy)
+    assert texto.startswith("Hola. Estas son las noticias de hoy") and "Primera noticia. El Banco Central compró" in texto
+    assert "Larga" not in texto and "Fuente: Ámbito." in texto  # la oración larga no entra: no se corta a la mitad
+    assert noticias_para_noticiero([ayer]) == ([], False)  # lo de ayer nunca se presenta como de hoy
+    assert noticias_para_noticiero([{"title": "Sin fecha", "summary": "x"}]) == ([], False)  # sin fecha no rompe
+    # cuenta el día del hecho: publicada hoy pero ocurrida ayer, es de ayer
+    de_ayer = dict(hoy, event_date=(ahora - timedelta(days=1)).isoformat())
+    assert noticias_para_noticiero([de_ayer]) == ([], False)
+
+
+def test_frescura_de_precios():
+    import pandas as pd
+
+    import napo_datos
+    viejo = pd.DataFrame({"x": [1, 2]}, index=pd.to_datetime(["2020-01-02", "2020-01-03"]))
+    assert napo_datos.frescura_precios(viejo) == "Cierre del vie 03/01"
+    hoy = pd.DataFrame({"x": [1]}, index=[pd.Timestamp.now(tz="America/Argentina/Buenos_Aires").normalize().tz_localize(None)])
+    assert "demora" in napo_datos.frescura_precios(hoy)
+
+
+def test_noticias_del_sector(monkeypatch):
+    import napo_actualidad as na
+    bancos = {"id": "1", "title": "Medida para bancos", "sectors": ["Bancos"], "related_tickers": ["BBAR"], "updated_at": "2026-12-04T12:00:00-03:00"}
+    otra = {"id": "2", "title": "Petróleo", "sectors": ["Energía"], "related_tickers": ["YPF"], "updated_at": "2026-12-04T11:00:00-03:00"}
+    monkeypatch.setattr(na, "cargar_actualidad_publicada", lambda: {"status": "ok", "events": [bancos, otra]})
+    assert [e["id"] for e in na.noticias_del_sector("GGAL")] == ["1"]  # GGAL no está nombrado, pero es banco
+    assert na.noticias_del_sector("BBAR") == []  # BBAR ya la tiene como noticia propia
+    assert na.noticias_del_sector("NVDA") == []
+    from napo_config import ACTIVOS
+    assert ACTIVOS["TSLA"]["sector"] == "Tecnología" and ACTIVOS["MA"]["sector"] == "Finanzas"
+
+
+def test_vincular_activos(monkeypatch):
+    import requests
+
+    import napo_actualidad_admin as adm
+    enviados = {}
+
+    class R:
+        status_code = 201
+        text = ""
+
+    def post(url, headers=None, params=None, json=None, timeout=None):
+        enviados.update(url=url, params=params, filas=json, prefer=headers.get("Prefer"))
+        return R()
+    monkeypatch.setattr(adm, "_credenciales", lambda: ("https://x.supabase.co", "k"))
+    monkeypatch.setattr(requests, "post", post)
+    assert adm.vincular_activos("e1", ["GGAL", "bma", "NOEXISTE", "GGAL"], "transversal", "Alcanza a los bancos")[0]
+    assert [f["ticker"] for f in enviados["filas"]] == ["GGAL", "BMA"] and "ignore-duplicates" in enviados["prefer"]
+    assert enviados["params"] == {"on_conflict": "evento_id,ticker"}
+    assert not adm.vincular_activos("e1", ["GGAL"], "transversal", "")[0]  # sin justificación no
+    assert not adm.vincular_activos("e1", [], "directo", "x")[0]
+
+
+def test_portada_con_datos_reales():
+    from napo_componentes import hero_html
+    con = hero_html({"bolsa": {"venta": 1490.0}, "contadoconliqui": {"venta": 1510.0}}, {"valor": 612.0})
+    assert "Dólar MEP" in con and "$ 1.490" in con and "612 pb" in con and 'aria-hidden="true"' in con
+    sin = hero_html(None, None)
+    assert "Dólar MEP" not in sin and "Riesgo país" not in sin  # sin datos no inventa etiquetas
+
+
+def test_piezas_estilo_app():
+    from datetime import date
+
+    from napo_componentes import aprende_html, grilla_logos_html, resultados_html
+    from napo_contenido import APRENDE
+    g = grilla_logos_html([("GGAL", 2.5), ("YPF", -1.0), ("ARG", None)])
+    assert g.count("napo-gl-item") == 3 and "napo-up" in g and "napo-down" in g and 'href="?s=explorador&amp;a=GGAL' in g
+    r = resultados_html([{"fecha": date(2026, 12, 9), "ticker": "AVGO", "tipo": "resultados", "titulo": "", "detalle": ""}])
+    assert "09 dic" in r and "AVGO" in r
+    a = aprende_html(APRENDE)
+    assert a.count('class="napo-ap ') == len(APRENDE) and "Dólar MEP" in a
+    assert not any(p in x.lower() for _, _, x in APRENDE for p in ("comprá ", "te conviene", "recomend"))
+
+
+def test_indices_del_dia():
+    from napo_componentes import indices_html
+    precios = _precios_falsos(["^MERV", "^GSPC", "^IXIC", "^DJI", "CL=F", "GC=F"], ruedas=22)
+    h = indices_html(precios)
+    assert h.count('class="napo-ix ') == 6 and "Nasdaq" in h and "Dow Jones" in h and "<svg" in h
+    assert indices_html(None) == ""
+
+
+def test_reportes_por_tema(app_sin_internet, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    import napo_reportes
+    reps = [dict(REPORTE, id=1, ticker="ARG", titular="El BCRA compró dólares"),
+            dict(REPORTE, id=2, ticker="NVDA", titular="Nvidia presentó resultados")]
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: reps)
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "reportes"
+    at.session_state["rep_tema"] = "🇦🇷 Economía argentina"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert "El BCRA compró dólares" in textos and "Nvidia presentó resultados" not in textos
+
+
+def test_mis_activos_y_en_seguimiento(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "mis-activos"
+    at.query_params["mis"] = "YPF,GGAL,META"
+    at.query_params["listas"] = "En seguimiento:META"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert "YPF" in textos and "Meta Platforms" not in textos  # «Mis activos» no muestra lo que está en seguimiento
+    at.session_state["lista_activa"] = "En seguimiento"
+    at.run()
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert "Meta Platforms" in textos and "YPF ·" not in textos
+
+
+def test_reportes_hoy_primero(app_sin_internet, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from streamlit.testing.v1 import AppTest
+
+    import napo_reportes
+    ahora = datetime.now(timezone.utc)
+    reps = [dict(REPORTE, id=1, titular="Reporte viejo", creado=(ahora - timedelta(days=2)).isoformat()),
+            dict(REPORTE, id=2, titular="Reporte de hoy", creado=ahora.isoformat())]
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: reps)
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "reportes"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert textos.index("Reporte de hoy") < textos.index("Días anteriores") < textos.index("Reporte viejo")
+
+
+def test_videos_para_aprender():
+    from napo_componentes import id_youtube, leer_videos, videos_html
+    assert id_youtube("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10") == "dQw4w9WgXcQ"
+    assert id_youtube("https://youtu.be/dQw4w9WgXcQ") == "dQw4w9WgXcQ" == id_youtube("https://youtube.com/shorts/dQw4w9WgXcQ")
+    assert id_youtube("https://vimeo.com/123") == ""
+    v = leer_videos("¿Qué es un CEDEAR? | https://youtu.be/dQw4w9WgXcQ | Canal X\nsin link | nada\n")
+    assert v == [("¿Qué es un CEDEAR?", "dQw4w9WgXcQ", "Canal X")]
+    h = videos_html(v)
+    assert "i.ytimg.com/vi/dQw4w9WgXcQ" in h and 'target="_blank"' in h and "Canal X" in h

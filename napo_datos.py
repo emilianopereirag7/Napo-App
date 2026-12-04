@@ -77,6 +77,28 @@ def _actualizar_almacen(almacen: dict):
         almacen["actualizando"] = False
 
 
+def frescura_precios(precios=None) -> str:
+    """Texto corto que dice de cuándo son los precios: «Actualizado 12:40 · demora de hasta 20 min» o, si la
+    última rueda no es de hoy (fin de semana, feriado o antes de la apertura), «Cierre del vie 04/12»."""
+    from datetime import datetime, timedelta, timezone
+
+    tz = timezone(timedelta(hours=-3))
+    ts = _almacen_precios().get("ts") or 0
+    ultima = None
+    try:
+        if precios is not None and len(precios.index):
+            ultima = pd.Timestamp(precios.index[-1]).date()
+    except Exception:
+        ultima = None
+    hoy = datetime.now(tz).date()
+    if ultima and ultima != hoy:
+        dias = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+        return f"Cierre del {dias[ultima.weekday()]} {ultima:%d/%m}"
+    if ts:
+        return f"Actualizado {datetime.fromtimestamp(ts, tz):%H:%M} · precios con hasta 20 min de demora"
+    return "Precios con hasta 20 min de demora"
+
+
 def cargar_precios():
     """Tabla de precios del mercado o None.
 

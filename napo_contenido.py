@@ -180,3 +180,16 @@ GLOSARIO_DOLARES = [
     ("Riesgo País", "Cuánto más interés que Estados Unidos le piden a la Argentina para prestarle, medido en puntos básicos "
                     "(100 pb = 1%). Más bajo = el mercado ve menos riesgo."),
 ]
+
+
+# «Aprendé en un minuto» (Inicio): conceptos básicos, en dos o tres oraciones. Informativo, sin recomendar.
+APRENDE = [
+    ("💵", "Dólar MEP", "Comprás un bono en pesos y lo vendés en dólares, dentro del mercado argentino. Es legal y los dólares quedan en una cuenta en el país."),
+    ("🌎", "Dólar CCL", "Como el MEP, pero los dólares terminan en una cuenta del exterior. Por eso suele cotizar un poco más caro."),
+    ("📉", "Riesgo país", "Cuánto más interés que Estados Unidos le pide el mercado a la Argentina para prestarle. Se mide en puntos básicos: 100 puntos son un 1%."),
+    ("🧾", "CEDEAR", "Un certificado que se compra en pesos en la bolsa argentina y representa acciones de empresas de afuera, como Apple o Nvidia."),
+    ("🏛️", "Merval", "El índice de las acciones argentinas más importantes. Si sube, en promedio esas empresas valen más que el día anterior."),
+    ("〰️", "Volatilidad", "Cuánto se mueve un precio para arriba y para abajo. Más volatilidad no es ni bueno ni malo: es más movimiento."),
+    ("🏦", "Plazo fijo", "Le prestás plata a un banco por un tiempo y te devuelve más. La tasa se conoce de antemano."),
+    ("🧩", "Acción", "Una pequeña parte de una empresa. Si a la empresa le va mejor o peor, eso suele reflejarse en su precio."),
+]

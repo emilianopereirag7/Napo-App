@@ -75,6 +75,7 @@ if napo_bienvenida.corresponde():
     st.stop()
 
 # Página
+st.markdown('<div class="napo-progreso" aria-hidden="true"></div>', unsafe_allow_html=True)  # barra de lectura
 marquesina(dolares, riesgo_pais, precios)
 with st.container(key="cabecera"):  # logo y fecha a la izquierda; botón claro/oscuro a la derecha
     col_cab, col_tema = st.columns([12, 1], vertical_alignment="center")
@@ -109,13 +110,19 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
     pedido = str(st.query_params.get("s", "")).strip().lower()
     noticia = str(st.query_params.get("n", "")).strip()[:40]
     reporte = str(st.query_params.get("r", "")).strip()[:12]
+    activo = str(st.query_params.get("a", "")).strip().upper()[:12]
+    from napo_config import ACTIVOS as _ACTIVOS
+    if activo in _ACTIVOS:  # link a la ficha de un activo (tocar un activo en cualquier parte de Lepo)
+        pedido = pedido or "explorador"
+        st.session_state["exp_tipo"] = "Todos"
+        st.session_state["exp_ticker_Todos"] = activo
     if noticia:  # link a una noticia puntual (botón «Compartir»)
         pedido = pedido or "actualidad"
         st.session_state["_noticia_destacada"] = noticia
     elif reporte.isdigit():  # link a un reporte puntual
         pedido = pedido or "reportes"
         st.session_state["_reporte_destacado"] = int(reporte)
-    if origen or pedido:  # de dónde llega la gente (por ejemplo, ?s=mercado&utm_source=instagram)
+    if (origen or pedido) and origen != "lepo":  # de dónde llega la gente (los links internos, ref=lepo, no cuentan) (por ejemplo, ?s=mercado&utm_source=instagram)
         que = "noticia compartida" if noticia else "reporte compartido" if reporte.isdigit() else (pedido or "inicio")
         registrar("entrada", f"{origen or 'directo'} → {que}")
     destino = ENLACES.get(pedido)
@@ -123,9 +130,18 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
         seccion_inicial = destino[0]
         if destino[1]:
             st.session_state["_ayuda_inicial"] = destino[1]
-    for clave in ("s", "n", "r", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
+    for clave in ("s", "n", "r", "a", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
         if clave in st.query_params:
             del st.query_params[clave]
+
+
+# Cómo se ve cada sección en el menú (el valor interno no cambia). El espacio duro de «Mis activos» la mantiene
+# en una línea cuando en el celular el menú pasa abajo, con el ícono arriba del nombre.
+ETIQUETAS_MENU = {
+    "Inicio": "🏠 Inicio", "Actualidad": "📰 Actualidad", "Explorador": "🔎 Explorador", "Mercado": "📊 Mercado",
+    "Mis activos": "⭐ Mis\u00a0activos", "Reportes en audio": "🎧 Reportes", "Ayuda": "💬 Ayuda",
+    "Noticias en Shorts": "▶️ Shorts", "Academia Lepo": "🎓 Academia", "Tu opinión": "✍️ Opinión",
+}
 
 
 def _mantener_seccion():
@@ -137,10 +153,14 @@ def _mantener_seccion():
 # Menú principal propio (no usa st.tabs): se ve igual en cualquier versión de Streamlit y solo ejecuta la sección elegida.
 with st.container(key="navprincipal"):
     if hasattr(st, "pills"):
-        seccion = st.pills("Menú", SECCIONES, default=seccion_inicial, key="seccion", label_visibility="collapsed", on_change=_mantener_seccion)
+        seccion = st.pills("Menú", SECCIONES, default=seccion_inicial, key="seccion", label_visibility="collapsed",
+                           on_change=_mantener_seccion, format_func=lambda x: ETIQUETAS_MENU.get(x, x))
     else:
         seccion = st.radio("Menú", SECCIONES, index=SECCIONES.index(seccion_inicial), horizontal=True, key="seccion", label_visibility="collapsed")
 seccion = seccion if seccion in SECCIONES else "Inicio"
+if st.session_state.get("_ultima_seccion") not in (None, seccion):  # cambió de sección: la página vuelve arriba
+    st.session_state["_subir_arriba"] = st.session_state.get("_subir_n", 0) + 1
+    st.session_state["_subir_n"] = st.session_state["_subir_arriba"]
 st.session_state["_ultima_seccion"] = seccion
 registrar_cambio("seccion", seccion, "_seccion_medida")  # cuenta los cambios de sección, no la de entrada
 
@@ -170,3 +190,9 @@ elif seccion == "Tu opinión":
 pie_de_pagina()
 guardar_lista_en_link()
 ajustes_del_navegador()
+
+try:  # noticias programadas en La Cocina: se publican con la primera visita después de su hora
+    from napo_actualidad_admin import revisar_programadas_en_segundo_plano
+    revisar_programadas_en_segundo_plano()
+except Exception:
+    pass

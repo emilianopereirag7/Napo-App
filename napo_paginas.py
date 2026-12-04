@@ -14,17 +14,18 @@ from napo_seguimiento import (
 from napo_seguimiento import lista_vacia, rendimiento_lista, resumir_activos
 from napo_componentes import (
     aviso_legal_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
-    movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
+    movers_html, hero_html, leer_videos, videos_html, grilla_logos_html, indices_html, resultados_html, aprende_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
-from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS
+from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS, TZ_ARG
 from napo_contenido import (
     ESTADOS_EXPLICADOS, GLOSARIO_DOLARES, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
 )
+from napo_contenido import APRENDE
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
-from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, recortar_rango, resumen_serie, serie_activo
+from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
-from napo_actualidad import noticias_del_activo, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
+from napo_actualidad import noticias_del_activo, noticias_del_sector, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
 from napo_actualidad_datos import cargar_actualidad_publicada
 import napo_buscador as buscador
 from napo_calendario import agenda, dia_corto, resultados_proximos
@@ -274,6 +275,12 @@ def tab_explorador(precios, reportes, dolares=None):
     else:
         st.caption(f"Todavía no publicamos noticias verificadas de {ticker_sel}. Cuando salga una, aparece acá "
                    "(y si lo seguís, también en «Mis activos»).")
+    del_sector = noticias_del_sector(ticker_sel)
+    if del_sector:
+        sector = ACTIVOS[ticker_sel]["sector"]
+        st.markdown(titulo_app(f"Del sector {sector}"), unsafe_allow_html=True)
+        st.caption(f"Noticias de {sector.lower()} que no nombran a {ticker_sel}, pero pueden alcanzarla.")
+        render_noticias_del_activo(ticker_sel, del_sector)
     if resumen is not None:
         with st.container(key="exp_solapas"):
             solapa = selector_pildoras("Ver", ["Datos generales", "Rendimiento", "Gráfico"], "exp_solapa", "Datos generales")
@@ -391,8 +398,9 @@ def _filas_mercado(precios, tipo_sel: str = "Todos") -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
-def _lista_ranking(df: pd.DataFrame, columna: str, ascendente: bool, derecha, con_variacion: bool = True) -> str:
-    top = df.sort_values(columna, ascending=ascendente).head(5)
+def _lista_ranking(df: pd.DataFrame, columna: str, ascendente: bool, derecha, con_variacion: bool = True,
+                   cantidad: int = 5) -> str:
+    top = df.sort_values(columna, ascending=ascendente).head(cantidad)
     return lista_activos_html([
         dict(ticker=r["Ticker"], nombre=r["Activo"], detalle=f"{r['Ticker']} · {r['Tipo']}", derecha=derecha(r),
              var=r["Variación (%)"] if con_variacion else None)
@@ -403,6 +411,11 @@ def _lista_ranking(df: pd.DataFrame, columna: str, ascendente: bool, derecha, co
 def tab_ranking(precios):
     """Solapa 2: heatmap y rankings del día."""
     _titulo_pagina("Mercado hoy", "Cómo se mueven las acciones y CEDEARs, agrupados por sector.")
+    indices = indices_html(precios)
+    if indices:
+        st.markdown(titulo_app("Índices del día"), unsafe_allow_html=True)
+        st.markdown(indices, unsafe_allow_html=True)
+        st.caption("Valor y variación del día · línea: último mes · Fuente: Yahoo Finance, con posible demora.")
     tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "rank_tipo", "Todos")
 
     df_rend = _filas_mercado(precios, tipo_sel)
@@ -411,35 +424,44 @@ def tab_ranking(precios):
         return
     df_rend = df_rend.sort_values("Variación (%)", ascending=False).reset_index(drop=True)
 
+    st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
     st.markdown(leyenda_heatmap_html(), unsafe_allow_html=True)
     st.markdown(mosaico_calor_html(df_rend, "monto"), unsafe_allow_html=True)
     st.caption("Variación diaria vs. cierre anterior · Agrupado por sector · Los casilleros más grandes son los de mayor monto "
                "operado del día (no la capitalización) · Fuente: Yahoo Finance, con posible demora.")
 
     precio = lambda r: fmt_pesos(r["Último"])
-    col1, col2 = st.columns(2)
-    with col1:
-        section_title("Top ganadores", "")
-        st.caption("Las que más subieron hoy.")
-        st.markdown(_lista_ranking(df_rend, "Variación (%)", False, precio), unsafe_allow_html=True)
-    with col2:
-        section_title("Top perdedores", "")
-        st.caption("Las que más bajaron hoy.")
-        st.markdown(_lista_ranking(df_rend, "Variación (%)", True, precio), unsafe_allow_html=True)
-    col3, col4 = st.columns(2)
-    with col3:
-        section_title("Más operados del día", "")
-        st.caption("Las que movieron más plata hoy (precio por volumen).")
-        st.markdown(_lista_ranking(df_rend, "Monto (M $)", False, lambda r: f"$ {fmt_numero(r['Monto (M $)'], 0)} M"),
-                    unsafe_allow_html=True)
-    with col4:
-        section_title("Más movimiento dentro del día", "")
-        st.caption("Diferencia entre el precio más alto y el más bajo de la rueda, en %. No indica si cerró arriba o abajo.")
-        st.markdown(_lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"↕ {fmt_pct(r['Amplitud (%)'])}",
-                                   con_variacion=False), unsafe_allow_html=True)
+    TOPS = {
+        "📈 Suben más": ("Las que más subieron hoy.", lambda: _lista_ranking(df_rend, "Variación (%)", False, precio, cantidad=10)),
+        "📉 Bajan más": ("Las que más bajaron hoy.", lambda: _lista_ranking(df_rend, "Variación (%)", True, precio, cantidad=10)),
+        "💰 Más operadas": ("Las que movieron más plata hoy (precio por volumen).",
+                           lambda: _lista_ranking(df_rend, "Monto (M $)", False, lambda r: f"$ {fmt_numero(r['Monto (M $)'], 0)} M",
+                                                 cantidad=10)),
+        "↕ Más movimiento": ("Diferencia entre el precio más alto y el más bajo de la rueda, en %. No indica si cerró arriba o abajo.",
+                            lambda: _lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"↕ {fmt_pct(r['Amplitud (%)'])}",
+                                                   con_variacion=False, cantidad=10)),
+    }
+    st.markdown(titulo_app("Los tops del día"), unsafe_allow_html=True)
+    with st.container(key="rank_tops"):
+        top = selector_pildoras("Ver", list(TOPS), "rank_top", "📈 Suben más")
+    explicacion, armar = TOPS.get(top, TOPS["📈 Suben más"])
+    st.caption(explicacion)
+    st.markdown(armar(), unsafe_allow_html=True)
+    st.caption("Las 10 primeras · tocá cualquiera para ver su ficha.")
 
-    with st.expander("Ver tabla completa del mercado", expanded=False):
-        st.markdown(tabla_mercado_html(df_rend), unsafe_allow_html=True)
+    with st.expander("📋 Ver tabla completa del mercado", expanded=False):
+        buscado = st.text_input("Buscar en la tabla", key="rank_buscar", placeholder="Empresa, ticker o sector: YPF, banco, Nvidia…")
+        tabla = df_rend
+        if buscado.strip():
+            from napo_buscador import normalizar
+            q = normalizar(buscado)
+            tabla = df_rend[df_rend.apply(lambda r: q in normalizar(f"{r['Ticker']} {r.get('Activo', '')} "
+                                                                       f"{ACTIVOS.get(r['Ticker'], {}).get('sector', '')}"), axis=1)]
+        if tabla.empty:
+            st.caption("No hay activos que coincidan con esa búsqueda.")
+        else:
+            st.caption(f"{len(tabla)} {'activo' if len(tabla) == 1 else 'activos'} · tocá uno para ver su ficha.")
+            st.markdown(tabla_mercado_html(tabla), unsafe_allow_html=True)
 
 
 def _vaciar_seguimiento():
@@ -473,18 +495,35 @@ def inicializar_seguimiento():
 POPULARES = ["YPF", "GGAL", "PAMP", "MELI", "AAPL", "NVDA", "SPY", "KO"]  # accesos rápidos (siempre visibles en Mis activos)
 
 
-def _cb_seguir(ticker: str):
-    """Suma un activo a la lista con un toque (desde el Explorador o los accesos rápidos)."""
+EN_SEGUIMIENTO = "En seguimiento"  # lista fija: activos que mirás pero no tenés
+MIS_ACTIVOS = "Mis activos"  # vista fija: todo lo que seguís menos lo que está «En seguimiento»
+
+
+def _destino_elegido() -> str:
+    """A qué lista va lo que se agrega desde Mis activos (el selector al lado del buscador)."""
+    return EN_SEGUIMIENTO if st.session_state.get("seg_destino") == "👀 En seguimiento" else MIS_ACTIVOS
+
+
+def _cb_seguir(ticker: str, destino: str | None = None):
+    """Suma un activo con un toque. destino=«En seguimiento» lo pone en esa lista; si no, va a «Mis activos»."""
     ss = st.session_state
     inicializar_seguimiento()
     actuales = ss["seguimiento_base"]["ticker"].tolist()
+    if ticker in ACTIVOS and destino == EN_SEGUIMIENTO:
+        seg = ss.setdefault("listas", {}).setdefault(EN_SEGUIMIENTO, [])
+        if ticker not in seg:
+            seg.append(ticker)
+    elif ticker in ACTIVOS and destino == MIS_ACTIVOS and ticker in ss.get("listas", {}).get(EN_SEGUIMIENTO, []):
+        ss["listas"][EN_SEGUIMIENTO].remove(ticker)  # pasa de «En seguimiento» a «Mis activos»
     if ticker not in ACTIVOS or ticker in actuales:
+        if destino:
+            ss["_toast"] = f"✅ {ticker} quedó en «{destino}»."
         return
     combinada, _ = limpiar_lista(actuales + [ticker], list(ACTIVOS))
     ss["seguimiento_base"] = combinada
     ss["seguimiento_v"] = ss.get("seguimiento_v", 0) + 1
     ss["activos_seguidos"] = combinada["ticker"].tolist()
-    ss["_toast"] = f"✅ Ahora seguís {ticker}. Lo vas a ver en «Mis activos»."
+    ss["_toast"] = f"✅ Agregaste {ticker} a «{destino or MIS_ACTIVOS}»."
 
 
 def _cb_dejar_de_seguir(ticker: str):
@@ -543,27 +582,27 @@ def _cb_agregar_activo(prefijo: str):
     ss["_toast"] = f"✅ Agregamos {ticker} a tus activos."
 
 
-def _cb_agregar_desde_buscador(clave: str):
+def _cb_agregar_desde_buscador(clave: str, con_destino: bool = False):
     ticker = st.session_state.get(clave)
     if ticker:
-        _cb_seguir(ticker)
+        _cb_seguir(ticker, _destino_elegido() if con_destino else None)
     st.session_state[clave] = None  # el buscador queda vacío, listo para el próximo
 
 
-def _form_agregar(prefijo: str):
+def _form_agregar(prefijo: str, con_destino: bool = False, etiqueta: str = "Buscá un activo para seguir"):
     """Buscador para seguir un activo: se escribe el nombre o el ticker y se agrega al elegirlo.
     Los activos que ya seguís no aparecen (no se puede seguir dos veces el mismo)."""
     seguidos = set(st.session_state.get("activos_seguidos", []))
     opciones = [t for t in ACTIVOS if t not in seguidos]
     clave = f"{prefijo}_nuevo_ticker"
     st.selectbox(
-        "Buscá un activo para seguir", opciones, index=None, key=clave, on_change=_cb_agregar_desde_buscador, args=(clave,),
+        etiqueta, opciones, index=None, key=clave, on_change=_cb_agregar_desde_buscador, args=(clave, con_destino),
         placeholder="Escribí una empresa o un ticker: Nvidia, YPF, Galicia…",
         format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']} ({ACTIVOS[t]['tipo']})",
     )
 
 
-def _accesos_rapidos(prefijo: str):
+def _accesos_rapidos(prefijo: str, con_destino: bool = False):
     """Activos populares con un toque. Los que ya seguís se muestran con ✓ y no se pueden volver a agregar."""
     seguidos = set(st.session_state.get("activos_seguidos", []))
     st.markdown('<div class="napo-etiqueta">Los más seguidos</div>', unsafe_allow_html=True)
@@ -573,7 +612,7 @@ def _accesos_rapidos(prefijo: str):
             with col:
                 ya = ticker in seguidos
                 st.button(f"✓ {ticker}" if ya else f"+ {ticker}", key=f"{prefijo}_pop_{ticker}", on_click=_cb_seguir,
-                          args=(ticker,), disabled=ya, help=f"Ya seguís {ACTIVOS[ticker]['nombre']}" if ya else ACTIVOS[ticker]["nombre"],
+                          args=(ticker, _destino_elegido() if con_destino else None), disabled=ya, help=f"Ya seguís {ACTIVOS[ticker]['nombre']}" if ya else ACTIVOS[ticker]["nombre"],
                           use_container_width=True)
 
 
@@ -685,7 +724,7 @@ def _cb_crear_lista():
     if not nombre or not elegidos:
         ss["_toast"] = "⚠️ Poné un nombre y elegí al menos un activo."
         return
-    if nombre in ss.get("listas", {}) or nombre == "Todos":
+    if nombre in ss.get("listas", {}) or nombre in ("Todos", MIS_ACTIVOS, EN_SEGUIMIENTO):
         ss["_toast"] = f"⚠️ Ya tenés una lista «{nombre}»."
         return
     if len(ss.get("listas", {})) >= MAX_LISTAS:
@@ -702,7 +741,7 @@ def _cb_crear_lista():
 def _cb_guardar_lista(nombre: str):
     ss = st.session_state
     elegidos = [t for t in ss.get(f"el_{nombre}", []) if t in ACTIVOS]
-    if not elegidos:
+    if not elegidos and nombre != EN_SEGUIMIENTO:
         ss["_toast"] = "⚠️ La lista necesita al menos un activo (o borrala)."
         return
     for t in elegidos:
@@ -714,8 +753,8 @@ def _cb_guardar_lista(nombre: str):
 def _cb_borrar_lista(nombre: str):
     ss = st.session_state
     ss.get("listas", {}).pop(nombre, None)
-    ss["lista_activa"] = "Todos"
-    ss["_toast"] = f"Borraste la lista «{nombre}». Tus activos siguen en «Todos»."
+    ss["lista_activa"] = MIS_ACTIVOS
+    ss["_toast"] = f"Borraste la lista «{nombre}». Los activos siguen en «Mis activos»."
 
 
 def _mosaico_html(tickers: list[str]) -> str:
@@ -733,38 +772,49 @@ def _listas_html(listas: dict, todos: list[str]) -> str:
 
 
 def _bloque_listas(todos: list[str]) -> list[str]:
-    """Tarjetas de listas + selector. Devuelve los activos a mostrar (todos o los de la lista elegida)."""
+    """Listas en una sola fila: 💼 Mis activos · 👀 En seguimiento · tus listas · ➕ Nueva lista.
+
+    Devuelve los activos de la lista elegida. «Mis activos» = todo lo que seguís menos lo que está «En seguimiento».
+    """
     ss = st.session_state
     listas = ss.get("listas", {})
-    st.markdown(titulo_app("Tus listas"), unsafe_allow_html=True)
-    st.markdown(_listas_html(listas, todos), unsafe_allow_html=True)
-    nombres = ["Todos"] + list(listas)
-    if ss.get("lista_activa") not in nombres:
-        ss["lista_activa"] = "Todos"
+    seg = [t for t in listas.get(EN_SEGUIMIENTO, []) if t in todos]
+    propias = {n: [t for t in ts if t in todos] for n, ts in listas.items() if n != EN_SEGUIMIENTO}
+    vistas = {MIS_ACTIVOS: [t for t in todos if t not in seg], EN_SEGUIMIENTO: seg, **propias}
+    if ss.get("lista_activa") not in vistas:
+        ss["lista_activa"] = MIS_ACTIVOS
+    iconos = {MIS_ACTIVOS: "💼", EN_SEGUIMIENTO: "👀"}
+    etiqueta = lambda n: f"{iconos.get(n, '📁')} {n} · {len(vistas.get(n, []))}"
     with st.container(key="listas_ctl"):
-        col_ver, col_nueva = st.columns([3, 1], vertical_alignment="bottom")
+        col_ver, col_nueva = st.columns([5, 1.3], vertical_alignment="bottom")
         with col_ver:
-            activa = selector_pildoras("Ver", nombres, "lista_activa", "Todos")
+            activa = selector_pildoras("Tus listas", list(vistas), "lista_activa", MIS_ACTIVOS, format_func=etiqueta) or MIS_ACTIVOS
         with col_nueva:
             with st.popover("➕ Nueva lista", use_container_width=True):
-                st.text_input("Nombre de la lista", key="nl_nombre", max_chars=30, placeholder="Energía, Para mirar, Largo plazo…")
+                st.text_input("Nombre de la lista", key="nl_nombre", max_chars=30, placeholder="Energía, Largo plazo…")
                 st.multiselect("Activos", list(ACTIVOS), key="nl_activos", default=None,
                                format_func=lambda t: t if ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}",
                                placeholder="Elegí uno o más")
                 st.button("Crear lista", key="nl_crear", on_click=_cb_crear_lista, type="primary", use_container_width=True)
-    if activa != "Todos" and activa in listas:
+    if activa != MIS_ACTIVOS:
         with st.expander(f"✏️ Editar «{activa}»", expanded=False):
-            st.multiselect("Activos de la lista", list(ACTIVOS), default=listas[activa], key=f"el_{activa}",
+            st.multiselect("Activos de la lista", list(ACTIVOS), default=vistas[activa], key=f"el_{activa}",
                            format_func=lambda t: t if ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}")
             c1, c2 = st.columns(2)
             with c1:
                 st.button("Guardar cambios", key=f"el_guardar_{activa}", on_click=_cb_guardar_lista, args=(activa,),
                           use_container_width=True)
             with c2:
-                st.button("🗑 Borrar lista", key=f"el_borrar_{activa}", on_click=_cb_borrar_lista, args=(activa,),
-                          use_container_width=True)
-        return [t for t in listas[activa] if t in todos]
-    return todos
+                if activa != EN_SEGUIMIENTO:
+                    st.button("🗑 Borrar lista", key=f"el_borrar_{activa}", on_click=_cb_borrar_lista, args=(activa,),
+                              use_container_width=True)
+    if not vistas[activa]:
+        if activa == EN_SEGUIMIENTO:
+            estado_vacio("Todavía no tenés activos en seguimiento",
+                         "Elegí «👀 En seguimiento» al lado del buscador y agregá los que querés mirar sin tenerlos.", "👀")
+        else:
+            estado_vacio("Esta lista está vacía", "Agregá activos con el buscador de arriba.", "💼")
+    return vistas[activa]
 
 
 def tab_seguimiento(precios, reportes, dolares=None):
@@ -784,8 +834,14 @@ def tab_seguimiento(precios, reportes, dolares=None):
             '(o a la pantalla de inicio del celular) para volver a encontrarla. Si compartís el link, compartís la lista.</div>',
             unsafe_allow_html=True,
         )
-    _form_agregar("seguimiento")
-    _accesos_rapidos("seg")
+    with st.container(key="mis_barra"):
+        c_bus, c_dest = st.columns([3, 2], vertical_alignment="bottom")
+        with c_bus:
+            _form_agregar("seguimiento", con_destino=True, etiqueta="🔎 Buscá un activo para agregar")
+        with c_dest:
+            st.segmented_control("Agregar a", ["💼 Mis activos", "👀 En seguimiento"], default="💼 Mis activos",
+                                 key="seg_destino")
+    _accesos_rapidos("seg", con_destino=True)
 
     zona_activos = st.container()
     zona_noticias = st.container()
@@ -937,17 +993,50 @@ def tab_reportes(reportes):
             st.button("Ver todos los reportes", key="cerrar_rep_compartido",
                       on_click=lambda: st.session_state.pop("_reporte_destacado", None))
 
-    tickers = ["Todos"] + sorted({r["ticker"] for r in reportes})
+    from napo_reporte_noticia import TEMAS, nombre_tema
+    seguidos = set(st.session_state.get("activos_seguidos", []))
+    temas = {
+        "Todos": lambda r: True,
+        "🇦🇷 Economía argentina": lambda r: r["ticker"] == "ARG" or ACTIVOS.get(r["ticker"], {}).get("tipo") == "Acción",
+        "🌎 Internacional": lambda r: r["ticker"] == "GLOBAL" or ACTIVOS.get(r["ticker"], {}).get("tipo") in ("CEDEAR", "ETF"),
+        "⭐ Mis activos": lambda r: r["ticker"] in seguidos,
+    }
+    with st.container(key="rep_temas"):
+        tema = selector_pildoras("Ver", list(temas), "rep_tema", "Todos")
+    tickers = ["Todos"] + sorted({r["ticker"] for r in reportes if r["ticker"] not in TEMAS})
     col_filtro, _ = st.columns([1, 2])
     with col_filtro:
         st.markdown('<div class="napo-etiqueta">Filtrar por activo</div>', unsafe_allow_html=True)
-        filtro = st.selectbox("Filtrar por activo", tickers, key="filtro_reportes", label_visibility="collapsed")
-    visibles = [r for r in reportes if filtro == "Todos" or r["ticker"] == filtro]
+        filtro = st.selectbox("Filtrar por activo", tickers, key="filtro_reportes", label_visibility="collapsed",
+                              format_func=lambda t: t if t == "Todos" else f"{t} · {ACTIVOS.get(t, {}).get('nombre', nombre_tema(t) or t)}")
+    elegir = temas.get(tema, temas["Todos"])
+    visibles = [r for r in reportes if elegir(r) and (filtro == "Todos" or r["ticker"] == filtro)]
+    if not visibles:
+        estado_vacio("Sin reportes para esta selección",
+                     "Seguí activos en «Mis activos» o elegí otro tema." if tema == "⭐ Mis activos" else "Probá con otro tema o activo.", "🎧")
+        return
     cantidad = st.session_state.get("reportes_visibles", 5)
 
-    render_reportes(visibles[:cantidad], "tab")
-    if len(visibles) > cantidad:
-        st.button("Mostrar más reportes", key="mas_reportes", on_click=_mostrar_mas, args=(cantidad,))
+    # siempre del más nuevo al más viejo, y separados por día (como Actualidad)
+    from datetime import datetime as _dt, timezone as _tz
+    def _creado(r):
+        return parse_iso(r.get("creado")) or _dt.min.replace(tzinfo=_tz.utc)
+    visibles = sorted(visibles, key=_creado, reverse=True)
+    hoy = _dt.now(TZ_ARG).date()
+    de_hoy = [r for r in visibles if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == hoy]
+    anteriores = [r for r in visibles if r not in de_hoy]
+    if de_hoy:
+        st.markdown(f'<div class="napo-dia-t">Hoy <span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>',
+                    unsafe_allow_html=True)
+        render_reportes(de_hoy, "hoy")
+    else:
+        st.markdown('<div class="napo-dia-t">Hoy</div>', unsafe_allow_html=True)
+        st.caption("Todavía no hay reportes de hoy. Cada noticia que se publica suma su reporte en audio.")
+    if anteriores:
+        st.markdown('<div class="napo-dia-t anteriores">Días anteriores</div>', unsafe_allow_html=True)
+        render_reportes(anteriores[:cantidad], "tab")
+        if len(anteriores) > cantidad:
+            st.button("Mostrar más reportes", key="mas_reportes", on_click=_mostrar_mas, args=(cantidad,))
     st.caption(DISCLAIMER_REPORTES)
 
 
@@ -979,26 +1068,47 @@ def tab_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais)
 
 
+DESTACADOS = ["📈 Suben", "📉 Bajan", "💰 Volumen"]
+
+
+def _bloque_destacados(mercado, precios):
+    """«Destacados de hoy»: grilla de logos con solapas (entre las más operadas, para que no aparezcan rarezas)."""
+    st.markdown(titulo_app("Destacados de hoy"), unsafe_allow_html=True)
+    st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
+    with st.container(key="ini_dest"):
+        vista = selector_pildoras("Ver", DESTACADOS, "ini_destacados", DESTACADOS[0])
+    liquidos = mercado.sort_values("Monto (M $)", ascending=False).head(40)
+    if vista == "📉 Bajan":
+        filas = liquidos.sort_values("Variación (%)").head(8)
+        texto = "Las que más bajaron hoy, entre las 40 más operadas."
+    elif vista == "💰 Volumen":
+        filas = liquidos.head(8)
+        texto = "Las que movieron más plata hoy."
+    else:
+        filas = liquidos.sort_values("Variación (%)", ascending=False).head(8)
+        texto = "Las que más subieron hoy, entre las 40 más operadas."
+    st.markdown(grilla_logos_html([(r["Ticker"], r["Variación (%)"]) for _, r in filas.iterrows()]), unsafe_allow_html=True)
+    st.caption(texto + " Tocá una para ver su ficha.")
+
+
+def _frescura_html(precios) -> str:
+    texto = frescura_precios(precios)
+    clase = "napo-vivo off" if texto.startswith("Cierre") else "napo-vivo"
+    return f'<span class="{clase}"></span>{html.escape(texto)}'
+
+
 def _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos):
     """Activos seguidos (o, si no hay, lo más operado del día)."""
     if tickers_seguidos:
-        st.markdown(titulo_app("Tus activos"), unsafe_allow_html=True)
-        resumen = resumir_activos(tickers_seguidos[:5], precios, ACTIVOS, dolares)
-        filas_activos = []
-        for r in resumen:
-            precio = fmt_pesos(r["precio_ars"]) if r["precio_ars"] is not None else "Sin cotización"
-            equivalencia = (
-                f"USD CCL est. {fmt_numero(r['precio_usd_ccl'], 2)}"
-                if r["precio_usd_ccl"] is not None else "USD CCL no disponible"
-            )
-            filas_activos.append(dict(
-                ticker=r["ticker"], nombre=r["nombre"],
-                detalle=f"{precio} · {equivalencia}",
-                derecha=fmt_var(r["var_dia"]) if r["var_dia"] is not None else "—",
-                var=r["var_dia"],
-            ))
-        st.markdown(lista_activos_html(filas_activos), unsafe_allow_html=True)
-    elif not mercado.empty:
+        st.markdown(titulo_app("⭐ Tus activos hoy"), unsafe_allow_html=True)
+        resumen = resumir_activos(tickers_seguidos[:12], precios, ACTIVOS, dolares)
+        st.markdown(movers_html([
+            (r["ticker"], fmt_pesos(r["precio_ars"]) if r["precio_ars"] is not None else "Sin cotización", r["var_dia"])
+            for r in resumen]), unsafe_allow_html=True)
+        st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}'
+                    ' · tocá un activo para ver su ficha</div>', unsafe_allow_html=True)
+        return
+    if not mercado.empty:
         st.markdown(titulo_app("Lo más operado del día"), unsafe_allow_html=True)
         st.markdown(_lista_ranking(mercado, "Monto (M $)", False, lambda r: fmt_pesos(r["Último"])), unsafe_allow_html=True)
     else:
@@ -1019,8 +1129,14 @@ def _bloque_agenda(tickers_seguidos: list[str]):
     items = agenda(tickers_seguidos)
     if not items:
         return
-    st.markdown(titulo_app("Próximos días"), unsafe_allow_html=True)
-    st.markdown(_agenda_html(items), unsafe_allow_html=True)
+    resultados = [i for i in items if i["tipo"] == "resultados" and i["ticker"]]
+    feriados = [i for i in items if i not in resultados]
+    if resultados:
+        st.markdown(titulo_app("Próximos resultados"), unsafe_allow_html=True)
+        st.markdown(resultados_html(resultados), unsafe_allow_html=True)
+    if feriados:
+        st.markdown(titulo_app("Próximos feriados"), unsafe_allow_html=True)
+        st.markdown(_agenda_html(feriados), unsafe_allow_html=True)
     st.caption("Feriados: ArgentinaDatos. Resultados: fechas estimadas por Yahoo Finance, pueden cambiar.")
 
 
@@ -1075,8 +1191,12 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     ss = st.session_state
     tickers_seguidos = ss.get("activos_seguidos", [])
 
-    st.markdown(hero_html(), unsafe_allow_html=True)
+    st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
     _bloque_resumen_dia(precios, dolares, riesgo_pais)
+    mercado = _filas_mercado(precios)
+    if tickers_seguidos:  # quien ya armó su lista la ve apenas entra
+        with st.container(key="inicio_mis"):
+            _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
     st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
     video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
     if video:
@@ -1090,7 +1210,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         render_ultimas_noticias(limite=3)
 
         if reportes:
-            st.markdown(titulo_app("Reporte del día"), unsafe_allow_html=True)
+            st.markdown(titulo_app("🎧 Último reporte en audio"), unsafe_allow_html=True)
             render_reportes(reportes[:1], "inicio")
 
         if shorts:
@@ -1101,24 +1221,23 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 
     with der:
         panel_cambiario(dolares, riesgo_pais)
-        _bloque_agenda(tickers_seguidos)
 
-        mercado = _filas_mercado(precios)
         if not mercado.empty:
-            liquidos = mercado.sort_values("Monto (M $)", ascending=False).head(25)  # lo más operado...
-            movers = liquidos.reindex(liquidos["Variación (%)"].abs().sort_values(ascending=False, kind="mergesort").index).head(5)  # ...que más se mueve
-            st.markdown(titulo_app("Movimientos destacados"), unsafe_allow_html=True)
-            st.caption("Entre las más operadas del día, las que más subieron o bajaron.")
-            st.markdown(lista_activos_html([
-                dict(ticker=r["Ticker"], nombre=r["Activo"], detalle=f"{r['Ticker']} · {r['Tipo']}",
-                     derecha=fmt_pesos(r["Último"]), var=r["Variación (%)"])
-                for _, r in movers.iterrows()
-            ]), unsafe_allow_html=True)
+            _bloque_destacados(mercado, precios)
 
-        _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
+        if not tickers_seguidos:
+            _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
         with st.popover("➕ Seguir un activo", use_container_width=True):
             _form_agregar("inicio")
+        _bloque_agenda(tickers_seguidos)  # «Próximos días»: al final, es lo menos urgente
 
+    st.markdown(titulo_app("🎓 Aprendé en un minuto"), unsafe_allow_html=True)
+    st.markdown(aprende_html(APRENDE), unsafe_allow_html=True)
+    videos = leer_videos(secreto("VIDEOS_APRENDER"))  # Secret: «Título | link de YouTube | canal», un renglón por video
+    if videos:
+        st.markdown(titulo_app("▶️ Videos para aprender"), unsafe_allow_html=True)
+        st.markdown(videos_html(videos), unsafe_allow_html=True)
+        st.caption("Videos de creadores de contenido, elegidos por Lepo. Se abren en YouTube.")
     st.caption(DISCLAIMER_CARTERA)
 
 

@@ -237,12 +237,121 @@ def guardar_borrador_y_vincular_reporte(
 
 @st.cache_data(ttl=15, show_spinner=False)
 def listar_eventos_admin(limite: int = 50) -> tuple[bool, Any]:
-    columnas = "id,titular,resumen_actual,alcance,estado_editorial,vigencia,importancia,publicable,requiere_revision,creado_en,actualizado_en"
+    columnas = ("id,titular,resumen_actual,alcance,estado_editorial,vigencia,importancia,publicable,requiere_revision,"
+                "creado_en,actualizado_en,notas_editoriales_internas")
     params = {"order": "actualizado_en.desc", "limit": str(max(1, min(int(limite), 100)))}
-    ok, datos = _get("actualidad_eventos", {"select": columnas + ",imagen_url,imagen_credito", **params})
+    ok, datos = _get("actualidad_eventos", {"select": columnas + ",imagen_url,imagen_credito,publicar_programado_en", **params})
+    if not ok and _falta_columna(datos, "publicar_programado_en"):  # migración v13 sin correr
+        ok, datos = _get("actualidad_eventos", {"select": columnas + ",imagen_url,imagen_credito", **params})
     if not ok and falta_columna_imagen(datos):  # migración v12 sin correr: se lista como antes
         return _get("actualidad_eventos", {"select": columnas, **params})
     return ok, datos
+
+
+def _falta_columna(error, columna: str) -> bool:
+    texto = str(error or "")
+    return columna in texto and any(c in texto for c in ("42703", "PGRST204", "does not exist", "Could not find"))
+
+
+FALTA_V13 = ("Para eliminar y programar falta correr una vez la migración "
+             "«supabase_migracion_v13_borrar_y_programar.sql» en Supabase (SQL Editor).")
+
+
+def _sin_v13(resultado) -> bool:
+    texto = str(resultado or "")
+    return ("actualidad_eliminar_borrador" in texto and ("PGRST202" in texto or "Could not find" in texto)) or \
+        _falta_columna(texto, "publicar_programado_en")
+
+
+def eliminar_borrador(evento_id: str) -> tuple[bool, Any]:
+    """Borra un borrador que nunca se publicó (con sus fuentes y actualizaciones). Lo publicado no se borra."""
+    ok, res = _rpc("actualidad_eliminar_borrador", {"p_evento_id": evento_id})
+    if not ok and _sin_v13(res):
+        return False, FALTA_V13
+    if ok:
+        listar_eventos_admin.clear()
+    return ok, res
+
+
+def programar_evento(evento_id: str, cuando) -> tuple[bool, Any]:
+    """Guarda la fecha y hora en que se publica solo (datetime con zona), o la quita con None."""
+    valor = cuando.isoformat() if cuando else None
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "publicable": "eq.false", "select": "id"},
+                     {"publicar_programado_en": valor})
+    if not ok and _sin_v13(res):
+        return False, FALTA_V13
+    if ok and not res:
+        return False, "No se encontró el borrador (puede que ya esté publicado)."
+    if ok:
+        listar_eventos_admin.clear()
+    return ok, res
+
+
+def despublicar_evento(evento_id: str, titular: str) -> tuple[bool, str]:
+    """Vuelve una noticia publicada a borrador y saca su reporte en audio automático (mismo titular)."""
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "select": "id"}, {"publicable": False})
+    if not ok or not res:
+        return False, str(res or "No se encontró la noticia.")
+    listar_eventos_admin.clear()
+    cargar_actualidad_publicada.clear()
+    aviso = ""
+    try:
+        from napo_reporte_noticia import _clave
+        from napo_reportes import eliminar_reporte, listar_reportes
+        for rep in listar_reportes(100) or []:
+            if _clave(rep.get("titular")) == _clave(titular):
+                eliminar_reporte(rep["id"])
+    except Exception as exc:
+        aviso = f" (no se pudo sacar su reporte en audio: {type(exc).__name__}; borralo desde Reportes)"
+    return True, "La noticia volvió a borrador" + aviso + "."
+
+
+_ULTIMA_REVISION = [0.0]
+
+
+def revisar_programadas_en_segundo_plano(cada_segundos: int = 300):
+    """Mira si hay noticias programadas para publicar, como mucho cada 5 minutos, sin hacer esperar a nadie."""
+    import threading
+    import time
+
+    if time.time() - _ULTIMA_REVISION[0] < cada_segundos:
+        return
+    _ULTIMA_REVISION[0] = time.time()
+
+    def _tarea():
+        try:
+            publicar_programadas()
+        except Exception:
+            pass  # si falla, se reintenta en la próxima revisión
+
+    threading.Thread(target=_tarea, daemon=True).start()
+
+
+def publicar_programadas() -> int:
+    """Publica los borradores cuya hora programada ya pasó, con su reporte en audio. Devuelve cuántos publicó.
+
+    Corre en segundo plano al abrir el sitio (Streamlit no tiene un reloj propio): una noticia programada
+    se publica con la primera visita después de su hora.
+    """
+    from datetime import datetime, timezone
+
+    if not _credenciales():
+        return 0
+    ahora = datetime.now(timezone.utc).isoformat()
+    ok, filas = _get("actualidad_eventos", {"select": "id,estado_editorial", "publicable": "eq.false",
+                                            "publicar_programado_en": f"lte.{ahora}", "limit": "10"})
+    if not ok or not filas:
+        return 0
+    publicadas = 0
+    for fila in filas:
+        if fila.get("estado_editorial") == "en_verificacion":
+            continue  # nunca se publica algo sin verificar
+        ok_pub, _ = publicar_evento(fila["id"])
+        if ok_pub:
+            publicadas += 1
+            _patch("actualidad_eventos", {"id": f"eq.{fila['id']}"}, {"publicar_programado_en": None})
+            _crear_reportes([fila["id"]])
+    return publicadas
 
 
 def guardar_imagen(evento_id: str, url: str, credito: str) -> tuple[bool, Any]:
@@ -342,6 +451,76 @@ def _mostrar_error(resultado: Any):
         st.error(texto[:700])
 
 
+TIPOS_VINCULO = {"directo": "Directo (la noticia es sobre esta empresa)",
+                 "transversal": "De costado (la alcanza por su sector o negocio)",
+                 "benchmark": "Referencia (índice o ETF que sirve de comparación)"}
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def activos_vinculados(ids: tuple[str, ...]) -> dict[str, list[str]]:
+    """{evento_id: [tickers vigentes]} de una sola consulta."""
+    if not ids:
+        return {}
+    ok, filas = _get("actualidad_evento_activos", {"select": "evento_id,ticker", "vigente": "eq.true",
+                                                    "evento_id": "in.(" + ",".join(ids) + ")"})
+    salida: dict[str, list[str]] = {}
+    for f in (filas if ok else []):
+        salida.setdefault(str(f.get("evento_id")), []).append(str(f.get("ticker")))
+    return salida
+
+
+def vincular_activos(evento_id: str, tickers: list[str], tipo: str, justificacion: str) -> tuple[bool, Any]:
+    """Suma activos vinculados a una noticia (si ya estaba, no lo duplica)."""
+    justificacion = str(justificacion or "").strip()
+    tickers = [t for t in dict.fromkeys(str(x).upper() for x in tickers) if t in ACTIVOS]
+    if not tickers:
+        return False, "Elegí al menos un activo."
+    if not justificacion:
+        return False, "Escribí por qué se vinculan (se muestra como explicación editorial)."
+    if tipo not in TIPOS_VINCULO:
+        return False, "Elegí el tipo de vínculo."
+    cred = _credenciales()
+    if not cred:
+        return False, "Falta la credencial privada de Actualidad (SUPABASE_API_KEY)."
+    base, key = cred
+    filas = [{"evento_id": evento_id, "ticker": t, "nombre_activo": ACTIVOS[t]["nombre"],
+              "mercado": "BYMA" if ACTIVOS[t]["tipo"] != "CEDEAR" else "CEDEAR", "tipo_vinculo": tipo,
+              "relevancia": "alta" if tipo == "directo" else "media", "justificacion": justificacion[:300],
+              "vigente": True} for t in tickers]
+    try:
+        r = requests.post(f"{base}/rest/v1/actualidad_evento_activos", headers={
+            **_headers(key), "Prefer": "resolution=ignore-duplicates,return=minimal"},
+            params={"on_conflict": "evento_id,ticker"}, json=filas, timeout=20)
+    except requests.RequestException as exc:
+        return False, f"No se pudo conectar con Supabase ({type(exc).__name__})."
+    if r.status_code >= 400:
+        return False, f"Supabase respondió HTTP {r.status_code}: {r.text[:300]}"
+    activos_vinculados.clear()
+    cargar_actualidad_publicada.clear()
+    return True, f"Se vincularon {len(tickers)} activo(s)."
+
+
+def _editor_activos(evento: dict, actuales: list[str]):
+    """Ventanita para sumar las empresas que la noticia alcanza (por ejemplo, todos los bancos)."""
+    eid = evento["id"]
+    etiqueta = "🏷️ Activos vinculados" + (f" ({len(actuales)})" if actuales else "")
+    with st.popover(etiqueta):
+        st.caption("Vinculados ahora: " + (", ".join(actuales) if actuales else "ninguno") +
+                   ". Sumá todas las empresas que la noticia toca, de lleno o de costado.")
+        sectores = sorted({a["sector"] for a in ACTIVOS.values()})
+        sector = st.selectbox("Atajo: todo un sector", ["(ninguno)"] + sectores, key=f"vinc_sec_{eid}")
+        sugeridos = [t for t, a in ACTIVOS.items() if a["sector"] == sector and t not in actuales]
+        elegidos = st.multiselect("Activos a sumar", [t for t in ACTIVOS if t not in actuales], default=sugeridos,
+                                  key=f"vinc_sel_{eid}_{sector}",
+                                  format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}")
+        tipo = st.selectbox("Tipo de vínculo", list(TIPOS_VINCULO), index=1, format_func=TIPOS_VINCULO.get,
+                            key=f"vinc_tipo_{eid}")
+        justificacion = st.text_input("Por qué se vinculan", key=f"vinc_just_{eid}",
+                                      placeholder="Ej.: la medida alcanza a todos los bancos que operan en el país")
+        if st.button("Vincular", key=f"vinc_ok_{eid}", type="primary"):
+            _ejecutar(vincular_activos, eid, elegidos, tipo, justificacion, exito=f"Listo: se sumaron {len(elegidos)} activo(s).")
+
+
 def _editor_imagen(evento: dict):
     """Ventanita para cargar la imagen de portada de una noticia (migración v12)."""
     evento_id = evento["id"]
@@ -377,35 +556,21 @@ def _seccion_revision():
 
     borradores = [e for e in eventos if not e.get("publicable")]
     publicados = [e for e in eventos if e.get("publicable")]
+    vinculos = activos_vinculados(tuple(str(e["id"]) for e in eventos[:40]))
     if borradores:
         st.markdown("**Pendientes de revisión / publicación**")
         for evento in borradores:
             with st.container(border=True):
-                st.markdown(f"**{evento.get('titular', 'Sin titular')}**")
+                st.markdown(f"{_etiqueta_borrador(evento)} **{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ALCANCES.get(evento.get('alcance'), evento.get('alcance'))} · {ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · Importancia {evento.get('importancia', 'media')}")
                 st.write(str(evento.get("resumen_actual") or ""))
-                if evento.get("estado_editorial") == "en_verificacion":
-                    st.warning("Todavía está en verificación. Agregá una corroboración o cambiá su estado mediante una actualización antes de publicar.")
+                from napo_reporte_noticia import extraer_por_que
+                por_que = extraer_por_que(evento.get("notas_editoriales_internas"))
+                st.caption("🎧 ¿Por qué importa? (va al reporte en audio): " + por_que if por_que else
+                           "🎧 Sin «¿Por qué importa?»: el reporte en audio va a tener solo el resumen.")
                 _editor_imagen(evento)
-                c1, c2 = st.columns([1, 5])
-                with c1:
-                    deshabilitado = evento.get("estado_editorial") == "en_verificacion" or evento.get("vigencia") == "archivada"
-                    if st.button("Publicar", key=f"act_pub_{evento['id']}", disabled=deshabilitado):
-                        with st.spinner("Publicando y creando el reporte en audio..."):
-                            ok_pub, res_pub = publicar_evento(evento["id"])
-                            if ok_pub:
-                                creados, errores = _crear_reportes([evento["id"]])
-                        if ok_pub:
-                            if creados:
-                                _flash("success", "Noticia publicada, con su reporte en audio en la sección Reportes.")
-                            else:
-                                _flash("warning", "Noticia publicada, pero no se pudo crear su reporte en audio: "
-                                       + (" | ".join(errores) or "probá con «Crear los reportes que faltan»."))
-                            st.rerun()
-                        else:
-                            _mostrar_error(res_pub)
-                with c2:
-                    st.caption(f"ID: {evento.get('id')} · Creado: {evento.get('creado_en', '')}")
+                _editor_activos(evento, vinculos.get(str(evento["id"]), []))
+                _acciones_borrador(evento)
     else:
         st.success("No hay borradores pendientes.")
 
@@ -417,6 +582,99 @@ def _seccion_revision():
                 st.markdown(f"**{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · {VIGENCIAS.get(evento.get('vigencia'), evento.get('vigencia'))} · {evento.get('actualizado_en', '')}")
                 _editor_imagen(evento)
+                _editor_activos(evento, vinculos.get(str(evento["id"]), []))
+                _accion_despublicar(evento)
+
+
+def _fecha_programada(evento: dict):
+    from datetime import datetime
+
+    from napo_config import TZ_ARG
+    valor = evento.get("publicar_programado_en")
+    if not valor:
+        return None
+    try:
+        return datetime.fromisoformat(str(valor).replace("Z", "+00:00")).astimezone(TZ_ARG)
+    except ValueError:
+        return None
+
+
+def _etiqueta_borrador(evento: dict) -> str:
+    cuando = _fecha_programada(evento)
+    return f":blue-badge[📅 Programada · {cuando:%d/%m %H:%M}]" if cuando else ":gray-badge[📝 Borrador]"
+
+
+def _ejecutar(funcion, *args, exito: str):
+    ok, res = funcion(*args)
+    if ok:
+        _flash("success", res if isinstance(res, str) and exito == "" else exito)
+        st.rerun()
+    else:
+        _mostrar_error(res)
+
+
+def _acciones_borrador(evento: dict):
+    """Como en WordPress: Publicar ahora · Programar · Eliminar. El borrador queda guardado mientras tanto."""
+    from datetime import datetime, timedelta
+
+    from napo_config import TZ_ARG
+    eid = evento["id"]
+    sin_verificar = evento.get("estado_editorial") == "en_verificacion"
+    if sin_verificar:
+        st.warning("Todavía está en verificación: para publicarla o programarla, primero agregá una corroboración "
+                   "o cambiá su estado con una actualización.")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        deshabilitado = sin_verificar or evento.get("vigencia") == "archivada"
+        if st.button("🚀 Publicar ahora", key=f"act_pub_{eid}", disabled=deshabilitado, type="primary",
+                     use_container_width=True):
+            with st.spinner("Publicando y creando el reporte en audio..."):
+                ok_pub, res_pub = publicar_evento(eid)
+                creados, errores = _crear_reportes([eid]) if ok_pub else (0, [])
+            if ok_pub:
+                if evento.get("publicar_programado_en"):
+                    programar_evento(eid, None)
+                if creados:
+                    _flash("success", "Noticia publicada, con su reporte en audio en la sección Reportes.")
+                else:
+                    _flash("warning", "Noticia publicada, pero no se pudo crear su reporte en audio: "
+                           + (" | ".join(errores) or "probá con «Crear los reportes que faltan»."))
+                st.rerun()
+            else:
+                _mostrar_error(res_pub)
+    with c2:
+        with st.popover("📅 Programar", use_container_width=True, disabled=sin_verificar):
+            actual = _fecha_programada(evento)
+            if actual:
+                st.caption(f"Se publica sola el {actual:%d/%m a las %H:%M} (hora Argentina), con su reporte en audio.")
+            base = actual or (datetime.now(TZ_ARG) + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
+            dia = st.date_input("Día", value=base.date(), key=f"prog_dia_{eid}", format="DD/MM/YYYY")
+            hora = st.time_input("Hora (Argentina)", value=base.time(), key=f"prog_hora_{eid}", step=900)
+            if st.button("Programar", key=f"prog_ok_{eid}", type="primary", use_container_width=True):
+                cuando = datetime.combine(dia, hora, tzinfo=TZ_ARG)
+                if cuando <= datetime.now(TZ_ARG):
+                    st.error("Elegí un momento futuro. Para publicar ya, usá «Publicar ahora».")
+                else:
+                    _ejecutar(programar_evento, eid, cuando, exito=f"Programada para el {cuando:%d/%m a las %H:%M}.")
+            if actual and st.button("Quitar la programación", key=f"prog_no_{eid}", use_container_width=True):
+                _ejecutar(programar_evento, eid, None, exito="Se quitó la programación: queda como borrador.")
+            st.caption("Se publica con la primera visita al sitio después de esa hora.")
+    with c3:
+        with st.popover("🗑️ Eliminar", use_container_width=True):
+            st.markdown("**¿Eliminar este borrador?**")
+            st.caption("Se borra para siempre, con sus fuentes. No se puede deshacer.")
+            if st.button("Sí, eliminar", key=f"act_del_{eid}", type="primary", use_container_width=True):
+                _ejecutar(eliminar_borrador, eid, exito=f"Se eliminó «{str(evento.get('titular', ''))[:60]}».")
+
+
+def _accion_despublicar(evento: dict):
+    with st.popover("↩️ Volver a borrador"):
+        st.markdown("**¿Sacarla del sitio?**")
+        st.caption("Deja de verse en Actualidad y se borra su reporte en audio automático. Queda como borrador: "
+                   "la podés corregir y volver a publicar (lo que ya se publicó no se elimina). Si el problema es un error en la noticia, "
+                   "mejor publicá una corrección: así queda registro.")
+        if st.button("Sí, volver a borrador", key=f"act_despub_{evento['id']}", type="primary"):
+            _ejecutar(despublicar_evento, evento["id"], str(evento.get("titular", "")), exito="")
 
 
 def _crear_reportes(ids: list[str] | None = None) -> tuple[int, list[str]]:
@@ -513,7 +771,7 @@ def _titulares_existentes() -> set[str]:
 
 CAMPOS_CARGA = ("titular", "resumen", "alcance", "paises", "sectores", "importancia", "fecha_hecho", "tipo_fuente",
                 "fuente_nombre", "fuente_titulo", "fuente_url", "nota_fuente", "nota_interna", "activos_tickers",
-                "activos_justificacion", "activos_tipo", "activos_relevancia")
+                "activos_justificacion", "activos_tipo", "activos_relevancia", "por_que_importa")
 
 
 def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[list[dict], str | None]:
@@ -642,6 +900,9 @@ def _seccion_carga_multiple():
                 st.error(" ".join(n["errores"]))
             else:
                 url = str(n["datos"].get("fuente_url", ""))
+                if n["datos"].get("por_que_importa"):
+                    st.caption("🎧 ¿Por qué importa? (interpretación, va al reporte en audio): "
+                               + str(n["datos"]["por_que_importa"]))
                 st.markdown(f"✅ Lista para guardar · [abrir la fuente original]({url})")
                 validas.append(n["datos"])
     huella = hash(texto.strip() + estado)
@@ -715,6 +976,10 @@ def _seccion_macro():
             fuente_titulo = st.text_input("Título original de la publicación", key=f"macro_ftitulo_{n}")
             fuente_url = st.text_input("URL de la publicación original", key=f"macro_furl_{n}")
         nota_fuente = st.text_input("Nota de verificación de la fuente (opcional)", key=f"macro_nota_{n}")
+        por_que_importa = st.text_area(
+            "¿Por qué importa? (opcional · interpretación para el reporte en audio, máx. 500 caracteres)",
+            key=f"macro_porque_{n}", height=80,
+            help="A quién afecta y por qué. Sin «alcista/bajista», sin recomendar y sin anticipar precios.")
         nota_interna = st.text_input("Nota interna (no se publica)", key=f"macro_interna_{n}")
         guardar = st.form_submit_button("Guardar borrador de noticia", type="primary", use_container_width=True)
     if not guardar:
@@ -728,7 +993,7 @@ def _seccion_macro():
             "paises": paises, "sectores": sectores, "estado": estado, "importancia": importancia,
             "tipo_fuente": tipo_fuente, "fuente_nombre": fuente_nombre,
             "fuente_titulo": fuente_titulo, "fuente_url": fuente_url,
-            "nota_fuente": nota_fuente, "nota_interna": nota_interna,
+            "nota_fuente": nota_fuente, "nota_interna": nota_interna, "por_que_importa": por_que_importa,
             "fecha_hecho": fecha_hecho, "activos_tickers": activos_tickers,
             "activos_justificacion": activos_justificacion, "activos_tipo": activos_tipo,
             "activos_relevancia": activos_relevancia,

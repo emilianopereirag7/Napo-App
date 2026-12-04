@@ -106,23 +106,17 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
             hablado[0] = hablado[0][:1].lower() + hablado[0][1:]
             voz.append("Entre las acciones y cedears más operados, " + " ".join(hablado))
 
-    # Última noticia verificada
+    # Última noticia verificada: solo si es de hoy (una de ayer no se presenta como novedad)
     if eventos:
-        hoy = datetime.now(TZ_ARG).date()
+        from napo_actualidad import es_de_hoy, _parse_fecha
 
-        def _fecha(e):
-            try:
-                return datetime.fromisoformat(str(e.get("updated_at")).replace("Z", "+00:00")).astimezone(TZ_ARG)
-            except (TypeError, ValueError):
-                return None
-
-        recientes = sorted((e for e in eventos if _fecha(e)), key=_fecha, reverse=True)
-        de_hoy = [e for e in recientes if _fecha(e).date() == hoy]
-        if recientes:
-            titulo = str(recientes[0].get("title", "")).strip().rstrip(".")
-            cuantas = f"Hoy hay {len(de_hoy)} {'noticia actualizada' if len(de_hoy) == 1 else 'noticias actualizadas'}. " if de_hoy else ""
+        de_hoy = sorted((e for e in eventos if es_de_hoy(e) and e.get("title")),
+                        key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
+        if de_hoy:
+            titulo = str(de_hoy[0].get("title", "")).strip().rstrip(".")
+            cuantas = f"Hoy hay {len(de_hoy)} {'noticia' if len(de_hoy) == 1 else 'noticias'}. "
             frases.append(("Última noticia", f"{cuantas}«{titulo}»."))
-            voz.append(f"Y en las noticias verificadas, lo último es: {titulo}.")
+            voz.append(f"Y en las noticias verificadas de hoy, lo último es: {titulo}.")
 
     texto_voz = ""
     if frases:
@@ -173,15 +167,28 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
     if total > maximo_voz:
         voz.append(f"Y tenés {total - maximo_voz} más en la lista.")
 
-    # noticias publicadas que nombran a tus activos
+    # contexto: cómo les fue a los índices (así hay reporte aunque no haya noticias de tus activos)
+    contexto_pantalla, contexto_voz = [], []
+    for nombre, simbolo in (("Merval", "^MERV"), ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC")):
+        r = resumen_serie(serie_activo(precios, simbolo))
+        if r:
+            contexto_pantalla.append(f"{nombre} {_mueve(r['var'])}")
+            contexto_voz.append(f"el {nombre} {_mueve(r['var'])}")
+    if contexto_pantalla:
+        frases.append(("Contexto", "; ".join(contexto_pantalla) + "."))
+        voz.append("Para tener contexto: " + ", ".join(contexto_voz[:-1]) + (" y " if len(contexto_voz) > 1 else "")
+                   + contexto_voz[-1] + ".")
+
+    # noticias publicadas de hoy que nombran a tus activos
     if eventos:
+        from napo_actualidad import es_de_hoy
         seguidos = {t.upper() for t in tickers}
-        propias = [e for e in eventos if seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
+        propias = [e for e in eventos if es_de_hoy(e) and seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
         if propias:
             ultima = max(propias, key=lambda e: str(e.get("updated_at") or ""))
             titulo = str(ultima.get("title", "")).strip().rstrip(".")
-            frases.append(("Noticias", f"{len(propias)} sobre tus activos. La última: «{titulo}»."))
-            voz.append(f"Sobre tus activos, la última noticia es: {titulo}.")
+            frases.append(("Noticias", f"{len(propias)} de hoy sobre tus activos. La última: «{titulo}»."))
+            voz.append(f"Sobre tus activos, la última noticia de hoy es: {titulo}.")
 
     texto_voz = preparar_para_voz(
         "Hola. Estos son tus activos hoy. " + " ".join(voz)

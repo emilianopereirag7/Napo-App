@@ -136,11 +136,12 @@ def reporte_html(rep: dict, parte: str = "cabeza", precio: dict | None = None) -
                 f'<b>{fmt_pesos(precio["ultimo"])}</b>{pastilla}</div>'
                 f'<div class="napo-rep-spark">{sparkline_svg(precio["serie"])}<small>último mes</small></div></div>'
             )
+        abre, cierra = _abrir(ticker, "napo-rep-link")
+        etiqueta = f'<span class="napo-tag">{html.escape(ticker)}</span>' if nombre and nombre != ticker else ""
         return (
             '<div class="napo-rep2">'
-            f'<div class="napo-rep-head"><span class="napo-rep-id">{avatar_html(ticker, 34)}'
-            f'<span><b class="napo-rep-emp">{html.escape(nombre or ticker)}</b>'
-            + (f'<span class="napo-tag">{html.escape(ticker)}</span>' if nombre and nombre != ticker else "") + '</span></span>'
+            f'<div class="napo-rep-head">{abre}<span class="napo-rep-id">{avatar_html(ticker, 34)}'
+            f'<span><b class="napo-rep-emp">{html.escape(nombre or ticker)}</b>{etiqueta}</span></span>{cierra}'
             f'<span class="napo-rep-fecha">{fecha.strftime("%d/%m · %H:%M") if fecha else ""}</span></div>'
             f'<div class="napo-rep-titular">{html.escape(str(rep.get("titular", "")))}</div>{bajada}{mercado}</div>'
         )
@@ -552,12 +553,59 @@ def _hay(valor) -> bool:
     return valor is not None and valor == valor  # descarta None y NaN
 
 
+def _extra_lista() -> str:
+    """«&mis=…&listas=…» para que un link que recarga la página no pierda la lista de Mis activos."""
+    from urllib.parse import quote
+
+    try:
+        import streamlit as st
+
+        from napo_seguimiento import escribir_listas
+        mis = ",".join(st.session_state.get("activos_seguidos", []))
+        listas = escribir_listas(st.session_state.get("listas", {}))
+    except Exception:
+        return ""
+    return (f"&mis={quote(mis, safe=',')}" if mis else "") + (f"&listas={quote(listas)}" if listas else "")
+
+
+def href_activo(ticker: str) -> str:
+    """Link a la ficha del activo en el Explorador (vacío si no es un activo de Lepo). Ya escapado para HTML."""
+    from urllib.parse import quote
+
+    from napo_config import ACTIVOS
+    t = str(ticker or "").upper()
+    if t not in ACTIVOS:
+        return ""
+    return html.escape(f"?s=explorador&a={quote(t)}&ref=lepo{_extra_lista()}", quote=True)
+
+
+def _abrir(ticker: str, clase: str, extra_attrs: str = "") -> tuple[str, str]:
+    """(<a … o <div …, cierre) para envolver una pieza con el link a la ficha, si corresponde."""
+    href = href_activo(ticker)
+    if href:
+        nombre = html.escape(str(ticker), quote=True)
+        return (f'<a class="{clase} napo-link-activo" href="{href}" target="_self" '
+                f'aria-label="Ver la ficha de {nombre}"{extra_attrs}>', "</a>")
+    return f'<div class="{clase}"{extra_attrs}>', "</div>"
+
+
+def logo_link_html(ticker: str, tam: int = 24) -> str:
+    """Logo chico que lleva a la ficha del activo (en las tarjetas de noticias)."""
+    href = href_activo(ticker)
+    logo = avatar_html(ticker, tam)
+    if not href:
+        return logo
+    return (f'<a class="napo-logo-link" href="{href}" target="_self" '
+            f'title="Ver {html.escape(str(ticker), quote=True)}">{logo}</a>')
+
+
 def fila_activo_html(ticker: str, nombre: str, detalle: str, derecha: str, var=None) -> str:
     pastilla = pill_html(var) if _hay(var) else ""
+    abre, cierra = _abrir(ticker, "napo-fila", f' data-t="{html.escape(ticker)}"')
     return (
-        f'<div class="napo-fila" data-t="{html.escape(ticker)}">{avatar_html(ticker)}'
+        f'{abre}{avatar_html(ticker)}'
         f'<div class="napo-fila-t"><b>{html.escape(nombre)}</b><span>{html.escape(detalle)}</span></div>'
-        f'<div class="napo-fila-d"><b>{html.escape(derecha)}</b>{pastilla}</div></div>'
+        f'<div class="napo-fila-d"><b>{html.escape(derecha)}</b>{pastilla}</div>{cierra}'
     )
 
 
@@ -568,29 +616,147 @@ def lista_activos_html(filas: list) -> str:
 
 def movers_html(items: list) -> str:
     """Fila que se desliza con los activos que más se mueven. items: (ticker, nombre, variación)."""
-    tarjetas = "".join(
-        f'<div class="napo-mv" data-t="{html.escape(t)}">{avatar_html(t, 34)}<b>{html.escape(t)}</b>'
-        f'<span>{html.escape(n)}</span>{pill_html(v)}</div>'
-        for t, n, v in items
-    )
+    tarjetas = ""
+    for t, n, v in items:
+        abre, cierra = _abrir(t, "napo-mv", f' data-t="{html.escape(t)}"')
+        tarjetas += f'{abre}{avatar_html(t, 34)}<b>{html.escape(t)}</b><span>{html.escape(n)}</span>{pill_html(v) if _hay(v) else ""}{cierra}'
+
     return f'<div class="napo-movers">{tarjetas}</div>'
+
+
+def indices_html(precios) -> str:
+    """«Índices del día»: tarjetas con el valor, la variación y el minigráfico del último mes (solo datos reales)."""
+    from napo_config import INDICES_MARQUESINA
+    tarjetas = ""
+    for nombre, simbolo, prefijo, decimales in INDICES_MARQUESINA:
+        df = serie_activo(precios, simbolo)
+        r = resumen_serie(df)
+        if not r:
+            continue
+        serie = df["Close"].tail(22).tolist()
+        clase = "sube" if r["var"] >= 0 else "baja"
+        tarjetas += (f'<div class="napo-ix {clase}"><small>{html.escape(nombre)}</small>'
+                     f'<b>{html.escape(prefijo)}{fmt_numero(r["ultimo"], decimales)}</b>{pill_html(r["var"])}'
+                     f'<div class="napo-ix-spark">{sparkline_svg(serie, 200, 40)}</div></div>')
+    return f'<div class="napo-ixs">{tarjetas}</div>' if tarjetas else ""
+
+
+def grilla_logos_html(items: list) -> str:
+    """Grilla de logos redondos con ticker y variación (como los «destacados» de una app). items: (ticker, var)."""
+    celdas = ""
+    for t, v in items:
+        abre, cierra = _abrir(t, "napo-gl-item")
+        var = (f'<span class="{"napo-up" if v >= 0 else "napo-down"}">{fmt_var(v)}</span>' if _hay(v) else "")
+        celdas += f'{abre}<span class="napo-gl-logo">{avatar_html(t, 48)}</span><b>{html.escape(t)}</b>{var}{cierra}'
+    return f'<div class="napo-gl">{celdas}</div>'
+
+
+def resultados_html(items: list) -> str:
+    """Tarjetas de «Próximos resultados»: logo, empresa y fecha estimada. items: dicts de napo_calendario.agenda."""
+    from napo_config import ACTIVOS
+    meses = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+    tarjetas = ""
+    for i in items:
+        t = i["ticker"]
+        abre, cierra = _abrir(t, "napo-res-card")
+        nombre = ACTIVOS.get(t, {}).get("nombre", t)
+        tarjetas += (f'{abre}<div class="napo-res-card-top">{avatar_html(t, 40)}<div><b>{html.escape(t)}</b>'
+                     f'<small>{html.escape(nombre)}</small></div></div>'
+                     f'<div class="napo-res-card-fecha">{i["fecha"].day:02d} {meses[i["fecha"].month - 1]}</div>'
+                     f'<span>Presenta resultados · fecha estimada</span>{cierra}')
+    return f'<div class="napo-res-cards" role="region" aria-label="Próximos resultados" tabindex="0">{tarjetas}</div>'
+
+
+def aprende_html(items: list) -> str:
+    """Carrusel «Aprendé en un minuto»: tarjetas cortas para quien recién empieza. items: (emoji, título, texto)."""
+    tarjetas = "".join(
+        f'<div class="napo-ap c{n % 4}"><div class="napo-ap-e" aria-hidden="true">{e}</div><b>{html.escape(t)}</b>'
+        f'<p>{html.escape(x)}</p></div>' for n, (e, t, x) in enumerate(items))
+    return f'<div class="napo-aps" role="region" aria-label="Aprendé en un minuto" tabindex="0">{tarjetas}</div>'
+
+
+def id_youtube(url: str) -> str:
+    """ID de un video de YouTube a partir de su link (watch, youtu.be, shorts o embed); vacío si no lo es."""
+    import re
+    m = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})", str(url or ""))
+    return m.group(1) if m else ""
+
+
+def leer_videos(texto: str) -> list[tuple[str, str, str]]:
+    """«Título | link | canal» por renglón → [(título, id, canal)]. Renglones sin link válido se ignoran."""
+    salida = []
+    for linea in str(texto or "").splitlines():
+        partes = [p.strip() for p in linea.split("|")]
+        if len(partes) >= 2 and id_youtube(partes[1]):
+            salida.append((partes[0] or "Video", id_youtube(partes[1]), partes[2] if len(partes) > 2 else ""))
+    return salida[:12]
+
+
+def videos_html(videos: list[tuple[str, str, str]]) -> str:
+    """Carrusel de videos: miniatura de YouTube + título; abre el video en YouTube (pestaña nueva)."""
+    tarjetas = "".join(
+        f'<a class="napo-vid" href="https://www.youtube.com/watch?v={vid}" target="_blank" rel="noopener noreferrer" '
+        f'aria-label="Ver en YouTube: {html.escape(t, quote=True)}">'
+        f'<span class="napo-vid-img" style="background-image:url(\'https://i.ytimg.com/vi/{vid}/hqdefault.jpg\')">'
+        f'<i aria-hidden="true">▶</i></span><b>{html.escape(t)}</b>'
+        + (f'<small>{html.escape(c)}</small>' if c else "") + '</a>'
+        for t, vid, c in videos)
+    return f'<div class="napo-vids" role="region" aria-label="Videos para aprender" tabindex="0">{tarjetas}</div>'
 
 
 def titulo_app(texto: str) -> str:
     return f'<div class="napo-sec">{html.escape(texto)}</div>'
 
 
-def hero_html() -> str:
-    """Portada del inicio: propuesta de valor y tres razones para confiar."""
+def _chip_dato(etiqueta: str, valor: str, clase: str) -> str:
+    return f'<div class="napo-hv-chip {clase}"><small>{html.escape(etiqueta)}</small><b>{html.escape(valor)}</b></div>'
+
+
+def hero_html(dolares=None, riesgo_pais=None) -> str:
+    """Portada del inicio: la propuesta a la izquierda y una escena animada a la derecha.
+
+    La escena (tarjeta de celular con una línea que se dibuja y un reproductor con barras que se mueven) es
+    ilustrativa y va oculta para lectores de pantalla. Las etiquetas flotantes muestran datos reales del día:
+    si falta un dato, esa etiqueta no aparece (nunca se inventa).
+    """
+    chips = []
+    mep = (dolares or {}).get("bolsa") or {}
+    ccl = (dolares or {}).get("contadoconliqui") or {}
+    if mep.get("venta") is not None:
+        chips.append(_chip_dato("Dólar MEP", f"$ {fmt_numero(mep['venta'], 0)}", "c1"))
+    if riesgo_pais and riesgo_pais.get("valor") is not None:
+        chips.append(_chip_dato("Riesgo país", f"{int(round(riesgo_pais['valor']))} pb", "c2"))
+    if ccl.get("venta") is not None:
+        chips.append(_chip_dato("Dólar CCL", f"$ {fmt_numero(ccl['venta'], 0)}", "c3"))
+    barras = "".join(f'<i style="animation-delay:-{d}s"></i>' for d in (0.0, 0.35, 0.7, 0.2, 0.55, 0.9, 0.15, 0.45, 0.8, 0.3))
+    escena = (
+        '<div class="napo-hv" aria-hidden="true">'
+        '<div class="napo-hv-orbe"></div>'
+        '<div class="napo-hv-tel">'
+        f'<div class="napo-hv-top"><span class="napo-hv-logo">{LOGO_SVG}</span><b>Lepo</b><em>● hoy</em></div>'
+        '<svg class="napo-hv-linea" viewBox="0 0 300 110" preserveAspectRatio="none">'
+        '<defs><linearGradient id="napoHvG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4058F2" stop-opacity=".35"/>'
+        '<stop offset="1" stop-color="#4058F2" stop-opacity="0"/></linearGradient></defs>'
+        '<path class="area" d="M0,82 C30,78 45,60 70,64 C95,68 105,40 135,44 C165,48 175,70 200,58 C225,46 240,22 270,26 L300,18 L300,110 L0,110 Z"/>'
+        '<path class="trazo" d="M0,82 C30,78 45,60 70,64 C95,68 105,40 135,44 C165,48 175,70 200,58 C225,46 240,22 270,26 L300,18"/>'
+        '</svg>'
+        f'<div class="napo-hv-player"><span class="napo-hv-play">▶</span><div><b>El mercado hoy</b><small>en un minuto</small></div>'
+        f'<span class="napo-hv-eq">{barras}</span></div>'
+        '</div>'
+        + "".join(chips) +
+        '</div>'
+    )
     return (
-        '<div class="napo-hero">'
-        '<div class="napo-hero-eyebrow">Información financiera verificable · Argentina</div>'
-        '<div class="napo-hero-h1" role="heading" aria-level="1">El mercado, claro y con las fuentes a la vista.</div>'
-        '<p class="napo-hero-p">Noticias verificadas, cotizaciones y resúmenes en audio en castellano rioplatense. '
-        'Separamos el hecho de la interpretación, para que decidas con información y no con ruido.</p>'
-        '<div class="napo-hero-chips">'
-        '<span>🔎 Fuentes verificables</span><span>🎧 Resúmenes en audio</span>'
-        '<span>🇦🇷 Mercado argentino</span><span>🎓 Contenido educativo</span></div></div>'
+        '<div class="napo-hero napo-hero2">'
+        '<div class="napo-hero-txt">'
+        '<div class="napo-hero-eyebrow">Mercado argentino · noticias con fuente · audio</div>'
+        '<div class="napo-hero-h1" role="heading" aria-level="1">El mercado,<br><em>para escuchar.</em></div>'
+        '<p class="napo-hero-p">Lo que pasa con el dólar, las acciones y tus activos, verificado y contado en audio en '
+        'castellano rioplatense. Gratis y sin registrarte.</p>'
+        '<div class="napo-hero-chips"><span>🔎 Fuentes a la vista</span><span>🎧 Todo se puede escuchar</span>'
+        '<span>📌 Tus activos, sin registrarte</span></div>'
+        '</div>'
+        f'{escena}</div>'
     )
 
 
@@ -781,11 +947,11 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
                 clase = " big" if m >= umbral_grande and m > 0 else " wide" if m >= umbral_ancho and m > 0 else ""
             ticker = html.escape(str(fila["Ticker"]))
             nombre = html.escape(str(fila.get("Activo", fila["Ticker"])))
+            abre, cierra = _abrir(str(fila["Ticker"]), f"napo-tile{clase}",
+                                  f' style="background:{_color_var(var)}" title="{ticker} · {nombre} · {fmt_var(var)}"')
             casilleros.append(
-                f'<div class="napo-tile{clase}" style="background:{_color_var(var)}" '
-                f'title="{ticker} · {nombre} · {fmt_var(var)}">'
-                f'<div class="napo-tile-top">{avatar_html(str(fila["Ticker"]), 30 if clase == " big" else 22)}<b>{ticker}</b></div>'
-                f'<div class="napo-tile-var">{fmt_var(var)}</div></div>'
+                f'{abre}<div class="napo-tile-top">{avatar_html(str(fila["Ticker"]), 30 if clase == " big" else 22)}<b>{ticker}</b></div>'
+                f'<div class="napo-tile-var">{fmt_var(var)}</div>{cierra}'
             )
         prom = sum(float(f["Variación (%)"]) for f in filas) / len(filas)
         clase_prom = "napo-up" if prom >= 0 else "napo-down"
@@ -801,10 +967,10 @@ def tabla_mercado_html(df) -> str:
     filas = []
     for _, r in df.iterrows():
         ticker = str(r["Ticker"])
+        abre, cierra = _abrir(ticker, "napo-td-link")
         filas.append(
-            "<tr>"
-            f'<td class="activo">{avatar_html(ticker, 30)}<div><b>{html.escape(ticker)}</b>'
-            f'<span>{html.escape(str(r.get("Activo", "")))}</span></div></td>'
+            f'<tr><td class="activo">{abre}{avatar_html(ticker, 30)}<div><b>{html.escape(ticker)}</b>'
+            f'<span>{html.escape(str(r.get("Activo", "")))}</span></div>{cierra}</td>'
             f'<td>{html.escape(fmt_pesos(r["Último"]))}</td>'
             f'<td>{pill_html(float(r["Variación (%)"]))}</td>'
             f'<td class="sec">{fmt_numero(r["Volumen"], 0)}</td>'
@@ -836,8 +1002,8 @@ def tarjeta_activo_html(fila: dict) -> str:
                if _hay(fila.get("precio_usd_ccl")) else "")
     return (
         '<div class="napo-act">'
-        f'<div class="napo-act-top">{avatar_html(ticker, 44)}<div class="napo-act-nombre"><b>{html.escape(str(fila["nombre"]))}</b>'
-        f'<span>{html.escape(ticker)} · {html.escape(str(fila.get("tipo", "")))}</span></div></div>'
+        f'{_abrir(ticker, "napo-act-top")[0]}{avatar_html(ticker, 44)}<div class="napo-act-nombre"><b>{html.escape(str(fila["nombre"]))}</b>'
+        f'<span>{html.escape(ticker)} · {html.escape(str(fila.get("tipo", "")))}</span></div>{_abrir(ticker, "napo-act-top")[1]}'
         f'{precio}{usd}'
         f'<div class="napo-act-pers">{_pastilla_periodo("Día", fila.get("var_dia"))}'
         f'{_pastilla_periodo("Semana", fila.get("var_semana"))}{_pastilla_periodo("Mes", fila.get("var_mes"))}</div>'
