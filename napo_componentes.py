@@ -282,6 +282,9 @@ def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = 
 
     `impacto` se ignora: Lepo no califica activos (queda el parámetro para no romper llamadas viejas).
     """
+    import napo_tema
+
+    c = napo_tema.colores()
     url = logo_url(ticker)
     if url:
         portada = f"background:#FFFFFF url('{html.escape(url, quote=True)}') center/62% no-repeat"
@@ -291,25 +294,25 @@ def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = 
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}}
-html,body{{background:transparent;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#F1F5F9;overflow:hidden}}
-.pl{{background:linear-gradient(160deg,#1B2535 0%,#0E1420 100%);border:1px solid #1F2A3C;border-radius:16px;padding:12px 14px;height:{ALTO_REPRODUCTOR - 4}px;display:flex;flex-direction:column;justify-content:space-between}}
+html,body{{background:transparent;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:{c["texto"]};overflow:hidden}}
+.pl{{background:{c["jugador"]};border:1px solid {c["borde"]};border-radius:16px;padding:12px 14px;height:{ALTO_REPRODUCTOR - 4}px;display:flex;flex-direction:column;justify-content:space-between}}
 .top{{display:flex;align-items:center;gap:11px;min-width:0}}
 .cover{{width:44px;height:44px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;
 background:linear-gradient(135deg,#1D4ED8,#0B1F66);font-weight:800;font-size:12px;letter-spacing:.4px}}
 .info{{min-width:0;flex:1}}
 .t{{font-weight:700;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
-.s{{font-size:11.5px;color:#94A3B8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.s{{font-size:11.5px;color:{c["texto2"]};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .mid{{display:flex;align-items:center;gap:10px}}
 .play{{width:44px;height:44px;border-radius:50%;background:#22C55E;color:#04130A;font-size:17px;flex:none;border:0;cursor:pointer;
 display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(34,197,94,.3)}}
 .play:active{{transform:scale(.95)}}
 .prog{{flex:1;min-width:0}}
-.bar{{height:6px;background:#2B374B;border-radius:99px;position:relative;cursor:pointer;touch-action:none}}
+.bar{{height:6px;background:{c["borde"]};border-radius:99px;position:relative;cursor:pointer;touch-action:none}}
 .fill{{position:absolute;left:0;top:0;bottom:0;width:0;background:#22C55E;border-radius:99px}}
-.dot{{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:#fff;border-radius:50%;left:0}}
-.times{{display:flex;justify-content:space-between;font-size:11px;color:#94A3B8;margin-top:5px;font-variant-numeric:tabular-nums}}
+.dot{{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:{c["texto"]};border-radius:50%;left:0}}
+.times{{display:flex;justify-content:space-between;font-size:11px;color:{c["texto2"]};margin-top:5px;font-variant-numeric:tabular-nums}}
 .mini{{display:flex;gap:4px;flex:none}}
-.mini button{{background:none;border:1px solid #2B374B;color:#CBD5E1;border-radius:9px;height:30px;min-width:38px;padding:0 6px;
+.mini button{{background:none;border:1px solid {c["borde"]};color:{c["texto2"]};border-radius:9px;height:30px;min-width:38px;padding:0 6px;
 font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
 .mini button:active{{background:#223048}}
 @media (max-width:260px){{.mini .bk{{display:none}}}}
@@ -371,15 +374,18 @@ def tradingview_html(simbolo: str, altura: int = 640) -> str:
     import re
     from urllib.parse import quote
 
+    import napo_tema
+
+    c = napo_tema.colores()
     seguro = re.sub(r"[^A-Z0-9:._-]", "", str(simbolo).upper())
     params = (
         f"frameElementId=napo_tv&symbol={quote(seguro, safe='')}&interval=D&hidesidetoolbar=0&symboledit=0"
-        "&saveimage=1&toolbarbg=0B1220&studies=%5B%5D&theme=dark&style=1&timezone=America%2FArgentina%2FBuenos_Aires"
+        f"&saveimage=1&toolbarbg={c['barra_tv']}&studies=%5B%5D&theme={c['tradingview']}&style=1&timezone=America%2FArgentina%2FBuenos_Aires"
         "&withdateranges=1&hideideas=1&locale=es&utm_source=napofinanzas.streamlit.app&utm_medium=widget"
     )
     enlace = f"https://www.tradingview.com/symbols/{seguro.replace(':', '-')}/"
     return (
-        "<style>html,body{margin:0;padding:0;background:#0B1220}</style>"
+        f"<style>html,body{{margin:0;padding:0;background:#{c['barra_tv']}}}</style>"
         f"<script>try{{window.frameElement.title='Gráfico interactivo de {seguro} (TradingView)'}}catch(e){{}}</script>"
         f'<iframe id="napo_tv" title="Gráfico de {seguro}" src="https://s.tradingview.com/widgetembed/?{params}" '
         f'style="width:100%;height:{altura - 30}px;border:0;border-radius:12px;display:block" allowfullscreen></iframe>'

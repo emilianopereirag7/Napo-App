@@ -343,7 +343,8 @@ def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
     if rend.empty or rend.shape[1] < 2:
         st.caption("No hay datos suficientes para comparar en este período. Probá con otro período o con otra referencia.")
         return
-    st.plotly_chart(grafico_comparacion(rend), use_container_width=True, config={"displayModeBar": False, "scrollZoom": False})
+    st.plotly_chart(grafico_comparacion(rend), use_container_width=True, theme=None,  # colores propios (claro/oscuro)
+                    config={"displayModeBar": False, "scrollZoom": False})
     st.markdown(_tabla_comparacion_html(metricas_comparacion(rend), periodo), unsafe_allow_html=True)
     st.caption(
         "Cuánto subió o bajó cada uno desde el primer día del período (todos arrancan en 0%). "

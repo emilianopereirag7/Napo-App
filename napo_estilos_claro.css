@@ -1,0 +1,124 @@
+/* Lepo — MODO CLARO. Se carga ENCIMA de napo_estilos.css solo cuando la persona elige «claro» (napo_tema.py).
+   Paleta de la propuesta visual (LEPO_propuesta_visual.jpg): azul Lepo, niebla, noche y un toque durazno.
+   Regla: acá solo se pisan colores; tamaños y formas se definen en napo_estilos.css. */
+
+:root {
+    --klein: #4058F2; --klein-dark: #1E2FB8; --klein-light: #3347E0;
+    --bg: #EEF1FF; --card: #FFFFFF; --card-alt: #F4F6FF; --border: #DCE3FF;
+    --text: #0B1030; --text-2: #5B6488; --green: #15803D; --red: #DC2626;
+}
+
+/* ---------------------------------------------------------------- fondo, texto general y Streamlit */
+.stApp, [data-testid="stAppViewContainer"] {
+    background: radial-gradient(1100px 520px at 0% -5%, rgba(143, 162, 255, 0.55), transparent 60%),
+                radial-gradient(900px 500px at 100% 20%, rgba(246, 185, 154, 0.30), transparent 60%),
+                linear-gradient(180deg, #E4E9FF 0%, #F3F1FA 45%, #EEF1FF 100%) !important;
+    background-attachment: fixed !important; color: var(--text);
+}
+.stApp, .stApp p, .stApp li, .stApp label, [data-testid="stMarkdownContainer"], [data-testid="stWidgetLabel"] { color: var(--text); }
+[data-testid="stCaptionContainer"], .stApp small, [data-testid="stCaptionContainer"] p { color: var(--text-2) !important; }
+.stApp a { color: var(--klein-light); }
+section[data-testid="stSidebar"] { background: #FFFFFF; }
+
+/* controles: selectores, cajas de texto, botones, desplegables, ventanitas */
+[data-testid="stSelectbox"] > div > div, [data-testid="stMultiSelect"] > div > div,
+[data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea, [data-testid="stNumberInput"] input {
+    background: #FFFFFF !important; color: var(--text) !important; border-color: var(--border) !important;
+}
+[data-testid="stSelectbox"] svg, [data-testid="stExpander"] svg { color: var(--text-2); fill: currentColor; }
+[role="listbox"], [role="listbox"] ul, [data-testid="stSelectboxVirtualDropdown"], [data-baseweb="popover"] > div {
+    background: #FFFFFF !important; color: var(--text) !important; }
+[role="option"] { color: var(--text) !important; }
+[role="option"]:hover, [role="option"][aria-selected="true"] { background: #EEF1FF !important; }
+input::placeholder, textarea::placeholder { color: #8A93B8 !important; }
+.stButton button[kind="secondary"], [data-testid="stBaseButton-secondary"], [data-testid="stPopover"] button,
+[data-testid="stDownloadButton"] button, [data-testid="stFormSubmitButton"] button[kind="secondary"] {
+    background: #FFFFFF !important; color: var(--text) !important; border: 1px solid var(--border) !important; }
+.stButton button[kind="secondary"]:hover, [data-testid="stBaseButton-secondary"]:hover { border-color: var(--klein) !important; color: var(--klein-dark) !important; }
+.stButton button[kind="primary"], [data-testid="stBaseButton-primary"] {
+    background: #0B1030 !important; color: #FFFFFF !important; border: 0 !important; box-shadow: 0 8px 22px rgba(11, 16, 48, 0.22) !important; }
+.stButton button[kind="primary"] p, [data-testid="stBaseButton-primary"] p { color: #FFFFFF !important; }
+[data-testid="stExpander"] details, [data-testid="stExpander"] { background: #FFFFFF !important; border-color: var(--border) !important; border-radius: 16px; }
+[data-testid="stExpander"] summary, [data-testid="stExpander"] summary p { color: var(--text) !important; }
+[data-testid="stPopoverBody"] { background: #FFFFFF !important; color: var(--text); border: 1px solid var(--border); }
+[data-testid="stToast"] { background: #FFFFFF !important; color: var(--text) !important; box-shadow: 0 12px 30px rgba(11, 16, 48, 0.15); }
+[data-testid="stAlert"] { background: #FFFFFF !important; color: var(--text) !important; border: 1px solid var(--border); }
+[data-testid="stFileUploaderDropzone"] { background: #FFFFFF !important; color: var(--text); }
+hr { border-color: var(--border) !important; }
+
+/* píldoras (filtros) */
+[data-testid="stButtonGroup"] button { background: #FFFFFF !important; color: var(--text) !important; border-color: var(--border) !important; }
+[data-testid="stButtonGroup"] button p { color: var(--text) !important; }
+[data-testid="stButtonGroup"] button[kind="pillsActive"], [data-testid="stButtonGroup"] button[aria-checked="true"] {
+    background: linear-gradient(135deg, #4058F2, #1E2FB8) !important; border-color: transparent !important; }
+[data-testid="stButtonGroup"] button[kind="pillsActive"] p, [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: #FFFFFF !important; }
+
+/* ---------------------------------------------------------------- cabecera, cinta y menú */
+.napo-ticker-wrap { background: rgba(255, 255, 255, 0.75) !important; border-color: var(--border) !important; backdrop-filter: blur(10px); }
+.napo-ticker-item { background: #FFFFFF !important; border-color: var(--border) !important; }
+.napo-ticker-item b, .napo-ticker-item span { color: var(--text); }
+.napo-brand-mark { color: var(--klein) !important; }
+.napo-header { border-color: var(--border) !important; }
+.napo-pill { background: rgba(64, 88, 242, 0.08) !important; color: var(--klein-dark) !important; border-color: rgba(64, 88, 242, 0.3) !important; }
+.napo-demo-banner { background: rgba(255, 255, 255, 0.7) !important; color: var(--text-2) !important; border-color: var(--border) !important; }
+.st-key-navprincipal { background: rgba(255, 255, 255, 0.82) !important; border-color: var(--border) !important; backdrop-filter: blur(14px); }
+.st-key-navprincipal [data-testid="stButtonGroup"] button { background: transparent !important; border-color: transparent !important; }
+.st-key-navprincipal [data-testid="stButtonGroup"] button p { color: var(--text-2) !important; }
+.st-key-navprincipal [data-testid="stButtonGroup"] button:hover { background: rgba(64, 88, 242, 0.08) !important; }
+.st-key-navprincipal [data-testid="stButtonGroup"] button:hover p { color: var(--text) !important; }
+.st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] { background: #0B1030 !important; box-shadow: 0 8px 20px rgba(11, 16, 48, 0.25) !important; }
+.st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: #FFFFFF !important; }
+
+/* ---------------------------------------------------------------- tarjetas y piezas de Lepo */
+.napo-hero { background: radial-gradient(620px 260px at 88% -10%, rgba(143, 162, 255, 0.55), transparent 70%), rgba(255, 255, 255, 0.72) !important;
+    border-color: rgba(255, 255, 255, 0.9) !important; backdrop-filter: blur(16px); box-shadow: 0 20px 50px rgba(30, 47, 184, 0.10) !important; }
+.napo-hero-p, .napo-nota-bajada, .napo-rep-bajada { color: #3B447A !important; }
+.napo-card, .napo-act, .napo-res { background: #FFFFFF !important; }
+.napo-ficha, .napo-quienes { background: linear-gradient(160deg, #DCE3FF 0%, #FFFFFF 60%) !important; box-shadow: 0 14px 40px rgba(30, 47, 184, 0.10) !important; }
+.napo-nota-cover:not(.con-imagen) { background: radial-gradient(420px 160px at 20% 0%, rgba(143, 162, 255, 0.75), transparent 70%), linear-gradient(135deg, #DCE3FF, #F7E8E1) !important; }
+.napo-cover-emoji { background: rgba(255, 255, 255, 0.7) !important; border-color: rgba(255, 255, 255, 0.95) !important; }
+.st-key-resumen_dia, .st-key-resumen_mis {
+    background: radial-gradient(520px 200px at 100% 0%, rgba(246, 185, 154, 0.35), transparent 70%), rgba(255, 255, 255, 0.78) !important;
+    border-color: rgba(255, 255, 255, 0.95) !important; backdrop-filter: blur(16px); box-shadow: 0 18px 50px rgba(30, 47, 184, 0.12); }
+[class*="st-key-repcaja_"], .st-key-busqueda_res, .st-key-noticia_compartida, .st-key-reporte_compartido {
+    background: #FFFFFF !important; box-shadow: 0 12px 34px rgba(30, 47, 184, 0.08) !important; }
+.napo-canal { background: radial-gradient(500px 180px at 0% 0%, rgba(143, 162, 255, 0.45), transparent 70%), #FFFFFF !important; }
+
+/* textos en azul claro → azul Lepo legible sobre blanco */
+.napo-agenda-dia, .napo-bloque-t, .napo-chip.info, .napo-compartida-t, .napo-glosario summary, .napo-metodo-n,
+.napo-resumen-fila span, .napo-sug i, .napo-sug-i, .napo-bus-t { color: var(--klein-dark) !important; }
+.napo-agenda-dia, .napo-metodo-n { background: #EEF1FF !important; }
+.napo-agenda-fila.feriado .napo-agenda-dia { color: #B45309 !important; background: #FEF3C7 !important; }
+.napo-chip.ok { color: #15803D !important; background: #DCFCE7 !important; border-color: #86EFAC !important; }
+.napo-chip.warn { color: #B45309 !important; background: #FEF3C7 !important; border-color: #FCD34D !important; }
+.napo-chip.bad { color: #B91C1C !important; background: #FEE2E2 !important; border-color: #FCA5A5 !important; }
+.napo-chip.info { background: #EEF1FF !important; border-color: #C7D0FF !important; }
+.napo-correcciones-t, .napo-corregida { color: #6D28D9 !important; }
+.napo-correcciones { background: #F5F3FF !important; }
+.napo-ficha-chips span { color: #3B447A !important; background: #EEF1FF !important; }
+.napo-rep-label i.interp { color: #C2410C !important; background: #FFEDD5 !important; }
+.napo-rep-label i { color: var(--text-2) !important; background: #EEF1FF !important; }
+.napo-down, span.napo-down, b.napo-down { color: #DC2626 !important; }
+.napo-up, span.napo-up, b.napo-up { color: #15803D !important; }
+[class*="st-key-seg_populares"] button:disabled { color: #15803D !important; background: #DCFCE7 !important; border-color: #86EFAC !important; }
+[class*="st-key-seg_populares"] button:disabled p { color: #15803D !important; }
+
+/* superficies translúcidas pensadas para fondo oscuro */
+.napo-rep-mercado, .napo-glosario, .napo-rep-mas, .napo-ficha-datos > div { background: #F6F8FF !important; border-color: var(--border) !important; }
+.napo-share-btn { background: #FFFFFF !important; border-color: var(--border) !important; }
+.napo-cmp-wrap, .napo-cmp-tabla th:first-child, .napo-cmp-tabla td.nom { background: #FFFFFF !important; }
+.napo-cmp-tabla td { border-bottom-color: #EEF0F8 !important; }
+.napo-agenda, .napo-bloque, .napo-sector, .napo-estados, .napo-metodo-paso, .napo-metodo-bloque, .napo-pasos .napo-paso {
+    background: #FFFFFF !important; border-color: var(--border) !important; }
+.napo-metodo-ic { background: #EEF1FF !important; }
+.napo-tip { background: rgba(255, 255, 255, 0.75) !important; border-color: var(--border) !important; color: var(--text-2) !important; }
+.napo-footer { color: var(--text-2) !important; border-color: var(--border) !important; }
+.napo-legal { background: #FFFFFF !important; color: var(--text-2) !important; }
+
+/* gráficos y tablas propias */
+.napo-tabla td, .napo-tabla th { border-color: #EEF0F8 !important; color: var(--text); }
+.js-plotly-plot .plotly .main-svg { background: transparent !important; }
+
+/* lo elegido en los selectores (Streamlit lo pinta con el color de texto del tema oscuro) */
+[data-testid="stSelectbox"] div, [data-testid="stSelectbox"] span, [data-testid="stSelectbox"] input,
+[data-testid="stMultiSelect"] div, [data-testid="stMultiSelect"] span { color: var(--text) !important; }

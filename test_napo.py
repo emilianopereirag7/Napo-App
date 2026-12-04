@@ -565,3 +565,28 @@ def test_no_se_sigue_dos_veces(app_sin_internet):
     next(x for x in at.button if x.key == "seg_pop_GGAL").click().run()
     next(x for x in at.button if x.key == "seg_pop_GGAL").click().run() if not next(x for x in at.button if x.key == "seg_pop_GGAL").disabled else None
     assert at.session_state["activos_seguidos"] == ["YPF", "GGAL"]
+
+
+def test_modo_claro_y_oscuro(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.run()
+    estilos = lambda: " ".join(str(m.value) for m in at.markdown if "<style>" in str(m.value))
+    assert at.session_state["tema"] == "claro" and "MODO CLARO" in estilos()  # el claro es el de arranque
+    boton = next(b for b in at.button if b.key == "btn_tema")
+    assert "Oscuro" in boton.label
+    boton.click().run()
+    assert at.session_state["tema"] == "oscuro" and "MODO CLARO" not in estilos()
+    assert "Claro" in next(b for b in at.button if b.key == "btn_tema").label
+
+
+def test_colores_de_graficos_segun_tema(monkeypatch):
+    import napo_tema
+    from napo_graficos import grafico_comparacion, rendimiento_acumulado
+
+    idx = pd.bdate_range("2026-11-02", periods=5)
+    rend = rendimiento_acumulado({"A": pd.Series([1, 2, 3, 2, 3], index=idx)})
+    for tema, fondo in (("claro", "rgba(0,0,0,0)"), ("oscuro", "#0B1120")):
+        monkeypatch.setattr(napo_tema, "tema", lambda t=tema: t)
+        assert grafico_comparacion(rend).layout.paper_bgcolor == fondo

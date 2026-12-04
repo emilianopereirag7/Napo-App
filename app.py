@@ -25,6 +25,8 @@ from pathlib import Path
 
 import streamlit as st
 
+import napo_tema
+
 from napo_cocina import acceso_cocina, panel_operador
 from napo_componentes import banner_demo, encabezado, marquesina, pie_de_pagina
 from napo_datos import cargar_precios, obtener_dolares, obtener_riesgo_pais
@@ -52,6 +54,7 @@ st.set_page_config(
 )
 
 cargar_estilos(nav_inferior=secreto("NAV_INFERIOR", "1") != "0")
+napo_tema.aplicar()  # modo claro (por defecto) u oscuro
 registrar_visita()
 aviso = st.session_state.pop("_toast", None)  # mensajes breves de los botones (por ejemplo, "Agregamos YPF")
 if aviso:
@@ -67,6 +70,7 @@ shorts = listar_shorts()
 # Página
 marquesina(dolares, riesgo_pais, precios)
 encabezado()
+napo_tema.selector()
 banner_demo()
 acceso_cocina()
 panel_operador()

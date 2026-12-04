@@ -1435,3 +1435,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:foc
     .st-key-bus_cab [data-testid="stColumn"]:last-child { width: 96px !important; }
     .napo-bus-t { font-size: 15.5px; }
 }
+
+/* ===================== RONDA 24: botón claro / oscuro ===================== */
+.st-key-tema_toggle { align-items: flex-end; margin: -10px 0 6px 0; }
+.st-key-tema_toggle button { min-height: 32px !important; padding: 0 12px !important; border-radius: 999px !important; font-size: 13px; }
+.st-key-tema_toggle button p { font-size: 13px !important; font-weight: 700; }

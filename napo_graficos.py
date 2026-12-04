@@ -200,6 +200,13 @@ def grafico_composicion(df: pd.DataFrame):
 COLORES_COMPARACION = ["#338CED", "#E76624", "#00A888"]
 
 
+def _c() -> dict:
+    """Colores del tema elegido (claro u oscuro)."""
+    import napo_tema
+
+    return napo_tema.colores()
+
+
 def rendimiento_acumulado(series: dict) -> pd.DataFrame:
     """Rendimiento en % desde el primer día en común de todas las series (todas arrancan en 0%).
 
@@ -236,7 +243,7 @@ def grafico_comparacion(rend: pd.DataFrame):
         ))
         fig.add_trace(go.Scatter(  # punto final, con aro del color del fondo para separarlo de la línea
             x=[serie.index[-1]], y=[serie.iloc[-1]], mode="markers", showlegend=False, hoverinfo="skip",
-            marker=dict(size=9, color=color, line=dict(color=BG_DARK, width=2)),
+            marker=dict(size=9, color=color, line=dict(color=_c()["fondo"], width=2)),
         ))
         finales.append((float(serie.iloc[-1]), color, serie.index[-1]))
 
@@ -248,25 +255,25 @@ def grafico_comparacion(rend: pd.DataFrame):
         ultimo_y = y
         fig.add_annotation(
             x=x, y=y, text=f"<b>{valor:+.1f}%</b>".replace(".", ","), showarrow=False, xanchor="left", xshift=10,
-            font=dict(color=TEXT_PRIMARY, size=12), bgcolor=BG_CARD_ALT, bordercolor=color, borderwidth=1.5, borderpad=3,
+            font=dict(color=_c()["texto"], size=12), bgcolor=_c()["tarjeta"], bordercolor=color, borderwidth=1.5, borderpad=3,
         )
     fig.add_hline(y=0, line=dict(color="#475569", width=1, dash="dot"))
     eje = dict(showspikes=True, spikemode="across", spikesnap="cursor", spikedash="dot",
                spikecolor="#64748B", spikethickness=1)
     fig.update_layout(
         height=420,
-        margin=dict(l=8, r=74, t=40, b=8),  # a la derecha, lugar para las etiquetas finales
-        paper_bgcolor=BG_DARK,  # fondo real (no transparente): así la mira en cruz no sale con borde blanco
-        plot_bgcolor=BG_DARK,
-        font=dict(family="Inter, sans-serif", color=TEXT_SECONDARY, size=12),
+        margin=dict(l=46, r=74, t=40, b=28),  # izquierda: eje en %; derecha: etiquetas finales
+        paper_bgcolor=_c()["fondo_grafico"],  # oscuro: fondo real (la mira en cruz no sale con borde blanco); claro: transparente
+        plot_bgcolor=_c()["fondo_grafico"],
+        font=dict(family="Inter, sans-serif", color=_c()["texto2"], size=12),
         hovermode="x unified",
         separators=",.",
-        hoverlabel=dict(bgcolor=BG_CARD_ALT, bordercolor=BORDER_SUBTLE, font=dict(color=TEXT_PRIMARY, size=12)),
-        legend=dict(orientation="h", yanchor="bottom", y=1.03, x=0, font=dict(color=TEXT_PRIMARY, size=12.5),
+        hoverlabel=dict(bgcolor=_c()["tarjeta"], bordercolor=_c()["borde"], font=dict(color=_c()["texto"], size=12)),
+        legend=dict(orientation="h", yanchor="bottom", y=1.03, x=0, font=dict(color=_c()["texto"], size=12.5),
                     itemclick="toggleothers", itemdoubleclick="toggle"),
         xaxis=dict(showgrid=False, linecolor=BORDER_SUBTLE, tickformat="%d/%m", hoverformat="%d/%m/%Y",
                    range=[rend.index[0], rend.index[-1] + pd.Timedelta(days=2)], **eje),  # margen para el punto final
-        yaxis=dict(gridcolor="rgba(31, 42, 60, 0.6)", zeroline=False, side="left", ticksuffix="%",
+        yaxis=dict(gridcolor=_c()["grilla"], zeroline=False, side="left", ticksuffix="%",
                    tickformat="+.0f", **eje),
         dragmode=False,
     )
