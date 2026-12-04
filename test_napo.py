@@ -826,3 +826,58 @@ def test_traer_noticias_preparadas(monkeypatch):
     assert error is None and noticias[0]["datos"]["titular"] == "T"
     R.status_code = 404
     assert adm.traer_preparadas()[:2] == (False, "Todavía no hay noticias preparadas.")
+
+
+def test_cocina_borrador_eliminar_y_programar(app_sin_internet, monkeypatch):
+    """Cada borrador tiene Publicar ahora · Programar · Eliminar; eliminar pide confirmación y llama a la base."""
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad_admin
+
+    borrador = {"id": "00000000-0000-0000-0000-000000000003", "titular": "Nota de Mi Bolsillo", "resumen_actual": "R",
+                "alcance": "empresa", "estado_editorial": "reportada", "vigencia": "activa", "importancia": "media",
+                "publicable": False, "requiere_revision": True, "creado_en": "2026-12-03", "actualizado_en": "2026-12-03",
+                "publicar_programado_en": "2026-12-05T13:00:00+00:00"}
+    eliminados = []
+    monkeypatch.setattr(napo_actualidad_admin, "listar_eventos_admin",
+                        lambda limite=50: (True, [b for b in [borrador] if b["id"] not in eliminados]))
+    monkeypatch.setattr(napo_actualidad_admin, "_credenciales", lambda: ("https://x.supabase.co", "sb_secret_x"))
+    monkeypatch.setattr(napo_actualidad_admin, "eliminar_borrador", lambda eid: (eliminados.append(eid) or True, {}))
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.secrets["COCINA_CLAVE"] = "clave-de-test"
+    at.query_params["cocina"] = "1"
+    at.session_state["cocina_ok"] = True
+    at.session_state["cocina_seccion"] = "🗞️ Actualidad"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Programada · 05/12 10:00" in str(m.value) for m in at.markdown)  # se muestra en hora Argentina
+    assert any(b.key == f"act_pub_{borrador['id']}" for b in at.button)
+    next(b for b in at.button if b.key == f"act_del_{borrador['id']}").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert eliminados == [borrador["id"]]
+    assert any("Se eliminó «Nota de Mi Bolsillo»" in str(s.value) for s in at.success)
+
+
+def test_publicar_programadas(monkeypatch):
+    import napo_actualidad_admin as adm
+
+    monkeypatch.setattr(adm, "_credenciales", lambda: ("https://x.supabase.co", "k"))
+    monkeypatch.setattr(adm, "_get", lambda tabla, params: (True, [
+        {"id": "a", "estado_editorial": "reportada"}, {"id": "b", "estado_editorial": "en_verificacion"}]))
+    publicados, parches, reportes = [], [], []
+    monkeypatch.setattr(adm, "publicar_evento", lambda eid: (publicados.append(eid) or True, {}))
+    monkeypatch.setattr(adm, "_patch", lambda tabla, params, cuerpo: (parches.append((params["id"], cuerpo)) or True, [{}]))
+    monkeypatch.setattr(adm, "_crear_reportes", lambda ids: (reportes.extend(ids) or len(ids), []))
+    assert adm.publicar_programadas() == 1
+    assert publicados == ["a"] and reportes == ["a"]  # lo que está en verificación nunca se publica solo
+    assert parches == [("eq.a", {"publicar_programado_en": None})]
+
+
+def test_aviso_falta_migracion_v13(monkeypatch):
+    import napo_actualidad_admin as adm
+
+    monkeypatch.setattr(adm, "_rpc", lambda n, p: (False, 'Supabase respondió HTTP 404: {"code":"PGRST202","message":'
+                                                         '"Could not find the function public.actualidad_eliminar_borrador"}'))
+    ok, msg = adm.eliminar_borrador("x")
+    assert not ok and "v13" in msg

@@ -170,3 +170,9 @@ elif seccion == "Tu opinión":
 pie_de_pagina()
 guardar_lista_en_link()
 ajustes_del_navegador()
+
+try:  # noticias programadas en La Cocina: se publican con la primera visita después de su hora
+    from napo_actualidad_admin import revisar_programadas_en_segundo_plano
+    revisar_programadas_en_segundo_plano()
+except Exception:
+    pass
