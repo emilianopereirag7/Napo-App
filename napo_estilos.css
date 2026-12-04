@@ -1865,3 +1865,12 @@ a.napo-vid small { display: block; font-size: 12px; color: var(--text-2); margin
 /* Botones principales (también los de formularios, como «Entrar a La Cocina»): texto blanco sobre azul */
 [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"],
 [data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primaryFormSubmit"] p { color: #FFFFFF !important; }
+
+/* Botón flotante «volver arriba» */
+.st-key-btn_arriba { position: fixed !important; right: 22px; bottom: 26px; z-index: 998; width: auto !important; }
+.st-key-btn_arriba button { width: 48px !important; height: 48px !important; min-height: 48px !important; border-radius: 50% !important;
+    padding: 0 !important; background: #0B1030 !important; border: 1px solid rgba(255, 255, 255, .18) !important;
+    box-shadow: 0 10px 26px rgba(11, 16, 48, .3) !important; animation: napo-subir .5s ease both; }
+.st-key-btn_arriba button p { color: #FFFFFF !important; font-size: 22px !important; font-weight: 800 !important; line-height: 1 !important; }
+@media (hover: hover) { .st-key-btn_arriba button:hover { transform: translateY(-3px); background: #4058F2 !important; } }
+@media (max-width: 640px) { .st-key-btn_arriba { right: 14px; bottom: 96px; } .st-key-btn_arriba button { width: 42px !important; height: 42px !important; min-height: 42px !important; } }

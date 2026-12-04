@@ -158,3 +158,6 @@ hr { border-color: var(--border) !important; }
 /* Botones principales (también los de formularios, como «Entrar a La Cocina»): texto blanco sobre azul */
 [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"],
 [data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primaryFormSubmit"] p { color: #FFFFFF !important; }
+/* Botón «volver arriba»: siempre oscuro con la flecha blanca */
+.stApp .st-key-btn_arriba button, .stApp .st-key-btn_arriba [data-testid^="stBaseButton"] { background: #0B1030 !important; border-color: rgba(255, 255, 255, .18) !important; }
+.stApp .st-key-btn_arriba button p, .stApp .st-key-btn_arriba button * { color: #FFFFFF !important; }
