@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@200;300;400;600;700;800&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap');
+:root { --l700:#1E2FB8; --l500:#4058F2; --l300:#8FA2FF; --l100:#DCE3FF; --niebla:#EEF1FF; --noche:#0B1030; --durazno:#F6B99A; }
+* { box-sizing:border-box; margin:0; padding:0; }
+body { width:1600px; font-family:Inter, sans-serif; background:#F4F6FF; color:var(--noche); padding:48px; }
+.h { font-family:Urbanist, sans-serif; }
+.serif { font-family:'Instrument Serif', serif; font-style:italic; font-weight:400; }
+.titulo { font-family:Urbanist; font-weight:300; font-size:64px; letter-spacing:-1.5px; line-height:1; }
+.titulo b { font-weight:700; }
+.sub { color:#5B6488; font-size:17px; margin:12px 0 36px; max-width:900px; line-height:1.5; }
+.sec { font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:var(--l500); margin:44px 0 16px; display:flex; align-items:center; gap:10px; }
+.sec i { font-style:normal; width:26px; height:26px; border-radius:50%; background:#fff; display:inline-flex; align-items:center; justify-content:center; color:var(--l500); box-shadow:0 2px 8px rgba(64,88,242,.2); }
+.grid { display:grid; gap:22px; }
+/* paleta */
+.paleta { grid-template-columns:repeat(8,1fr); }
+.sw { border-radius:20px; height:130px; padding:14px; display:flex; flex-direction:column; justify-content:flex-end; font-size:12px; font-weight:700; }
+.sw small { font-weight:500; opacity:.8; }
+/* tipos */
+.tipos { grid-template-columns:1.2fr 1fr 1fr; }
+.card { background:#fff; border-radius:28px; padding:28px; box-shadow:0 10px 40px rgba(30,47,184,.07); }
+/* ícono */
+.icono3d { width:150px; height:150px; border-radius:38px; background:linear-gradient(160deg,#FFFFFF 0%,#E6EBFF 100%);
+  box-shadow: inset 0 -8px 16px rgba(64,88,242,.18), inset 0 6px 10px #fff, 0 24px 40px rgba(30,47,184,.28); display:flex; align-items:center; justify-content:center; }
+/* teléfono */
+.tel { width:360px; height:740px; border-radius:56px; background:#0B1030; padding:12px; box-shadow:0 40px 80px rgba(11,16,48,.28); position:relative; }
+.pant { width:100%; height:100%; border-radius:46px; overflow:hidden; position:relative; }
+.isla { position:absolute; top:12px; left:50%; transform:translateX(-50%); width:110px; height:32px; border-radius:20px; background:#0B1030; z-index:5; }
+.barra { display:flex; justify-content:space-between; padding:16px 30px 0; font-weight:700; font-size:14px; }
+.vidrio { background:rgba(255,255,255,.55); backdrop-filter:blur(14px); border:1px solid rgba(255,255,255,.8); border-radius:22px; }
+.chip { display:inline-flex; align-items:center; gap:6px; padding:7px 12px; border-radius:999px; font-size:12px; font-weight:700; }
+.navflot { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:6px; padding:8px; border-radius:999px; background:rgba(255,255,255,.85); backdrop-filter:blur(12px); box-shadow:0 10px 30px rgba(11,16,48,.15); }
+.navflot span { width:48px; height:44px; border-radius:999px; display:flex; align-items:center; justify-content:center; font-size:18px; }
+.navflot .on { background:var(--noche); color:#fff; }
+.fila { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid #EEF0F8; font-size:14px; }
+.fila:last-child { border:0; }
+.up { color:#16A34A; font-weight:800; } .dn { color:#DC2626; font-weight:800; }
+.barras { display:flex; align-items:flex-end; gap:8px; height:120px; }
+.barras div { flex:1; border-radius:999px; background:rgba(255,255,255,.35); position:relative; }
+.barras div.on { background:#fff; }
+/* posts */
+.posts { grid-template-columns:repeat(3,1fr); }
+.post { aspect-ratio:1; border-radius:28px; overflow:hidden; position:relative; }
+.trama { position:absolute; inset:0; font-family:Urbanist; font-weight:300; font-size:64px; line-height:.95; letter-spacing:-2px; word-break:break-all; padding:10px; }
+.cartel { height:360px; border-radius:32px; overflow:hidden; position:relative; background:linear-gradient(120deg,#1E2FB8 0%,#4058F2 55%,#8FA2FF 100%); color:#fff; display:flex; align-items:center; padding:60px; }
+.nota { color:#5B6488; font-size:14px; line-height:1.6; }
+</style></head><body>
+
+<div class="titulo">Lepo · <b>propuesta visual</b></div>
+<div class="sub">Tomo de Softphone el azul monocromo, la letra fina y grande, el ícono blanco con relieve y la marca repetida como trama; y de Mira los degradés suaves, el vidrio, la serif itálica para la palabra clave y el menú flotante. Todo en castellano y con los datos de Lepo.</div>
+
+<!-- 1 · paleta -->
+<div class="sec"><i>1</i>Colores · «azul que se escucha»</div>
+<div class="grid paleta">
+  <div class="sw" style="background:#1E2FB8;color:#fff">Lepo 700<small>#1E2FB8 · fondos profundos</small></div>
+  <div class="sw" style="background:#4058F2;color:#fff">Lepo 500<small>#4058F2 · principal</small></div>
+  <div class="sw" style="background:#8FA2FF;color:#0B1030">Lepo 300<small>#8FA2FF · acentos</small></div>
+  <div class="sw" style="background:#DCE3FF;color:#0B1030">Lepo 100<small>#DCE3FF · tarjetas</small></div>
+  <div class="sw" style="background:#EEF1FF;color:#0B1030;border:1px solid #DCE3FF">Niebla<small>#EEF1FF · fondo claro</small></div>
+  <div class="sw" style="background:#0B1030;color:#fff">Noche<small>#0B1030 · texto y modo oscuro</small></div>
+  <div class="sw" style="background:#F6B99A;color:#0B1030">Durazno<small>#F6B99A · calidez, poco</small></div>
+  <div class="sw" style="background:linear-gradient(135deg,#16A34A 50%,#DC2626 50%);color:#fff">Verde / rojo<small>solo suba y baja</small></div>
+</div>
+
+<!-- 2 · tipografía -->
+<div class="sec"><i>2</i>Tipografía</div>
+<div class="grid tipos">
+  <div class="card">
+    <div class="h" style="font-weight:300;font-size:76px;letter-spacing:-2px;line-height:1">El mercado,<br><span class="serif" style="font-size:84px">para escuchar.</span></div>
+    <div class="nota" style="margin-top:14px">Títulos: <b>Urbanist</b> fina y grande + una palabra en <b>Instrument Serif</b> itálica.</div>
+  </div>
+  <div class="card">
+    <div class="h" style="font-weight:200;font-size:110px;letter-spacing:-5px;line-height:1;color:#4058F2">612<span style="font-size:40px;letter-spacing:0"> pb</span></div>
+    <div class="nota" style="margin-top:8px">Números héroe: Urbanist muy fina. Riesgo país, dólar, variación del día.</div>
+  </div>
+  <div class="card">
+    <div style="font-weight:700;font-size:18px">Grupo Financiero Galicia</div>
+    <div style="color:#5B6488;font-size:14px;margin-top:4px">GGAL · Acción · Bancos</div>
+    <div style="font-weight:800;font-size:26px;margin-top:14px;font-variant-numeric:tabular-nums">$ 16.202,65 <span class="up" style="font-size:16px">▲ 1,9%</span></div>
+    <div class="nota" style="margin-top:12px">Interfaz y cifras: <b>Inter</b>, con números tabulares (como hoy).</div>
+  </div>
+</div>
+
+<!-- 3 · ícono y trama -->
+<div class="sec"><i>3</i>Ícono con relieve y trama de marca</div>
+<div class="grid" style="grid-template-columns:1fr 1.4fr 1fr">
+  <div class="card" style="display:flex;flex-direction:column;align-items:center;gap:22px;background:linear-gradient(180deg,#DCE3FF,#F4F6FF)">
+    <div class="icono3d"><svg width="86" height="86" viewBox="0 0 64 64"><defs><linearGradient id="pz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5A70FF"/><stop offset="1" stop-color="#2A3CCB"/></linearGradient></defs><g fill="url(#pz)"><circle cx="32" cy="15" r="8.5"/><path d="M22.5 26.5 h19 a2.5 2.5 0 0 1 0 5 h-3.6 l3.8 14 h-19.4 l3.8 -14 h-3.6 a2.5 2.5 0 0 1 0 -5 Z"/><rect x="15" y="47" width="34" height="7.5" rx="3.7"/></g></svg></div>
+    <div class="nota" style="text-align:center">El peón azul sobre un ícono blanco con relieve, como «S» de Softphone. Se ve en el celular, en la pestaña y en redes.</div>
+  </div>
+  <div class="card" style="position:relative;overflow:hidden;background:#1E2FB8;color:#fff;min-height:300px">
+    <div class="trama" style="color:rgba(255,255,255,.10);font-size:86px">LEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPO</div>
+    <div style="position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+      <div class="h" style="font-weight:300;font-size:54px;letter-spacing:-1px">Lepo</div>
+      <div style="font-size:13px;letter-spacing:2px;opacity:.8">POR LELI Y POLE</div>
+    </div>
+  </div>
+  <div class="card" style="background:#0B1030;color:#fff;display:flex;flex-direction:column;gap:14px;justify-content:center">
+    <div style="display:flex;gap:14px;align-items:center"><div class="icono3d" style="width:64px;height:64px;border-radius:16px"><svg width="38" height="38" viewBox="0 0 64 64"><g fill="#4058F2"><circle cx="32" cy="15" r="8.5"/><path d="M22.5 26.5 h19 a2.5 2.5 0 0 1 0 5 h-3.6 l3.8 14 h-19.4 l3.8 -14 h-3.6 a2.5 2.5 0 0 1 0 -5 Z"/><rect x="15" y="47" width="34" height="7.5" rx="3.7"/></g></svg></div><b style="font-size:18px">Lepo</b><span style="margin-left:auto;background:#4058F2;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800">1</span></div>
+    <div class="nota" style="color:#AAB3D9">Así se vería en la pantalla del celular, al lado de las otras apps (agregándola desde el navegador a la pantalla de inicio).</div>
+  </div>
+</div>
+
+<!-- 4 · pantallas -->
+<div class="sec"><i>4</i>Pantallas · modo claro con degradé (y modo oscuro para la noche)</div>
+<div style="display:flex;gap:40px;justify-content:center;align-items:flex-start">
+  <!-- Inicio claro -->
+  <div class="tel"><div class="isla"></div><div class="pant" style="background:linear-gradient(180deg,#8FA2FF 0%,#DCE3FF 38%,#F7E8E1 70%,#EEF1FF 100%)">
+    <div class="barra"><span>9:41</span><span>●●● ▮</span></div>
+    <div style="padding:22px 22px 0">
+      <div style="display:flex;align-items:center;gap:8px"><svg width="26" height="26" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#fff"/><g fill="#4058F2"><circle cx="32" cy="15" r="8.5"/><path d="M22.5 26.5 h19 a2.5 2.5 0 0 1 0 5 h-3.6 l3.8 14 h-19.4 l3.8 -14 h-3.6 a2.5 2.5 0 0 1 0 -5 Z"/><rect x="15" y="47" width="34" height="7.5" rx="3.7"/></g></svg><b class="h" style="font-size:20px">Lepo</b><span style="margin-left:auto;font-size:12px;color:#3B447A">Jue 3 dic</span></div>
+      <div class="h" style="font-weight:300;font-size:34px;line-height:1.05;margin-top:26px;letter-spacing:-.5px">El mercado hoy,<br><span class="serif" style="font-size:38px">en un minuto.</span></div>
+      <div class="vidrio" style="margin-top:18px;padding:16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="width:46px;height:46px;border-radius:50%;background:#0B1030;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px">▶</div>
+          <div><b style="font-size:14px">Escuchá el resumen</b><div style="font-size:12px;color:#5B6488">1:04 · voz argentina</div></div>
+        </div>
+        <div style="display:flex;gap:3px;align-items:center;height:28px;margin-top:12px">
+          <script>document.write(Array.from({length:36},(_,i)=>`<span style="flex:1;border-radius:9px;height:${8+Math.abs(Math.sin(i*1.7))*20}px;background:${i<11?'#4058F2':'rgba(64,88,242,.25)'}"></span>`).join(''))</script>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <span class="chip vidrio">💵 MEP $ 1.490</span><span class="chip vidrio">📉 Merval −1,1%</span><span class="chip vidrio">612 pb</span>
+      </div>
+      <div style="background:#fff;border-radius:22px;padding:6px 16px;margin-top:14px">
+        <div class="fila"><span><b>Tus activos</b></span><span style="color:#4058F2;font-weight:700">Ver todo</span></div>
+        <div class="fila"><span>YPF</span><span class="dn">▼ 1,9%</span></div>
+        <div class="fila"><span>Galicia</span><span class="up">▲ 1,9%</span></div>
+      </div>
+    </div>
+    <div class="navflot"><span class="on">⌂</span><span>🗞</span><span>⌕</span><span>◎</span></div>
+  </div></div>
+
+  <!-- Explorador azul -->
+  <div class="tel"><div class="isla"></div><div class="pant" style="background:linear-gradient(180deg,#4058F2 0%,#2A3CCB 100%);color:#fff">
+    <div class="barra"><span>9:41</span><span>●●● ▮</span></div>
+    <div style="padding:22px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:20px">‹</span><b style="margin:0 auto">Galicia · GGAL</b><span>☆</span></div>
+      <div style="text-align:center;margin-top:22px;font-size:13px;opacity:.8">Precio hoy</div>
+      <div class="h" style="text-align:center;font-weight:200;font-size:56px;letter-spacing:-2px">$16.202</div>
+      <div style="text-align:center"><span class="chip" style="background:rgba(255,255,255,.18)">▲ 1,9% hoy</span></div>
+      <div style="display:flex;justify-content:space-between;margin:26px 2px 8px;font-size:12px;opacity:.75"><span>1M</span><b style="opacity:1">3M</b><span>6M</span><span>1A</span></div>
+      <div class="barras"><div style="height:45%"></div><div style="height:60%"></div><div class="on" style="height:92%"></div><div style="height:55%"></div><div class="on" style="height:80%"></div><div style="height:40%"></div><div style="height:70%"></div></div>
+      <div style="background:#fff;color:#0B1030;border-radius:24px;padding:16px;margin-top:22px">
+        <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:#4058F2">ÚLTIMA NOTICIA · CONFIRMADA</div>
+        <div style="font-weight:700;font-size:15px;margin-top:6px;line-height:1.3">Galicia presentó sus resultados del tercer trimestre</div>
+        <div style="display:flex;gap:8px;margin-top:12px"><span class="chip" style="background:#0B1030;color:#fff">▶ Escuchar</span><span class="chip" style="background:#EEF1FF">Leer el análisis</span></div>
+      </div>
+    </div>
+  </div></div>
+
+  <!-- Bienvenida -->
+  <div class="tel"><div class="isla"></div><div class="pant" style="background:linear-gradient(180deg,#DCE3FF 0%,#F7E8E1 55%,#EEF1FF 100%)">
+    <div class="barra"><span>9:41</span><span>●●● ▮</span></div>
+    <div style="padding:30px 26px;display:flex;flex-direction:column;height:92%">
+      <div style="display:flex;align-items:center;gap:8px;justify-content:center"><b class="h" style="font-size:22px">♟ Lepo</b></div>
+      <div style="position:relative;height:250px;margin-top:20px">
+        <div class="vidrio" style="position:absolute;left:30px;right:30px;top:20px;padding:16px;text-align:center"><div style="font-size:12px;color:#5B6488">Dólar MEP</div><div class="h" style="font-weight:300;font-size:40px">$ 1.490</div><span class="chip" style="background:#fff;font-size:11px">🎧 Escuchá cómo cerró</span></div>
+        <span class="chip vidrio" style="position:absolute;left:0;top:150px">✓ Noticias verificadas</span>
+        <span class="chip vidrio" style="position:absolute;right:0;top:190px">♿ Accesible</span>
+        <span class="chip vidrio" style="position:absolute;left:40px;top:225px">📌 Tus activos</span>
+      </div>
+      <div class="h" style="font-weight:300;font-size:40px;line-height:1.02;text-align:center;margin-top:auto">El mercado,<br><span class="serif" style="font-size:44px">para escuchar.</span></div>
+      <div style="text-align:center;color:#5B6488;font-size:13px;margin:12px 0 18px">Noticias con fuente, el dólar y tus activos, contados en audio.</div>
+      <div style="background:#0B1030;color:#fff;border-radius:999px;padding:16px;text-align:center;font-weight:700">Empezar</div>
+    </div>
+  </div></div>
+</div>
+
+<!-- 5 · redes -->
+<div class="sec"><i>5</i>Piezas para redes</div>
+<div class="grid posts">
+  <div class="post" style="background:linear-gradient(160deg,#4058F2,#1E2FB8);color:#fff">
+    <div class="h" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-54%);font-weight:800;font-size:400px;line-height:1;background:linear-gradient(180deg,#FFFFFF 10%,#8FA2FF 100%);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 20px 30px rgba(11,16,48,.35))">L</div>
+    <div style="position:absolute;left:24px;top:22px;font-size:20px;opacity:.6" class="h">20</div><div style="position:absolute;right:24px;top:22px;font-size:20px;opacity:.6" class="h">26</div>
+    <div style="position:absolute;left:24px;bottom:24px;font-size:14px">Tu año en el mercado ⟶</div>
+  </div>
+  <div class="post" style="background:#FFFFFF;box-shadow:0 10px 40px rgba(30,47,184,.10)">
+    <div class="trama" style="color:rgba(64,88,242,.055)">LEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPO</div>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:34px">
+      <div class="h" style="font-weight:300;font-size:120px;letter-spacing:-5px;color:#4058F2;line-height:1">612<span style="font-size:44px;letter-spacing:0"> pb</span></div>
+      <div class="h" style="font-weight:600;font-size:30px;color:#1E2FB8;margin-top:8px">RIESGO PAÍS HOY</div>
+      <div style="font-size:13px;color:#5B6488;margin-top:10px">Escuchalo en 1 minuto en Lepo.</div>
+    </div>
+  </div>
+  <div class="post" style="background:radial-gradient(120% 90% at 80% 20%,#8FA2FF 0%,#4058F2 45%,#0B1030 100%);color:#fff">
+    <div class="h" style="position:absolute;left:28px;top:28px;font-weight:300;font-size:40px;line-height:1.05">El mercado,<br><span class="serif" style="font-size:44px">para escuchar.</span></div>
+    <div style="position:absolute;right:-40px;bottom:-40px;width:250px;height:420px;border-radius:44px;background:#0B1030;transform:rotate(-14deg);padding:10px;box-shadow:0 20px 60px rgba(0,0,0,.4)"><div style="width:100%;height:100%;border-radius:36px;background:linear-gradient(180deg,#8FA2FF 0%,#DCE3FF 45%,#F7E8E1 100%);padding:46px 18px 0;color:#0B1030">
+      <div class="h" style="font-weight:300;font-size:24px;line-height:1.05">El mercado hoy,<br><span class="serif" style="font-size:27px">en un minuto.</span></div>
+      <div class="vidrio" style="margin-top:14px;padding:12px;display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:#0B1030;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">▶</div><b style="font-size:12px">Escuchá el resumen</b></div>
+      <div style="background:#fff;border-radius:16px;padding:4px 12px;margin-top:12px;font-size:12px"><div class="fila"><span>YPF</span><span class="dn">▼ 1,9%</span></div><div class="fila"><span>Galicia</span><span class="up">▲ 1,9%</span></div><div class="fila"><span>MEP</span><b>$ 1.490</b></div></div>
+    </div></div>
+    <div style="position:absolute;left:28px;bottom:26px;font-size:15px;font-weight:700">♟ Lepo · link en la bio</div>
+  </div>
+</div>
+
+<!-- 6 · presentación -->
+<div class="sec"><i>6</i>Presentación de marca (video, cartel, charla)</div>
+<div class="cartel">
+  <div class="trama" style="color:rgba(255,255,255,.07);font-size:120px">LEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPOLEPO</div>
+  <div style="position:relative">
+    <div class="h" style="font-weight:200;font-size:80px;letter-spacing:-2px;line-height:1"><span style="opacity:.55">TODO EL</span> MERCADO,<br>EN UN <span class="serif" style="font-size:90px">audio.</span></div>
+    <div style="margin-top:20px;font-size:16px;opacity:.85">Noticias verificadas · Dólar y riesgo país · Tus activos · Pensado para todas las personas</div>
+  </div>
+  <div style="position:absolute;right:70px;top:40px;width:250px;height:500px;border-radius:44px;background:#0B1030;padding:10px;box-shadow:0 30px 80px rgba(0,0,0,.45)"><div style="width:100%;height:100%;border-radius:36px;background:linear-gradient(180deg,#8FA2FF 0%,#DCE3FF 45%,#F7E8E1 100%);padding:46px 18px 0;color:#0B1030">
+      <div class="h" style="font-weight:300;font-size:24px;line-height:1.05">El mercado hoy,<br><span class="serif" style="font-size:27px">en un minuto.</span></div>
+      <div class="vidrio" style="margin-top:14px;padding:12px;display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:50%;background:#0B1030;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">▶</div><b style="font-size:12px">Escuchá el resumen</b></div>
+      <div style="background:#fff;border-radius:16px;padding:4px 12px;margin-top:12px;font-size:12px"><div class="fila"><span>YPF</span><span class="dn">▼ 1,9%</span></div><div class="fila"><span>Galicia</span><span class="up">▲ 1,9%</span></div><div class="fila"><span>MEP</span><b>$ 1.490</b></div></div>
+    </div></div>
+</div>
+
+<div class="sec"><i>7</i>Cómo lo llevaría a la app</div>
+<div class="card nota" style="font-size:15px;color:#3B447A">
+  <b>Paso 1 (rápido):</b> colores, tipografía de títulos, ícono con relieve, botones negros redondeados y tarjetas tipo vidrio en Inicio y en los resúmenes en audio. ·
+  <b>Paso 2:</b> modo claro con degradé como principal, y el oscuro para quien lo prefiera. ·
+  <b>Paso 3:</b> piezas para redes y el video con este mismo estilo (las fotos de personas en duotono azul, como Softphone, se pueden hacer con fotos tuyas o de bancos de imágenes con licencia).
+</div>
+</body></html>
