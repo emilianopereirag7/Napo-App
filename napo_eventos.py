@@ -84,7 +84,9 @@ def ajustes_del_navegador():
 
         import napo_tema
 
-        cookie += napo_tema.cookie_js()
+        import napo_bienvenida
+
+        cookie += napo_tema.cookie_js() + napo_bienvenida.cookie_js()
         with st.container(key="napo_cookie"):
             components.html(
                 "<script>try{" + cookie

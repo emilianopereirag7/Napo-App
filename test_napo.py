@@ -524,6 +524,7 @@ def test_cinta_se_lee_una_vez(app_sin_internet):
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file("app.py", default_timeout=60)
+    at.session_state["_bienvenida"] = False  # ya vio la bienvenida
     at.run()
     assert not at.exception
     html_cinta = [str(m.value) for m in at.markdown if '<div class="napo-ticker-wrap"' in str(m.value)][0]
@@ -571,6 +572,7 @@ def test_modo_claro_y_oscuro(app_sin_internet):
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file("app.py", default_timeout=60)
+    at.session_state["_bienvenida"] = False  # ya vio la bienvenida
     at.run()
     estilos = lambda: " ".join(str(m.value) for m in at.markdown if "<style>" in str(m.value))
     assert at.session_state["tema"] == "claro" and "MODO CLARO" in estilos()  # el claro es el de arranque
@@ -590,3 +592,29 @@ def test_colores_de_graficos_segun_tema(monkeypatch):
     for tema, fondo in (("claro", "rgba(0,0,0,0)"), ("oscuro", "#0B1120")):
         monkeypatch.setattr(napo_tema, "tema", lambda t=tema: t)
         assert grafico_comparacion(rend).layout.paper_bgcolor == fondo
+
+
+def test_bienvenida(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.run()  # primera visita: solo la bienvenida, con un dato real del día
+    textos = " ".join(str(m.value) for m in at.markdown)
+    assert "para escuchar." in textos and "Dólar MEP hoy" in textos and "$ 1.490" in textos
+    assert "<div class=\"napo-ticker-wrap\"" not in textos  # el panel todavía no se dibuja
+    next(b for b in at.button if b.key == "bv_empezar").click().run()
+    assert at.session_state["_bienvenida"] is False and at.session_state["seccion"] == "Inicio"
+    assert any("El mercado hoy, en un minuto" in str(m.value) for m in at.markdown)
+
+    directo = AppTest.from_file("app.py", default_timeout=60)
+    directo.query_params["s"] = "mercado"  # los links directos nunca muestran la bienvenida
+    directo.run()
+    assert directo.session_state["_bienvenida"] is False and directo.session_state["seccion"] == "Mercado"
+
+
+def test_bienvenida_sin_datos_no_inventa():
+    from napo_bienvenida import bienvenida_html
+
+    h = bienvenida_html(None, None)
+    assert "napo-bv-dato" not in h and "para escuchar." in h
+    assert "612 pb" in bienvenida_html(None, {"valor": 612.2})

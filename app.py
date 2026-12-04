@@ -25,6 +25,7 @@ from pathlib import Path
 
 import streamlit as st
 
+import napo_bienvenida
 import napo_tema
 
 from napo_cocina import acceso_cocina, panel_operador
@@ -66,6 +67,12 @@ riesgo_pais = obtener_riesgo_pais()
 precios = cargar_precios()
 reportes = listar_reportes()
 shorts = listar_shorts()
+
+# Primera visita: pantalla de bienvenida (no aparece en links directos ni para el operador)
+if napo_bienvenida.corresponde():
+    napo_bienvenida.mostrar(dolares, riesgo_pais)
+    ajustes_del_navegador()
+    st.stop()
 
 # Página
 marquesina(dolares, riesgo_pais, precios)

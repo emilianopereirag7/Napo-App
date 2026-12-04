@@ -122,3 +122,9 @@ hr { border-color: var(--border) !important; }
 /* lo elegido en los selectores (Streamlit lo pinta con el color de texto del tema oscuro) */
 [data-testid="stSelectbox"] div, [data-testid="stSelectbox"] span, [data-testid="stSelectbox"] input,
 [data-testid="stMultiSelect"] div, [data-testid="stMultiSelect"] span { color: var(--text) !important; }
+
+/* bienvenida: vidrio claro */
+.napo-bv-dato, .napo-bv-chip { background: rgba(255, 255, 255, 0.66) !important; border-color: rgba(255, 255, 255, 0.95) !important; color: #0B1030 !important; }
+.napo-bv-dato small { color: #5B6488 !important; }
+.napo-bv-dato b { color: #0B1030 !important; }
+.napo-bv-dato span { background: #FFFFFF !important; color: #0B1030 !important; }
