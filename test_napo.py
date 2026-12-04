@@ -416,6 +416,9 @@ def test_tus_activos_hoy():
     assert titulos[0] == "Balance" and set(titulos[1:3]) == {"YPF", "SPY"} and titulos[-2:] == ["Contexto", "Noticias"]
     assert "Merval" in dict(r["frases"])["Contexto"] and "1 de hoy" in dict(r["frases"])["Noticias"]
     assert "para tener contexto" in r["voz"].lower()
+    r2 = armar_resumen_activos(["YPF"], precios, None, dolares={"bolsa": {"venta": 1490.0}}, riesgo_pais={"valor": 612.0})
+    contexto = dict(r2["frases"])["Contexto"]
+    assert "dólar MEP" in contexto and "612 pb" in contexto and "riesgo país en seiscientos doce puntos" in r2["voz"]
     assert "(SPY)" not in r["voz"] and "$" not in r["voz"] and "de tus dos activos" in r["voz"].lower()
     assert armar_resumen_activos(["NOEXISTE"], None, None) == {"frases": [], "voz": ""}
 

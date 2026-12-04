@@ -127,7 +127,8 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     return {"frases": frases, "voz": texto_voz}
 
 
-def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | None, maximo_voz: int = 6) -> dict:
+def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | None, maximo_voz: int = 6,
+                          dolares: dict | None = None, riesgo_pais: dict | None = None) -> dict:
     """«Tus activos hoy»: cómo le fue a cada activo seguido en la última rueda y si hay noticias nuevas.
 
     Igual que el resumen del día: solo datos reales; un activo sin precio no se menciona.
@@ -174,6 +175,13 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
         if r:
             contexto_pantalla.append(f"{nombre} {_mueve(r['var'])}")
             contexto_voz.append(f"el {nombre} {_mueve(r['var'])}")
+    mep = (dolares or {}).get("bolsa") or {}
+    if mep.get("venta") is not None:
+        contexto_pantalla.append(f"dólar MEP $\u00a0{fmt_numero(mep['venta'], 0)}")
+        contexto_voz.append(f"el dólar MEP a {fmt_numero(mep['venta'], 0)} pesos")
+    if riesgo_pais and riesgo_pais.get("valor") is not None:
+        contexto_pantalla.append(f"riesgo país {int(round(riesgo_pais['valor']))} pb")
+        contexto_voz.append(f"el riesgo país en {int(round(riesgo_pais['valor']))} puntos")
     if contexto_pantalla:
         frases.append(("Contexto", "; ".join(contexto_pantalla) + "."))
         voz.append("Para tener contexto: " + ", ".join(contexto_voz[:-1]) + (" y " if len(contexto_voz) > 1 else "")

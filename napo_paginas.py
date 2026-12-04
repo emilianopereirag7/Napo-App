@@ -1180,10 +1180,16 @@ def _bloque_resumen_dia(precios, dolares, riesgo_pais):
 
 def _bloque_resumen_mis_activos(tickers: list[str], precios):
     """«Tus activos hoy»: el mismo formato, con la lista de la persona."""
-    _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados()), "resumen_mis",
+    from napo_datos import obtener_dolares, obtener_riesgo_pais
+    try:
+        dolares, riesgo = obtener_dolares(), obtener_riesgo_pais()
+    except Exception:
+        dolares, riesgo = None, None
+    _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados(), dolares=dolares, riesgo_pais=riesgo),
+                     "resumen_mis",
                      "🎧 Tus activos hoy", "🎧 Escuchar tus activos · 30 segundos",
                      "Escuchá tus activos de hoy", "Tus activos",
-                     fuentes="Fuentes: Yahoo Finance y noticias publicadas en Lepo.")
+                     fuentes="Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.")
 
 
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
