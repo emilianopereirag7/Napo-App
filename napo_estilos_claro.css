@@ -161,3 +161,4 @@ hr { border-color: var(--border) !important; }
 /* Botón «volver arriba»: siempre oscuro con la flecha blanca */
 .stApp .st-key-btn_arriba button, .stApp .st-key-btn_arriba [data-testid^="stBaseButton"] { background: #0B1030 !important; border-color: rgba(255, 255, 255, .18) !important; }
 .stApp .st-key-btn_arriba button p, .stApp .st-key-btn_arriba button * { color: #FFFFFF !important; }
+.napo-hero2::after { background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .35), transparent) !important; }
