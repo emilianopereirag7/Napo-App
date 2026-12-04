@@ -694,3 +694,16 @@ def test_listas_con_nombre(app_sin_internet):
     at.run()
     assert not at.exception
     assert any("Tu lista · 2 activos" in str(m.value) for m in at.markdown)
+
+
+def test_carga_multiple_noticias():
+    from napo_actualidad_admin import leer_carga_multiple
+    with open("CARGA_NOTICIAS_2026-12-03.json", encoding="utf-8") as f:
+        noticias, error = leer_carga_multiple(f.read())
+    assert error is None and len(noticias) == 5
+    assert all(not n["errores"] for n in noticias)
+    assert all(n["datos"]["estado"] == "en_verificacion" for n in noticias)
+    _, error = leer_carga_multiple("esto no es JSON")
+    assert error
+    malas, _ = leer_carga_multiple('[{"titular": "Sin fuente"}]')
+    assert malas[0]["errores"]

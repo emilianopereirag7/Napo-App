@@ -469,6 +469,111 @@ def _titulares_existentes() -> set[str]:
     return {str(e.get("titular", "")).strip().casefold() for e in eventos}
 
 
+CAMPOS_CARGA = ("titular", "resumen", "alcance", "paises", "sectores", "importancia", "fecha_hecho", "tipo_fuente",
+                "fuente_nombre", "fuente_titulo", "fuente_url", "nota_fuente", "nota_interna", "activos_tickers",
+                "activos_justificacion", "activos_tipo", "activos_relevancia")
+
+
+def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[list[dict], str | None]:
+    """Lee el bloque pegado (una lista JSON de noticias) y valida cada una con las mismas reglas que «Noticia manual».
+
+    Devuelve ([{"datos": ..., "errores": [...]}, ...], None) o ([], mensaje de error general).
+    El estado lo elige el operador en pantalla (no se toma del texto pegado).
+    """
+    import json
+
+    from napo_actualidad_integracion import armar_payload_macro
+
+    texto = str(texto or "").strip()
+    if not texto:
+        return [], "Pegá la lista de noticias."
+    inicio, fin = texto.find("["), texto.rfind("]")
+    try:
+        datos = json.loads(texto[inicio:fin + 1] if inicio != -1 and fin > inicio else texto)
+    except (ValueError, json.JSONDecodeError) as exc:
+        return [], f"No pude leer el bloque: {exc}"
+    if isinstance(datos, dict):
+        datos = datos.get("noticias", [datos])
+    if not isinstance(datos, list) or not datos:
+        return [], "El bloque tiene que ser una lista de noticias."
+    salida = []
+    for item in datos[:20]:
+        if not isinstance(item, dict):
+            salida.append({"datos": {}, "errores": ["No es una noticia válida."]})
+            continue
+        noticia = {k: item.get(k) for k in CAMPOS_CARGA if item.get(k) not in (None, "")}
+        if isinstance(noticia.get("paises"), list):
+            noticia["paises"] = ", ".join(noticia["paises"])
+        if isinstance(noticia.get("sectores"), list):
+            noticia["sectores"] = ", ".join(noticia["sectores"])
+        noticia["estado"] = estado
+        _, errores = armar_payload_macro(noticia)
+        salida.append({"datos": noticia, "errores": errores})
+    return salida, None
+
+
+def _seccion_carga_multiple():
+    """Varias noticias manuales de una vez: pegar, revisar la vista previa y guardar los borradores."""
+    st.markdown("#### Cargar varias noticias de una vez")
+    st.caption(
+        "Pegá una lista de noticias (formato JSON, como el archivo CARGA_NOTICIAS_*.json del repositorio). Se valida cada una "
+        "con las mismas reglas que «Noticia manual»; se guardan como borradores y se publican desde «Revisar y publicar». "
+        "Las que ya existen (mismo titular) se saltean."
+    )
+    ss = st.session_state
+    texto = st.text_area("Noticias", key="carga_texto", height=220, placeholder='[{"titular": "...", "resumen": "...", ...}]')
+    estado = st.selectbox(
+        "Estado con el que se guardan", ["en_verificacion", "reportada"],
+        format_func=lambda x: {"en_verificacion": "En verificación (todavía no abrí las fuentes)",
+                               "reportada": "Reportada (ya abrí y revisé cada fuente)"}[x],
+        key="carga_estado",
+    )
+    if not texto.strip():
+        return
+    noticias, error = leer_carga_multiple(texto, estado)
+    if error:
+        st.error(error)
+        return
+    existentes = _titulares_existentes()
+    validas = []
+    for i, n in enumerate(noticias, start=1):
+        titular = str(n["datos"].get("titular", "(sin titular)"))
+        repetida = titular.strip().casefold() in existentes
+        with st.container(border=True):
+            st.markdown(f"**{i}. {titular}**")
+            st.caption(f"{n['datos'].get('alcance', '?')} · {n['datos'].get('fuente_nombre', 'sin fuente')} · "
+                       f"{n['datos'].get('fecha_hecho', 'sin fecha')}")
+            if repetida:
+                st.info("Ya está cargada: se saltea.")
+            elif n["errores"]:
+                st.error(" ".join(n["errores"]))
+            else:
+                url = str(n["datos"].get("fuente_url", ""))
+                st.markdown(f"✅ Lista para guardar · [abrir la fuente original]({url})")
+                validas.append(n["datos"])
+    huella = hash(texto.strip() + estado)
+    if ss.get("carga_guardada") == huella:
+        st.success("Este bloque ya se guardó. Revisá y publicá desde «Revisar y publicar».")
+        return
+    if not validas:
+        return
+    if st.button(f"Guardar {len(validas)} borrador(es)", key="carga_guardar", type="primary", use_container_width=True):
+        ok_total, fallas = 0, []
+        with st.spinner("Guardando borradores..."):
+            for datos in validas:
+                ok, res = guardar_borrador_macro(datos)
+                if ok:
+                    ok_total += 1
+                else:
+                    fallas.append(f"«{datos.get('titular', '')[:60]}»: {str(res)[:200]}")
+        ss["carga_guardada"] = huella  # evita guardar dos veces el mismo bloque con un doble clic
+        if fallas:
+            _flash("warning", f"Se guardaron {ok_total}. No se pudieron guardar: " + " | ".join(fallas))
+        else:
+            _flash("success", f"Se guardaron {ok_total} borradores. Revisalos y publicalos desde «Revisar y publicar».")
+        st.rerun()
+
+
 def _seccion_macro():
     st.markdown("#### Noticia manual (sin reporte)")
     st.caption(
@@ -559,10 +664,12 @@ def seccion_actualidad_admin():
     if not _credenciales():
         st.error("No está disponible la clave privada de Actualidad. Revisá SUPABASE_URL y SUPABASE_API_KEY en Streamlit Secrets.")
         return
-    pestañas = st.tabs(["🛡️ Revisar y publicar", "🕒 Agregar actualización", "📝 Noticia manual"])
+    pestañas = st.tabs(["🛡️ Revisar y publicar", "🕒 Agregar actualización", "📝 Noticia manual", "📦 Cargar varias"])
     with pestañas[0]:
         _seccion_revision()
     with pestañas[1]:
         _seccion_actualizaciones()
     with pestañas[2]:
         _seccion_macro()
+    with pestañas[3]:
+        _seccion_carga_multiple()
