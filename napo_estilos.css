@@ -1572,3 +1572,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:foc
     .napo-lista-card { flex-direction: column; align-items: flex-start; gap: 8px; }
     .st-key-listas_ctl [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
 }
+
+/* ===== Fuentes aprobadas (Ayuda › Cómo trabajamos) ===== */
+.napo-fuentes-intro { color: var(--text-2); font-size: 15px; line-height: 1.55; margin: 0 0 12px 0; }
+.napo-fuentes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.napo-fuentes-grupo { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px 18px; }
+.napo-fuentes-grupo b { display: block; font-size: 15px; color: var(--text); margin-bottom: 6px; }
+.napo-fuentes-grupo p { color: var(--text-2); font-size: 14px; line-height: 1.6; margin: 0; }

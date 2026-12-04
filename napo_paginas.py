@@ -1143,6 +1143,23 @@ def _html_metodologia() -> str:
         f'<div class="napo-seccion-t">Nuestro método, en cuatro pasos</div><div class="napo-metodo-pasos">{pasos}</div>'
         f'<div class="napo-seccion-t">Qué significa cada estado</div><div class="napo-estados">{estados}</div>'
         f'<div class="napo-metodo-bloques">{bloques}</div>'
+        f'{_html_fuentes_aprobadas()}'
+    )
+
+
+def _html_fuentes_aprobadas() -> str:
+    """Las únicas fuentes de donde sacamos noticias (napo_fuentes.py)."""
+    from napo_fuentes import por_categoria
+    e = html.escape
+    grupos = "".join(
+        f'<div class="napo-fuentes-grupo"><b>{e(titulo)}</b><p>{e(" · ".join(nombres))}</p></div>'
+        for titulo, nombres in por_categoria()
+    )
+    return (
+        '<div class="napo-seccion-t">De dónde sacamos las noticias</div>'
+        '<p class="napo-fuentes-intro">Solo usamos fuentes oficiales, agencias de noticias y medios de renombre. '
+        'Si una noticia no aparece en ninguna de estas fuentes, no la publicamos.</p>'
+        f'<div class="napo-fuentes">{grupos}</div>'
     )
 
 

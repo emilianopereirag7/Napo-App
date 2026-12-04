@@ -541,6 +541,50 @@ def _render_evento(evento: dict):
             _render_fuentes(evento)
 
 
+def texto_voz_noticia(evento: dict) -> str:
+    """Lo que se lee en voz alta de una noticia: titular, resumen, estado y fuentes (lo mismo que está escrito)."""
+    from napo_voz import preparar_para_voz
+    titulo = str(evento.get("title", "")).strip().rstrip(".")
+    resumen = str(evento.get("summary", "")).strip()
+    estado = ESTADOS.get(evento.get("status"), ("", ""))[0]
+    fuentes = list(dict.fromkeys(str(f.get("name", "")).strip() for f in evento.get("sources", []) if f.get("name")))
+    partes = [f"{titulo}.", resumen]
+    if estado:
+        partes.append(f"Estado de la noticia: {estado.lower()}.")
+    if fuentes:
+        partes.append(("Fuente: " if len(fuentes) == 1 else "Fuentes: ") + ", ".join(fuentes[:3]) + ".")
+    return preparar_para_voz(" ".join(p for p in partes if p))
+
+
+def _cb_audio_noticia(clave: str, titulo: str):
+    st.session_state[clave] = True
+    try:
+        from napo_eventos import registrar
+        registrar("audio", f"noticia: {titulo[:60]}")
+    except Exception:
+        pass
+
+
+def _audio_noticia(evento: dict, lugar: str):
+    """Botón «Escuchar esta noticia»: la voz se genera al pedirla (y se guarda un rato para las demás visitas)."""
+    if evento.get("is_demo") or not evento.get("summary"):
+        return
+    clave = f"_audio_noticia_{lugar}_{evento.get('id', '')}"
+    titulo = str(evento.get("title", ""))
+    if st.session_state.get(clave):
+        from napo_componentes import reproductor_audio
+        from napo_resumen import audio_resumen
+        with st.spinner("Preparando la voz…"):
+            audio = audio_resumen(texto_voz_noticia(evento))
+        if audio:
+            portada = (evento.get("related_tickers") or ["LEPO"])[0]  # logo del activo, si la noticia tiene uno
+            reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio")
+        else:
+            st.caption("No pudimos generar la voz ahora. La noticia está escrita arriba; probá el audio en unos minutos.")
+    else:
+        st.button("🎧 Escuchar esta noticia", key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
+
+
 def _render_detalle(evento: dict):
     """Evolución, vínculos y fuentes de un acontecimiento, dentro de un desplegable."""
     actualizaciones = sorted(evento.get("updates", []), key=lambda u: _parse_fecha(u.get("at")), reverse=True)
@@ -647,12 +691,14 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     st.caption(f"{_plural(len(filtrados), 'acontecimiento', 'acontecimientos')} · ordenados por su última actualización")
     principal, resto = filtrados[0], filtrados[1:]
     st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
+    _audio_noticia(principal, "dest")
     _render_detalle(principal)
     for i in range(0, len(resto), 2):
         cols = st.columns(2, gap="large")
         for col, evento in zip(cols, resto[i:i + 2]):
             with col:
                 st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
+                _audio_noticia(evento, "lista")
                 _render_detalle(evento)
 
     st.caption(
@@ -885,6 +931,7 @@ def _noticia_compartida(eventos: list[dict]):
         st.markdown('<div class="napo-compartida-t">📨 Te compartieron esta noticia</div>', unsafe_allow_html=True)
         if evento:
             st.markdown(_nota_html(evento, "destacada"), unsafe_allow_html=True)
+            _audio_noticia(evento, "comp")
             _render_detalle(evento)
         else:
             st.caption("Esa noticia ya no está disponible (puede que se haya retirado). Abajo tenés todas las demás.")

@@ -121,7 +121,9 @@ def reporte_html(rep: dict, parte: str = "cabeza", precio: dict | None = None) -
         fecha = parse_iso(rep.get("creado"))
         from napo_config import ACTIVOS
 
-        nombre = ACTIVOS.get(ticker, {}).get("nombre", "")
+        from napo_reporte_noticia import nombre_tema
+
+        nombre = nombre_tema(ticker) or ACTIVOS.get(ticker, {}).get("nombre", "")
         bajada = f'<div class="napo-rep-bajada">{html.escape(contexto[0])}</div>' if contexto else ""
         mercado = ""
         if precio and precio.get("serie"):

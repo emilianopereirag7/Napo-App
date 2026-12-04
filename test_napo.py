@@ -219,6 +219,19 @@ def app_sin_internet(monkeypatch):
     monkeypatch.setattr(napo_calendario, "bajar_resultados", lambda tickers: {})  # sin internet
 
 
+def test_reportes_con_tema_sin_activo(app_sin_internet, monkeypatch):
+    """La sección Reportes muestra bien un reporte de una noticia sin activo (tema «ARG»)."""
+    from streamlit.testing.v1 import AppTest
+
+    import napo_reportes
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: [dict(REPORTE, ticker="ARG")])
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "reportes"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Economía argentina" in str(m.value) for m in at.markdown)
+
+
 @pytest.mark.parametrize("enlace, texto", [
     ("inicio", "El mercado hoy, en un minuto"), ("actualidad", "Actualidad"), ("explorador", "Explorador de activos"),
     ("mercado", "Mercado hoy"), ("mis-activos", "Mis activos"), ("reportes", "Reportes en audio"),
@@ -701,9 +714,115 @@ def test_carga_multiple_noticias():
     with open("CARGA_NOTICIAS_2026-12-03.json", encoding="utf-8") as f:
         noticias, error = leer_carga_multiple(f.read())
     assert error is None and len(noticias) == 5
-    assert all(not n["errores"] for n in noticias)
+    # Mi Bolsillo y La Razón no están en la lista de fuentes aprobadas: se rechazan
+    rechazadas = [n["datos"]["fuente_nombre"] for n in noticias if n["errores"]]
+    assert rechazadas == ["Mi Bolsillo", "La Razón"]
+    assert "fuentes aprobadas" in noticias[3]["errores"][0]
     assert all(n["datos"]["estado"] == "en_verificacion" for n in noticias)
     _, error = leer_carga_multiple("esto no es JSON")
     assert error
     malas, _ = leer_carga_multiple('[{"titular": "Sin fuente"}]')
     assert malas[0]["errores"]
+
+
+def test_fuentes_aprobadas():
+    from napo_fuentes import error_fuente, fuente_aprobada, por_categoria
+    assert fuente_aprobada("https://www.infobae.com/economia/x")["nombre"] == "Infobae"
+    assert fuente_aprobada("https://www.bcra.gob.ar/Noticias/x")["categoria"] == "oficial_ar"
+    assert fuente_aprobada("https://investor.nvidia.com/news")["categoria"] == "empresa"  # sitio de una empresa que seguimos
+    assert fuente_aprobada("https://www.mibolsillo.com/x") is None
+    assert fuente_aprobada("https://noinfobae.com/x") is None  # no basta con que «termine» parecido
+    assert error_fuente("https://larazon.bo/x") and not error_fuente("https://www.reuters.com/x")
+    assert len(por_categoria()) == 6
+
+
+def test_reporte_desde_noticia():
+    from napo_reporte_noticia import noticias_sin_reporte, reporte_desde_noticia
+    from napo_reportes import guion_audio, validar_reporte
+    ev = {"id": "e1", "title": "El BCRA compró US$61 millones", "summary": "Primera oración. Segunda.",
+          "countries": ["Argentina"], "related_tickers": [],
+          "sources": [{"name": "Ámbito", "title": "Nota", "url": "https://www.ambito.com/x"}]}
+    rep = reporte_desde_noticia(ev)
+    assert rep["ticker"] == "ARG" and rep["contexto"] == "Primera oración. Segunda."
+    assert rep["fuente"] == "Ámbito — Nota — https://www.ambito.com/x"
+    assert validar_reporte(rep) is None
+    guion = guion_audio(rep)
+    assert "economía argentina" in guion and "alcista" not in guion and "sesenta y un millones" in guion
+    from napo_componentes import reporte_html
+    assert "Economía argentina" in reporte_html(dict(rep, creado="2026-12-03T15:00:00+00:00"), "cabeza")
+    assert reporte_desde_noticia({**ev, "related_tickers": ["YPF"]})["ticker"] == "YPF"
+    assert reporte_desde_noticia({**ev, "countries": ["Estados Unidos"]})["ticker"] == "GLOBAL"
+    # ya tiene reporte si hay uno con el mismo titular (sin importar mayúsculas ni espacios)
+    assert noticias_sin_reporte([ev], [{"titular": "el bcra compró  US$61 millones"}]) == []
+    assert noticias_sin_reporte([ev], []) == [ev]
+
+
+def test_voz_de_noticia():
+    from napo_actualidad import texto_voz_noticia
+    t = texto_voz_noticia({"title": "Wall Street cerró mixto", "summary": "El S&P 500 subió 0,06%.",
+                           "status": "reportada", "sources": [{"name": "Infobae"}]})
+    assert "esanpi quinientos" in t and "reportada" in t and "Fuente: Infobae" in t
+
+
+def test_cocina_crea_reportes_que_faltan(app_sin_internet, monkeypatch):
+    """Una noticia publicada sin reporte: La Cocina avisa y, con un clic, crea su reporte en audio."""
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad_admin
+    import napo_actualidad_datos
+    import napo_reportes
+
+    publicado = {"id": "00000000-0000-0000-0000-000000000002", "titular": "El BCRA compró US$61 millones",
+                 "resumen_actual": "R", "alcance": "pais", "estado_editorial": "reportada", "vigencia": "activa",
+                 "importancia": "alta", "publicable": True, "requiere_revision": False, "creado_en": "2026-12-03",
+                 "actualizado_en": "2026-12-03", "imagen_url": None, "imagen_credito": ""}
+    evento = {"id": publicado["id"], "title": publicado["titular"], "summary": "El Banco Central compró US$61 millones.",
+              "countries": ["Argentina"], "related_tickers": [], "status": "reportada",
+              "sources": [{"name": "Ámbito", "title": "Nota", "url": "https://www.ambito.com/x"}]}
+
+    def publicadas(limite=100):
+        return {"status": "ok", "events": [evento]}
+    publicadas.clear = lambda: None
+    publicados = []
+    monkeypatch.setattr(napo_actualidad_admin, "listar_eventos_admin", lambda limite=50: (True, [publicado]))
+    monkeypatch.setattr(napo_actualidad_admin, "_credenciales", lambda: ("https://x.supabase.co", "sb_secret_x"))
+    monkeypatch.setattr(napo_actualidad_datos, "cargar_actualidad_publicada", publicadas)
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: [
+        dict(REPORTE, id=i + 10, titular=t, ticker="ARG", tiene_audio=False) for i, t in enumerate(publicados)])
+    monkeypatch.setattr(napo_reportes, "generar_audio", lambda texto: (b"mp3", None))
+
+    def publicar(rep, audio=None):
+        publicados.append(rep["titular"])
+        assert rep["ticker"] == "ARG" and audio == b"mp3"
+        return True, "ok"
+    monkeypatch.setattr(napo_reportes, "publicar_reporte", publicar)
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.secrets["COCINA_CLAVE"] = "clave-de-test"
+    at.query_params["cocina"] = "1"
+    at.session_state["cocina_ok"] = True
+    at.session_state["cocina_seccion"] = "🗞️ Actualidad"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    boton = next(b for b in at.button if b.key == "act_crear_reportes")
+    boton.click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert publicados == ["El BCRA compró US$61 millones"]
+    assert any("Todas las noticias publicadas tienen su reporte" in str(c.value) for c in at.caption)
+
+
+def test_traer_noticias_preparadas(monkeypatch):
+    import requests
+
+    import napo_actualidad_admin as adm
+
+    class R:
+        status_code = 200
+        text = '{"preparado": "04/12/2026 14:00", "noticias": [{"titular": "T"}]}'
+    monkeypatch.setattr(requests, "get", lambda *a, **k: R())
+    ok, texto, cuando = adm.traer_preparadas()
+    assert ok and cuando == "04/12/2026 14:00"
+    noticias, error = adm.leer_carga_multiple(texto)  # el formato con «preparado» se lee igual
+    assert error is None and noticias[0]["datos"]["titular"] == "T"
+    R.status_code = 404
+    assert adm.traer_preparadas()[:2] == (False, "Todavía no hay noticias preparadas.")

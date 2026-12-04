@@ -391,10 +391,16 @@ def _seccion_revision():
                 with c1:
                     deshabilitado = evento.get("estado_editorial") == "en_verificacion" or evento.get("vigencia") == "archivada"
                     if st.button("Publicar", key=f"act_pub_{evento['id']}", disabled=deshabilitado):
-                        with st.spinner("Publicando..."):
+                        with st.spinner("Publicando y creando el reporte en audio..."):
                             ok_pub, res_pub = publicar_evento(evento["id"])
+                            if ok_pub:
+                                creados, errores = _crear_reportes([evento["id"]])
                         if ok_pub:
-                            _flash("success", "Acontecimiento publicado correctamente.")
+                            if creados:
+                                _flash("success", "Noticia publicada, con su reporte en audio en la sección Reportes.")
+                            else:
+                                _flash("warning", "Noticia publicada, pero no se pudo crear su reporte en audio: "
+                                       + (" | ".join(errores) or "probá con «Crear los reportes que faltan»."))
                             st.rerun()
                         else:
                             _mostrar_error(res_pub)
@@ -404,12 +410,48 @@ def _seccion_revision():
         st.success("No hay borradores pendientes.")
 
     if publicados:
+        _bloque_reportes_faltantes()
         st.markdown("**Últimos acontecimientos publicados**")
         for evento in publicados[:15]:
             with st.container(border=True):
                 st.markdown(f"**{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · {VIGENCIAS.get(evento.get('vigencia'), evento.get('vigencia'))} · {evento.get('actualizado_en', '')}")
                 _editor_imagen(evento)
+
+
+def _crear_reportes(ids: list[str] | None = None) -> tuple[int, list[str]]:
+    try:
+        from napo_reporte_noticia import crear_reportes_faltantes
+        return crear_reportes_faltantes(ids)
+    except Exception as exc:  # que un problema con el audio nunca impida publicar
+        return 0, [f"{type(exc).__name__}: {exc}"[:200]]
+
+
+def _bloque_reportes_faltantes():
+    """Cada noticia publicada lleva su reporte en audio: avisa si falta alguno y lo crea con un clic."""
+    from napo_actualidad_datos import cargar_actualidad_publicada
+    from napo_reporte_noticia import noticias_sin_reporte
+    from napo_reportes import listar_reportes
+
+    datos = cargar_actualidad_publicada()
+    reportes = listar_reportes(100)
+    if datos.get("status") != "ok" or reportes is None:
+        return
+    faltan = noticias_sin_reporte(datos.get("events", []), reportes)
+    if not faltan:
+        st.caption("🎧 Todas las noticias publicadas tienen su reporte en audio.")
+        return
+    with st.container(border=True):
+        st.markdown(f"**🎧 {len(faltan)} noticia(s) publicada(s) sin reporte en audio**")
+        st.caption(" · ".join(str(e.get("title", ""))[:70] for e in faltan[:5]))
+        if st.button(f"Crear los {len(faltan)} reportes que faltan", key="act_crear_reportes", type="primary"):
+            with st.spinner("Generando la voz y publicando los reportes (puede tardar un minuto)..."):
+                creados, errores = _crear_reportes()
+            if errores:
+                _flash("warning", f"Se crearon {creados} reporte(s). Fallaron: " + " | ".join(errores))
+            else:
+                _flash("success", f"Se crearon {creados} reporte(s) en audio. Ya están en la sección Reportes.")
+            st.rerun()
 
 
 def _seccion_actualizaciones():
@@ -512,6 +554,51 @@ def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[li
     return salida, None
 
 
+def _lista_fuentes_cocina():
+    """Desplegable con las fuentes aprobadas: solo se aceptan noticias de estas (napo_fuentes.py)."""
+    from napo_fuentes import por_categoria
+    with st.expander("✅ Fuentes aprobadas (solo se aceptan noticias de estas)"):
+        for titulo, nombres in por_categoria():
+            st.markdown(f"**{titulo}:** " + " · ".join(nombres))
+        st.caption("Para sumar o sacar una fuente, pedíselo a Claude (se edita en napo_fuentes.py).")
+
+
+URL_PREPARADAS = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/noticias/noticias_preparadas.json"
+
+
+def traer_preparadas() -> tuple[bool, str, str]:
+    """Baja la última tanda de noticias preparadas. Devuelve (ok, texto JSON o mensaje de error, cuándo se preparó)."""
+    import json
+
+    url = _secreto("NOTICIAS_PREPARADAS_URL") or URL_PREPARADAS
+    try:
+        resp = requests.get(url, timeout=15, headers={"Cache-Control": "no-cache"})
+    except requests.RequestException as exc:
+        return False, f"No se pudo conectar ({type(exc).__name__}).", ""
+    if resp.status_code == 404:
+        return False, "Todavía no hay noticias preparadas.", ""
+    if resp.status_code != 200:
+        return False, f"No se pudieron traer (error {resp.status_code}).", ""
+    try:
+        datos = json.loads(resp.text)
+    except ValueError:
+        return False, "El archivo de noticias preparadas no es válido.", ""
+    cuando = str(datos.get("preparado", "")) if isinstance(datos, dict) else ""
+    return True, resp.text, cuando
+
+
+def _cb_traer_preparadas():
+    ss = st.session_state
+    ok, texto, cuando = traer_preparadas()
+    if ok:
+        ss["carga_texto"] = texto
+        ss.pop("carga_guardada", None)
+        ss["carga_traer_aviso"] = ("success", "Listo: se trajeron las noticias preparadas"
+                                   + (f" ({cuando})" if cuando else "") + ". Revisalas abajo.")
+    else:
+        ss["carga_traer_aviso"] = ("warning", texto)
+
+
 def _seccion_carga_multiple():
     """Varias noticias manuales de una vez: pegar, revisar la vista previa y guardar los borradores."""
     st.markdown("#### Cargar varias noticias de una vez")
@@ -520,7 +607,13 @@ def _seccion_carga_multiple():
         "con las mismas reglas que «Noticia manual»; se guardan como borradores y se publican desde «Revisar y publicar». "
         "Las que ya existen (mismo titular) se saltean."
     )
+    _lista_fuentes_cocina()
     ss = st.session_state
+    st.button("📥 Traer las noticias preparadas", key="carga_traer", on_click=_cb_traer_preparadas,
+              help="Trae la última tanda que dejó lista la búsqueda automática (solo fuentes aprobadas).")
+    aviso = ss.pop("carga_traer_aviso", None)
+    if aviso:
+        getattr(st, aviso[0])(aviso[1])
     texto = st.text_area("Noticias", key="carga_texto", height=220, placeholder='[{"titular": "...", "resumen": "...", ...}]')
     estado = st.selectbox(
         "Estado con el que se guardan", ["en_verificacion", "reportada"],
@@ -581,6 +674,7 @@ def _seccion_macro():
         "Se guarda como borrador de Actualidad: no crea reporte ni audio, y se publica desde «Revisar y publicar». "
         "Se ve en Todo el mercado, Global o Argentina; solo aparece en «Mis activos» de quien siga un activo que cargues como relacionado."
     )
+    _lista_fuentes_cocina()
     n = st.session_state.get("actualidad_macro_n", 0)  # cambia tras guardar: así el formulario se limpia
     with st.form(f"actualidad_macro_form_{n}", clear_on_submit=False):
         titular = st.text_input("Titular", key=f"macro_titular_{n}")

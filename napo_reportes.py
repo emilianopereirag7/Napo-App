@@ -274,7 +274,9 @@ def guion_audio(rep: dict) -> str:
     from napo_config import ACTIVOS
 
     ticker = normalizar_ticker(rep.get("ticker", ""))
-    nombre = ACTIVOS.get(ticker, {}).get("nombre", ticker)
+    from napo_reporte_noticia import nombre_hablado_tema
+
+    nombre = nombre_hablado_tema(ticker) or ACTIVOS.get(ticker, {}).get("nombre", ticker)
     partes = [f"Reporte de Lepo sobre {nombre}.", _oraciones(rep.get("titular", ""))]
     if rep.get("contexto"):
         partes.append("Primero, el contexto. " + _oraciones(rep["contexto"]))

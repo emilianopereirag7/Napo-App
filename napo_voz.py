@@ -125,4 +125,7 @@ def preparar_para_voz(texto: str, nombres_de_tickers: bool = True) -> str:
     t = _NUMERO.sub(lambda m: _decimal_en_palabras(m.group(1), m.group(2) or ""), t)
     t = t.replace("&", " y ").replace("~", "aproximadamente ").replace("«", "").replace("»", "")
     t = re.sub(r"\s+([.,;:])", r"\1", t)
+    # «sesenta y uno millones de dólares» → «sesenta y un millones»; «veintiuno mil» → «veintiún mil»
+    t = re.sub(r"\bveintiuno (?=(?:mil|millones|millón)\b)", "veintiún ", t)
+    t = re.sub(r"\buno (?=(?:mil|millones|millón)\b)", "un ", t)
     return re.sub(r"\s+", " ", t).strip()

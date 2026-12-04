@@ -453,6 +453,10 @@ def armar_payload_macro(datos: dict[str, Any]) -> tuple[dict[str, Any] | None, l
         errores.append("Completá el título original de la publicación fuente. No lo inventamos a partir del titular Lepo.")
     if not dominio:
         errores.append("Completá una URL original válida (http:// o https://).")
+    else:
+        from napo_fuentes import error_fuente
+        if error_fuente(fuente_url):
+            errores.append(error_fuente(fuente_url))
     if errores:
         return None, errores
 
