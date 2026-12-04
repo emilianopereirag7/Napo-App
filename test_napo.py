@@ -1074,3 +1074,14 @@ def test_reportes_hoy_primero(app_sin_internet, monkeypatch):
     assert not at.exception, [e.value for e in at.exception]
     textos = " ".join(str(m.value) for m in at.markdown)
     assert textos.index("Reporte de hoy") < textos.index("Días anteriores") < textos.index("Reporte viejo")
+
+
+def test_videos_para_aprender():
+    from napo_componentes import id_youtube, leer_videos, videos_html
+    assert id_youtube("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10") == "dQw4w9WgXcQ"
+    assert id_youtube("https://youtu.be/dQw4w9WgXcQ") == "dQw4w9WgXcQ" == id_youtube("https://youtube.com/shorts/dQw4w9WgXcQ")
+    assert id_youtube("https://vimeo.com/123") == ""
+    v = leer_videos("¿Qué es un CEDEAR? | https://youtu.be/dQw4w9WgXcQ | Canal X\nsin link | nada\n")
+    assert v == [("¿Qué es un CEDEAR?", "dQw4w9WgXcQ", "Canal X")]
+    h = videos_html(v)
+    assert "i.ytimg.com/vi/dQw4w9WgXcQ" in h and 'target="_blank"' in h and "Canal X" in h

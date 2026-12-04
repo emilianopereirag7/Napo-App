@@ -675,6 +675,35 @@ def aprende_html(items: list) -> str:
     return f'<div class="napo-aps" role="region" aria-label="Aprendé en un minuto" tabindex="0">{tarjetas}</div>'
 
 
+def id_youtube(url: str) -> str:
+    """ID de un video de YouTube a partir de su link (watch, youtu.be, shorts o embed); vacío si no lo es."""
+    import re
+    m = re.search(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})", str(url or ""))
+    return m.group(1) if m else ""
+
+
+def leer_videos(texto: str) -> list[tuple[str, str, str]]:
+    """«Título | link | canal» por renglón → [(título, id, canal)]. Renglones sin link válido se ignoran."""
+    salida = []
+    for linea in str(texto or "").splitlines():
+        partes = [p.strip() for p in linea.split("|")]
+        if len(partes) >= 2 and id_youtube(partes[1]):
+            salida.append((partes[0] or "Video", id_youtube(partes[1]), partes[2] if len(partes) > 2 else ""))
+    return salida[:12]
+
+
+def videos_html(videos: list[tuple[str, str, str]]) -> str:
+    """Carrusel de videos: miniatura de YouTube + título; abre el video en YouTube (pestaña nueva)."""
+    tarjetas = "".join(
+        f'<a class="napo-vid" href="https://www.youtube.com/watch?v={vid}" target="_blank" rel="noopener noreferrer" '
+        f'aria-label="Ver en YouTube: {html.escape(t, quote=True)}">'
+        f'<span class="napo-vid-img" style="background-image:url(\'https://i.ytimg.com/vi/{vid}/hqdefault.jpg\')">'
+        f'<i aria-hidden="true">▶</i></span><b>{html.escape(t)}</b>'
+        + (f'<small>{html.escape(c)}</small>' if c else "") + '</a>'
+        for t, vid, c in videos)
+    return f'<div class="napo-vids" role="region" aria-label="Videos para aprender" tabindex="0">{tarjetas}</div>'
+
+
 def titulo_app(texto: str) -> str:
     return f'<div class="napo-sec">{html.escape(texto)}</div>'
 
