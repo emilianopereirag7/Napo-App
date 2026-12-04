@@ -1829,3 +1829,10 @@ a.napo-gl-item:hover .napo-gl-logo { transform: scale(1.06); transition: transfo
 }
 @media (prefers-reduced-motion: reduce) { .napo-ix { animation: none !important; } }
 .napo-ix b { white-space: nowrap; font-size: clamp(16px, 1.5vw, 21px); }
+/* Aprendé: versión oscura (el tema claro la vuelve a pintar en napo_estilos_claro.css) */
+.napo-ap { color: var(--text); border-color: var(--border); }
+.napo-ap.c0 { background: linear-gradient(160deg, rgba(64, 88, 242, .28), var(--card)); }
+.napo-ap.c1 { background: linear-gradient(160deg, rgba(246, 185, 154, .22), var(--card)); }
+.napo-ap.c2 { background: linear-gradient(160deg, rgba(0, 168, 136, .22), var(--card)); }
+.napo-ap.c3 { background: linear-gradient(160deg, rgba(139, 124, 240, .26), var(--card)); }
+.napo-ap p { color: var(--text-2); }
