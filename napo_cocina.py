@@ -55,6 +55,60 @@ def clave_correcta(ingresada: str) -> bool:
     return hmac.compare_digest(ingresada.encode("utf-8"), esperada.encode("utf-8"))
 
 
+# ---------------------------------------------------------------- sesión que sobrevive a los reinicios
+# Cada vez que se publica, Streamlit reinicia la app y se pierden las sesiones. Para no pedir la clave a cada rato,
+# al entrar se guarda en el navegador una «llave» (cookie) con vencimiento y una firma HMAC hecha con la clave:
+# no contiene la clave, no sirve si la clave cambia y vence sola. «Cerrar sesión» la borra.
+COOKIE_COCINA = "napo_cocina"
+DURACION_LLAVE = 12 * 3600
+
+
+def _firma(vence: int) -> str:
+    import hashlib
+    esperada = secreto("COCINA_CLAVE")
+    return hmac.new(esperada.encode("utf-8"), f"lepo-cocina|{vence}".encode(), hashlib.sha256).hexdigest() if esperada else ""
+
+
+def crear_llave(ahora: float | None = None) -> str:
+    import time
+    vence = int((ahora or time.time()) + DURACION_LLAVE)
+    return f"{vence}.{_firma(vence)}"
+
+
+def llave_valida(llave: str, ahora: float | None = None) -> bool:
+    import time
+    try:
+        vence_txt, firma = str(llave or "").split(".", 1)
+        vence = int(vence_txt)
+    except ValueError:
+        return False
+    esperada = _firma(vence)
+    return bool(esperada) and vence > (ahora or time.time()) and hmac.compare_digest(firma, esperada)
+
+
+def cookie_js() -> str:
+    """JS para guardar o borrar la llave (lo usa ajustes_del_navegador, que ya escribe las otras cookies)."""
+    accion = st.session_state.pop("_cocina_cookie", None)
+    if accion == "borrar":
+        return f"document.cookie='{COOKIE_COCINA}=; max-age=0; path=/; SameSite=Strict';"
+    if accion:
+        return f"document.cookie='{COOKIE_COCINA}={accion}; max-age={DURACION_LLAVE}; path=/; SameSite=Strict; Secure';"
+    return ""
+
+
+def _sesion_por_llave():
+    """Si el navegador trae una llave válida, la sesión de La Cocina queda abierta sin pedir la clave."""
+    ss = st.session_state
+    if ss.get("cocina_ok") or ss.get("_cocina_salio"):
+        return
+    try:
+        llave = st.context.cookies.get(COOKIE_COCINA, "")
+    except Exception:
+        llave = ""
+    if llave and llave_valida(llave):
+        ss["cocina_ok"] = True
+
+
 # ================================================================ callbacks
 # (corren ANTES de redibujar la página, por eso pueden cambiar los campos sin problemas)
 
@@ -511,15 +565,20 @@ def acceso_cocina():
     Solo aparece si la dirección termina en ?cocina=1 y todavía no hay sesión abierta,
     así los visitantes no ven nada de esto.
     """
+    if _pidio_cocina():
+        _sesion_por_llave()
     if st.session_state.get("cocina_ok", False) or not _pidio_cocina():
         return
     with st.expander("🔧 Acceso de operador", expanded=True):
         with st.form("cocina_form"):
             clave = st.text_input("Clave de acceso", type="password", key="cocina_clave")
-            entrar = st.form_submit_button("Entrar")
+            entrar = st.form_submit_button("🔓 Entrar a La Cocina", type="primary", use_container_width=True)
+        st.caption("Queda abierta 12 horas en este navegador, aunque la app se reinicie al publicar.")
         if entrar:
             if clave_correcta(clave):
                 st.session_state["cocina_ok"] = True
+                st.session_state.pop("_cocina_salio", None)
+                st.session_state["_cocina_cookie"] = crear_llave()
                 st.rerun()
             else:
                 st.error("Clave incorrecta, o falta cargar COCINA_CLAVE en los Secrets.")
@@ -1111,4 +1170,6 @@ def panel_operador():
                    + f" · Hora del servidor: {datetime.now().strftime('%d/%m/%Y %H:%M')}")
         if st.button("Cerrar sesión de La Cocina", key="cocina_salir"):
             ss["cocina_ok"] = False
+            ss["_cocina_salio"] = True
+            ss["_cocina_cookie"] = "borrar"
             st.rerun()

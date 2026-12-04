@@ -1105,3 +1105,18 @@ def test_quitar_activos_y_lista_corta(monkeypatch):
     assert lista_activos_corta([]) == "Sin activos específicos vinculados"
     assert lista_activos_corta(["YPF", "GGAL"]) == "YPF, GGAL"
     assert lista_activos_corta([f"T{i}" for i in range(30)]).endswith("y 20 más")
+
+
+def test_llave_de_la_cocina(monkeypatch):
+    import napo_cocina
+    monkeypatch.setattr(napo_cocina, "secreto", lambda nombre, default="": "clave-secreta" if nombre == "COCINA_CLAVE" else default)
+    llave = napo_cocina.crear_llave(ahora=1_000_000)
+    assert "clave-secreta" not in llave
+    assert napo_cocina.llave_valida(llave, ahora=1_000_000 + 3600)                     # sirve durante 12 horas
+    assert not napo_cocina.llave_valida(llave, ahora=1_000_000 + 13 * 3600)            # vence sola
+    assert not napo_cocina.llave_valida(llave.replace(".", ".0", 1), ahora=1_000_001)  # firma alterada
+    vence = llave.split(".")[0]
+    assert not napo_cocina.llave_valida(f"{int(vence) + 99999}.{llave.split('.')[1]}", ahora=1_000_001)  # no se puede estirar
+    assert not napo_cocina.llave_valida("cualquier-cosa") and not napo_cocina.llave_valida("")
+    monkeypatch.setattr(napo_cocina, "secreto", lambda nombre, default="": "otra-clave" if nombre == "COCINA_CLAVE" else default)
+    assert not napo_cocina.llave_valida(llave, ahora=1_000_001)  # si cambia la clave, la llave vieja no sirve

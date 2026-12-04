@@ -155,3 +155,6 @@ hr { border-color: var(--border) !important; }
 /* Índices del día: rojo un poco más oscuro para llegar al contraste AA sobre la pastilla */
 .napo-ix .napo-badge-down { color: #B91C1C !important; }
 .napo-ix .napo-badge-up { color: #15803D !important; }
+/* Botones principales (también los de formularios, como «Entrar a La Cocina»): texto blanco sobre azul */
+[data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primaryFormSubmit"],
+[data-testid="stBaseButton-primary"] p, [data-testid="stBaseButton-primaryFormSubmit"] p { color: #FFFFFF !important; }
