@@ -163,10 +163,11 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
         return ", ".join(partes[:-1]) + (" y " if len(partes) > 1 else "") + partes[-1]
 
     total = len(filas)
-    frases = [("Balance", f"En la última rueda{f' ({fecha})' if fecha else ''}, de tus {total} activos con precio, {balance(total)}.")]
+    tus = "tu único activo con precio" if total == 1 else f"tus {total} activos con precio"
+    frases = [("Balance", f"En la última rueda{f' ({fecha})' if fecha else ''}, de {tus}, {balance(total)}.")]
     for ticker, nombre, var, ultimo, _ in filas[:8]:
         frases.append((ticker, f"{nombre_hablado(nombre)} {_mueve(var)} · $\u00a0{fmt_numero(ultimo, 2)}"))
-    voz = [f"De tus {total} activos, {balance(total)}."]
+    voz = [f"De tus {total} activos, {balance(total)}."] if total > 1 else []
     for ticker, nombre, var, _, _ in filas[:maximo_voz]:
         voz.append(f"{nombre_hablado(nombre)} {_mueve(var)}.")
     if total > maximo_voz:

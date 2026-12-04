@@ -8,7 +8,10 @@ import streamlit as st
 from napo_secretos import secreto
 from streamlit import components
 
-from napo_seguimiento import a_csv, desde_csv, distribucion, limpiar_lista, lista_vacia, rendimiento_lista, resumir_activos
+from napo_seguimiento import (
+    MAX_LISTAS, a_csv, desde_csv, distribucion, escribir_listas, leer_listas, limpiar_lista, nombre_lista,
+)
+from napo_seguimiento import lista_vacia, rendimiento_lista, resumir_activos
 from napo_componentes import (
     aviso_legal_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
@@ -460,6 +463,11 @@ def inicializar_seguimiento():
             ss["seguimiento_avisos"] = avisos
     ss.setdefault("seguimiento_v", 0)
     ss.setdefault("activos_seguidos", ss["seguimiento_base"]["ticker"].tolist())
+    if "listas" not in ss:  # listas con nombre guardadas en el link: ?listas=Energía:YPF,PAMP|Para mirar:NVDA
+        try:
+            ss["listas"] = leer_listas(st.query_params.get("listas", ""), ACTIVOS)
+        except Exception:
+            ss["listas"] = {}
 
 
 POPULARES = ["YPF", "GGAL", "PAMP", "MELI", "AAPL", "NVDA", "SPY", "KO"]  # accesos rápidos (siempre visibles en Mis activos)
@@ -500,12 +508,17 @@ def guardar_lista_en_link():
     if "activos_seguidos" not in ss:
         return
     valor = ",".join(ss["activos_seguidos"])
+    # las listas con nombre solo guardan activos que seguís (si dejaste de seguir uno, sale de sus listas)
+    seguidos = set(ss["activos_seguidos"])
+    ss["listas"] = {n: [t for t in ts if t in seguidos] for n, ts in ss.get("listas", {}).items()}
+    ss["listas"] = {n: ts for n, ts in ss["listas"].items() if ts}
+    listas = escribir_listas(ss["listas"])
     try:
-        actual = st.query_params.get("mis", "")
-        if valor and valor != actual:
-            st.query_params["mis"] = valor
-        elif not valor and "mis" in st.query_params:
-            del st.query_params["mis"]
+        for clave, texto in (("mis", valor), ("listas", listas)):
+            if texto and texto != st.query_params.get(clave, ""):
+                st.query_params[clave] = texto
+            elif not texto and clave in st.query_params:
+                del st.query_params[clave]
     except Exception:
         pass  # si esta versión de Streamlit no deja tocar el link, la lista sigue andando durante la visita
 
@@ -665,6 +678,95 @@ def _bloque_lista_en_numeros(tickers: list[str]):
         st.markdown(_distribucion_html("Por tipo de activo", distribucion(tickers, ACTIVOS, "tipo")), unsafe_allow_html=True)
 
 
+def _cb_crear_lista():
+    ss = st.session_state
+    nombre = nombre_lista(ss.get("nl_nombre", ""))
+    elegidos = [t for t in ss.get("nl_activos", []) if t in ACTIVOS]
+    if not nombre or not elegidos:
+        ss["_toast"] = "⚠️ Poné un nombre y elegí al menos un activo."
+        return
+    if nombre in ss.get("listas", {}) or nombre == "Todos":
+        ss["_toast"] = f"⚠️ Ya tenés una lista «{nombre}»."
+        return
+    if len(ss.get("listas", {})) >= MAX_LISTAS:
+        ss["_toast"] = f"⚠️ Podés tener hasta {MAX_LISTAS} listas."
+        return
+    for t in elegidos:  # lo que se agrega a una lista, también se sigue
+        _cb_seguir(t)
+    ss.setdefault("listas", {})[nombre] = elegidos
+    ss["lista_activa"] = nombre
+    ss["nl_nombre"], ss["nl_activos"] = "", []
+    ss["_toast"] = f"✅ Creaste la lista «{nombre}»."
+
+
+def _cb_guardar_lista(nombre: str):
+    ss = st.session_state
+    elegidos = [t for t in ss.get(f"el_{nombre}", []) if t in ACTIVOS]
+    if not elegidos:
+        ss["_toast"] = "⚠️ La lista necesita al menos un activo (o borrala)."
+        return
+    for t in elegidos:
+        _cb_seguir(t)
+    ss["listas"][nombre] = elegidos
+    ss["_toast"] = f"✅ Guardaste «{nombre}»."
+
+
+def _cb_borrar_lista(nombre: str):
+    ss = st.session_state
+    ss.get("listas", {}).pop(nombre, None)
+    ss["lista_activa"] = "Todos"
+    ss["_toast"] = f"Borraste la lista «{nombre}». Tus activos siguen en «Todos»."
+
+
+def _mosaico_html(tickers: list[str]) -> str:
+    celdas = "".join(f"<span>{avatar_html(t, 30)}</span>" for t in tickers[:4])
+    celdas += "<span></span>" * (4 - min(4, len(tickers)))
+    return f'<div class="napo-mosaico4">{celdas}</div>'
+
+
+def _listas_html(listas: dict, todos: list[str]) -> str:
+    tarjetas = [("Todos mis activos", todos)] + list(listas.items())
+    return '<div class="napo-listas">' + "".join(
+        f'<div class="napo-lista-card">{_mosaico_html(ts)}<div><b>{html.escape(n)}</b>'
+        f'<span>{len(ts)} {"activo" if len(ts) == 1 else "activos"}</span></div></div>'
+        for n, ts in tarjetas) + "</div>"
+
+
+def _bloque_listas(todos: list[str]) -> list[str]:
+    """Tarjetas de listas + selector. Devuelve los activos a mostrar (todos o los de la lista elegida)."""
+    ss = st.session_state
+    listas = ss.get("listas", {})
+    st.markdown(titulo_app("Tus listas"), unsafe_allow_html=True)
+    st.markdown(_listas_html(listas, todos), unsafe_allow_html=True)
+    nombres = ["Todos"] + list(listas)
+    if ss.get("lista_activa") not in nombres:
+        ss["lista_activa"] = "Todos"
+    with st.container(key="listas_ctl"):
+        col_ver, col_nueva = st.columns([3, 1], vertical_alignment="bottom")
+        with col_ver:
+            activa = selector_pildoras("Ver", nombres, "lista_activa", "Todos")
+        with col_nueva:
+            with st.popover("➕ Nueva lista", use_container_width=True):
+                st.text_input("Nombre de la lista", key="nl_nombre", max_chars=30, placeholder="Energía, Para mirar, Largo plazo…")
+                st.multiselect("Activos", list(ACTIVOS), key="nl_activos", default=None,
+                               format_func=lambda t: t if ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}",
+                               placeholder="Elegí uno o más")
+                st.button("Crear lista", key="nl_crear", on_click=_cb_crear_lista, type="primary", use_container_width=True)
+    if activa != "Todos" and activa in listas:
+        with st.expander(f"✏️ Editar «{activa}»", expanded=False):
+            st.multiselect("Activos de la lista", list(ACTIVOS), default=listas[activa], key=f"el_{activa}",
+                           format_func=lambda t: t if ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}")
+            c1, c2 = st.columns(2)
+            with c1:
+                st.button("Guardar cambios", key=f"el_guardar_{activa}", on_click=_cb_guardar_lista, args=(activa,),
+                          use_container_width=True)
+            with c2:
+                st.button("🗑 Borrar lista", key=f"el_borrar_{activa}", on_click=_cb_borrar_lista, args=(activa,),
+                          use_container_width=True)
+        return [t for t in listas[activa] if t in todos]
+    return todos
+
+
 def tab_seguimiento(precios, reportes, dolares=None):
     """Mis activos: tu lista de seguimiento como tarjetas con logo, cotización y variaciones, más noticias y reportes."""
     ss = st.session_state
@@ -751,8 +853,9 @@ def tab_seguimiento(precios, reportes, dolares=None):
             )
         else:
             registrar_una_vez("cartera", "", "_seguimiento_evento")
-            _bloque_resumen_mis_activos(vigente["ticker"].tolist(), precios)
-            filas = resumir_activos(vigente["ticker"].tolist(), precios, ACTIVOS, dolares)
+            vista = _bloque_listas(vigente["ticker"].tolist())
+            _bloque_resumen_mis_activos(vista, precios)
+            filas = resumir_activos(vista, precios, ACTIVOS, dolares)
             st.markdown(resumen_seguimiento_html(filas), unsafe_allow_html=True)
             st.markdown(
                 '<div class="napo-activos-grid">' + "".join(tarjeta_activo_html(f) for f in filas) + "</div>",
@@ -764,7 +867,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
                 "es una equivalencia indicativa, no una cotización independiente. "
                 "Las variaciones diaria, semanal y mensual corresponden al precio local en ARS."
             )
-            _bloque_lista_en_numeros(vigente["ticker"].tolist())
+            _bloque_lista_en_numeros(vista)
 
     with zona_noticias:
         if not vigente.empty:

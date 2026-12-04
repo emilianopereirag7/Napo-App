@@ -1556,3 +1556,19 @@ a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:foc
 .napo-dist-n i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .napo-dist-c { color: var(--text-2); font-size: 13px; }
 .napo-dist-fila b { text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ===================== RONDA 29: listas con nombre ===================== */
+.napo-listas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 10px; }
+.napo-lista-card { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px; }
+.napo-lista-card b { display: block; font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 15.5px; color: var(--text); }
+.napo-lista-card span { color: var(--text-2); font-size: 13px; }
+.napo-mosaico4 { display: grid; grid-template-columns: 1fr 1fr; width: 70px; height: 70px; flex: none; border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; }
+.napo-mosaico4 > span { display: flex; align-items: center; justify-content: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.napo-mosaico4 > span:nth-child(2n) { border-right: 0; } .napo-mosaico4 > span:nth-child(n+3) { border-bottom: 0; }
+.napo-mosaico4 .napo-av { width: 26px !important; height: 26px !important; font-size: 8px !important; }
+@media (max-width: 768px) {
+    .napo-listas { grid-template-columns: 1fr 1fr; }
+    .napo-lista-card { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .st-key-listas_ctl [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
+}

@@ -499,8 +499,13 @@ def banner_demo():
 
 def pie_de_pagina():
     # Los links recargan la página: llevan la lista de «Mis activos» para no perderla.
+    from urllib.parse import quote
+
+    from napo_seguimiento import escribir_listas
+
     mis = ",".join(st.session_state.get("activos_seguidos", []))
-    extra = f"&amp;mis={html.escape(mis, quote=True)}" if mis else ""
+    listas = escribir_listas(st.session_state.get("listas", {}))
+    extra = (f"&amp;mis={html.escape(mis, quote=True)}" if mis else "") + (f"&amp;listas={quote(listas)}" if listas else "")
     st.markdown(
         f"""
         <div class="napo-footer">
@@ -848,16 +853,20 @@ def resumen_seguimiento_html(filas: list) -> str:
     logos = "".join(avatar_html(str(f["ticker"]), 34) for f in filas[:8])
     extra = f'<span class="napo-res-mas">+{len(filas) - 8}</span>' if len(filas) > 8 else ""
     cajas = [
-        f'<div class="napo-res napo-res-lista"><small>Tu lista · {len(filas)} activo(s)</small>'
+        f'<div class="napo-res napo-res-lista"><small>Tu lista · {len(filas)} {"activo" if len(filas) == 1 else "activos"}</small>'
         f'<div class="napo-res-logos">{logos}{extra}</div></div>'
     ]
     if con_dato:
         mejor = max(con_dato, key=lambda f: f["var_dia"])
         peor = min(con_dato, key=lambda f: f["var_dia"])
-        cajas.append(caja("Mejor del día", f'{avatar_html(str(mejor["ticker"]), 26)} {html.escape(mejor["ticker"])}',
-                          f'<span class="napo-up">{fmt_var(mejor["var_dia"])}</span>'))
-        cajas.append(caja("Peor del día", f'{avatar_html(str(peor["ticker"]), 26)} {html.escape(peor["ticker"])}',
-                          f'<span class="napo-down">{fmt_var(peor["var_dia"])}</span>'))
+        signo = lambda v: f'<span class="{"napo-up" if v >= 0 else "napo-down"}">{fmt_var(v)}</span>'  # color según el signo real
+        if len(con_dato) == 1:
+            cajas.append(caja("Hoy", f'{avatar_html(str(mejor["ticker"]), 26)} {html.escape(mejor["ticker"])}', signo(mejor["var_dia"])))
+        else:
+            cajas.append(caja("Mejor del día", f'{avatar_html(str(mejor["ticker"]), 26)} {html.escape(mejor["ticker"])}',
+                              signo(mejor["var_dia"])))
+            cajas.append(caja("Peor del día", f'{avatar_html(str(peor["ticker"]), 26)} {html.escape(peor["ticker"])}',
+                              signo(peor["var_dia"])))
     return f'<div class="napo-res-fila">{"".join(cajas)}</div>'
 
 

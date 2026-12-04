@@ -667,3 +667,30 @@ def test_tu_lista_en_numeros(app_sin_internet):
     assert not at.exception
     textos = " ".join(str(m.value) for m in at.markdown)
     assert "Valor inicial" in textos and "Por sector" in textos and "Por tipo de activo" in textos
+
+
+def test_listas_con_nombre(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    from napo_componentes import resumen_seguimiento_html
+    from napo_seguimiento import escribir_listas, leer_listas, nombre_lista
+
+    d = leer_listas("Energía:YPF,PAMP,XXX|Para mirar:nvda|Vacía:|:YPF|Energía:GGAL", ACTIVOS)
+    assert d == {"Energía": ["YPF", "PAMP"], "Para mirar": ["NVDA"]}  # sin inválidos, vacíos ni repetidos
+    assert escribir_listas(d) == "Energía:YPF,PAMP|Para mirar:NVDA"
+    assert nombre_lista("  Mi | lista: rara, ") == "Mi lista rara"
+
+    uno = resumen_seguimiento_html([{"ticker": "PAMP", "var_dia": 2.7}])
+    assert "1 activo<" in uno and "Peor del día" not in uno and "napo-down" not in uno
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "mis-activos"
+    at.query_params["mis"] = "YPF,GGAL,AAPL,PAMP"
+    at.query_params["listas"] = "Energía:YPF,PAMP|Bancos:GGAL|Nada:KO"
+    at.run()
+    assert not at.exception
+    assert at.session_state["listas"] == {"Energía": ["YPF", "PAMP"], "Bancos": ["GGAL"]}  # KO no se sigue: su lista no queda
+    at.session_state["lista_activa"] = "Energía"
+    at.run()
+    assert not at.exception
+    assert any("Tu lista · 2 activos" in str(m.value) for m in at.markdown)

@@ -243,3 +243,33 @@ def rendimiento_lista(series: dict) -> pd.DataFrame:
     base100 = df / df.iloc[0] * 100
     base100.insert(0, "Tu lista", base100.mean(axis=1))
     return base100
+
+
+# ---------------------------------------------------------------- listas con nombre (guardadas en el link)
+MAX_LISTAS = 10
+_PROHIBIDOS = ":|,"
+
+
+def nombre_lista(texto) -> str:
+    """Limpia el nombre de una lista (sin los separadores del link, hasta 30 letras)."""
+    limpio = "".join(c for c in str(texto or "") if c not in _PROHIBIDOS).strip()
+    return " ".join(limpio.split())[:30]
+
+
+def leer_listas(texto, validos) -> dict[str, list[str]]:
+    """«Energía:YPF,PAMP|Para mirar:NVDA» → {"Energía": ["YPF", "PAMP"], "Para mirar": ["NVDA"]}. Ignora lo inválido."""
+    validos = set(validos)
+    salida: dict[str, list[str]] = {}
+    for parte in str(texto or "").split("|"):
+        if ":" not in parte:
+            continue
+        nombre, tickers = parte.split(":", 1)
+        nombre = nombre_lista(nombre)
+        lista = list(dict.fromkeys(t.strip().upper() for t in tickers.split(",") if t.strip().upper() in validos))
+        if nombre and lista and nombre not in salida and len(salida) < MAX_LISTAS:
+            salida[nombre] = lista
+    return salida
+
+
+def escribir_listas(listas: dict[str, list[str]]) -> str:
+    return "|".join(f"{nombre_lista(n)}:{','.join(ts)}" for n, ts in listas.items() if nombre_lista(n) and ts)
