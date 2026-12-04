@@ -72,21 +72,29 @@ def id_visitante() -> str:
     return ss["_visitante"]
 
 
-def guardar_cookie_visitante():
-    """Escribe la cookie del visitante (una vez por visita nueva). El marco que la escribe está oculto."""
+def ajustes_del_navegador():
+    """Marco oculto que, en cada carga, deja la página en castellano (lang="es-AR", para que los lectores de
+    pantalla no lean con pronunciación inglesa) y, si es un visitante nuevo, guarda su cookie anónima."""
     ss = st.session_state
-    if not ss.pop("_visitante_nuevo", False):
-        return
+    cookie = ""
+    if ss.pop("_visitante_nuevo", False):
+        cookie = f"document.cookie = '{COOKIE_VISITANTE}={ss['_visitante']}; max-age=31536000; path=/; SameSite=Lax';"
     try:
         import streamlit.components.v1 as components
 
         with st.container(key="napo_cookie"):
             components.html(
-                f"<script>document.cookie = '{COOKIE_VISITANTE}={ss['_visitante']}; max-age=31536000; path=/; SameSite=Lax';</script>",
+                "<script>try{" + cookie
+                + "const d=window.parent.document; d.documentElement.lang='es-AR';"
+                + "window.frameElement.title='Ajustes de la página'; window.frameElement.setAttribute('aria-hidden','true');"
+                + "window.frameElement.tabIndex=-1;}catch(e){}</script>",
                 height=0,
             )
     except Exception:
         pass
+
+
+guardar_cookie_visitante = ajustes_del_navegador  # nombre anterior
 
 
 def registrar_visita():

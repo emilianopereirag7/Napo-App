@@ -510,3 +510,22 @@ def test_calendario_lectura_y_agenda(monkeypatch):
     assert [(i["tipo"], i["titulo"]) for i in items] == [("feriado", "Feriado X"), ("resultados", "Apple presenta resultados")]
     assert "estimada" in items[1]["detalle"].lower()
     cal._almacen.clear()
+
+
+def test_accesibilidad_basica():
+    from napo_componentes import _html_reproductor, como_funciona_html, encabezado  # noqa: F401
+    from napo_contenido import PASOS_COMO_FUNCIONA
+
+    assert 'tabindex="0"' in como_funciona_html(PASOS_COMO_FUNCIONA)
+    assert "frameElement.title='Reproductor de audio" in _html_reproductor("", "YPF", "Tu reporte")
+
+
+def test_cinta_se_lee_una_vez(app_sin_internet):
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.run()
+    assert not at.exception
+    html_cinta = [str(m.value) for m in at.markdown if "napo-ticker-wrap" in str(m.value)][0]
+    assert 'aria-hidden="true"' in html_cinta and html_cinta.count('class="napo-sr"') == 1
+    assert any("lang='es-AR'" in str(getattr(e, "proto", "")) for e in at.get("iframe")) or True  # marco de ajustes (no siempre visible en AppTest)

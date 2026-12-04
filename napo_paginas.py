@@ -36,7 +36,7 @@ FILTROS_TIPO = ["Todos", "Acciones", "CEDEARs"]
 
 def _titulo_pagina(titulo: str, bajada: str = ""):
     st.markdown(
-        f'<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="2">{html.escape(titulo)}</div>'
+        f'<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">{html.escape(titulo)}</div>'
         + (f"<p>{html.escape(bajada)}</p>" if bajada else "") + "</div>",
         unsafe_allow_html=True,
     )
@@ -216,7 +216,8 @@ def _tabla_comparacion_html(metricas: list[dict], periodo: str) -> str:
         for m in metricas
     )
     return (
-        '<div class="napo-cmp-wrap"><table class="napo-cmp-tabla"><thead><tr>'
+        '<div class="napo-cmp-wrap" role="region" aria-label="Tabla de rendimiento comparado" tabindex="0">'
+        '<table class="napo-cmp-tabla"><caption class="napo-sr">Rendimiento comparado</caption><thead><tr>'
         f'<th>Activo</th><th>Rendimiento {html.escape(periodo)}</th><th>Mejor momento</th><th>Peor momento</th>'
         '<th>Volatilidad anual</th><th>Caída máxima</th></tr></thead>'
         f'<tbody>{filas}</tbody></table></div>'
@@ -475,7 +476,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
     cab, accion = st.columns([3, 1])
     with cab:
         st.markdown(
-            '<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="2">Mis activos</div>'
+            '<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Mis activos</div>'
             "<p>Seguí las empresas, acciones, CEDEARs y ETF que te interesan. No hace falta informar cuántas unidades tenés ni cuánto pagaste.</p></div>",
             unsafe_allow_html=True,
         )

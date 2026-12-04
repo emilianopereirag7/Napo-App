@@ -30,7 +30,7 @@ from napo_componentes import banner_demo, encabezado, marquesina, pie_de_pagina
 from napo_datos import cargar_precios, obtener_dolares, obtener_riesgo_pais
 from napo_estilos import cargar_estilos
 from napo_actualidad import tab_actualidad
-from napo_eventos import guardar_cookie_visitante, registrar, registrar_cambio, registrar_visita
+from napo_eventos import ajustes_del_navegador, registrar, registrar_cambio, registrar_visita
 from napo_paginas import (
     guardar_lista_en_link, inicializar_seguimiento, tab_academia, tab_ayuda, tab_explorador, tab_feedback, tab_inicio, tab_noticias, tab_ranking, tab_reportes, tab_seguimiento,
 )
@@ -45,7 +45,7 @@ except NameError:
 _FAVICON = _BASE_DIR / "favicon.png"
 
 st.set_page_config(
-    page_title="Lepo | Panel Táctico Financiero",
+    page_title="Lepo | El mercado, para escuchar",
     page_icon=str(_FAVICON) if _FAVICON.exists() else "🧭",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -153,4 +153,4 @@ elif seccion == "Tu opinión":
 
 pie_de_pagina()
 guardar_lista_en_link()
-guardar_cookie_visitante()
+ajustes_del_navegador()

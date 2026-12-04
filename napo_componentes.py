@@ -344,6 +344,7 @@ sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[
 function seek(e){{const r=bar.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
 if(isFinite(a.duration))a.currentTime=Math.min(1,Math.max(0,x/r.width))*a.duration}}
 bar.addEventListener('click',seek);bar.addEventListener('touchstart',seek,{{passive:true}});
+try{{window.frameElement.title='Reproductor de audio: {html.escape(titular, quote=True)}'}}catch(e){{}}
 </script></body></html>"""
 
 
@@ -379,6 +380,7 @@ def tradingview_html(simbolo: str, altura: int = 640) -> str:
     enlace = f"https://www.tradingview.com/symbols/{seguro.replace(':', '-')}/"
     return (
         "<style>html,body{margin:0;padding:0;background:#0B1220}</style>"
+        f"<script>try{{window.frameElement.title='Gráfico interactivo de {seguro} (TradingView)'}}catch(e){{}}</script>"
         f'<iframe id="napo_tv" title="Gráfico de {seguro}" src="https://s.tradingview.com/widgetembed/?{params}" '
         f'style="width:100%;height:{altura - 30}px;border:0;border-radius:12px;display:block" allowfullscreen></iframe>'
         '<div style="font:12px sans-serif;text-align:right;padding-top:6px">'
@@ -437,14 +439,18 @@ def marquesina(dolares, riesgo_pais, precios):
         marquee_items = [("Lepo", "Panel Táctico Financiero", None, None)]
 
     ticker_html = "".join(_item_marquesina(*item) for item in (marquee_items * 4))
+    # Para lectores de pantalla: cada dato una sola vez (la cinta visual se repite 4 veces y queda oculta para ellos)
+    texto_lector = "; ".join(f"{n} {v}" + (f", {'sube' if sube else 'baja'} {var}" if var else "") for n, v, var, sube in marquee_items)
     st.markdown(
-        f'<div class="napo-ticker-wrap"><div class="napo-ticker-inner">{ticker_html}</div></div>',
+        f'<div class="napo-sr">Cotizaciones: {html.escape(texto_lector)}.</div>'
+        f'<div class="napo-ticker-wrap" aria-hidden="true"><div class="napo-ticker-inner">{ticker_html}</div></div>',
         unsafe_allow_html=True,
     )
 
 
+# Logo de Lepo: un peón, por las partidas de ajedrez con el abuelo Pole (estrategia, avanzar siempre).
 LOGO_SVG = (
-    '<svg class="napo-logo" width="42" height="42" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lepo"><rect width="48" height="48" rx="12" fill="#2563EB"/><path d="M24 8 L32 24 L16 24 Z" fill="#FFFFFF"/><path d="M24 40 L32 24 L16 24 Z" fill="#FFFFFF" fill-opacity="0.38"/><circle cx="24" cy="24" r="2.6" fill="#2563EB"/></svg>'
+    '<svg class="napo-logo" width="42" height="42" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lepo"><defs><linearGradient id="lepo-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lepo-g)"/><g fill="#FFFFFF"><circle cx="32" cy="17" r="7.5"/><path d="M23.5 27.5 h17 a2.2 2.2 0 0 1 0 4.4 h-3.2 l3.4 12.6 h-17.4 l3.4 -12.6 h-3.2 a2.2 2.2 0 0 1 0 -4.4 Z"/><rect x="17" y="45.5" width="30" height="6.5" rx="3.2"/></g></svg>'
 )
 
 
@@ -474,7 +480,7 @@ def encabezado():
     st.markdown(
         f'<div class="napo-header"><div class="napo-brand">{LOGO_SVG}'
         '<div class="napo-brand-text"><span class="napo-brand-mark">Lepo</span>'
-        '<span class="napo-brand-sub">Panel Táctico Financiero</span></div></div>'
+        '<span class="napo-brand-sub">El mercado, para escuchar</span></div></div>'
         f'<div class="napo-header-der"><span class="napo-fecha">{fecha_larga_arg()}</span><span class="napo-hora">{hora_arg()}</span>'
         '<span class="napo-pill">Menos ruido, más decisión</span></div></div>',
         unsafe_allow_html=True,
@@ -593,7 +599,7 @@ def como_funciona_html(pasos) -> str:
         f'<div class="napo-paso-t">{html.escape(t)}</div><div class="napo-paso-d">{html.escape(d)}</div></div>'
         for n, ico, t, d in pasos
     )
-    return f'<div class="napo-pasos">{tarjetas}</div>'
+    return f'<div class="napo-pasos" role="region" aria-label="Cómo funciona" tabindex="0">{tarjetas}</div>'
 
 
 def aviso_legal_html(texto: str) -> str:

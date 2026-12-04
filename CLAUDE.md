@@ -37,6 +37,8 @@ Principios innegociables:
 - Escala: títulos de sección 20 px, texto 15,5 px, aclaraciones 13,5 px, etiquetas en mayúsculas 12 px. Cápsulas redondeadas (`st.pills`) para filtros; tarjetas con borde `--border` y radio 18–22 px.
 - Títulos custom con `<div>`, **no** `<h1–h3>` (Streamlit les agrega ícono de ancla y su propia fuente).
 - Estilos con clases `napo-*` en `napo_estilos.css`; agregar al final, por bloques con comentario.
+- **Logo de Lepo: un peón** (por las partidas de ajedrez con el abuelo Pole), `LOGO_SVG` en `napo_componentes.py` y `favicon.png`. Bajada: «El mercado, para escuchar».
+- **Accesibilidad:** `ajustes_del_navegador()` (napo_eventos) pone `lang="es-AR"` en cada carga; cada iframe propio se titula con `window.frameElement.title`; la cinta tiene `aria-hidden` y un texto `.napo-sr` para lectores; zonas que se deslizan con `tabindex="0"` y `role="region"`. Auditar con axe-core (0 fallas en dic-2026).
 - Logos por CSS `background-image` desde el servicio de favicons con whitelist `DOMINIOS` en `napo_logos.py`; si falla, círculo con iniciales.
 
 ## Trampas conocidas

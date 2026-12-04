@@ -1393,3 +1393,12 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
     .napo-tile-var, .napo-tile.big .napo-tile-var { font-size: 12px; }
     .napo-sector { padding: 10px; }
 }
+
+/* ===================== RONDA 22: accesibilidad ===================== */
+/* Texto solo para lectores de pantalla (no se ve) */
+.napo-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* Rojo de texto con contraste suficiente sobre las tarjetas oscuras (el de fondo sigue igual) */
+.napo-down, span.napo-down, b.napo-down { color: #F87171 !important; }
+/* Foco visible al navegar con teclado */
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
+    outline: 3px solid #93C5FD !important; outline-offset: 2px; border-radius: 10px; }
