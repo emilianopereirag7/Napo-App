@@ -628,17 +628,55 @@ def titulo_app(texto: str) -> str:
     return f'<div class="napo-sec">{html.escape(texto)}</div>'
 
 
-def hero_html() -> str:
-    """Portada del inicio: propuesta de valor y tres razones para confiar."""
+def _chip_dato(etiqueta: str, valor: str, clase: str) -> str:
+    return f'<div class="napo-hv-chip {clase}"><small>{html.escape(etiqueta)}</small><b>{html.escape(valor)}</b></div>'
+
+
+def hero_html(dolares=None, riesgo_pais=None) -> str:
+    """Portada del inicio: la propuesta a la izquierda y una escena animada a la derecha.
+
+    La escena (tarjeta de celular con una línea que se dibuja y un reproductor con barras que se mueven) es
+    ilustrativa y va oculta para lectores de pantalla. Las etiquetas flotantes muestran datos reales del día:
+    si falta un dato, esa etiqueta no aparece (nunca se inventa).
+    """
+    chips = []
+    mep = (dolares or {}).get("bolsa") or {}
+    ccl = (dolares or {}).get("contadoconliqui") or {}
+    if mep.get("venta") is not None:
+        chips.append(_chip_dato("Dólar MEP", f"$ {fmt_numero(mep['venta'], 0)}", "c1"))
+    if riesgo_pais and riesgo_pais.get("valor") is not None:
+        chips.append(_chip_dato("Riesgo país", f"{int(round(riesgo_pais['valor']))} pb", "c2"))
+    if ccl.get("venta") is not None:
+        chips.append(_chip_dato("Dólar CCL", f"$ {fmt_numero(ccl['venta'], 0)}", "c3"))
+    barras = "".join(f'<i style="animation-delay:-{d}s"></i>' for d in (0.0, 0.35, 0.7, 0.2, 0.55, 0.9, 0.15, 0.45, 0.8, 0.3))
+    escena = (
+        '<div class="napo-hv" aria-hidden="true">'
+        '<div class="napo-hv-orbe"></div>'
+        '<div class="napo-hv-tel">'
+        f'<div class="napo-hv-top"><span class="napo-hv-logo">{LOGO_SVG}</span><b>Lepo</b><em>● hoy</em></div>'
+        '<svg class="napo-hv-linea" viewBox="0 0 300 110" preserveAspectRatio="none">'
+        '<defs><linearGradient id="napoHvG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4058F2" stop-opacity=".35"/>'
+        '<stop offset="1" stop-color="#4058F2" stop-opacity="0"/></linearGradient></defs>'
+        '<path class="area" d="M0,82 C30,78 45,60 70,64 C95,68 105,40 135,44 C165,48 175,70 200,58 C225,46 240,22 270,26 L300,18 L300,110 L0,110 Z"/>'
+        '<path class="trazo" d="M0,82 C30,78 45,60 70,64 C95,68 105,40 135,44 C165,48 175,70 200,58 C225,46 240,22 270,26 L300,18"/>'
+        '</svg>'
+        f'<div class="napo-hv-player"><span class="napo-hv-play">▶</span><div><b>El mercado hoy</b><small>en un minuto</small></div>'
+        f'<span class="napo-hv-eq">{barras}</span></div>'
+        '</div>'
+        + "".join(chips) +
+        '</div>'
+    )
     return (
-        '<div class="napo-hero">'
-        '<div class="napo-hero-eyebrow">Información financiera verificable · Argentina</div>'
-        '<div class="napo-hero-h1" role="heading" aria-level="1">El mercado, claro y con las fuentes a la vista.</div>'
-        '<p class="napo-hero-p">Noticias verificadas, cotizaciones y resúmenes en audio en castellano rioplatense. '
-        'Separamos el hecho de la interpretación, para que decidas con información y no con ruido.</p>'
-        '<div class="napo-hero-chips">'
-        '<span>🔎 Fuentes verificables</span><span>🎧 Resúmenes en audio</span>'
-        '<span>🇦🇷 Mercado argentino</span><span>🎓 Contenido educativo</span></div></div>'
+        '<div class="napo-hero napo-hero2">'
+        '<div class="napo-hero-txt">'
+        '<div class="napo-hero-eyebrow">Mercado argentino · noticias con fuente · audio</div>'
+        '<div class="napo-hero-h1" role="heading" aria-level="1">El mercado,<br><em>para escuchar.</em></div>'
+        '<p class="napo-hero-p">Lo que pasa con el dólar, las acciones y tus activos, verificado y contado en audio en '
+        'castellano rioplatense. Gratis y sin registrarte.</p>'
+        '<div class="napo-hero-chips"><span>🔎 Fuentes a la vista</span><span>🎧 Todo se puede escuchar</span>'
+        '<span>📌 Tus activos, sin registrarte</span></div>'
+        '</div>'
+        f'{escena}</div>'
     )
 
 

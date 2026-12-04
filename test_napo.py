@@ -987,3 +987,11 @@ def test_vincular_activos(monkeypatch):
     assert enviados["params"] == {"on_conflict": "evento_id,ticker"}
     assert not adm.vincular_activos("e1", ["GGAL"], "transversal", "")[0]  # sin justificación no
     assert not adm.vincular_activos("e1", [], "directo", "x")[0]
+
+
+def test_portada_con_datos_reales():
+    from napo_componentes import hero_html
+    con = hero_html({"bolsa": {"venta": 1490.0}, "contadoconliqui": {"venta": 1510.0}}, {"valor": 612.0})
+    assert "Dólar MEP" in con and "$ 1.490" in con and "612 pb" in con and 'aria-hidden="true"' in con
+    sin = hero_html(None, None)
+    assert "Dólar MEP" not in sin and "Riesgo país" not in sin  # sin datos no inventa etiquetas

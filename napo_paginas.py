@@ -1078,7 +1078,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     ss = st.session_state
     tickers_seguidos = ss.get("activos_seguidos", [])
 
-    st.markdown(hero_html(), unsafe_allow_html=True)
+    st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
     _bloque_resumen_dia(precios, dolares, riesgo_pais)
     mercado = _filas_mercado(precios)
     if tickers_seguidos:  # quien ya armó su lista la ve apenas entra

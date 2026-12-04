@@ -132,3 +132,5 @@ hr { border-color: var(--border) !important; }
 /* Link «Sitio de la empresa» de la ficha: contraste AA sobre blanco (antes 3,7:1) */
 .napo-ir-link { color: #4A5172 !important; border-color: var(--border) !important; }
 .napo-ir-link:hover { color: #1E2FB8 !important; }
+/* portada animada: en el claro, fondo luminoso */
+.napo-hero2 .napo-hero-eyebrow { color: #1E2FB8 !important; }
