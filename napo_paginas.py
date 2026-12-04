@@ -814,8 +814,11 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             movers = liquidos.reindex(liquidos["Variación (%)"].abs().sort_values(ascending=False, kind="mergesort").index).head(5)  # ...que más se mueve
             st.markdown(titulo_app("Movimientos destacados"), unsafe_allow_html=True)
             st.caption("Entre las más operadas del día, las que más subieron o bajaron.")
-            st.markdown(movers_html([(r["Ticker"], r["Activo"], r["Variación (%)"]) for _, r in movers.iterrows()]),
-                        unsafe_allow_html=True)
+            st.markdown(lista_activos_html([
+                dict(ticker=r["Ticker"], nombre=r["Activo"], detalle=f"{r['Ticker']} · {r['Tipo']}",
+                     derecha=fmt_pesos(r["Último"]), var=r["Variación (%)"])
+                for _, r in movers.iterrows()
+            ]), unsafe_allow_html=True)
 
         _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
         with st.popover("➕ Seguir un activo"):
