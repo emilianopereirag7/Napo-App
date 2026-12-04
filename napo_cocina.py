@@ -990,8 +990,16 @@ def _seccion_uso():
         for nombre, cantidad in r["entradas_top"] or [("Todavía sin datos", 0)]:
             st.caption(f"{nombre}" + (f" · {cantidad}" if cantidad else ""))
         st.caption("Para medir cada red, compartí links con origen: …streamlit.app/?s=mercado&utm_source=instagram")
-    st.info("Retorno a 7 días: todavía no se puede medir sin identificar a la persona entre visitas. "
-            "Lo sumamos cuando «Mis activos» se guarde entre visitas (punto 7 del backlog).")
+    st.markdown("**¿Vuelven?**")
+    kpi_grid([
+        dict(label="Visitantes (30 días)", value=str(r["visitantes_30d"]), sub="navegadores distintos"),
+        dict(label="Volvieron otro día", value=str(r["recurrentes_30d"]), sub="entraron 2 días o más"),
+        dict(label="Retorno a 7 días", value=pct(r["retorno_7d"]),
+             sub=f"de {r['cohorte_7d']} visitantes nuevos con una semana para volver" if r["cohorte_7d"]
+             else "hace falta una semana de datos"),
+    ])
+    st.caption("Se cuenta con un código anónimo que guarda el navegador (cookie «napo_v»). No identifica a nadie; "
+               "si alguien borra las cookies o cambia de dispositivo, cuenta como visitante nuevo.")
     st.caption("Medición anónima: no se guarda ningún dato personal. Tu propia sesión de operador no cuenta. "
                "El activo por defecto de cada visita no se cuenta; solo los cambios que hace la gente.")
 

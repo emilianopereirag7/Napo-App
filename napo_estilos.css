@@ -1316,3 +1316,6 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
 .napo-cmp-tabla td.nom i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
 .napo-cmp-tabla th, .napo-cmp-tabla td { border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; }
 .napo-cmp-tabla tr { background: transparent !important; }
+
+/* Marco oculto que guarda la cookie anónima del visitante (no ocupa lugar) */
+.st-key-napo_cookie { display: none !important; }

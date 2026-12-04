@@ -1,9 +1,12 @@
 """Medición de uso anónima: visitas, audios escuchados, activos vistos, etc.
 
 No se guarda ningún dato personal: cada visita recibe un código al azar que dura lo que dura la sesión.
+Para saber si la gente vuelve, el navegador guarda además un código de visitante al azar (cookie «napo_v»,
+un año). No identifica a nadie: es un número inventado que solo sirve para contar regresos.
 Las sesiones del operador (La Cocina) no se cuentan.
 """
 
+import re
 import threading
 import uuid
 from datetime import datetime, timedelta
@@ -48,12 +51,50 @@ def registrar(tipo: str, detalle: str = ""):
     threading.Thread(target=_enviar, args=(con[0], con[1], cuerpo), daemon=True).start()
 
 
+COOKIE_VISITANTE = "napo_v"
+_VISITANTE_VALIDO = re.compile(r"^[a-f0-9]{16}$")
+
+
+def id_visitante() -> str:
+    """Código anónimo del navegador (el mismo en cada visita). Si no hay, crea uno y lo guarda en una cookie."""
+    ss = st.session_state
+    if "_visitante" in ss:
+        return ss["_visitante"]
+    try:
+        guardado = str(st.context.cookies.get(COOKIE_VISITANTE, ""))
+    except Exception:
+        guardado = ""
+    if _VISITANTE_VALIDO.match(guardado):
+        ss["_visitante"] = guardado
+    else:
+        ss["_visitante"] = uuid.uuid4().hex[:16]
+        ss["_visitante_nuevo"] = True
+    return ss["_visitante"]
+
+
+def guardar_cookie_visitante():
+    """Escribe la cookie del visitante (una vez por visita nueva). El marco que la escribe está oculto."""
+    ss = st.session_state
+    if not ss.pop("_visitante_nuevo", False):
+        return
+    try:
+        import streamlit.components.v1 as components
+
+        with st.container(key="napo_cookie"):
+            components.html(
+                f"<script>document.cookie = '{COOKIE_VISITANTE}={ss['_visitante']}; max-age=31536000; path=/; SameSite=Lax';</script>",
+                height=0,
+            )
+    except Exception:
+        pass
+
+
 def registrar_visita():
-    """Una visita por sesión."""
+    """Una visita por sesión, con el código anónimo del visitante (para medir cuántos vuelven)."""
     if st.session_state.get("_visita_ok"):
         return
     st.session_state["_visita_ok"] = True
-    registrar("visita")
+    registrar("visita", f"v:{id_visitante()}")
 
 
 def registrar_cambio(tipo: str, valor: str, clave: str):
@@ -98,6 +139,28 @@ def _top(serie: pd.Series, n: int = 5):
     return [(str(k), int(v)) for k, v in serie.value_counts().head(n).items()]
 
 
+def _retorno(visitas: pd.DataFrame, hoy) -> dict:
+    """Cuántos visitantes (código anónimo del navegador) vuelven.
+
+    - recurrentes_30d: visitantes que entraron en 2 o más días distintos.
+    - retorno_7d: de los que entraron por primera vez hace entre 7 y 30 días, qué % volvió otro día dentro
+      de la semana siguiente. Solo cuenta visitantes con ventana completa de 7 días para volver.
+    """
+    v = visitas[visitas["detalle"].astype(str).str.startswith("v:")]
+    if v.empty:
+        return {"visitantes_30d": 0, "recurrentes_30d": 0, "retorno_7d": None, "cohorte_7d": 0}
+    dias = v.groupby(v["detalle"].astype(str))["dia"].apply(lambda d: sorted(set(d)))
+    recurrentes = int(sum(1 for d in dias if len(d) >= 2))
+    cohorte = [d for d in dias if timedelta(days=7) <= hoy - d[0] <= timedelta(days=30)]
+    volvieron = sum(1 for d in cohorte if any(timedelta(days=1) <= x - d[0] <= timedelta(days=7) for x in d[1:]))
+    return {
+        "visitantes_30d": int(len(dias)),
+        "recurrentes_30d": recurrentes,
+        "retorno_7d": round(volvieron / len(cohorte) * 100, 1) if cohorte else None,
+        "cohorte_7d": len(cohorte),
+    }
+
+
 def resumir(filas) -> dict:
     """Convierte los eventos en los números del panel de uso."""
     hoy = datetime.now(TZ_ARG).date()
@@ -105,6 +168,7 @@ def resumir(filas) -> dict:
     vacio = {"eventos": 0, "visitas_hoy": 0, "visitas_7d": 0, "visitas_30d": 0, "audios": 0, "audios_top": [],
              "tickers_top": [], "shorts": 0, "usaron_cartera": 0, "secciones_top": [], "entradas_top": [],
              "filtros_top": [], "pct_interaccion": None, "pct_audio": None, "pct_mis_activos": None,
+             "visitantes_30d": 0, "recurrentes_30d": 0, "retorno_7d": None, "cohorte_7d": 0,
              "por_dia": pd.Series([0] * 14, index=pd.to_datetime(dias), name="Visitas")}
     if not filas:
         return vacio
@@ -128,7 +192,9 @@ def resumir(filas) -> dict:
         return round(con_accion / sesiones * 100, 1)
 
     interacciones = [t for t in df["tipo"].unique() if t not in ("visita", "entrada")]
+    retorno = _retorno(visitas, hoy)
     return {
+        **retorno,
         "secciones_top": _top(df[df["tipo"] == "seccion"]["detalle"], 8),
         "entradas_top": _top(df[df["tipo"] == "entrada"]["detalle"], 8),
         "filtros_top": _top(df[df["tipo"].isin(["filtro_actualidad", "activo_actualidad"])]["detalle"], 6),

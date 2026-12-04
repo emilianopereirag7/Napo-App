@@ -439,3 +439,25 @@ def test_precios_al_instante_y_actualizacion_en_segundo_plano(monkeypatch):
         _time.sleep(0.05)
     assert napo_datos.cargar_precios() == "tabla 2"
     napo_datos._almacen_precios.clear()
+
+
+def test_retorno_a_7_dias():
+    from datetime import datetime, timedelta
+
+    from napo_config import TZ_ARG
+    from napo_eventos import resumir
+
+    hoy = datetime.now(TZ_ARG).replace(hour=12, minute=0, second=0, microsecond=0)
+
+    def visita(dias_atras, quien):
+        return {"creado": (hoy - timedelta(days=dias_atras)).isoformat(), "tipo": "visita", "detalle": f"v:{quien}", "sesion": f"{quien}{dias_atras}"}
+
+    filas = [
+        visita(20, "a" * 16), visita(17, "a" * 16),   # nuevo hace 20 días, volvió a los 3: cuenta
+        visita(15, "b" * 16), visita(2, "b" * 16),    # volvió, pero después de 7 días: no cuenta para el 7d
+        visita(10, "c" * 16),                          # no volvió
+        visita(3, "d" * 16), visita(1, "d" * 16),     # nuevo hace 3 días: todavía no entra en la cohorte
+    ]
+    r = resumir(filas)
+    assert r["visitantes_30d"] == 4 and r["recurrentes_30d"] == 3
+    assert r["cohorte_7d"] == 3 and r["retorno_7d"] == pytest.approx(33.3)

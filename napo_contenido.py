@@ -71,7 +71,8 @@ FAQ = [
      "No siempre. Pueden tener demora respecto del mercado. Antes de operar, consultá siempre tu plataforma o broker."),
     ("¿Tengo que registrarme o dar mis datos?",
      "No. Tu lista de «Mis activos» no se guarda en nuestros servidores: queda en el link de la página, así que para "
-     "conservarla alcanza con guardarlo en favoritos. Medimos el uso de la página de forma anónima, sin datos personales."),
+     "conservarla alcanza con guardarlo en favoritos. Medimos el uso de la página de forma anónima: para saber si la gente "
+     "vuelve, tu navegador guarda un código al azar que no te identifica (podés borrarlo cuando quieras borrando las cookies)."),
     ("¿Cómo me comunico con ustedes?",
      "Estamos en etapa beta y tu opinión nos ayuda mucho. Si ves un error o querés sugerir algo, usá la solapa «Tu opinión» cuando esté disponible."),
 ]
