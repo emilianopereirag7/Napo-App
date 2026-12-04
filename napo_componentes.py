@@ -77,36 +77,92 @@ def _lista_html(texto: str) -> str:
     return "<ul>" + "".join(f"<li>{html.escape(item)}</li>" for item in items) + "</ul>"
 
 
-def reporte_html(rep: dict, parte: str = "todo") -> str:
-    """Tarjeta de un reporte táctico (todo el texto va escapado).
+def _fuente_corta(texto: str) -> tuple[str, str]:
+    """«Medio — Título — fecha — https://...» → («Medio», «https://...»). El link se usa para «Ver publicación»."""
+    import re
 
-    parte: "todo" (tarjeta completa), "cabeza" (ticker, fecha y titular) o "cuerpo" (el resto). Cabeza y cuerpo
-    se usan para poner el reproductor de audio en el medio, dentro de la misma caja.
+    texto = str(texto or "").strip()
+    m = re.search(r"https?://[^\s<>\]\[()]+", texto)
+    url = m.group(0).rstrip(".,;") if m else ""
+    nombre = re.split(r"\s+[—–-]\s+|https?://", texto)[0].strip(" —–-·") or "Fuente"
+    return nombre[:140], url
+
+
+def sparkline_svg(valores: list[float], ancho: int = 300, alto: int = 56) -> str:
+    """Minigráfico del precio (SVG en línea): línea y sombreado suave, sin ejes."""
+    vals = [float(v) for v in valores if v == v]
+    if len(vals) < 2:
+        return ""
+    lo, hi = min(vals), max(vals)
+    rango = (hi - lo) or 1.0
+    pasos = len(vals) - 1
+    puntos = [(round(k * ancho / pasos, 1), round(alto - 4 - (v - lo) / rango * (alto - 8), 1)) for k, v in enumerate(vals)]
+    linea = " ".join(f"{x},{y}" for x, y in puntos)
+    area = f"0,{alto} " + linea + f" {ancho},{alto}"
+    return (
+        f'<svg class="napo-spark" viewBox="0 0 {ancho} {alto}" preserveAspectRatio="none" aria-hidden="true">'
+        f'<polygon points="{area}" fill="rgba(51,140,237,0.16)"/>'
+        f'<polyline points="{linea}" fill="none" stroke="#338CED" stroke-width="2" vector-effect="non-scaling-stroke"/>'
+        f'<circle cx="{puntos[-1][0]}" cy="{puntos[-1][1]}" r="3.5" fill="#338CED"/></svg>'
+    )
+
+
+def reporte_html(rep: dict, parte: str = "cabeza", precio: dict | None = None) -> str:
+    """Tarjeta de un reporte (todo el texto va escapado). Se arma por partes, con el audio en el medio:
+
+    - "cabeza": empresa, fecha, título, bajada (primer dato del contexto) y minigráfico del último mes.
+      `precio` = {"serie": [...], "ultimo": float, "var": float} (opcional).
+    - "analisis": contexto, efecto y por qué importa, en un desplegable (cada persona elige si lo abre).
+    - "fuente": la fuente en una línea, con link a la publicación original.
     """
-    fecha = parse_iso(rep.get("creado"))
-    impacto = "neutral"  # NAPO no califica activos: todas las tarjetas se ven igual
-    cabeza = [
-        f'<div class="napo-rep-head"><span class="napo-rep-id">{avatar_html(str(rep.get("ticker", "")), 30)}<span class="napo-tag">{html.escape(str(rep.get("ticker", "")))}</span></span>'
-        f'<span class="napo-rep-fecha">{fecha.strftime("%d/%m/%Y %H:%M") if fecha else ""}</span></div>',
-        f'<div class="napo-rep-titular">{html.escape(str(rep.get("titular", "")))}</div>',
-    ]
-    cuerpo = []
-    if rep.get("contexto"):
-        cuerpo.append(f'<div class="napo-rep-label">Contexto <i>hechos</i></div>{_lista_html(rep["contexto"])}')
-    if rep.get("efecto"):
-        cuerpo.append(f'<div class="napo-rep-label">Efecto en la acción <i class="interp">interpretación</i></div>{_lista_html(rep["efecto"])}')
-    if str(rep.get("justificacion") or "").strip():
-        cuerpo.append(
-            f'<div class="napo-rep-label">Por qué importa <i class="interp">interpretación</i></div>'
-            f'<div class="napo-rep-impacto"><span class="napo-rep-just">{html.escape(str(rep["justificacion"]))}</span></div>'
-        )
-    if rep.get("fuente"):
-        cuerpo.append(f'<div class="napo-rep-fuente">Fuente: {html.escape(str(rep["fuente"]))}</div>')
+    ticker = str(rep.get("ticker", ""))
+    contexto = [x.strip() for x in str(rep.get("contexto") or "").splitlines() if x.strip()]
     if parte == "cabeza":
-        return f'<div class="napo-rep napo-rep-cabeza {impacto}">' + "".join(cabeza) + "</div>"
-    if parte == "cuerpo":
-        return f'<div class="napo-rep napo-rep-cuerpo {impacto}">' + "".join(cuerpo) + "</div>"
-    return f'<div class="napo-rep {impacto}">' + "".join(cabeza + cuerpo) + "</div>"
+        fecha = parse_iso(rep.get("creado"))
+        from napo_config import ACTIVOS
+
+        nombre = ACTIVOS.get(ticker, {}).get("nombre", "")
+        bajada = f'<div class="napo-rep-bajada">{html.escape(contexto[0])}</div>' if contexto else ""
+        mercado = ""
+        if precio and precio.get("serie"):
+            var = precio.get("var")
+            pastilla = ""
+            if var is not None:
+                pastilla = f'<span class="{"napo-up" if var >= 0 else "napo-down"}">{"▲" if var >= 0 else "▼"} {fmt_pct(var)}</span>'
+            mercado = (
+                f'<div class="napo-rep-mercado"><div class="napo-rep-precio"><small>Precio hoy</small>'
+                f'<b>{fmt_pesos(precio["ultimo"])}</b>{pastilla}</div>'
+                f'<div class="napo-rep-spark">{sparkline_svg(precio["serie"])}<small>último mes</small></div></div>'
+            )
+        return (
+            '<div class="napo-rep2">'
+            f'<div class="napo-rep-head"><span class="napo-rep-id">{avatar_html(ticker, 34)}'
+            f'<span><b class="napo-rep-emp">{html.escape(nombre or ticker)}</b>'
+            + (f'<span class="napo-tag">{html.escape(ticker)}</span>' if nombre and nombre != ticker else "") + '</span></span>'
+            f'<span class="napo-rep-fecha">{fecha.strftime("%d/%m · %H:%M") if fecha else ""}</span></div>'
+            f'<div class="napo-rep-titular">{html.escape(str(rep.get("titular", "")))}</div>{bajada}{mercado}</div>'
+        )
+    if parte == "analisis":
+        bloques = []
+        if len(contexto) > 1:
+            bloques.append(f'<div class="napo-rep-label">Más contexto <i>hechos</i></div>{_lista_html(chr(10).join(contexto[1:]))}')
+        if rep.get("efecto"):
+            bloques.append(f'<div class="napo-rep-label">Efecto en la empresa <i class="interp">interpretación</i></div>{_lista_html(rep["efecto"])}')
+        if str(rep.get("justificacion") or "").strip():
+            bloques.append(f'<div class="napo-rep-label">Por qué importa <i class="interp">interpretación</i></div>'
+                           f'<p class="napo-rep-just">{html.escape(str(rep["justificacion"]))}</p>')
+        if not bloques:
+            return ""
+        return ('<details class="napo-rep-mas"><summary>Leer el análisis <span>efecto y por qué importa</span></summary>'
+                f'<div class="napo-rep-mas-c">{"".join(bloques)}</div></details>')
+    if parte == "fuente":
+        if not rep.get("fuente"):
+            return ""
+        nombre, url = _fuente_corta(rep["fuente"])
+        enlace = (f' · <a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">Ver publicación ↗</a>'
+                  if url else "")
+        return f'<div class="napo-rep-fuente2">Fuente: {html.escape(nombre)}{enlace}</div>'
+    return ""
 
 
 def _tarjeta_short(s: dict) -> str:
@@ -288,7 +344,6 @@ sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[
 function seek(e){{const r=bar.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
 if(isFinite(a.duration))a.currentTime=Math.min(1,Math.max(0,x/r.width))*a.duration}}
 bar.addEventListener('click',seek);bar.addEventListener('touchstart',seek,{{passive:true}});
-a.play().catch(()=>{{}});
 </script></body></html>"""
 
 

@@ -1329,3 +1329,43 @@ button[role="tab"]:hover p { color: #FFFFFF !important; }
 .napo-agenda-fila.feriado .napo-agenda-dia { color: #FCD34D; background: rgba(245, 158, 11, 0.12); }
 .napo-agenda-fila b { display: block; color: var(--text); font-size: 14.5px; line-height: 1.3; }
 .napo-agenda-fila span { color: var(--text-2); font-size: 12.5px; }
+
+/* ===================== RONDA 20: tarjeta de reporte rediseñada ===================== */
+.napo-rep2 .napo-rep-head { margin-bottom: 10px; }
+.napo-rep2 .napo-rep-id > span { display: flex; flex-direction: column; gap: 3px; }
+.napo-rep-emp { color: var(--text); font-size: 14px; font-weight: 800; line-height: 1.1; }
+.napo-rep2 .napo-tag { align-self: flex-start; font-size: 10.5px; padding: 1px 7px; }
+.napo-rep2 .napo-rep-titular { font-size: clamp(18px, 2.2vw, 21px); font-weight: 800; letter-spacing: -0.4px; line-height: 1.25; margin: 0 0 6px 0; }
+.napo-rep-bajada { color: #B6C2D4; font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.napo-rep-mercado { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 10px 14px; border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
+.napo-rep-precio { flex: 0 0 auto; display: flex; flex-direction: column; gap: 1px; }
+.napo-rep-precio small, .napo-rep-spark small { color: var(--text-2); font-size: 10.5px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; }
+.napo-rep-precio b { color: var(--text); font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.napo-rep-precio span { font-size: 13px; font-weight: 800; }
+.napo-rep-spark { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.napo-spark { width: 100%; height: 46px; display: block; }
+.napo-rep-mas { border: 1px solid var(--border); border-radius: 14px; background: rgba(255, 255, 255, 0.02); }
+.napo-rep-mas summary { cursor: pointer; list-style: none; padding: 11px 14px; font-weight: 800; font-size: 14.5px; color: var(--text); }
+.napo-rep-mas summary::-webkit-details-marker { display: none; }
+.napo-rep-mas summary span { color: var(--text-2); font-weight: 600; font-size: 12.5px; margin-left: 6px; }
+.napo-rep-mas summary::after { content: "＋"; float: right; color: var(--text-2); }
+.napo-rep-mas[open] summary::after { content: "－"; }
+.napo-rep-mas-c { padding: 0 14px 12px 14px; }
+.napo-rep-mas-c .napo-rep-label { margin-top: 8px; }
+.napo-rep-mas-c ul { margin: 0; padding-left: 18px; color: var(--text); font-size: 14.5px; line-height: 1.55; }
+.napo-rep-just { color: var(--text); font-size: 14.5px; line-height: 1.55; margin: 0; }
+.napo-rep-fuente2 { color: var(--text-2); font-size: 12.5px; line-height: 1.5; margin-bottom: 6px; }
+.napo-rep-fuente2 a { color: var(--klein-light) !important; font-weight: 700; text-decoration: none; }
+[class*="st-key-repcaja_"] [data-testid="stButton"] button { min-height: 46px; }
+@media (max-width: 768px) {
+    .napo-rep-mercado { gap: 12px; padding: 9px 12px; }
+    .napo-rep-precio b { font-size: 16px; }
+}
+.napo-rep-spark { max-width: 420px; margin-left: auto; }
+.napo-rep-fuente2 { margin-top: 4px; }
+[class*="st-key-repcaja_"] .napo-rep-mercado { margin-bottom: 4px; }
+@media (max-width: 768px) {
+    .napo-share-t { display: none; }
+    .napo-share-btn { padding: 0 10px; font-size: 12.5px; }
+}

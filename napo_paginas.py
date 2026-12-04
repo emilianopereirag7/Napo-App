@@ -18,7 +18,7 @@ from napo_contenido import (
     ESTADOS_EXPLICADOS, GLOSARIO_DOLARES, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
 )
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
-from napo_datos import cargar_historial, estadisticas_activo, recortar_rango, resumen_serie, serie_activo
+from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import noticias_del_activo, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
@@ -88,11 +88,23 @@ def _mostrar_mas(cantidad: int):
     st.session_state["reportes_visibles"] = cantidad + 5
 
 
+def _precio_para_reporte(ticker: str) -> dict | None:
+    """Último mes de precios del activo, para el minigráfico de la tarjeta (sin esperar descargas nuevas)."""
+    info = ACTIVOS.get(ticker)
+    if not info:
+        return None
+    df = serie_activo(cargar_precios(), info["yahoo"])
+    r = resumen_serie(df)
+    if r is None:
+        return None
+    return {"serie": df["Close"].tail(22).tolist(), "ultimo": r["ultimo"], "var": r["var"]}
+
+
 def render_reportes(lista, prefijo: str):
-    """Cada reporte en una sola caja: titular, audio y texto. El audio se baja recién cuando alguien lo pide."""
+    """Cada reporte en una tarjeta: título, bajada y minigráfico; el audio; el análisis desplegable; fuente y compartir."""
     for rep in lista:
         with st.container(key=f"repcaja_{prefijo}_{rep['id']}"):
-            st.markdown(reporte_html(rep, "cabeza"), unsafe_allow_html=True)
+            st.markdown(reporte_html(rep, "cabeza", _precio_para_reporte(str(rep.get("ticker", "")))), unsafe_allow_html=True)
             if rep.get("tiene_audio"):
                 clave = f"audio_{prefijo}_{rep['id']}"
                 if st.session_state.get(clave):
@@ -104,8 +116,11 @@ def render_reportes(lista, prefijo: str):
                 else:
                     st.button("🎧 Escuchar · menos de 2 min", key=f"btn_{clave}", on_click=_marcar_audio,
                               args=(clave, rep["id"], rep["ticker"]))
-            st.markdown(reporte_html(rep, "cuerpo"), unsafe_allow_html=True)
-            st.markdown(compartir_html(f"Reporte de NAPO: {rep.get('titular', '')}", f"r={rep['id']}"), unsafe_allow_html=True)
+            analisis = reporte_html(rep, "analisis")
+            if analisis:
+                st.markdown(analisis, unsafe_allow_html=True)
+            st.markdown(reporte_html(rep, "fuente") + compartir_html(f"Reporte de NAPO: {rep.get('titular', '')}", f"r={rep['id']}"),
+                        unsafe_allow_html=True)
 
 
 def tab_explorador(precios, reportes):

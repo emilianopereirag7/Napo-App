@@ -303,9 +303,24 @@ def test_reportes_sin_alcista_ni_bajista():
     from napo_componentes import _html_reproductor, reporte_html
     from napo_reportes import guion_audio
 
-    for texto in (reporte_html(REPORTE), guion_audio(REPORTE), _html_reproductor("", "YPF", "T", "alcista")):
+    partes = [reporte_html(REPORTE, p) for p in ("cabeza", "analisis", "fuente")]
+    for texto in partes + [guion_audio(REPORTE), _html_reproductor("", "YPF", "T", "alcista")]:
         assert "lcista" not in texto and "ajista" not in texto and "Impacto potencial" not in texto
-    assert "Por qué importa" in reporte_html(REPORTE) and "Por qué importa" in guion_audio(REPORTE)
+    assert "Por qué importa" in partes[1] and "<details" in partes[1] and "Por qué importa" in guion_audio(REPORTE)
+
+
+def test_tarjeta_de_reporte():
+    from napo_componentes import _fuente_corta, reporte_html, sparkline_svg
+
+    cabeza = reporte_html(REPORTE, "cabeza", {"serie": [10, 11, 10.5, 12], "ultimo": 12.0, "var": 1.5})
+    assert "YPF publica resultados" in cabeza and "Dato 1" in cabeza  # título y bajada (primer dato del contexto)
+    assert "<svg" in cabeza and "Precio hoy" in cabeza
+    assert "<svg" not in reporte_html(REPORTE, "cabeza")  # sin precios, sin minigráfico
+    assert _fuente_corta("MT Newswires — UBS Adjusts — 20/11/2026 — https://marketscreener.com/n/x. Otra cosa") == (
+        "MT Newswires", "https://marketscreener.com/n/x")
+    fuente = reporte_html(REPORTE, "fuente")
+    assert "Fuente: CNV" in fuente and "Ver publicación" in fuente and "https://www.cnv.gov.ar/x" in fuente
+    assert sparkline_svg([1]) == ""
 
 
 def test_regenerar_audios_de_reportes_publicados(monkeypatch):
