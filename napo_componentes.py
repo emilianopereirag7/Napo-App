@@ -538,6 +538,28 @@ def banner_demo():
     st.markdown(f'<div class="napo-demo-banner">{TEXTO_BANNER}</div>', unsafe_allow_html=True)
 
 
+_ICONOS_REDES = {
+    "Instagram": '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>'
+                 '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/>',
+    "TikTok": '<path fill="currentColor" d="M14.5 3h3c.3 2.2 1.6 3.6 3.5 3.8v3.1c-1.3 0-2.5-.4-3.5-1v6.2a5.9 5.9 0 1 1-5.9-5.9h.6v3.2a2.7 2.7 0 1 0 2.3 2.7z"/>',
+    "YouTube": '<rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9l5 3-5 3z" fill="var(--bg, #0B1030)"/>',
+    "X": '<path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/>',
+    "LinkedIn": '<rect x="2" y="2" width="20" height="20" rx="4" fill="currentColor"/><path fill="var(--bg, #0B1030)" d="M6.5 9.5h2.6V18H6.5zm1.3-4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3.1 4h2.5v1.2c.4-.7 1.3-1.4 2.6-1.4 2.7 0 3.2 1.8 3.2 4.1V18h-2.6v-4c0-1 0-2.2-1.3-2.2s-1.6 1-1.6 2.1V18h-2.6z"/>',
+}
+
+
+def redes_html(variante: str = "pie") -> str:
+    """Íconos con link a las redes de Lepo (@lepofinanzas)."""
+    from napo_config import REDES, USUARIO_REDES
+    botones = "".join(
+        f'<a class="napo-red" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
+        f'aria-label="Lepo en {html.escape(nombre)}" title="{html.escape(nombre)}">'
+        f'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">{_ICONOS_REDES.get(nombre, "")}</svg></a>'
+        for nombre, url in REDES)
+    return (f'<div class="napo-redes {html.escape(variante)}"><span class="napo-redes-t">Seguinos en @{USUARIO_REDES}</span>'
+            f'<div class="napo-redes-iconos">{botones}</div></div>')
+
+
 def pie_de_pagina():
     # Los links recargan la página: llevan la lista de «Mis activos» para no perderla.
     from urllib.parse import quote
@@ -552,6 +574,7 @@ def pie_de_pagina():
         <div class="napo-footer">
             <div class="napo-footer-links"><a href="?s=metodologia{extra}" target="_self">Cómo trabajamos</a>
             · <a href="?s=nosotros{extra}" target="_self">Quiénes somos</a> · <a href="?s=legal{extra}" target="_self">Aviso legal</a></div>
+            {redes_html()}
             Lepo — El mercado, para escuchar. Por Leli y Pole.<br>
             {TEXTO_PIE}
         </div>

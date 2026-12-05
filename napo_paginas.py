@@ -13,7 +13,7 @@ from napo_seguimiento import (
 )
 from napo_seguimiento import lista_vacia, rendimiento_lista, resumir_activos
 from napo_componentes import (
-    aviso_legal_html, apoyo_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
+    aviso_legal_html, apoyo_html, redes_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, leer_videos, videos_html, grilla_logos_html, indices_html, resultados_html, aprende_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
 from napo_config import ACTIVOS, DOLARES_PANEL, KLEIN_BLUE, RANGOS, TZ_ARG
@@ -1383,6 +1383,7 @@ def tab_ayuda(url_feedback: str = ""):
             f'<p class="napo-quienes-beta">{html.escape(QUIENES_SOMOS_BETA)}</p></div>',
             unsafe_allow_html=True,
         )
+        st.markdown(redes_html("tarjeta"), unsafe_allow_html=True)
         st.markdown(canal_retorno_html(), unsafe_allow_html=True)
         st.markdown(apoyo_html(), unsafe_allow_html=True)
         if url_feedback:

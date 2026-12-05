@@ -1343,3 +1343,12 @@ def test_titulo_portada_en_la_nota_interna():
     assert extraer_titulo_portada(otra) == "Otro título" and otra.count("[Título de portada]") == 1
     sin = poner_titulo_portada(otra, "")
     assert extraer_titulo_portada(sin) == "" and "Preparada con IA." in sin
+
+
+def test_redes_de_lepo():
+    from napo_componentes import redes_html
+    h = redes_html()
+    for url in ("instagram.com/lepofinanzas", "tiktok.com/@lepofinanzas", "youtube.com/@lepofinanzas", "x.com/lepofinanzas",
+                "linkedin.com/company/lepofinanzas"):
+        assert url in h
+    assert h.count('rel="noopener noreferrer"') == 5 and "@lepofinanzas" in h
