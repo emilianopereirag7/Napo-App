@@ -850,6 +850,9 @@ def _url_segura(url) -> str:
     return url if isinstance(url, str) and url.startswith(("https://", "http://")) else ""
 
 
+ESTADOS_VISIBLES_PUBLICO = {"desmentida", "retirada", "en_desarrollo"}
+
+
 def _nota_html(evento: dict, modo: str = "normal") -> str:
     """Tarjeta de noticia estilo portal. modo: destacada | normal | compacta. Todo el texto va escapado."""
     estado = evento.get("status", "")
@@ -879,7 +882,10 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
         fuente,
         corregida,
     ) if x)
-    chip = f'<span class="napo-chip {clase_estado}">{html.escape(etiqueta_estado)}</span>'
+    # En lo público solo se avisa lo que cambia la lectura (desmentida, retirada, en desarrollo); «Reportada» o
+    # «Confirmada» quedan para La Cocina: lo que se publica ya tiene su fuente a la vista.
+    chip = (f'<span class="napo-chip {clase_estado}">{html.escape(etiqueta_estado)}</span>'
+            if estado in ESTADOS_VISIBLES_PUBLICO else "")
     titulo = html.escape(str(evento.get("title", "Sin título")))
     bajada = html.escape(_bajada(evento.get("summary", ""), 220 if modo == "destacada" else 150))
 

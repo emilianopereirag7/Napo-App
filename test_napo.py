@@ -164,7 +164,9 @@ def test_resumen_del_dia_solo_con_datos_reales():
 
     r = armar_resumen(_precios_falsos(ruedas=22), DOLARES, {"valor": 612}, None)
     titulos = [t for t, _ in r["frases"]]
-    assert titulos == ["Bolsa", "Dólar", "Riesgo país", "Lo que más se movió"]
+    assert titulos == ["Bolsa", "Dólar", "Lo que más se movió"]  # el riesgo país va en el panel de cotizaciones
+    bolsa = dict(r["frases"])["Bolsa"]
+    assert "Merval" in bolsa and "S&P 500" in bolsa and "Nasdaq" in bolsa
     assert "pesos" in r["voz"] and "$" not in r["voz"] and "(" not in r["voz"]
     assert armar_resumen(None, None, None, None) == {"frases": [], "voz": ""}  # sin datos, no inventa nada
     solo_dolar = armar_resumen(None, {"blue": {"venta": 1500}}, None, None)
@@ -1212,3 +1214,13 @@ def test_botones_de_importancia_solo_para_el_operador(app_sin_internet, monkeypa
         assert not at.exception, [e.value for e in at.exception]
         hay = any(b.key and b.key.startswith("imp_up_") for b in at.button)
         assert hay == operador
+
+
+def test_shorts_usan_la_clave_privada(monkeypatch):
+    import napo_basedatos
+    claves = {"SUPABASE_URL": "https://x.supabase.co", "SUPABASE_KEY": "sb_publishable_pub", "SUPABASE_API_KEY": "sb_secret_priv"}
+    monkeypatch.setattr(napo_basedatos, "secreto", lambda n, d="": claves.get(n, d))
+    assert napo_basedatos.conexion("t")[1]["apikey"] == "sb_publishable_pub"
+    assert napo_basedatos.conexion("t", privada=True)[1]["apikey"] == "sb_secret_priv"
+    claves.pop("SUPABASE_API_KEY")
+    assert napo_basedatos.conexion("t", privada=True)[1]["apikey"] == "sb_publishable_pub"  # sin la privada, como antes

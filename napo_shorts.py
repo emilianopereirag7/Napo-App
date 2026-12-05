@@ -58,7 +58,7 @@ def canal_confiable(canal: str) -> bool:
 @st.cache_data(ttl=120, show_spinner=False)
 def listar_shorts(limite: int = 5):
     """Los últimos shorts cargados. None si no se pudo leer; [] si todavía no hay."""
-    ok, datos = basedatos.pedir(TABLA, "GET", params={"select": COLUMNAS, "order": "creado.desc",
+    ok, datos = basedatos.pedir(TABLA, privada=True, metodo="GET", params={"select": COLUMNAS, "order": "creado.desc",
                                                       "limit": str(int(limite))})
     return datos if ok and isinstance(datos, list) else None
 
@@ -70,7 +70,7 @@ def agregar_short(video_id, titulo: str, canal: str, nota: str = ""):
         return False, "Falta el título."
     cuerpo = {"video_id": video_id, "titulo": titulo.strip()[:200], "canal": (canal or "").strip()[:100],
               "nota": (nota or "").strip()[:300]}
-    ok, resultado = basedatos.pedir(TABLA, "POST", cuerpo=cuerpo, prefer="return=minimal")
+    ok, resultado = basedatos.pedir(TABLA, privada=True, metodo="POST", cuerpo=cuerpo, prefer="return=minimal")
     if ok:
         listar_shorts.clear()
         return True, "Short agregado a Noticias."
@@ -80,7 +80,7 @@ def agregar_short(video_id, titulo: str, canal: str, nota: str = ""):
 
 
 def eliminar_short(short_id: int):
-    ok, resultado = basedatos.pedir(TABLA, "DELETE", params={"id": f"eq.{int(short_id)}"}, prefer="return=minimal")
+    ok, resultado = basedatos.pedir(TABLA, privada=True, metodo="DELETE", params={"id": f"eq.{int(short_id)}"}, prefer="return=minimal")
     if ok:
         listar_shorts.clear()
         return True, "Short eliminado."

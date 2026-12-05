@@ -238,6 +238,19 @@ def url_app() -> str:
     return url if url.startswith("https://") else APP_URL_POR_DEFECTO
 
 
+# Íconos de las redes (SVG en línea, sin pedir nada a internet)
+ICONO_WHATSAPP = ('<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 '
+                  '15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M17.3 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1'
+                  '-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5'
+                  '.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3'
+                  '.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3z"/></svg>')
+ICONO_LINKEDIN = ('<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#0A66C2"/>'
+                  '<path fill="#fff" d="M7 9.5h2.7V18H7zM8.3 5.5a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM11.2 9.5h2.6v1.2c.4-.7 1.3-1.4'
+                  ' 2.6-1.4 2.8 0 3.3 1.8 3.3 4.2V18H17v-4c0-1 0-2.2-1.4-2.2s-1.6 1-1.6 2.1V18h-2.8z"/></svg>')
+ICONO_X = ('<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7'
+           'L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>')
+
+
 def compartir_html(texto: str, parametro: str) -> str:
     """Botones para compartir por WhatsApp, LinkedIn y X. `parametro` es, por ejemplo, «n=<id>» o «r=<id>».
 
@@ -250,9 +263,9 @@ def compartir_html(texto: str, parametro: str) -> str:
 
     texto = " ".join(str(texto or "").split())[:200]
     redes = [
-        ("WhatsApp", "💬", f"https://wa.me/?text={quote(texto + ' — en Lepo: ' + enlace('whatsapp'))}"),
-        ("LinkedIn", "in", f"https://www.linkedin.com/sharing/share-offsite/?url={quote(enlace('linkedin'), safe='')}"),
-        ("X", "𝕏", f"https://twitter.com/intent/tweet?text={quote(texto)}&url={quote(enlace('x'), safe='')}"),
+        ("WhatsApp", ICONO_WHATSAPP, f"https://wa.me/?text={quote(texto + ' — en Lepo: ' + enlace('whatsapp'))}"),
+        ("LinkedIn", ICONO_LINKEDIN, f"https://www.linkedin.com/sharing/share-offsite/?url={quote(enlace('linkedin'), safe='')}"),
+        ("X", ICONO_X, f"https://twitter.com/intent/tweet?text={quote(texto)}&url={quote(enlace('x'), safe='')}"),
     ]
     botones = "".join(
         f'<a class="napo-share-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '

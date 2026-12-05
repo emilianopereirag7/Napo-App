@@ -1942,3 +1942,5 @@ div[data-testid="stSpinner"] p { animation: napo-parpadeo 1.6s ease-in-out infin
 /* Solapas (La Cocina): la elegida siempre legible */
 .stApp [role="tab"] p, .stApp [role="tab"] { color: var(--text-2) !important; }
 .stApp [role="tab"][aria-selected="true"] p, .stApp [role="tab"][aria-selected="true"] { color: var(--text) !important; font-weight: 700 !important; }
+.napo-share-btn span { display: inline-flex; align-items: center; }
+.napo-share-btn svg { display: block; }

@@ -889,7 +889,8 @@ def _seccion_reportes():
         if ss.get("rep_borrador_id"):
             st.info(f"Estás trabajando sobre el borrador #{ss['rep_borrador_id']}. "
                     "«💾 Guardar como borrador» lo actualiza; al publicar sale de la cola.")
-        _seccion_generador_ia()
+        if st.toggle("Mostrar herramientas avanzadas (Prompt Maestro)", key="rep_avanzado", value=False):
+            _seccion_generador_ia()
     if editando:
         st.info(f"Estás editando el reporte #{editando}.")
         st.button("Cancelar edición", key="rep_btn_cancelar", on_click=_cb_cancelar_edicion)

@@ -50,19 +50,16 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     frases: list[tuple[str, str]] = []
     voz: list[str] = []
 
-    # Bolsa (último dato diario disponible)
-    merval = resumen_serie(serie_activo(precios, "^MERV"))
-    sp = resumen_serie(serie_activo(precios, "^GSPC"))
-    if merval or sp:
-        fecha = _dia((merval or sp)["fecha"])
-        partes = ([f"el Merval {_mueve(merval['var'])} en pesos"] if merval else []) + ([f"el S&P 500 {_mueve(sp['var'])}"] if sp else [])
-        frases.append(("Bolsa", f"En la última rueda{f' ({fecha})' if fecha else ''}, " + " y ".join(partes) + "."))
-        hablado = "Arrancamos con la bolsa."
-        if merval:
-            hablado += f" En la última rueda, el Merval {_mueve(merval['var'])} en pesos."
-        if sp:
-            hablado += f" En Wall Street, el S&P 500 {_mueve(sp['var'])}."
-        voz.append(hablado)
+    # Bolsa (último dato diario disponible): los tres índices que más mira la gente
+    indices = [(n, resumen_serie(serie_activo(precios, sim))) for n, sim in (("el Merval", "^MERV"), ("el S&P 500", "^GSPC"),
+                                                                             ("el Nasdaq", "^IXIC"))]
+    indices = [(n, r) for n, r in indices if r]
+    if indices:
+        fecha = _dia(indices[0][1]["fecha"])
+        partes = [f"{n} {_mueve(r['var'])}" + (" en pesos" if "Merval" in n else "") for n, r in indices]
+        texto = partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]
+        frases.append(("Bolsa", f"En la última rueda{f' ({fecha})' if fecha else ''}, {texto}."))
+        voz.append("Arrancamos con la bolsa. En la última rueda, " + texto + ".")
 
     # Dólares
     cotizaciones = [(nombre, (dolares or {}).get(casa, {}).get("venta")) for casa, nombre in _DOLARES]
@@ -78,11 +75,7 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
             hablado += f" {conector}{n if conector else n[:1].upper() + n[1:]}, a {fmt_numero(v, 0)}."
         voz.append(hablado)
 
-    # Riesgo país
-    if riesgo_pais and riesgo_pais.get("valor") is not None:
-        valor = int(round(riesgo_pais["valor"]))
-        frases.append(("Riesgo país", f"Está en {valor} puntos básicos."))
-        voz.append(f"El riesgo país está en {valor} puntos básicos.")
+    # El riesgo país se muestra en el panel de cotizaciones (no en el resumen)
 
     # Lo que más se movió entre las más operadas
     filas = []
