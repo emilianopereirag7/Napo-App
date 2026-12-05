@@ -671,6 +671,25 @@ def _limpiar_filtros(sufijo: str):
     st.session_state[f"actualidad_busqueda_{sufijo}"] = ""
 
 
+def agrupar_por_dia(eventos: list[dict]) -> list[tuple]:
+    """[(día, [noticias])] del más reciente al más viejo (las que no tienen fecha van al final)."""
+    grupos: dict = {}
+    for e in eventos:
+        grupos.setdefault(dia_de_la_noticia(e), []).append(e)
+    return sorted(grupos.items(), key=lambda kv: kv[0] or datetime.min.date(), reverse=True)
+
+
+def nombre_dia(dia) -> str:
+    """«Ayer, jueves 3/12» / «Miércoles 2/12» (hora Argentina)."""
+    if dia is None:
+        return "Sin fecha"
+    hoy = datetime.now(TZ_ARG).date()
+    base = f"{DIAS_SEMANA[dia.weekday()]} {dia.day}/{dia.month}"
+    if (hoy - dia).days == 1:
+        return f"Ayer, {base}"
+    return base[:1].upper() + base[1:]
+
+
 def _grilla_notas(eventos: list[dict], lugar: str):
     for i in range(0, len(eventos), 2):
         cols = st.columns(2, gap="large")
@@ -762,7 +781,16 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     if anteriores:
         st.markdown(f'<div class="napo-dia-t anteriores">Días anteriores <span>{_plural(len(anteriores), "noticia", "noticias")}</span></div>',
                     unsafe_allow_html=True)
-        _grilla_notas(anteriores, "ant")
+        grupos = agrupar_por_dia(anteriores)
+        clave_mas = f"_dias_visibles_{sufijo}"
+        visibles = st.session_state.get(clave_mas, 3)
+        for dia, notas in grupos[:visibles]:
+            st.markdown(f'<div class="napo-dia-sub">{html.escape(nombre_dia(dia))} '
+                        f'<span>{_plural(len(notas), "noticia", "noticias")}</span></div>', unsafe_allow_html=True)
+            _grilla_notas(notas, f"ant{dia:%m%d}" if dia else "ant")
+        if len(grupos) > visibles:
+            st.button(f"Ver noticias más viejas ({sum(len(n) for _, n in grupos[visibles:])})", key=f"mas_dias_{sufijo}",
+                      on_click=lambda: st.session_state.__setitem__(clave_mas, visibles + 3), use_container_width=True)
 
     st.caption(
         "Dentro de cada historia, la novedad más reciente aparece primero. Las relaciones con activos son explícitas. "

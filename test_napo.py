@@ -1264,3 +1264,17 @@ def test_precio_en_nueva_york():
     d = precio_nueva_york("YPF", ACTIVOS["YPF"], 61250.0, 1750.0, ypf)  # 35 × 1750 / 61250 = 1
     assert d["texto"] == "1 ADR = 1 acción local"
     assert precio_nueva_york("ALUA", ACTIVOS["ALUA"], 1000.0, 1750.0, ypf) is None
+
+
+def test_dias_anteriores_por_dia():
+    from datetime import datetime, timedelta
+
+    from napo_actualidad import TZ_ARG, agrupar_por_dia, nombre_dia
+    hoy = datetime.now(TZ_ARG)
+    ev = [{"title": "a", "updated_at": (hoy - timedelta(days=1)).isoformat()},
+          {"title": "b", "updated_at": (hoy - timedelta(days=3)).isoformat()},
+          {"title": "c", "updated_at": (hoy - timedelta(days=1, minutes=1)).isoformat()},
+          {"title": "d"}]
+    grupos = agrupar_por_dia(ev)
+    assert [len(n) for _, n in grupos] == [2, 1, 1] and grupos[-1][0] is None
+    assert nombre_dia(grupos[0][0]).startswith("Ayer, ") and nombre_dia(None) == "Sin fecha"
