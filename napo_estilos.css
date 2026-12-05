@@ -2062,3 +2062,6 @@ a.napo-mv:active { transform: scale(.97) !important; transition: transform .1s e
     .napo-fc-precios { width: 100%; margin-left: 0; justify-content: space-between; gap: 12px; }
     .napo-fc-ny { padding-left: 12px; align-items: flex-end !important; text-align: right; }
 }
+.napo-lista-prom { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--border);
+    margin-top: 12px; padding-top: 10px; font-size: 13.5px; color: var(--text-2); }
+.napo-lista-prom b { font-size: 16px; }

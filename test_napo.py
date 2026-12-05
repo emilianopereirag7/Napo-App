@@ -691,7 +691,7 @@ def test_tu_lista_en_numeros(app_sin_internet):
     at.run()
     assert not at.exception
     textos = " ".join(str(m.value) for m in at.markdown)
-    assert "Tu lista en los últimos 3 meses" in textos and "napo-rk-fila" in textos and "Por sector" in textos and "Por tipo de activo" in textos
+    assert "Cada activo en los últimos 3 meses" in textos and "napo-rk-fila" in textos and "Promedio simple" in textos and "Por sector" in textos and "Por tipo de activo" in textos
 
 
 def test_listas_con_nombre(app_sin_internet):

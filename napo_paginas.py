@@ -725,55 +725,63 @@ def _distribucion_html(titulo: str, partes: list) -> str:
 
 
 def _bloque_lista_en_numeros(tickers: list[str]):
-    """«Tu lista en números»: cómo le fue a la lista en el período (sin montos) y cómo se reparte."""
+    """«¿Cómo les fue a tus activos?»: cada activo con su propio rendimiento en el período (sin montos ni pesos).
+
+    No se arma una «cartera»: cada persona tiene cantidades distintas. El promedio simple queda como dato aparte."""
     if len(tickers) < 2:
         return
-    st.markdown(titulo_app("Tu lista en números"), unsafe_allow_html=True)
-    periodo = selector_pildoras("Período", list(PERIODOS_LISTA), "lista_periodo", "3M")
+    st.markdown(titulo_app("¿Cómo les fue a tus activos?"), unsafe_allow_html=True)
+    col_per, col_sel = st.columns([1, 2], vertical_alignment="bottom")
+    with col_per:
+        periodo = selector_pildoras("Período", list(PERIODOS_LISTA), "lista_periodo", "3M")
+    with col_sel:
+        elegidos = st.multiselect("Elegí qué activos ver", tickers[:15], default=tickers[:6], key="lista_elegidos",
+                                  format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}", placeholder="Elegí uno o más")
+    if not elegidos:
+        st.caption("Elegí al menos un activo para ver cómo le fue.")
+        return
     series = {}
-    for t in tickers[:15]:  # hasta 15: suficiente para la foto de la lista y no demora la página
+    for t in elegidos:
         df = serie_activo(cargar_historial(ACTIVOS[t]["yahoo"]), ACTIVOS[t]["yahoo"])
         if not df.empty:
             series[t] = df["Close"]
     if series:
-        fin = max(s.index.max() for s in series.values())
+        fin = max(s_.index.max() for s_ in series.values())
         dias = PERIODOS_LISTA[periodo]
         desde = pd.Timestamp(year=fin.year, month=1, day=1) if dias is None else fin - pd.Timedelta(days=dias)
-        series = {t: s[s.index >= desde] for t, s in series.items()}
+        series = {t: s_[s_.index >= desde] for t, s_ in series.items()}
     base = rendimiento_lista(series)
+    if base.empty:
+        st.caption("No hay precios suficientes para este período.")
+        return
+    activos = (base.drop(columns="Tu lista").iloc[-1] - 100).sort_values(ascending=False)
+    textos_periodo = {"1M": "en el último mes", "3M": "en los últimos 3 meses", "YTD": "en lo que va del año",
+                      "12M": "en los últimos 12 meses"}
     col_panel, col_graf = st.columns([1, 1.9], gap="large")
     with col_panel:
-        if base.empty:
-            st.caption("No hay precios suficientes para este período.")
-        else:
-            final = float(base["Tu lista"].iloc[-1])
-            cambio = final - 100
-            activos = (base.drop(columns="Tu lista").iloc[-1] - 100).sort_values(ascending=False)
-            clase = "napo-up" if cambio >= 0 else "napo-down"
-            textos_periodo = {"1M": "en el último mes", "3M": "en los últimos 3 meses", "YTD": "en lo que va del año",
-                              "12M": "en los últimos 12 meses"}
-            desde_txt = base.index[0].strftime("%d/%m/%Y")
-            tope = max(abs(float(activos.max())), abs(float(activos.min())), 1e-9)
-            barras = "".join(
-                f'<div class="napo-rk-fila"><span class="napo-rk-t">{html.escape(t)}</span>'
-                f'<span class="napo-rk-barra"><i class="{"up" if v >= 0 else "down"}" style="width:{abs(v) / tope * 100:.0f}%"></i></span>'
-                f'<b class="{"napo-up" if v >= 0 else "napo-down"}">{fmt_var(float(v))}</b></div>'
-                for t, v in activos.items())
-            st.markdown(
-                '<div class="napo-lista-panel">'
-                f'<small class="napo-lista-k">Tu lista {textos_periodo.get(periodo, "")}</small>'
-                f'<div class="napo-lista-grande {clase}">{fmt_var(cambio)}</div>'
-                f'<small class="napo-lista-sub">Desde el {desde_txt} · {len(activos)} activos, el mismo peso cada uno · '
-                f'{int((activos > 0).sum())} de {len(activos)} suben</small>'
-                f'<div class="napo-rk">{barras}</div>'
-                '</div>', unsafe_allow_html=True)
+        tope = max(abs(float(activos.max())), abs(float(activos.min())), 1e-9)
+        barras = "".join(
+            f'<div class="napo-rk-fila"><span class="napo-rk-t">{html.escape(t)}</span>'
+            f'<span class="napo-rk-barra"><i class="{"up" if v >= 0 else "down"}" style="width:{abs(v) / tope * 100:.0f}%"></i></span>'
+            f'<b class="{"napo-up" if v >= 0 else "napo-down"}">{fmt_var(float(v))}</b></div>'
+            for t, v in activos.items())
+        promedio = float(base["Tu lista"].iloc[-1]) - 100
+        st.markdown(
+            '<div class="napo-lista-panel">'
+            f'<small class="napo-lista-k">Cada activo {textos_periodo.get(periodo, "")}</small>'
+            f'<small class="napo-lista-sub">Desde el {base.index[0].strftime("%d/%m/%Y")} · '
+            f'{int((activos > 0).sum())} de {len(activos)} suben</small>'
+            f'<div class="napo-rk">{barras}</div>'
+            f'<div class="napo-lista-prom"><span>Promedio simple</span><b class="{"napo-up" if promedio >= 0 else "napo-down"}">'
+            f'{fmt_var(promedio)}</b></div>'
+            '<small class="napo-lista-sub">Como si tuvieras lo mismo en cada uno. Tu cartera real depende de cuánto '
+            'tengas de cada activo.</small>'
+            '</div>', unsafe_allow_html=True)
     with col_graf:
-        if not base.empty:
-            serie = (base[["Tu lista"]] - 100)
-            st.plotly_chart(grafico_comparacion(serie), use_container_width=True, theme=None,
-                            config={"displayModeBar": False, "scrollZoom": False}, key="graf_lista")
-    st.caption("Cuánto subió o bajó tu lista si cada activo pesara lo mismo al empezar el período. "
-               "No usa montos ni cantidades: es una foto de cómo se movieron tus activos, no de una cartera real.")
+        serie = base[list(activos.index)] - 100  # una línea por activo, de la que mejor le fue a la que peor
+        st.plotly_chart(grafico_comparacion(serie), use_container_width=True, theme=None,
+                        config={"displayModeBar": False, "scrollZoom": False}, key="graf_lista")
+    st.caption("Rendimiento de cada activo en pesos, en el período elegido. No usa montos ni cantidades.")
     col_s, col_t = st.columns(2, gap="large")
     with col_s:
         st.markdown(_distribucion_html("Por sector", distribucion(tickers, ACTIVOS, "sector")), unsafe_allow_html=True)
