@@ -1286,8 +1286,11 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             st.video(video)
 
     # Noticias: una principal grande y las siguientes al costado (ancho completo, sin huecos)
-    resumen_semanal(lugar="ini")  # solo sábado y domingo: lo más importante de la semana, con audio
-    st.markdown(titulo_app("📰 Lo más importante de hoy"), unsafe_allow_html=True)
+    # sábado y domingo: arriba el audio de la semana y abajo las tarjetas de la semana (una sola vez, sin repetir)
+    from datetime import datetime as _dt
+    es_finde = _dt.now(TZ_ARG).weekday() >= 5
+    resumen_semanal(lugar="ini", compacto=True)
+    st.markdown(titulo_app("📰 Lo más importante de la semana" if es_finde else "📰 Lo más importante de hoy"), unsafe_allow_html=True)
     render_ultimas_noticias(limite=3)
 
     # Mercado del día: dólares y destacados, uno al lado del otro

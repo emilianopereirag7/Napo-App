@@ -1086,9 +1086,10 @@ def render_ultimas_noticias(limite: int = 3):
         st.caption("No pudimos consultar la actualidad en este momento. Probá de nuevo en unos minutos.")
         return
     todas = ordenar_eventos(resultado.get("events", []))
+    semana = noticias_de_la_semana(todas, maximo=limite)  # sábado y domingo: lo más importante de la semana
     dia, _, _ = dia_vigente(todas)
-    de_hoy = [e for e in todas if dia_de_la_noticia(e) == dia]
-    lista = ordenar_por_importancia(de_hoy or todas)[:limite]
+    de_hoy = semana or [e for e in todas if dia_de_la_noticia(e) == dia]
+    lista = semana or ordenar_por_importancia(de_hoy or todas)[:limite]
     if not lista:
         st.caption("Todavía no hay acontecimientos publicados.")
         return
@@ -1268,7 +1269,7 @@ def texto_semana(noticias: list[dict]) -> str:
     return preparar_para_voz(" ".join(partes))
 
 
-def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act"):
+def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compacto: bool = False):
     """«🗓️ La semana en Lepo»: solo sábado y domingo, con las noticias más importantes de la semana y su audio."""
     if eventos is None:
         datos = cargar_actualidad_publicada()
@@ -1287,9 +1288,10 @@ def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act"):
         dia = f'<span class="napo-sem-dia">{html.escape(DIAS_SEMANA[d.weekday()][:3].capitalize())} {d.day}/{d.month}</span>' if d else ""
         return f"<li>{dia}{html.escape(str(e.get('home_title') or e['title']))}</li>"
     with st.container(key=f"semana_{lugar}"):
+        lista_html = "" if compacto else f'<ol>{"".join(item(e) for e in noticias)}</ol>'  # en Inicio las tarjetas van abajo
         st.markdown(f'<div class="napo-noticiero semana"><div class="napo-noticiero-t">{titulo}</div>'
                     '<p class="napo-sem-sub">Es fin de semana: te dejamos lo más importante de los últimos días, para leer o escuchar.</p>'
-                    f'<ol>{"".join(item(e) for e in noticias)}</ol></div>', unsafe_allow_html=True)
+                    f'{lista_html}</div>', unsafe_allow_html=True)
         clave = f"_semana_pedido_{lugar}"
         if st.session_state.get(clave):
             from napo_componentes import reproductor_audio
