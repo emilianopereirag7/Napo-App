@@ -108,15 +108,18 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
 
     # Última noticia verificada: solo si es de hoy (una de ayer no se presenta como novedad)
     if eventos:
-        from napo_actualidad import es_de_hoy, _parse_fecha
+        from napo_actualidad import DIAS_SEMANA, _parse_fecha, dia_de_la_noticia, dia_vigente
 
-        de_hoy = sorted((e for e in eventos if es_de_hoy(e) and e.get("title")),
+        dia, _, es_hoy = dia_vigente(eventos)
+        de_hoy = sorted((e for e in eventos if dia_de_la_noticia(e) == dia and e.get("title")),
                         key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
         if de_hoy:
             titulo = str(de_hoy[0].get("title", "")).strip().rstrip(".")
-            cuantas = f"Hoy hay {len(de_hoy)} {'noticia' if len(de_hoy) == 1 else 'noticias'}. "
+            cuando = "Hoy" if es_hoy else f"El {DIAS_SEMANA[dia.weekday()]}"
+            cuantas = f"{cuando} {'hubo' if not es_hoy else 'hay'} {len(de_hoy)} {'noticia' if len(de_hoy) == 1 else 'noticias'}. "
             frases.append(("Última noticia", f"{cuantas}«{titulo}»."))
-            voz.append(f"Y en las noticias verificadas de hoy, lo último es: {titulo}.")
+            voz.append(f"Y en las noticias verificadas {'de hoy' if es_hoy else 'del ' + DIAS_SEMANA[dia.weekday()]}, "
+                       f"lo último es: {titulo}.")
 
     texto_voz = ""
     if frases:
@@ -189,9 +192,10 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
 
     # noticias publicadas de hoy que nombran a tus activos
     if eventos:
-        from napo_actualidad import es_de_hoy
+        from napo_actualidad import dia_de_la_noticia, dia_vigente
+        dia, _, _ = dia_vigente(eventos)
         seguidos = {t.upper() for t in tickers}
-        propias = [e for e in eventos if es_de_hoy(e) and seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
+        propias = [e for e in eventos if dia_de_la_noticia(e) == dia and seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
         if propias:
             ultima = max(propias, key=lambda e: str(e.get("updated_at") or ""))
             titulo = str(ultima.get("title", "")).strip().rstrip(".")

@@ -937,22 +937,33 @@ def test_por_que_importa_llega_al_reporte():
 def test_noticiero_del_dia():
     from datetime import datetime, timedelta
 
-    from napo_actualidad import TZ_ARG, noticias_para_noticiero, texto_noticiero
-    ahora = datetime.now(TZ_ARG)
+    from napo_actualidad import TZ_ARG, dia_vigente, noticias_para_noticiero, texto_noticiero
+    miercoles = datetime(2026, 12, 2, 15, 0, tzinfo=TZ_ARG)
     hoy = {"title": "El BCRA compró US$61 millones", "summary": "Primera oración. " + "Larga " * 100 + "fin.",
-           "updated_at": ahora.isoformat(), "sources": [{"name": "Ámbito"}]}
-    ayer = {"title": "Noticia de ayer", "summary": "Algo.", "updated_at": (ahora - timedelta(days=1)).isoformat()}
-    demo = {"title": "Demo", "summary": "x", "updated_at": ahora.isoformat(), "is_demo": True}
-    noticias, de_hoy = noticias_para_noticiero([ayer, hoy, demo])
+           "updated_at": miercoles.isoformat(), "sources": [{"name": "Ámbito"}]}
+    ayer = {"title": "Noticia de ayer", "summary": "Algo.", "updated_at": (miercoles - timedelta(days=1)).isoformat()}
+    demo = {"title": "Demo", "summary": "x", "updated_at": miercoles.isoformat(), "is_demo": True}
+    noticias, de_hoy = noticias_para_noticiero([ayer, hoy, demo], ahora=miercoles)
     assert de_hoy and [n["title"] for n in noticias] == ["El BCRA compró US$61 millones"]
     texto = texto_noticiero(noticias, de_hoy)
     assert texto.startswith("Hola. Estas son las noticias de hoy") and "Primera noticia. El Banco Central compró" in texto
     assert "Larga" not in texto and "Fuente: Ámbito." in texto  # la oración larga no entra: no se corta a la mitad
-    assert noticias_para_noticiero([ayer]) == ([], False)  # lo de ayer nunca se presenta como de hoy
-    assert noticias_para_noticiero([{"title": "Sin fecha", "summary": "x"}]) == ([], False)  # sin fecha no rompe
+    # día hábil: lo de ayer nunca se presenta como de hoy
+    assert noticias_para_noticiero([ayer], ahora=miercoles) == ([], True)
+    assert noticias_para_noticiero([{"title": "Sin fecha", "summary": "x"}], ahora=miercoles) == ([], True)
     # cuenta el día del hecho: publicada hoy pero ocurrida ayer, es de ayer
-    de_ayer = dict(hoy, event_date=(ahora - timedelta(days=1)).isoformat())
-    assert noticias_para_noticiero([de_ayer]) == ([], False)
+    de_ayer = dict(hoy, event_date=(miercoles - timedelta(days=1)).isoformat())
+    assert noticias_para_noticiero([de_ayer], ahora=miercoles) == ([], True)
+    # fin de semana: se muestran las del viernes, avisando que el mercado está cerrado
+    viernes = {"title": "Cierre del viernes", "summary": "Pasó algo.", "updated_at": datetime(2026, 12, 4, 17, 0, tzinfo=TZ_ARG).isoformat()}
+    sabado = datetime(2026, 12, 5, 11, 0, tzinfo=TZ_ARG)
+    assert dia_vigente([viernes], sabado)[1:] == ("Del viernes 4/12", False)
+    noticias, de_hoy = noticias_para_noticiero([viernes], ahora=sabado)
+    assert [n["title"] for n in noticias] == ["Cierre del viernes"] and not de_hoy
+    assert "mercados están cerrados" in texto_noticiero(noticias, de_hoy) and "del viernes" in texto_noticiero(noticias, de_hoy)
+    # el lunes vuelve la regla estricta
+    lunes = datetime(2026, 12, 7, 9, 0, tzinfo=TZ_ARG)
+    assert noticias_para_noticiero([viernes], ahora=lunes) == ([], True)
 
 
 def test_frescura_de_precios():
@@ -1168,3 +1179,36 @@ def test_despublicar_saca_el_reporte_aunque_cambie_el_titulo(monkeypatch):
     monkeypatch.setattr(napo_reportes, "eliminar_reporte", lambda rid: borrados.append(rid) or (True, ""))
     ok, _ = adm.despublicar_evento("e1", "Título nuevo", "El resumen de la nota.")
     assert ok and borrados == [7]
+
+
+def test_importancia_en_inicio(monkeypatch):
+    from napo_actualidad import ordenar_por_importancia
+    ev = [{"id": "1", "title": "Media nueva", "importance": "media", "updated_at": "2026-12-04T15:00:00-03:00"},
+          {"id": "2", "title": "Alta vieja", "importance": "alta", "updated_at": "2026-12-04T09:00:00-03:00"},
+          {"id": "3", "title": "Baja", "importance": "baja", "updated_at": "2026-12-04T16:00:00-03:00"},
+          {"id": "4", "title": "Alta nueva", "importance": "alta", "updated_at": "2026-12-04T12:00:00-03:00"}]
+    assert [e["title"] for e in ordenar_por_importancia(ev)] == ["Alta nueva", "Alta vieja", "Media nueva", "Baja"]
+    import napo_actualidad_admin as adm
+    monkeypatch.setattr(adm, "_patch", lambda t, p, c: (True, [{"id": "1"}]))
+    monkeypatch.setattr(adm, "refrescar_sitio", lambda: None)
+    assert adm.cambiar_importancia("1", "alta")[0] and not adm.cambiar_importancia("1", "urgente")[0]
+
+
+def test_botones_de_importancia_solo_para_el_operador(app_sin_internet, monkeypatch):
+    from datetime import datetime, timezone
+
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad
+    ahora = datetime.now(timezone.utc).isoformat()
+    ev = [{"id": "11111111-1111-1111-1111-111111111111", "title": "Noticia A", "summary": "R.", "status": "reportada",
+           "importance": "media", "updated_at": ahora, "created_at": ahora, "sources": [], "updates": [], "related_tickers": []}]
+    monkeypatch.setattr(napo_actualidad, "cargar_actualidad_publicada", lambda: {"status": "ok", "events": ev})
+    for operador in (False, True):
+        at = AppTest.from_file("app.py", default_timeout=60)
+        at.query_params["s"] = "inicio"
+        at.session_state["cocina_ok"] = operador
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        hay = any(b.key and b.key.startswith("imp_up_") for b in at.button)
+        assert hay == operador

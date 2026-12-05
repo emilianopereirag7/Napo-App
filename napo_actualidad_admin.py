@@ -394,6 +394,17 @@ def refrescar_sitio():
         pass
 
 
+def cambiar_importancia(evento_id: str, nivel: str) -> tuple[bool, str]:
+    """Sube o baja la importancia de una noticia (también publicada): decide el orden en Inicio."""
+    if nivel not in ("alta", "media", "baja"):
+        return False, "Importancia no válida."
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "select": "id"}, {"importancia": nivel})
+    if not ok or not res:
+        return False, f"No se pudo cambiar la importancia ({str(res)[:120]})."
+    refrescar_sitio()
+    return True, f"Importancia {nivel}: el orden de Inicio ya se actualizó."
+
+
 def editar_borrador(evento_id: str, datos: dict[str, Any]) -> tuple[bool, Any]:
     """Edita titular, resumen, importancia y «¿Por qué importa?» de un borrador (lo publicado se corrige con una
     actualización, así queda registro). Devuelve (ok, mensaje)."""

@@ -428,6 +428,25 @@ def es_de_hoy(evento: dict) -> bool:
     return dia_de_la_noticia(evento) == datetime.now(TZ_ARG).date()
 
 
+DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
+def dia_vigente(eventos: list[dict], ahora: datetime | None = None) -> tuple:
+    """El día cuyas noticias se muestran como «las del día»: (fecha, título, es_hoy).
+
+    De lunes a viernes, siempre hoy. Sábado y domingo (mercados cerrados), si no hay noticias de hoy, el último día
+    con noticias de los 3 anteriores (normalmente el viernes): así el sitio no queda vacío el fin de semana.
+    """
+    hoy = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG).date()
+    if hoy.weekday() < 5 or any(dia_de_la_noticia(e) == hoy for e in eventos):
+        return hoy, "Hoy", True
+    dias = sorted({d for d in (dia_de_la_noticia(e) for e in eventos) if d and 0 < (hoy - d).days <= 3}, reverse=True)
+    if not dias:
+        return hoy, "Hoy", True
+    d = dias[0]
+    return d, f"Del {DIAS_SEMANA[d.weekday()]} {d.day}/{d.month}", False
+
+
 def _fecha_dia(valor: str | None) -> str:
     """Solo el día (DD/MM/AAAA) en hora argentina; vacío si no hay fecha válida."""
     fecha = _parse_fecha(valor)
@@ -724,10 +743,13 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         st.button("🌐 Ver todas las noticias", key=f"act_reset_{sufijo}", on_click=_limpiar_filtros, args=(sufijo,))
         return
 
-    hoy = [e for e in filtrados if es_de_hoy(e)] if not es_demo else filtrados
+    dia, titulo_dia, es_hoy = dia_vigente(eventos)
+    hoy = [e for e in filtrados if dia_de_la_noticia(e) == dia] if not es_demo else filtrados
     anteriores = [e for e in filtrados if e not in hoy]
+    if not es_hoy:
+        st.caption("🗓️ Fin de semana: los mercados están cerrados. Estas son las noticias del último día hábil.")
     if hoy:
-        st.markdown(f'<div class="napo-dia-t">Hoy <span>{_plural(len(hoy), "noticia", "noticias")}</span></div>',
+        st.markdown(f'<div class="napo-dia-t">{titulo_dia} <span>{_plural(len(hoy), "noticia", "noticias")}</span></div>',
                     unsafe_allow_html=True)
         principal, resto = hoy[0], hoy[1:]
         st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
@@ -946,6 +968,39 @@ def render_noticias_del_activo(ticker: str, lista: list[dict]):
         _render_evento_compacto(evento)
 
 
+ORDEN_IMPORTANCIA = {"alta": 0, "media": 1, "baja": 2}
+
+
+def ordenar_por_importancia(eventos: list[dict]) -> list[dict]:
+    """Primero las de importancia alta, después media y baja; dentro de cada nivel, la más reciente primero."""
+    recientes = ordenar_eventos(eventos)
+    return sorted(recientes, key=lambda e: ORDEN_IMPORTANCIA.get(str(e.get("importance") or "media"), 1))
+
+
+def _cb_importancia(evento_id: str, nivel: str):
+    from napo_actualidad_admin import cambiar_importancia
+    ok, msg = cambiar_importancia(evento_id, nivel)
+    st.session_state["_toast"] = ("✅ " if ok else "⚠️ ") + msg
+
+
+def _botones_importancia(evento: dict):
+    """Solo con la sesión de La Cocina abierta: subir o bajar la importancia de la noticia desde el mismo Inicio."""
+    if not st.session_state.get("cocina_ok") or evento.get("is_demo") or not evento.get("id"):
+        return
+    actual = str(evento.get("importance") or "media")
+    eid = str(evento["id"])
+    with st.container(key=f"imp_{eid}"):
+        c1, c2 = st.columns(2)
+        with c1:
+            subir = {"baja": "media", "media": "alta"}.get(actual)
+            st.button("⬆️ Más importante", key=f"imp_up_{eid}", disabled=not subir, use_container_width=True,
+                      on_click=_cb_importancia, args=(eid, subir or actual), help=f"Ahora: importancia {actual}")
+        with c2:
+            bajar = {"alta": "media", "media": "baja"}.get(actual)
+            st.button("⬇️ Menos importante", key=f"imp_dn_{eid}", disabled=not bajar, use_container_width=True,
+                      on_click=_cb_importancia, args=(eid, bajar or actual), help=f"Ahora: importancia {actual}")
+
+
 def render_ultimas_noticias(limite: int = 3):
     """Portada del inicio: una nota destacada y las siguientes en tarjetas chicas."""
     resultado = cargar_actualidad_publicada()
@@ -953,20 +1008,23 @@ def render_ultimas_noticias(limite: int = 3):
         st.caption("No pudimos consultar la actualidad en este momento. Probá de nuevo en unos minutos.")
         return
     todas = ordenar_eventos(resultado.get("events", []))
-    de_hoy = [e for e in todas if es_de_hoy(e)]
-    lista = (de_hoy or todas)[:limite]
+    dia, _, _ = dia_vigente(todas)
+    de_hoy = [e for e in todas if dia_de_la_noticia(e) == dia]
+    lista = ordenar_por_importancia(de_hoy or todas)[:limite]
     if not lista:
         st.caption("Todavía no hay acontecimientos publicados.")
         return
     if not de_hoy:
         st.caption("Todavía no hay noticias de hoy: estas son las últimas publicadas (cada una dice de qué día es).")
     st.markdown(_nota_html(lista[0], "destacada"), unsafe_allow_html=True)
+    _botones_importancia(lista[0])
     resto = lista[1:]
     if resto:
         cols = st.columns(len(resto))
         for col, evento in zip(cols, resto):
             with col:
                 st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
+                _botones_importancia(evento)
     st.caption("Cada noticia muestra su fuente y su estado de verificación. La evolución de cada hecho está en Actualidad.")
 
 
@@ -1006,12 +1064,15 @@ def _noticia_compartida(eventos: list[dict]):
 ORDINALES = ("Primera", "Segunda", "Tercera", "Cuarta", "Quinta")
 
 
-def noticias_para_noticiero(eventos: list[dict], maximo: int = 5) -> tuple[list[dict], bool]:
-    """Solo las noticias de hoy (hora Argentina), las más recientes primero. Devuelve (lista, son_de_hoy)."""
+def noticias_para_noticiero(eventos: list[dict], maximo: int = 5, ahora: datetime | None = None) -> tuple[list[dict], bool]:
+    """Las noticias del día vigente (hoy; el fin de semana, las del último día hábil), las más recientes primero.
+
+    Devuelve (lista, son_de_hoy)."""
     reales = [e for e in eventos if not e.get("is_demo") and e.get("title")]
     ordenadas = sorted(reales, key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
-    de_hoy = [e for e in ordenadas if es_de_hoy(e)]
-    return de_hoy[:maximo], bool(de_hoy)
+    dia, _, es_hoy = dia_vigente(reales, ahora)
+    del_dia = [e for e in ordenadas if dia_de_la_noticia(e) == dia]
+    return del_dia[:maximo], es_hoy
 
 
 def _oraciones_hasta(texto: str, limite: int) -> str:
@@ -1030,7 +1091,13 @@ def texto_noticiero(noticias: list[dict], de_hoy: bool) -> str:
     from napo_voz import preparar_para_voz
     if not noticias:
         return ""
-    partes = ["Hola. Estas son las noticias de hoy en Lepo." if de_hoy else "Hola. Estas son las últimas noticias de Lepo."]
+    if de_hoy:
+        intro = "Hola. Estas son las noticias de hoy en Lepo."
+    else:
+        d = dia_de_la_noticia(noticias[0])
+        cuando = f"del {DIAS_SEMANA[d.weekday()]}" if d else "del último día hábil"
+        intro = f"Hola. Es fin de semana y los mercados están cerrados. Estas son las noticias {cuando} en Lepo."
+    partes = [intro]
     for i, e in enumerate(noticias):
         resumen = _oraciones_hasta(e.get("summary", ""), 420)
         fuentes = [str(f.get("name", "")).strip() for f in e.get("sources", []) if f.get("name")]
@@ -1061,7 +1128,11 @@ def _noticiero(eventos: list[dict]):
         return
     texto = texto_noticiero(noticias, de_hoy)
     minutos = max(1, round(len(texto.split()) / 150))
-    titulo = "🎧 Las noticias de hoy, en audio" if de_hoy else "🎧 Las últimas noticias, en audio"
+    if de_hoy:
+        titulo = "🎧 Las noticias de hoy, en audio"
+    else:
+        d = dia_de_la_noticia(noticias[0])
+        titulo = f"🎧 Las noticias del {DIAS_SEMANA[d.weekday()]}, en audio" if d else "🎧 Las últimas noticias, en audio"
     lista = "".join(f"<li>{html.escape(str(e['title']))}</li>" for e in noticias)
     with st.container(key="noticiero"):
         st.markdown(f'<div class="napo-noticiero"><div class="napo-noticiero-t">{titulo}</div>'
