@@ -1377,3 +1377,10 @@ def test_resumen_semanal_solo_fin_de_semana():
     sem = noticias_de_la_semana(ev, ahora=sabado)
     assert [e["id"] for e in sem][:2] == ["3", "1"] and "viejo" not in [e["id"] for e in sem]
     assert "semana" in texto_semana(sem).lower()
+
+
+def test_cocina_detecta_publicadas_repetidas():
+    from napo_actualidad_admin import publicadas_repetidas
+    pub = [{"id": "3", "titular": "El BCRA compró"}, {"id": "2", "titular": "Otra"}, {"id": "1", "titular": "el  bcra compró"}]
+    grupos = publicadas_repetidas(pub)
+    assert len(grupos) == 1 and [e["id"] for e in grupos[0]] == ["3", "1"]

@@ -5,6 +5,8 @@ Las escrituras se hacen mediante RPCs transaccionales creadas por la migración 
 """
 from __future__ import annotations
 
+import html
+
 import re
 from typing import Any
 from urllib.parse import urlparse
@@ -757,6 +759,7 @@ def _seccion_revision():
 
     if publicados:
         _bloque_reportes_faltantes()
+        _aviso_repetidas(publicados)
         st.markdown("**Últimos acontecimientos publicados**")
         for evento in publicados[:15]:
             with st.container(border=True):
@@ -874,6 +877,31 @@ def _acciones_borrador(evento: dict):
             st.caption("Se borra para siempre, con sus fuentes. No se puede deshacer.")
             if st.button("Sí, eliminar", key=f"act_del_{eid}", type="primary", use_container_width=True):
                 _ejecutar(eliminar_borrador, eid, exito=f"Se eliminó «{str(evento.get('titular', ''))[:60]}».")
+
+
+def publicadas_repetidas(publicados: list[dict]) -> list[list[dict]]:
+    """Grupos de noticias publicadas con el mismo titular (la primera de cada grupo es la más reciente)."""
+    grupos: dict[str, list[dict]] = {}
+    for e in publicados:
+        clave = " ".join(str(e.get("titular") or "").casefold().split())
+        if clave:
+            grupos.setdefault(clave, []).append(e)
+    return [g for g in grupos.values() if len(g) > 1]
+
+
+def _aviso_repetidas(publicados: list[dict]):
+    """Si una noticia quedó publicada dos veces, avisa y deja pasar la copia vieja a borrador (en el sitio ya se ve una sola)."""
+    repetidas = publicadas_repetidas(publicados)
+    if not repetidas:
+        return
+    st.warning(f"⚠️ Hay {len(repetidas)} noticia(s) publicada(s) más de una vez. En el sitio se muestra una sola (la más nueva), "
+               "pero conviene pasar las copias a borrador. Después tocá «Crear los reportes que faltan» por si hace falta rehacer su audio.")
+    for grupo in repetidas:
+        for copia in grupo[1:]:
+            with st.container(border=True):
+                st.markdown(f"**Copia de:** {html.escape(str(copia.get('titular', '')))}")
+                st.caption(f"Publicada {copia.get('publicado_en') or copia.get('actualizado_en', '')}")
+                _accion_despublicar(copia)
 
 
 def _accion_despublicar(evento: dict):
