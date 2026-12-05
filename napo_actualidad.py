@@ -819,7 +819,7 @@ _ICONO_SECTOR = {
     "tecnologia": "💻", "energia": "⚡", "bancos": "🏦", "finanzas": "💹", "consumo": "🛒", "salud": "🩺",
     "industria": "⚙️", "agro": "🌾", "mineria": "⛏️", "medios": "📺", "telecomunicaciones": "📡", "etf": "🧺",
     "autos": "🚗", "inmobiliario": "🏘️", "infraestructura": "🛣️", "materiales": "🧱", "holding": "🗂️",
-    "siderurgia": "🔩",
+    "siderurgia": "🔩", "agro e inmobiliario": "🌾", "medios y entretenimiento": "🎬",
 }
 # (palabras que activan el ícono, ícono): se evalúan en orden sobre título + resumen + sectores
 _TEMAS = [

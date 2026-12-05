@@ -239,24 +239,19 @@ def precio_nueva_york(ticker: str, info: dict, ultimo_ars: float, ccl_venta, ser
     return salida
 
 
-def _precio_nueva_york(ticker: str, info: dict, resumen: dict, ccl_venta) -> str:
+def _precio_nueva_york(ticker: str, info: dict, resumen: dict, ccl_venta) -> dict | None:
     from napo_config import simbolo_nueva_york
     simbolo = simbolo_nueva_york(ticker)
     if not simbolo:
-        return ""
+        return None
     try:
         serie = serie_activo(cargar_historial(simbolo), simbolo)
     except Exception:
-        return ""
+        return None
     datos = precio_nueva_york(ticker, info, resumen["ultimo"], ccl_venta, serie)
-    if not datos:
-        return ""
-    clase = "napo-up" if datos["var"] >= 0 else "napo-down"
-    que = "ADR" if info["tipo"] == "Acción" else "Acción"
-    ratio = f' · <span>{html.escape(datos["texto"])}</span>' if datos["texto"] else ""
-    return (f'<div class="napo-ny">🇺🇸 <b>{que} en Nueva York ({html.escape(datos["simbolo"])}):</b> '
-            f'US$ {fmt_numero(datos["precio"], 2)} <span class="{clase}">{fmt_var(datos["var"])}</span>{ratio}'
-            '<small> · el precio en dólares de la ficha es por papel que se opera en Argentina</small></div>')
+    if datos:
+        datos["que"] = "ADR" if info["tipo"] == "Acción" else "Acción"
+    return datos
 
 
 def tab_explorador(precios, reportes, dolares=None):
@@ -296,10 +291,8 @@ def tab_explorador(precios, reportes, dolares=None):
             monedas = ["ARS", "USD CCL"] if ccl_venta else ["ARS"]
             moneda = selector_pildoras("Ver precios en", monedas, "exp_moneda_sel", "ARS")
         ccl = float(ccl_venta) if moneda == "USD CCL" and ccl_venta else None
-        st.markdown(ficha_cabecera_html(ticker_sel, info, resumen, ccl, link_oficial), unsafe_allow_html=True)
         exterior = _precio_nueva_york(ticker_sel, info, resumen, ccl_venta)
-        if exterior:
-            st.markdown(exterior, unsafe_allow_html=True)
+        st.markdown(ficha_cabecera_html(ticker_sel, info, resumen, ccl, link_oficial, exterior), unsafe_allow_html=True)
     fecha_res = resultados_proximos([ticker_sel], dias=120).get(ticker_sel)
     if fecha_res:
         st.markdown(f'<div class="napo-tip">📅 <b>Próxima presentación de resultados: {html.escape(dia_corto(fecha_res))}</b> '

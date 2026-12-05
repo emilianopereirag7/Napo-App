@@ -967,7 +967,7 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
         for fila in filas:
             var = float(fila["Variación (%)"])
             clase = ""
-            if len(montos) >= 8:
+            if len(montos) >= 8 and len(filas) >= 6:  # en sectores chicos, todos iguales (sin cajas estiradas)
                 m = peso(fila)
                 clase = " big" if m >= umbral_grande and m > 0 else " wide" if m >= umbral_ancho and m > 0 else ""
             ticker = html.escape(str(fila["Ticker"]))
@@ -1070,7 +1070,7 @@ def _monto(valor, ccl=None) -> str:
     return f"US$ {fmt_numero(valor / ccl, 2)}" if ccl else fmt_pesos(valor)
 
 
-def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_oficial=None) -> str:
+def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_oficial=None, exterior: dict | None = None) -> str:
     """Encabezado compacto de la ficha: logo, nombre, tipo y sector; a la derecha, el último precio y la variación."""
     var = float(resumen["var"])
     clase = "napo-up" if var >= 0 else "napo-down"
@@ -1090,11 +1090,25 @@ def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_o
         f'<div class="napo-fc-n">{html.escape(info["nombre"])}</div>'
         f'<div class="napo-fc-chips"><span>{html.escape(info["tipo"])}</span><span>{html.escape(info["sector"])}</span>{enlace}</div>'
         '</div></div>'
+        '<div class="napo-fc-precios">'
         f'<div class="napo-fc-precio"><small>{html.escape(cuando)}{html.escape(moneda)}</small>'
         f'<b>{html.escape(_monto(resumen["ultimo"], ccl))}</b>'
         f'<span class="{clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)} hoy</span></div>'
-        '</div>'
+        + _precio_exterior_html(exterior) +
+        '</div></div>'
     )
+
+
+def _precio_exterior_html(exterior: dict | None) -> str:
+    """Segundo precio de la cabecera: el papel en Nueva York (ADR o acción del CEDEAR) y su equivalencia."""
+    if not exterior:
+        return ""
+    v = float(exterior["var"])
+    clase = "napo-up" if v >= 0 else "napo-down"
+    equivalencia = f'<em>{html.escape(exterior["texto"])}</em>' if exterior.get("texto") else ""
+    return (f'<div class="napo-fc-precio napo-fc-ny"><small>{html.escape(exterior["que"])} en Nueva York '
+            f'({html.escape(exterior["simbolo"])})</small><b>US$ {fmt_numero(exterior["precio"], 2)}</b>'
+            f'<span class="{clase}">{"▲" if v >= 0 else "▼"} {fmt_var(v)}</span>{equivalencia}</div>')
 
 
 def tabla_dos_columnas_html(titulo: str, filas: list[tuple[str, str]], ayuda: str = "") -> str:
