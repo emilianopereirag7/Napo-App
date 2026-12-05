@@ -51,9 +51,9 @@ def _coincide_tipo(tipo: str, filtro: str) -> bool:
     return filtro == "Todos" or (filtro == "Acciones" and tipo == "Acción") or (filtro == "CEDEARs" and tipo == "CEDEAR")
 
 
-def panel_cambiario(dolares, riesgo_pais):
+def panel_cambiario(dolares, riesgo_pais, titulo: str = "Panel cambiario"):
     """Tarjetas de dólares y riesgo país."""
-    section_title("Panel cambiario", "💵")
+    section_title(titulo, "💵")
 
     if dolares is None and riesgo_pais is None:
         estado_vacio("Las cotizaciones se nos escaparon un ratito", "No pudimos traerlas en este momento. Probá recargar la página en unos minutos.", "💵")
@@ -434,9 +434,13 @@ def _filas_mercado(precios, tipo_sel: str = "Todos") -> pd.DataFrame:
     for tk, datos_tk in ACTIVOS.items():
         if not _coincide_tipo(datos_tk["tipo"], tipo_sel):
             continue
-        r = resumen_serie(serie_activo(precios, datos_tk["yahoo"]))
+        serie = serie_activo(precios, datos_tk["yahoo"])
+        r = resumen_serie(serie)
         if r:
+            cierres = serie["Close"] if not serie.empty else []
+            var_semana = (float(cierres.iloc[-1]) / float(cierres.iloc[-6]) - 1) * 100 if len(cierres) >= 6 else r["var"]
             filas.append({
+                "Var semana (%)": round(var_semana, 2),
                 "Ticker": tk,
                 "Activo": datos_tk["nombre"],
                 "Tipo": datos_tk["tipo"],
@@ -1143,23 +1147,26 @@ def tab_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 DESTACADOS = ["📈 Suben", "📉 Bajan", "💰 Volumen"]
 
 
-def _bloque_destacados(mercado, precios):
-    """«Destacados de hoy»: grilla de logos con solapas (entre las más operadas, para que no aparezcan rarezas)."""
-    st.markdown(titulo_app("Lo que más se movió hoy"), unsafe_allow_html=True)
+def _bloque_destacados(mercado, precios, semanal: bool = False):
+    """«Destacados de hoy»: grilla de logos con solapas (entre las más operadas, para que no aparezcan rarezas).
+    semanal=True (sábado y domingo): la variación de las últimas 5 ruedas."""
+    col = "Var semana (%)" if semanal and "Var semana (%)" in mercado else "Variación (%)"
+    cuando = "esta semana" if col != "Variación (%)" else "hoy"
+    st.markdown(titulo_app(f"Lo que más se movió {cuando}"), unsafe_allow_html=True)
     st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
     with st.container(key="ini_dest"):
         vista = selector_pildoras("Ver", DESTACADOS, "ini_destacados", DESTACADOS[0])
     liquidos = mercado.sort_values("Monto (M $)", ascending=False).head(40)
     if vista == "📉 Bajan":
-        filas = liquidos.sort_values("Variación (%)").head(8)
-        texto = "Las que más bajaron hoy, entre las 40 más operadas."
+        filas = liquidos.sort_values(col).head(8)
+        texto = f"Las que más bajaron {cuando}, entre las 40 más operadas."
     elif vista == "💰 Volumen":
         filas = liquidos.head(8)
-        texto = "Las que movieron más plata hoy."
+        texto = "Las que movieron más plata en la última rueda."
     else:
-        filas = liquidos.sort_values("Variación (%)", ascending=False).head(8)
-        texto = "Las que más subieron hoy, entre las 40 más operadas."
-    st.markdown(grilla_logos_html([(r["Ticker"], r["Variación (%)"]) for _, r in filas.iterrows()]), unsafe_allow_html=True)
+        filas = liquidos.sort_values(col, ascending=False).head(8)
+        texto = f"Las que más subieron {cuando}, entre las 40 más operadas."
+    st.markdown(grilla_logos_html([(r["Ticker"], r[col]) for _, r in filas.iterrows()]), unsafe_allow_html=True)
     st.caption(texto + " Tocá una para ver su ficha.")
 
 
@@ -1294,12 +1301,13 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     render_ultimas_noticias(limite=3)
 
     # Mercado del día: dólares y destacados, uno al lado del otro
+    st.markdown(apoyo_html(), unsafe_allow_html=True)  # «Bancá a Lepo», a la vista después de las noticias
     col_dolar, col_dest = st.columns(2, gap="large")
     with col_dolar:
-        panel_cambiario(dolares, riesgo_pais)
+        panel_cambiario(dolares, riesgo_pais, "Así cerró la semana" if es_finde else "Panel cambiario")
     with col_dest:
         if not mercado.empty:
-            _bloque_destacados(mercado, precios)
+            _bloque_destacados(mercado, precios, semanal=es_finde)
         # «Lo que más se operó» ya está en la solapa «Volumen» de arriba: no se repite (así las dos columnas quedan parejas)
         with st.popover("➕ Seguir un activo", use_container_width=True):
             _form_agregar("inicio")
@@ -1313,7 +1321,6 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     with col_agenda:
         _bloque_agenda(tickers_seguidos)
         st.markdown(canal_retorno_html(), unsafe_allow_html=True)
-        st.markdown(apoyo_html(), unsafe_allow_html=True)
 
     if shorts:
         st.markdown(titulo_app("Las noticias, en 1 minuto"), unsafe_allow_html=True)

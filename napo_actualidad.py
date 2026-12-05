@@ -1319,8 +1319,11 @@ def tab_actualidad(tickers_seguidos: list[str] | None = None):
         eventos = resultado.get("events", [])
         _noticia_compartida(eventos)
         if eventos:
-            resumen_semanal(eventos, "act")
-            _noticiero(eventos)
+            # sábado y domingo: arriba solo el audio de la semana (las noticias están abajo, una sola vez) y sin el noticiero del día
+            if noticias_de_la_semana(eventos):
+                resumen_semanal(eventos, "act", compacto=True)
+            else:
+                _noticiero(eventos)
             _render_feed(eventos, tickers, "publicado", es_demo=False)
         else:
             estado_vacio("Todavía no hay noticias publicadas", "Cuando se publique la primera, la vas a ver acá con su fuente y su estado de verificación.", "🗞️")
