@@ -640,9 +640,13 @@ def _render_detalle(evento: dict):
     partes = [_plural(len(actualizaciones), "actualización", "actualizaciones"), _plural(n_fuentes, "fuente", "fuentes")]
     if n_corr:
         partes.append(_plural(n_corr, "corrección", "correcciones"))
-    with st.expander(f"Evolución y fuentes ({' · '.join(partes)})"):
-        if not evento.get("is_demo"):
-            st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
+    # Lo público: compartir (la fuente con su link y «Corregida» ya están en la tarjeta).
+    if not evento.get("is_demo"):
+        st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
+    # La evolución, todas las fuentes y el registro de correcciones son internos: solo con la sesión de La Cocina.
+    if not st.session_state.get("cocina_ok"):
+        return
+    with st.expander(f"🔧 Evolución y fuentes · interno ({' · '.join(partes)})"):
         _render_correcciones(evento)
         paises = ", ".join(evento.get("countries", [])) or "Sin país asignado"
         activos = lista_activos_corta(evento.get("related_tickers", []))
@@ -796,7 +800,7 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
                       on_click=lambda: st.session_state.__setitem__(clave_mas, visibles + 3), use_container_width=True)
 
     st.caption(
-        "Dentro de cada historia, la novedad más reciente aparece primero. Las relaciones con activos son explícitas. "
+        "Cada noticia lleva su fuente con el link a la publicación original. "
         "Contenido informativo: no es una recomendación de inversión."
     )
 
@@ -969,7 +973,7 @@ def render_actualidad_de_activos(tickers: list[str], con_titulo: bool = True):
         return
     for evento in lista:
         _render_evento_compacto(evento)
-    st.caption("Ver el detalle completo y la evolución de cada hecho en la solapa Actualidad.")
+    st.caption("Todas las noticias, con su fuente, están en la solapa Actualidad.")
 
 
 def noticias_del_activo(ticker: str, limite: int = 3) -> list[dict]:
@@ -1065,7 +1069,7 @@ def render_ultimas_noticias(limite: int = 3):
                 st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
                 _audio_noticia(evento, "ini")
                 _botones_importancia(evento)
-    st.caption("Cada noticia muestra su fuente y su estado de verificación. La evolución de cada hecho está en Actualidad.")
+    st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
 
 
 def _mostrar_demo():

@@ -117,8 +117,8 @@ METODO_BLOQUES = [
      "interpretación y van marcados como tal. No calificamos activos: nunca decimos si algo es «alcista» o «bajista», "
      "ni anticipamos precios."),
     ("✎", "Cómo corregimos",
-     "Si nos equivocamos, publicamos la corrección con fecha y hora. La noticia muestra la etiqueta «Corregida» y, en su "
-     "detalle, el registro de correcciones: qué cambió y cuándo. Si una fuente deja de ser confiable, la marcamos como retirada."),
+     "Si nos equivocamos, corregimos la noticia y lo decimos: muestra la etiqueta «Corregida» con la fecha y la hora. "
+     "Guardamos el registro de cada cambio. Si una fuente deja de ser confiable, la retiramos."),
     ("🤖", "Uso de inteligencia artificial",
      "Usamos asistentes de IA para ordenar la investigación y escribir borradores. Todo lo que sale de una IA entra como "
      "«En verificación» y una persona lo revisa, abriendo las fuentes originales, antes de publicarlo. "

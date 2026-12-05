@@ -1300,3 +1300,25 @@ def test_audios_precargados(monkeypatch):
     assert napo_resumen.audio_resumen("Hola mercado") == b"mp3-Hola mercado"  # ya está: no espera
     assert time.time() - inicio < 0.05 and llamadas == ["Hola mercado"]
     assert napo_resumen.audio_listo("Hola mercado") and not napo_resumen.audio_listo("otro texto")
+
+
+def test_evolucion_solo_para_el_operador(app_sin_internet, monkeypatch):
+    from datetime import datetime, timezone
+
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad
+    ahora = datetime.now(timezone.utc).isoformat()
+    ev = [{"id": "22222222-2222-2222-2222-222222222222", "title": "Noticia B", "summary": "R.", "status": "reportada",
+           "importance": "media", "updated_at": ahora, "created_at": ahora, "sources": [{"name": "Infobae", "url": "https://www.infobae.com/x"}],
+           "updates": [], "related_tickers": []}]
+    monkeypatch.setattr(napo_actualidad, "cargar_actualidad_publicada", lambda: {"status": "ok", "events": ev})
+    for operador in (False, True):
+        at = AppTest.from_file("app.py", default_timeout=60)
+        at.query_params["s"] = "actualidad"
+        at.session_state["cocina_ok"] = operador
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        hay = any("Evolución y fuentes" in str(x.label) for x in at.expander)
+        assert hay == operador
+        assert any("Compartir" in str(m.value) for m in at.markdown)  # compartir queda a la vista
