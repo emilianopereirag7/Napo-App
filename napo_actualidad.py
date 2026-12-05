@@ -617,6 +617,7 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
             st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
         return
     clave = f"_audio_noticia_{lugar}_{evento.get('id', '')}"
+    etiqueta = "Escuchar" if lugar in ("ini", "cmp", "comp") else "Escuchar esta noticia"  # en columnas angostas, corto
     titulo = str(evento.get("title", ""))
     if lugar in ("dest", "lista", "ini"):  # las noticias del día: su voz se prepara en segundo plano
         from napo_resumen import precargar_audio
@@ -634,14 +635,14 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
         if compartir:
             st.markdown(compartir_html(titulo, f"n={evento.get('id', '')}"), unsafe_allow_html=True)
     elif compartir:  # el botón de audio y «Compartir» en una misma fila
-        c_audio, c_share = st.columns([1, 1.25], gap="small", vertical_alignment="center")
+        c_audio, c_share = st.columns([1.7, 1], gap="small", vertical_alignment="center")
         with c_audio:
-            st.button("Escuchar esta noticia", key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
+            st.button(etiqueta, key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
         with c_share:
             st.markdown(compartir_html(titulo, f"n={evento.get('id', '')}").replace('class="napo-share"', 'class="napo-share al-lado"'),
                         unsafe_allow_html=True)
     else:
-        st.button("Escuchar esta noticia", key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
+        st.button(etiqueta, key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
 
 
 def _render_detalle(evento: dict):
@@ -974,7 +975,7 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
 
 def _render_evento_compacto(evento: dict, seguidos: set[str] | None = None, lugar: str = "cmp"):
     st.markdown(_nota_html(evento, "compacta"), unsafe_allow_html=True)
-    _audio_noticia(evento, lugar)
+    _audio_noticia(evento, lugar, compartir=True)
 
 
 def render_actualidad_de_activos(tickers: list[str], con_titulo: bool = True):
@@ -1099,7 +1100,7 @@ def render_ultimas_noticias(limite: int = 3):
     col_principal, col_resto = st.columns([1.6, 1], gap="large") if resto else (st.container(), None)
     with col_principal:  # la noticia principal, grande
         st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
-        _audio_noticia(lista[0], "ini")
+        _audio_noticia(lista[0], "ini", compartir=True)
         _botones_importancia(lista[0])
         if resto:  # en la columna de la principal, así no queda un hueco al lado de las secundarias
             st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
@@ -1107,7 +1108,7 @@ def render_ultimas_noticias(limite: int = 3):
         with col_resto:  # las siguientes, más chicas, una abajo de la otra
             for evento in resto:
                 st.markdown(_nota_html(_en_portada(evento), "compacta"), unsafe_allow_html=True)
-                _audio_noticia(evento, "ini")
+                _audio_noticia(evento, "ini", compartir=True)
                 _botones_importancia(evento)
     if not resto:
         st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")

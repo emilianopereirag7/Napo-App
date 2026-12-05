@@ -2204,3 +2204,11 @@ html body .stApp .napo-mosaico > .napo-sector { break-inside: avoid; display: in
 .st-key-semana_act, .st-key-semana_ini { background: linear-gradient(135deg, rgba(64,88,242,0.10), rgba(246,185,154,0.16)), var(--card);
     border: 1px solid var(--border); border-radius: 20px; padding: 16px 18px 14px 18px; margin: 0 0 18px 0; }
 .st-key-semana_act .napo-noticiero.semana, .st-key-semana_ini .napo-noticiero.semana { background: transparent; }
+/* «Compartir» al lado del audio: solo los íconos (WhatsApp, LinkedIn, X), redondos, para no apretar el botón */
+html body .stApp .napo-share.al-lado { border: 0; background: transparent; padding: 0; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; }
+html body .stApp .napo-share.al-lado .napo-share-t { display: none; }
+html body .stApp .napo-share.al-lado .napo-share-btn { font-size: 0 !important; width: 36px; height: 36px; padding: 0 !important; gap: 0 !important;
+    justify-content: center; border-radius: 50% !important; }
+html body .stApp .napo-share.al-lado .napo-share-btn span { display: inline-flex; }
+html body .stApp .napo-share.al-lado .napo-share-btn svg { width: 17px; height: 17px; }
+@media (max-width: 640px) { html body .stApp .napo-share.al-lado { justify-content: flex-start; } }

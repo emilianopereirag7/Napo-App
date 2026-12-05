@@ -1101,11 +1101,23 @@ def tab_reportes(reportes):
     hoy = _dt.now(TZ_ARG).date()
     de_hoy = [r for r in visibles if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == hoy]
     anteriores = [r for r in visibles if r not in de_hoy]
-    if de_hoy:
+    if not de_hoy and _dt.now(TZ_ARG).weekday() >= 5 and anteriores:
+        # fin de semana: en vez de «Hoy» vacío, los reportes del último día con reportes («Del viernes 4/12»)
+        ultimo = parse_iso(anteriores[0].get("creado"))
+        ultimo = ultimo.astimezone(TZ_ARG).date() if ultimo else None
+        if ultimo and (hoy - ultimo).days <= 3:
+            de_hoy = [r for r in anteriores if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == ultimo]
+            anteriores = [r for r in anteriores if r not in de_hoy]
+            dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+            st.caption("🗓️ Fin de semana: los mercados están cerrados. Estos son los reportes del último día hábil.")
+            st.markdown(f'<div class="napo-dia-t">Del {dias[ultimo.weekday()]} {ultimo.day}/{ultimo.month} '
+                        f'<span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>', unsafe_allow_html=True)
+            render_reportes(de_hoy, "hoy")
+    if de_hoy and not (_dt.now(TZ_ARG).weekday() >= 5 and parse_iso(de_hoy[0].get("creado")).astimezone(TZ_ARG).date() != hoy):
         st.markdown(f'<div class="napo-dia-t">Hoy <span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>',
                     unsafe_allow_html=True)
         render_reportes(de_hoy, "hoy")
-    else:
+    elif not de_hoy:
         st.markdown('<div class="napo-dia-t">Hoy</div>', unsafe_allow_html=True)
         st.caption("Todavía no hay reportes de hoy. Cada noticia que se publica suma su reporte en audio.")
     if anteriores:
