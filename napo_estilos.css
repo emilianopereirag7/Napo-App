@@ -2105,3 +2105,50 @@ a.napo-apoyo-btn:hover { background: #1E2FB8; }
     letter-spacing: -1.6px; color: var(--klein) !important; }
 .stApp .napo-bv-p, .stApp .napo-bv-firma, .stApp .napo-bv-legal { text-align: center !important; margin-left: auto !important; margin-right: auto !important; }
 .napo-bv-chip { animation: none !important; }  /* quietas: así quedan alineadas */
+
+/* ===== Barra de abajo del celular, más prolija (dic-2026): 7 secciones del mismo ancho, la activa en celeste suave ===== */
+@media (max-width: 640px) {
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] { overflow-x: visible !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button {
+        flex: 1 1 0 !important; min-width: 0 !important; padding: 5px 1px !important; border-radius: 18px !important;
+        background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+    }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"],
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[kind="pillsActive"] {
+        background: rgba(64, 88, 242, 0.16) !important; border-color: transparent !important;
+    }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] p,
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[kind="pillsActive"] p { color: var(--text) !important; font-weight: 800 !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"] p { color: var(--text-2) !important; font-weight: 600 !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"]::after { display: none !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button p { overflow: hidden; text-overflow: clip; max-width: 100%; }
+}
+/* en celular los nombres no entran: se ve el ícono de cada sección y el nombre solo de la activa
+   (los demás nombres siguen ahí para lectores de pantalla) */
+@media (max-width: 640px) {
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"] p {
+        position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important;
+        clip: rect(0 0 0 0) !important; white-space: nowrap !important;
+    }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] { flex: 0 0 auto !important; padding: 5px 10px !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] [data-testid="stIconEmoji"] { font-size: 21px !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] p { font-size: 10.5px !important; }
+}
+@media (max-width: 640px) {
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"],
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] > div {
+        display: flex !important; width: 100% !important; justify-content: space-between !important; flex-wrap: nowrap !important;
+    }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"] { flex: 1 1 0 !important; min-width: 38px !important; }
+}
+@media (max-width: 640px) {
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] { flex: 1 1 auto !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stElementContainer"],
+    html body .stApp .st-key-navprincipal [data-testid="stElementContainer"] > div,
+    html body .stApp .st-key-navprincipal [data-testid="stElementContainer"] > div > div { width: 100% !important; max-width: 100% !important; }
+}
+@media (max-width: 375px) {
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"] { min-width: 30px !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] { padding: 5px 7px !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] [data-testid="stIconEmoji"] { font-size: 19px !important; }
+}
