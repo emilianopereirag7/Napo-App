@@ -252,6 +252,18 @@ def normalizar_registros(
         })
 
     # La consulta de acontecimientos ya viene ordenada por actualizado_en DESC.
+    return sin_repetidas(salida)
+
+
+def sin_repetidas(eventos: list[dict]) -> list[dict]:
+    """Si la misma noticia se publicó dos veces (mismo titular), se muestra una sola: la más reciente."""
+    vistos, salida = set(), []
+    for e in eventos:
+        clave = " ".join(str(e.get("title") or "").casefold().split())
+        if clave and clave in vistos:
+            continue
+        vistos.add(clave)
+        salida.append(e)
     return salida
 
 

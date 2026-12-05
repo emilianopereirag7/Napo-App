@@ -25,7 +25,7 @@ from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIME
 from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
-from napo_actualidad import noticias_del_activo, noticias_del_sector, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias
+from napo_actualidad import noticias_del_activo, noticias_del_sector, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias, resumen_semanal
 from napo_actualidad_datos import cargar_actualidad_publicada
 import napo_buscador as buscador
 from napo_calendario import agenda, dia_corto, resultados_proximos
@@ -1286,6 +1286,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             st.video(video)
 
     # Noticias: una principal grande y las siguientes al costado (ancho completo, sin huecos)
+    resumen_semanal(lugar="ini")  # solo sábado y domingo: lo más importante de la semana, con audio
     st.markdown(titulo_app("📰 Lo más importante de hoy"), unsafe_allow_html=True)
     render_ultimas_noticias(limite=3)
 

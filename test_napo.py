@@ -1295,10 +1295,11 @@ def test_audios_precargados(monkeypatch):
     napo_resumen.precargar_audio("Hola mercado")
     napo_resumen.precargar_audio("Hola mercado")  # pedido repetido: no se genera dos veces
     assert napo_resumen.audio_resumen("Hola mercado") == b"mp3-Hola mercado"  # espera al trabajo en curso
-    assert llamadas == ["Hola mercado"]
+    # (otros tests pueden dejar audios en cola en el mismo pool: solo cuenta este texto)
+    assert llamadas.count("Hola mercado") == 1
     inicio = time.time()
     assert napo_resumen.audio_resumen("Hola mercado") == b"mp3-Hola mercado"  # ya está: no espera
-    assert time.time() - inicio < 0.05 and llamadas == ["Hola mercado"]
+    assert time.time() - inicio < 0.05 and llamadas.count("Hola mercado") == 1
     assert napo_resumen.audio_listo("Hola mercado") and not napo_resumen.audio_listo("otro texto")
 
 
@@ -1352,3 +1353,27 @@ def test_redes_de_lepo():
                 "linkedin.com/company/lepofinanzas"):
         assert url in h
     assert h.count('rel="noopener noreferrer"') == 5 and "@lepofinanzas" in h
+
+
+def test_noticias_repetidas_se_muestran_una_vez():
+    from napo_actualidad_datos import sin_repetidas
+    ev = [{"id": "2", "title": "El BCRA compró US$61 millones"}, {"id": "1", "title": "El  BCRA compró US$61 millones "},
+          {"id": "3", "title": "Otra"}]
+    assert [e["id"] for e in sin_repetidas(ev)] == ["2", "3"]
+
+
+def test_resumen_semanal_solo_fin_de_semana():
+    from datetime import datetime
+    from napo_actualidad import noticias_de_la_semana, texto_semana
+    from napo_config import TZ_ARG
+    ev = [{"id": str(i), "title": f"Noticia {i}", "summary": "Pasó algo. Y algo más.", "importance": imp,
+           "event_date": f"2026-12-0{d}", "updated_at": f"2026-12-0{d}T12:00:00-03:00", "sources": [{"name": "Reuters"}]}
+          for i, (d, imp) in enumerate([(1, "media"), (2, "alta"), (4, "baja"), (4, "alta")])]
+    ev.append({"id": "viejo", "title": "Vieja", "summary": "x", "importance": "alta", "event_date": "2026-11-20",
+               "updated_at": "2026-11-20T12:00:00-03:00"})
+    viernes = datetime(2026, 12, 4, 12, tzinfo=TZ_ARG)
+    sabado = datetime(2026, 12, 5, 12, tzinfo=TZ_ARG)
+    assert noticias_de_la_semana(ev, ahora=viernes) == []
+    sem = noticias_de_la_semana(ev, ahora=sabado)
+    assert [e["id"] for e in sem][:2] == ["3", "1"] and "viejo" not in [e["id"] for e in sem]
+    assert "semana" in texto_semana(sem).lower()

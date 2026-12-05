@@ -500,7 +500,7 @@ def marquesina(dolares, riesgo_pais, precios):
 
 # Logo de Lepo: un peón, por las partidas de ajedrez con el abuelo Pole (estrategia, avanzar siempre).
 LOGO_SVG = (
-    '<svg class="napo-logo" width="42" height="42" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lepo"><defs><linearGradient id="lepo-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lepo-g)"/><g fill="#FFFFFF"><circle cx="32" cy="17" r="7.5"/><path d="M23.5 27.5 h17 a2.2 2.2 0 0 1 0 4.4 h-3.2 l3.4 12.6 h-17.4 l3.4 -12.6 h-3.2 a2.2 2.2 0 0 1 0 -4.4 Z"/><rect x="17" y="45.5" width="30" height="6.5" rx="3.2"/></g></svg>'
+    '<svg class="napo-logo" width="42" height="42" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lepo"><defs><linearGradient id="lepo-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lepo-g)"/><g class="napo-peon-g" fill="#FFFFFF"><circle cx="32" cy="17" r="7.5"/><path d="M23.5 27.5 h17 a2.2 2.2 0 0 1 0 4.4 h-3.2 l3.4 12.6 h-17.4 l3.4 -12.6 h-3.2 a2.2 2.2 0 0 1 0 -4.4 Z"/><rect x="17" y="45.5" width="30" height="6.5" rx="3.2"/></g></svg>'
 )
 
 

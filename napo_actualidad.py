@@ -610,9 +610,11 @@ def _cb_audio_noticia(clave: str, titulo: str):
         pass
 
 
-def _audio_noticia(evento: dict, lugar: str):
+def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
     """Botón «Escuchar esta noticia»: la voz se genera al pedirla (y se guarda un rato para las demás visitas)."""
     if evento.get("is_demo") or not evento.get("summary"):
+        if compartir and not evento.get("is_demo"):
+            st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
         return
     clave = f"_audio_noticia_{lugar}_{evento.get('id', '')}"
     titulo = str(evento.get("title", ""))
@@ -629,6 +631,15 @@ def _audio_noticia(evento: dict, lugar: str):
             reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio", autoplay=True)
         else:
             st.caption("No pudimos generar la voz ahora. La noticia está escrita arriba; probá el audio en unos minutos.")
+        if compartir:
+            st.markdown(compartir_html(titulo, f"n={evento.get('id', '')}"), unsafe_allow_html=True)
+    elif compartir:  # el botón de audio y «Compartir» en una misma fila
+        c_audio, c_share = st.columns([1, 1.25], gap="small", vertical_alignment="center")
+        with c_audio:
+            st.button("Escuchar esta noticia", key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
+        with c_share:
+            st.markdown(compartir_html(titulo, f"n={evento.get('id', '')}").replace('class="napo-share"', 'class="napo-share al-lado"'),
+                        unsafe_allow_html=True)
     else:
         st.button("Escuchar esta noticia", key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
 
@@ -641,8 +652,7 @@ def _render_detalle(evento: dict):
     if n_corr:
         partes.append(_plural(n_corr, "corrección", "correcciones"))
     # Lo público: compartir (la fuente con su link y «Corregida» ya están en la tarjeta).
-    if not evento.get("is_demo"):
-        st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
+    # «Compartir» va al lado del botón de audio (_audio_noticia con compartir=True).
     # La evolución, todas las fuentes y el registro de correcciones son internos: solo con la sesión de La Cocina.
     if not st.session_state.get("cocina_ok"):
         return
@@ -676,6 +686,7 @@ def _limpiar_filtros(sufijo: str):
     st.session_state[f"actualidad_filtro_{sufijo}"] = "Todo el mercado"
     st.session_state[f"actualidad_activo_{sufijo}"] = "Todos los activos"
     st.session_state[f"actualidad_busqueda_{sufijo}"] = ""
+    st.session_state[f"actualidad_sector_{sufijo}"] = "Todos los sectores"
 
 
 def agrupar_por_dia(eventos: list[dict]) -> list[tuple]:
@@ -703,7 +714,7 @@ def _grilla_notas(eventos: list[dict], lugar: str):
         for col, evento in zip(cols, eventos[i:i + 2]):
             with col:
                 st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
-                _audio_noticia(evento, lugar)
+                _audio_noticia(evento, lugar, compartir=True)
                 _render_detalle(evento)
 
 
@@ -731,16 +742,23 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     for x in sorted(todos_sectores, key=_norm):  # sin repetir 'Tecnología' (ya está arriba) ni variantes con/sin tilde
         if _norm(x) not in vistos and not _norm(x).startswith("tecnolog"):
             vistos.add(_norm(x)); sectores.append(x)
-    opciones = FILTROS + sectores
+    opciones = FILTROS
     clave_filtro = f"actualidad_filtro_{sufijo}"
+    clave_sector = f"actualidad_sector_{sufijo}"
     icono = lambda o: {"Todo el mercado": "🌐", "Mis activos": "📌", "Global": "🌎", "Argentina": "🇦🇷", "Tecnología": "💻"}.get(
         o, _ICONO_SECTOR.get(_norm(o), "▫️"))
     etiqueta = lambda o: f"{icono(o)} {o}"
-    with st.container(key=f"actfiltros_{sufijo}"):  # clase .st-key-actfiltros_*: en celular los filtros se deslizan de costado
-        if hasattr(st, "pills"):
-            filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed", format_func=etiqueta) or "Todo el mercado"
-        else:
-            filtro = st.radio("Filtrar", opciones, horizontal=True, key=clave_filtro, label_visibility="collapsed", format_func=etiqueta)
+    if st.session_state.get(clave_filtro) not in (None, *opciones):  # un sector elegido antes desde las pastillas
+        st.session_state[clave_sector] = st.session_state.pop(clave_filtro)
+    col_pills, col_sector = st.columns([3.2, 1], gap="medium", vertical_alignment="center")
+    with col_pills, st.container(key=f"actfiltros_{sufijo}"):  # en celular los filtros se deslizan de costado
+        filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed",
+                          format_func=etiqueta) or "Todo el mercado"
+    with col_sector:  # los sectores van en un desplegable: la fila de filtros queda corta
+        sector = st.selectbox("Sector", ["Todos los sectores"] + sectores, key=clave_sector, label_visibility="collapsed",
+                              format_func=lambda o: o if o == "Todos los sectores" else etiqueta(o))
+    if sector != "Todos los sectores":
+        filtro = sector
 
     if not es_demo:
         registrar_cambio("filtro_actualidad", filtro, "_filtro_act_medido")
@@ -779,7 +797,7 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
                     unsafe_allow_html=True)
         principal, resto = hoy[0], hoy[1:]
         st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
-        _audio_noticia(principal, "dest")
+        _audio_noticia(principal, "dest", compartir=True)
         _render_detalle(principal)
         _grilla_notas(resto, "lista")
     else:
@@ -921,7 +939,8 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     # «Confirmada» quedan para La Cocina: lo que se publica ya tiene su fuente a la vista.
     chip = (f'<span class="napo-chip {clase_estado}">{html.escape(etiqueta_estado)}</span>'
             if estado in ESTADOS_VISIBLES_PUBLICO else "")
-    titulo = html.escape(str(evento.get("title", "Sin título")))
+    # el «título de portada» (si lo hay) se ve en todas las tarjetas; el titular completo queda para el audio y compartir
+    titulo = html.escape(str(evento.get("home_title") or evento.get("title", "Sin título")))
     bajada = html.escape(_bajada(evento.get("summary", ""), 340 if modo == "destacada" else 150))
 
     if modo == "compacta":
@@ -1220,6 +1239,72 @@ def _noticiero(eventos: list[dict]):
                       args=(clave,), type="primary", use_container_width=True)
 
 
+def noticias_de_la_semana(eventos: list[dict], maximo: int = 5, ahora: datetime | None = None) -> list[dict]:
+    """Sábado y domingo: las noticias más importantes de los últimos 7 días (importancia y después fecha). Vacío en la semana."""
+    ahora = ahora or datetime.now(TZ_ARG)
+    if ahora.weekday() < 5:
+        return []
+    hoy = ahora.date()
+    reales = [e for e in eventos if not e.get("is_demo") and e.get("title")]
+    semana = [e for e in reales if dia_de_la_noticia(e) and 0 <= (hoy - dia_de_la_noticia(e)).days < 7]
+    return ordenar_por_importancia(sorted(semana, key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True))[:maximo]
+
+
+def texto_semana(noticias: list[dict]) -> str:
+    """Guion del resumen semanal: titular, resumen corto y fuente de cada noticia."""
+    from napo_voz import preparar_para_voz
+    if not noticias:
+        return ""
+    partes = ["Hola. Es fin de semana y los mercados están cerrados. "
+              f"Estas son las {len(noticias)} noticias más importantes de la semana en Lepo."]
+    for i, e in enumerate(noticias):
+        d = dia_de_la_noticia(e)
+        cuando = f"El {DIAS_SEMANA[d.weekday()]}: " if d else ""
+        resumen = _oraciones_hasta(e.get("summary", ""), 300)
+        fuentes = [str(f.get("name", "")).strip() for f in e.get("sources", []) if f.get("name")]
+        partes.append(f"{ORDINALES[i] if i < len(ORDINALES) else 'Otra'} noticia. {cuando}{str(e['title']).strip().rstrip('.')}. "
+                      f"{resumen}" + (f" Fuente: {fuentes[0]}." if fuentes else ""))
+    partes.append("El lunes seguimos con las noticias del día. Esto es información, no una recomendación de inversión. Esto fue Lepo.")
+    return preparar_para_voz(" ".join(partes))
+
+
+def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act"):
+    """«🗓️ La semana en Lepo»: solo sábado y domingo, con las noticias más importantes de la semana y su audio."""
+    if eventos is None:
+        datos = cargar_actualidad_publicada()
+        eventos = datos.get("events", []) if datos.get("status") == "ok" else []
+    noticias = noticias_de_la_semana(eventos)
+    if not noticias:
+        return
+    texto = texto_semana(noticias)
+    from napo_resumen import precargar_audio
+    precargar_audio(texto)
+    minutos = max(1, round(len(texto.split()) / 150))
+    titulo = f"🗓️ La semana en {len(noticias)} noticias"
+
+    def item(e):
+        d = dia_de_la_noticia(e)
+        dia = f'<span class="napo-sem-dia">{html.escape(DIAS_SEMANA[d.weekday()][:3].capitalize())} {d.day}/{d.month}</span>' if d else ""
+        return f"<li>{dia}{html.escape(str(e.get('home_title') or e['title']))}</li>"
+    with st.container(key=f"semana_{lugar}"):
+        st.markdown(f'<div class="napo-noticiero semana"><div class="napo-noticiero-t">{titulo}</div>'
+                    '<p class="napo-sem-sub">Es fin de semana: te dejamos lo más importante de los últimos días, para leer o escuchar.</p>'
+                    f'<ol>{"".join(item(e) for e in noticias)}</ol></div>', unsafe_allow_html=True)
+        clave = f"_semana_pedido_{lugar}"
+        if st.session_state.get(clave):
+            from napo_componentes import reproductor_audio
+            from napo_resumen import audio_resumen
+            with st.spinner("Preparando la voz…"):
+                audio = audio_resumen(texto)
+            if audio:
+                reproductor_audio(audio, "LEPO", "La semana en Lepo", subtitulo=f"{len(noticias)} noticias en audio", autoplay=True)
+            else:
+                st.caption("No pudimos generar la voz ahora. Las noticias están escritas arriba; probá el audio en unos minutos.")
+        else:
+            st.button(f"Escuchar la semana · {minutos} min aprox.", key=f"semana_escuchar_{lugar}", on_click=_cb_noticiero,
+                      args=(clave,), type="primary", use_container_width=True)
+
+
 def tab_actualidad(tickers_seguidos: list[str] | None = None):
     """Actualidad publicada desde Supabase, con aspecto de portal de noticias."""
     st.markdown('<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Actualidad</div>'
@@ -1232,6 +1317,7 @@ def tab_actualidad(tickers_seguidos: list[str] | None = None):
         eventos = resultado.get("events", [])
         _noticia_compartida(eventos)
         if eventos:
+            resumen_semanal(eventos, "act")
             _noticiero(eventos)
             _render_feed(eventos, tickers, "publicado", es_demo=False)
         else:

@@ -2174,3 +2174,33 @@ a.napo-red:hover { background: #4058F2; color: #FFFFFF !important; transform: tr
     .napo-kpi-grid .napo-card-value { font-size: clamp(16px, 16cqw, 30px) !important; }
     .napo-kpi-grid .napo-card-sub { white-space: nowrap; font-size: clamp(10.5px, 9.2cqw, 13.5px) !important; overflow: hidden; }
 }
+
+/* «Compartir» al lado del botón de audio (dic-2026) */
+.napo-share.al-lado { margin: 0 !important; flex-wrap: wrap; justify-content: flex-end; gap: 6px; padding: 6px 10px; border-radius: 16px;
+    border: 1px solid var(--border); background: var(--card); }
+.napo-share.al-lado .napo-share-t { width: 100%; text-align: right; font-size: 11px; }
+@media (max-width: 640px) { .napo-share.al-lado { justify-content: flex-start; } .napo-share.al-lado .napo-share-t { text-align: left; } }
+
+/* El peón «juega» (dic-2026): cada tanto avanza en diagonal, como cuando come una pieza, y vuelve a su casilla */
+.napo-peon-g { transform-box: view-box; animation: napo-jugada 9s ease-in-out infinite; }
+@keyframes napo-jugada {
+    0%, 58% { transform: translate(0, 0); }
+    62% { transform: translate(3px, -7px) rotate(4deg); }
+    66% { transform: translate(6px, -4px) rotate(0deg); }
+    84% { transform: translate(6px, -4px); }
+    88% { transform: translate(3px, -7px) rotate(-4deg); }
+    92%, 100% { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .napo-peon-g { animation: none !important; } }
+/* Mapa de Mercado sin huecos (dic-2026): los recuadros de cada sector se apilan pegados, como ladrillos (columnas) */
+html body .stApp .napo-mosaico { display: block !important; column-width: 300px; column-gap: 12px; }
+html body .stApp .napo-mosaico > .napo-sector { break-inside: avoid; display: inline-block; width: 100%; margin: 0 0 12px 0; vertical-align: top; }
+
+/* «La semana en Lepo» (sábado y domingo) */
+.napo-noticiero.semana { background: linear-gradient(135deg, rgba(64,88,242,0.10), rgba(246,185,154,0.14)); }
+.napo-sem-sub { color: var(--text-2); font-size: 14px; margin: 2px 0 8px 0; }
+.napo-sem-dia { display: inline-block; min-width: 58px; margin-right: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .3px;
+    text-transform: uppercase; color: var(--klein); }
+.st-key-semana_act, .st-key-semana_ini { background: linear-gradient(135deg, rgba(64,88,242,0.10), rgba(246,185,154,0.16)), var(--card);
+    border: 1px solid var(--border); border-radius: 20px; padding: 16px 18px 14px 18px; margin: 0 0 18px 0; }
+.st-key-semana_act .napo-noticiero.semana, .st-key-semana_ini .napo-noticiero.semana { background: transparent; }
