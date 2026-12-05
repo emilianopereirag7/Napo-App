@@ -1384,3 +1384,9 @@ def test_cocina_detecta_publicadas_repetidas():
     pub = [{"id": "3", "titular": "El BCRA compró"}, {"id": "2", "titular": "Otra"}, {"id": "1", "titular": "el  bcra compró"}]
     grupos = publicadas_repetidas(pub)
     assert len(grupos) == 1 and [e["id"] for e in grupos[0]] == ["3", "1"]
+
+
+def test_titulo_de_la_pestana():
+    from napo_eventos import _titulo_pestana
+    assert _titulo_pestana("Inicio") == _titulo_pestana(None) == "Lepo · El mercado, para escuchar"
+    assert _titulo_pestana("Mercado") == "Mercado · Lepo"

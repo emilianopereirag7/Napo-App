@@ -87,6 +87,16 @@ w.document.addEventListener('wheel',function(e){
 """
 
 
+import json as _json
+
+
+def _titulo_pestana(seccion) -> str:
+    """Lo que dice la pestaña del navegador: la sección en la que estás («Mercado · Lepo»)."""
+    if not seccion or seccion == "Inicio":
+        return "Lepo · El mercado, para escuchar"
+    return f"{seccion} · Lepo"
+
+
 def ajustes_del_navegador():
     """Marco oculto que, en cada carga, deja la página en castellano (lang="es-AR", para que los lectores de
     pantalla no lean con pronunciación inglesa) y, si es un visitante nuevo, guarda su cookie anónima."""
@@ -112,6 +122,7 @@ def ajustes_del_navegador():
             components.html(
                 "<script>try{" + cookie
                 + "const d=window.parent.document; d.documentElement.lang='es-AR';"
+                + f"d.title={_json.dumps(_titulo_pestana(ss.get('_ultima_seccion')))};"
                 + "window.frameElement.title='Ajustes de la página'; window.frameElement.setAttribute('aria-hidden','true');"
                 + "window.frameElement.tabIndex=-1;}catch(e){}" + _JS_RUEDA + "</script>",
                 height=0,

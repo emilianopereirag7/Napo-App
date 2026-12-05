@@ -1271,13 +1271,14 @@ def texto_semana(noticias: list[dict]) -> str:
 
 
 def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compacto: bool = False):
-    """«🗓️ La semana en Lepo»: solo sábado y domingo, con las noticias más importantes de la semana y su audio."""
+    """«🗓️ La semana en Lepo»: solo sábado y domingo, con las noticias más importantes de la semana y su audio.
+    Devuelve True si se mostró."""
     if eventos is None:
         datos = cargar_actualidad_publicada()
         eventos = datos.get("events", []) if datos.get("status") == "ok" else []
     noticias = noticias_de_la_semana(eventos)
     if not noticias:
-        return
+        return False
     texto = texto_semana(noticias)
     from napo_resumen import precargar_audio
     precargar_audio(texto)
@@ -1306,6 +1307,7 @@ def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compa
         else:
             st.button(f"Escuchar la semana · {minutos} min aprox.", key=f"semana_escuchar_{lugar}", on_click=_cb_noticiero,
                       args=(clave,), type="primary", use_container_width=True)
+    return True
 
 
 def tab_actualidad(tickers_seguidos: list[str] | None = None):

@@ -1294,7 +1294,11 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     # Para quien llega por primera vez: qué es esto y cómo se usa, bien arriba
     st.markdown(titulo_app("¿Primera vez por acá? Así funciona Lepo"), unsafe_allow_html=True)
     st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
-    _bloque_resumen_dia(precios, dolares, riesgo_pais)
+    from datetime import datetime as _dt
+    es_finde = _dt.now(TZ_ARG).weekday() >= 5
+    # sábado y domingo: el resumen de la semana reemplaza al del día (si no hubo noticias en la semana, queda el del día)
+    if not (es_finde and resumen_semanal(lugar="ini", compacto=True)):
+        _bloque_resumen_dia(precios, dolares, riesgo_pais)
     mercado = _filas_mercado(precios)
     if tickers_seguidos:  # quien ya armó su lista la ve apenas entra
         with st.container(key="inicio_mis"):
@@ -1305,10 +1309,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             st.video(video)
 
     # Noticias: una principal grande y las siguientes al costado (ancho completo, sin huecos)
-    # sábado y domingo: arriba el audio de la semana y abajo las tarjetas de la semana (una sola vez, sin repetir)
-    from datetime import datetime as _dt
-    es_finde = _dt.now(TZ_ARG).weekday() >= 5
-    resumen_semanal(lugar="ini", compacto=True)
+    # sábado y domingo: el audio de la semana ya está arriba; acá van las tarjetas de la semana (una sola vez)
     st.markdown(titulo_app("📰 Lo más importante de la semana" if es_finde else "📰 Lo más importante de hoy"), unsafe_allow_html=True)
     render_ultimas_noticias(limite=3)
 
