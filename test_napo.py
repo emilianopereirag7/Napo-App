@@ -764,7 +764,8 @@ def test_reporte_desde_noticia():
     assert "Economía argentina" in reporte_html(dict(rep, creado="2026-12-03T15:00:00+00:00"), "cabeza")
     assert reporte_desde_noticia({**ev, "related_tickers": ["YPF"]})["ticker"] == "ARG"  # no nombra a YPF: va al país
     assert reporte_desde_noticia({**ev, "scope": "empresa", "related_tickers": ["YPF"]})["ticker"] == "YPF"
-    assert reporte_desde_noticia({**ev, "countries": ["Estados Unidos"]})["ticker"] == "GLOBAL"
+    assert reporte_desde_noticia({**ev, "countries": ["Estados Unidos"]})["ticker"] == "EEUU"
+    assert reporte_desde_noticia({**ev, "countries": ["Brasil"]})["ticker"] == "GLOBAL"
     # ya tiene reporte si hay uno con el mismo titular (sin importar mayúsculas ni espacios)
     assert noticias_sin_reporte([ev], [{"titular": "el bcra compró  US$61 millones"}]) == []
     assert noticias_sin_reporte([ev], []) == [ev]
