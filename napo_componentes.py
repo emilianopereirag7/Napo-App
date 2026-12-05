@@ -874,7 +874,7 @@ def estadisticas_html(e: dict, rango_largo: bool, con_hoy: bool = True) -> str:
         f'<div class="napo-bloque"><div class="napo-bloque-t">Tendencia y riesgo</div><div class="napo-ficha-datos">{tendencia}</div>'
         '<div class="napo-bloque-nota">Indicadores calculados por Lepo sobre precios de cierre diarios. Son descriptivos: '
         'no anticipan lo que va a pasar ni constituyen una recomendación.</div>'
-        + glosario_html("¿Qué significan estos datos? Explicado simple", GLOSARIO_INDICADORES) + '</div>'
+        + glosario_html("¿Qué significa cada dato? Acá te lo explicamos fácil", GLOSARIO_INDICADORES) + '</div>'
         '</div>'
     )
 

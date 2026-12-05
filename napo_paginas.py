@@ -56,7 +56,7 @@ def panel_cambiario(dolares, riesgo_pais):
     section_title("Panel cambiario", "💵")
 
     if dolares is None and riesgo_pais is None:
-        estado_vacio("Cotizaciones no disponibles", "No pudimos traer las cotizaciones en este momento. Probá recargar la página en unos minutos.", "💵")
+        estado_vacio("Las cotizaciones se nos escaparon un ratito", "No pudimos traerlas en este momento. Probá recargar la página en unos minutos.", "💵")
 
     items_cambio = []
     for etiqueta, casa in DOLARES_PANEL:
@@ -81,7 +81,7 @@ def panel_cambiario(dolares, riesgo_pais):
         f"Cotizaciones de venta · Fuentes: DolarApi y ArgentinaDatos · "
         f"Última actualización de dólares: {actualizado} (hora Argentina)"
     )
-    st.markdown(glosario_html("¿Qué es cada dólar y el riesgo país?", GLOSARIO_DOLARES), unsafe_allow_html=True)
+    st.markdown(glosario_html("¿Tantos dólares? Tranqui, acá te lo explicamos", GLOSARIO_DOLARES), unsafe_allow_html=True)
 
 
 def _marcar_audio(clave: str, reporte_id=None, ticker: str = ""):
@@ -351,7 +351,7 @@ def tab_explorador(precios, reportes, dolares=None):
                 "pueden tener demora. Lepo no es parte de TradingView ni recomienda operar."
             )
 
-    st.markdown(titulo_app("🎧 Último reporte en audio"), unsafe_allow_html=True)
+    st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
     propios = [r for r in (reportes or []) if r.get("ticker") == ticker_sel]
     if propios:
         render_reportes(propios[:1], "exp")
@@ -389,7 +389,7 @@ PERIODOS_COMPARAR = {"1M": 31, "3M": 92, "6M": 183, "1A": 366}
 
 def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
     """Rendimiento del activo contra el Merval, el S&P 500 u otro activo, en el mismo gráfico (todos desde 0%)."""
-    st.markdown(titulo_app("Comparar rendimiento"), unsafe_allow_html=True)
+    st.markdown(titulo_app("¿Cuál rindió más? Comparalos"), unsafe_allow_html=True)
     col_ref, col_otro, col_per = st.columns([1.3, 1.2, 1.1])
     with col_ref:
         st.markdown('<div class="napo-etiqueta">Contra</div>', unsafe_allow_html=True)
@@ -465,7 +465,7 @@ def tab_ranking(precios):
     _titulo_pagina("Mercado hoy", "Cómo se mueven las acciones y CEDEARs, agrupados por sector.")
     indices = indices_html(precios)
     if indices:
-        st.markdown(titulo_app("Índices del día"), unsafe_allow_html=True)
+        st.markdown(titulo_app("Cómo vienen los índices hoy"), unsafe_allow_html=True)
         st.markdown(indices, unsafe_allow_html=True)
         st.caption("Valor y variación del día · línea: último mes · Fuente: Yahoo Finance, con posible demora.")
     tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "rank_tipo", "Todos")
@@ -498,7 +498,7 @@ def tab_ranking(precios):
                             lambda: _lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"↕ {fmt_pct(r['Amplitud (%)'])}",
                                                    con_variacion=False, cantidad=10)),
     }
-    st.markdown(titulo_app("Los tops del día"), unsafe_allow_html=True)
+    st.markdown(titulo_app("Los que más se movieron hoy"), unsafe_allow_html=True)
     with st.container(key="rank_tops"):
         top = selector_pildoras("Ver", list(TOPS), "rank_top", "📈 Suben más")
     explicacion, armar = TOPS.get(top, TOPS["📈 Suben más"])
@@ -885,7 +885,7 @@ def _bloque_listas(todos: list[str]) -> list[str]:
             estado_vacio("Todavía no tenés activos en seguimiento",
                          "Elegí «👀 En seguimiento» al lado del buscador y agregá los que querés mirar sin tenerlos.", "👀")
         else:
-            estado_vacio("Esta lista está vacía", "Agregá activos con el buscador de arriba.", "💼")
+            estado_vacio("Esta lista todavía está vacía", "Sumá activos con el buscador de arriba y arrancamos.", "💼")
     return vistas[activa]
 
 
@@ -999,11 +999,11 @@ def tab_seguimiento(precios, reportes, dolares=None):
 
     with zona_noticias:
         if not vigente.empty:
-            st.markdown(titulo_app("Actualidad de tus activos"), unsafe_allow_html=True)
+            st.markdown(titulo_app("Lo que pasó con tus activos"), unsafe_allow_html=True)
             render_actualidad_de_activos(vigente["ticker"].tolist(), con_titulo=False)
             propios = [r for r in (reportes or []) if r.get("ticker") in set(vigente["ticker"])]
             if propios:
-                st.markdown(titulo_app("Reportes de tus activos"), unsafe_allow_html=True)
+                st.markdown(titulo_app("Reportes de tus activos, para escuchar"), unsafe_allow_html=True)
                 render_reportes(propios[:5], "seg")
             else:
                 st.caption("Todavía no hay reportes publicados para los activos que seguís.")
@@ -1050,7 +1050,7 @@ def tab_reportes(reportes):
             estado_vacio("Próximamente", "Estamos preparando los primeros reportes.", "📰")
         return
     if not reportes:
-        estado_vacio("Todavía no hay reportes", "Publicamos los primeros muy pronto.", "📰")
+        estado_vacio("Todavía no hay reportes", "Los primeros salen muy pronto. ¡Volvé en un rato!", "📰")
         return
 
     compartido = st.session_state.get("_reporte_destacado")
@@ -1145,7 +1145,7 @@ DESTACADOS = ["📈 Suben", "📉 Bajan", "💰 Volumen"]
 
 def _bloque_destacados(mercado, precios):
     """«Destacados de hoy»: grilla de logos con solapas (entre las más operadas, para que no aparezcan rarezas)."""
-    st.markdown(titulo_app("Destacados de hoy"), unsafe_allow_html=True)
+    st.markdown(titulo_app("Lo que más se movió hoy"), unsafe_allow_html=True)
     st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
     with st.container(key="ini_dest"):
         vista = selector_pildoras("Ver", DESTACADOS, "ini_destacados", DESTACADOS[0])
@@ -1181,7 +1181,7 @@ def _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos):
                     ' · tocá un activo para ver su ficha</div>', unsafe_allow_html=True)
         return
     if not mercado.empty:
-        st.markdown(titulo_app("Lo más operado del día"), unsafe_allow_html=True)
+        st.markdown(titulo_app("Lo que más se operó hoy"), unsafe_allow_html=True)
         st.markdown(_lista_ranking(mercado, "Monto (M $)", False, lambda r: fmt_pesos(r["Último"])), unsafe_allow_html=True)
     else:
         estado_vacio("Mercado sin datos por ahora", "No pudimos traer los precios del mercado. Probá recargar en unos minutos.", "📉")
@@ -1204,7 +1204,7 @@ def _bloque_agenda(tickers_seguidos: list[str]):
     resultados = [i for i in items if i["tipo"] == "resultados" and i["ticker"]]
     feriados = [i for i in items if i not in resultados]
     if resultados:
-        st.markdown(titulo_app("Próximos resultados"), unsafe_allow_html=True)
+        st.markdown(titulo_app("Se vienen balances"), unsafe_allow_html=True)
         st.markdown(resultados_html(resultados), unsafe_allow_html=True)
     if feriados:
         st.markdown(titulo_app("Próximos feriados"), unsafe_allow_html=True)
@@ -1271,6 +1271,9 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     tickers_seguidos = ss.get("activos_seguidos", [])
 
     st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
+    # Para quien llega por primera vez: qué es esto y cómo se usa, bien arriba
+    st.markdown(titulo_app("¿Primera vez por acá? Así funciona Lepo"), unsafe_allow_html=True)
+    st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
     _bloque_resumen_dia(precios, dolares, riesgo_pais)
     mercado = _filas_mercado(precios)
     if tickers_seguidos:  # quien ya armó su lista la ve apenas entra
@@ -1281,37 +1284,37 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         with st.expander("▶️ Mirá cómo funciona Lepo (1 minuto)", expanded=False):
             st.video(video)
 
-    izq, der = st.columns([1.55, 1], gap="large")
+    # Noticias: una principal grande y las siguientes al costado (ancho completo, sin huecos)
+    st.markdown(titulo_app("📰 Lo más importante de hoy"), unsafe_allow_html=True)
+    render_ultimas_noticias(limite=3)
 
-    with izq:
-        st.markdown(titulo_app("Última hora verificada"), unsafe_allow_html=True)
-        render_ultimas_noticias(limite=3)
-
-        if reportes:
-            st.markdown(titulo_app("🎧 Último reporte en audio"), unsafe_allow_html=True)
-            render_reportes(reportes[:1], "inicio")
-
-        if shorts:
-            st.markdown(titulo_app("Noticias en 1 minuto"), unsafe_allow_html=True)
-            st.markdown(carrusel_shorts_html(shorts[:5]), unsafe_allow_html=True)
-
-        st.markdown(canal_retorno_html(), unsafe_allow_html=True)
-
-    with der:
+    # Mercado del día: dólares y destacados, uno al lado del otro
+    col_dolar, col_dest = st.columns(2, gap="large")
+    with col_dolar:
         panel_cambiario(dolares, riesgo_pais)
-
+    with col_dest:
         if not mercado.empty:
             _bloque_destacados(mercado, precios)
-
         if not tickers_seguidos:
             _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
         with st.popover("➕ Seguir un activo", use_container_width=True):
             _form_agregar("inicio")
-        _bloque_agenda(tickers_seguidos)  # «Próximos días»: al final, es lo menos urgente
 
-    st.markdown(titulo_app("¿Cómo funciona Lepo?"), unsafe_allow_html=True)
-    st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
-    st.markdown(titulo_app("🎓 Aprendé en un minuto"), unsafe_allow_html=True)
+    # Audio y lo que viene
+    col_rep, col_agenda = st.columns([1.4, 1], gap="large")
+    with col_rep:
+        if reportes:
+            st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
+            render_reportes(reportes[:1], "inicio")
+    with col_agenda:
+        _bloque_agenda(tickers_seguidos)
+        st.markdown(canal_retorno_html(), unsafe_allow_html=True)
+
+    if shorts:
+        st.markdown(titulo_app("Las noticias, en 1 minuto"), unsafe_allow_html=True)
+        st.markdown(carrusel_shorts_html(shorts[:5]), unsafe_allow_html=True)
+
+    st.markdown(titulo_app("🎓 Lo básico, sin vueltas: aprendé en un minuto"), unsafe_allow_html=True)
     st.markdown(aprende_html(APRENDE), unsafe_allow_html=True)
     videos = leer_videos(secreto("VIDEOS_APRENDER"))  # Secret: «Título | link de YouTube | canal», un renglón por video
     if videos:

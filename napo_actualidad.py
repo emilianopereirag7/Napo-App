@@ -1058,15 +1058,16 @@ def render_ultimas_noticias(limite: int = 3):
         return
     if not de_hoy:
         st.caption("Todavía no hay noticias de hoy: estas son las últimas publicadas (cada una dice de qué día es).")
-    st.markdown(_nota_html(lista[0], "destacada"), unsafe_allow_html=True)
-    _audio_noticia(lista[0], "ini")
-    _botones_importancia(lista[0])
     resto = lista[1:]
+    col_principal, col_resto = st.columns([1.6, 1], gap="large") if resto else (st.container(), None)
+    with col_principal:  # la noticia principal, grande
+        st.markdown(_nota_html(lista[0], "destacada"), unsafe_allow_html=True)
+        _audio_noticia(lista[0], "ini")
+        _botones_importancia(lista[0])
     if resto:
-        cols = st.columns(len(resto))
-        for col, evento in zip(cols, resto):
-            with col:
-                st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
+        with col_resto:  # las siguientes, más chicas, una abajo de la otra
+            for evento in resto:
+                st.markdown(_nota_html(evento, "compacta"), unsafe_allow_html=True)
                 _audio_noticia(evento, "ini")
                 _botones_importancia(evento)
     st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
