@@ -1330,3 +1330,16 @@ def test_apoyo_solo_con_link_https():
     assert apoyo_html(url="http://inseguro.com") == ""
     h = apoyo_html(url="https://link.mercadopago.com.ar/lepo")
     assert "Bancá a Lepo" in h and "https://link.mercadopago.com.ar/lepo" in h and 'rel="noopener noreferrer"' in h
+
+
+def test_titulo_portada_en_la_nota_interna():
+    from napo_actualidad_datos import extraer_titulo_portada, poner_titulo_portada
+    from napo_reporte_noticia import agregar_por_que, extraer_por_que
+    nota = agregar_por_que("Preparada con IA.", "Afecta a los bancos.")
+    con = poner_titulo_portada(nota, "  El riesgo país   bajó ")
+    assert extraer_titulo_portada(con) == "El riesgo país bajó"
+    assert extraer_por_que(con) == "Afecta a los bancos."  # no se mezcla con «Por qué importa»
+    otra = poner_titulo_portada(con, "Otro título")
+    assert extraer_titulo_portada(otra) == "Otro título" and otra.count("[Título de portada]") == 1
+    sin = poner_titulo_portada(otra, "")
+    assert extraer_titulo_portada(sin) == "" and "Preparada con IA." in sin

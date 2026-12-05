@@ -1025,6 +1025,17 @@ def _cb_importancia(evento_id: str, nivel: str):
     st.session_state["_toast"] = ("✅ " if ok else "⚠️ ") + msg
 
 
+def _cb_titulo_portada(evento_id: str):
+    from napo_actualidad_admin import cambiar_titulo_portada
+    ok, msg = cambiar_titulo_portada(evento_id, st.session_state.get(f"tport_{evento_id}", ""))
+    st.session_state["_toast"] = ("✅ " if ok else "⚠️ ") + msg
+
+
+def _en_portada(evento: dict) -> dict:
+    """La noticia como se ve en Inicio: con el título de portada si tiene uno."""
+    return dict(evento, title=evento["home_title"]) if evento.get("home_title") else evento
+
+
 def _botones_importancia(evento: dict):
     """Solo con la sesión de La Cocina abierta: subir o bajar la importancia de la noticia desde el mismo Inicio."""
     if not st.session_state.get("cocina_ok") or evento.get("is_demo") or not evento.get("id"):
@@ -1041,6 +1052,12 @@ def _botones_importancia(evento: dict):
             bajar = {"alta": "media", "media": "baja"}.get(actual)
             st.button("⬇️ Menos importante", key=f"imp_dn_{eid}", disabled=not bajar, use_container_width=True,
                       on_click=_cb_importancia, args=(eid, bajar or actual), help=f"Ahora: importancia {actual}")
+        with st.popover("✏️ Título en Inicio", use_container_width=True):
+            st.caption("Un titular más corto solo para la portada. Adentro de la noticia y en el audio queda el completo. "
+                       "Dejalo vacío para volver al titular completo.")
+            st.text_input("Título de portada", value=str(evento.get("home_title") or ""), key=f"tport_{eid}",
+                          max_chars=120, placeholder=str(evento.get("title") or "")[:120])
+            st.button("Guardar título", key=f"tport_btn_{eid}", type="primary", on_click=_cb_titulo_portada, args=(eid,))
 
 
 def render_ultimas_noticias(limite: int = 3):
@@ -1061,13 +1078,13 @@ def render_ultimas_noticias(limite: int = 3):
     resto = lista[1:]
     col_principal, col_resto = st.columns([1.6, 1], gap="large") if resto else (st.container(), None)
     with col_principal:  # la noticia principal, grande
-        st.markdown(_nota_html(lista[0], "destacada"), unsafe_allow_html=True)
+        st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
         _audio_noticia(lista[0], "ini")
         _botones_importancia(lista[0])
     if resto:
         with col_resto:  # las siguientes, más chicas, una abajo de la otra
             for evento in resto:
-                st.markdown(_nota_html(evento, "compacta"), unsafe_allow_html=True)
+                st.markdown(_nota_html(_en_portada(evento), "compacta"), unsafe_allow_html=True)
                 _audio_noticia(evento, "ini")
                 _botones_importancia(evento)
     st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")

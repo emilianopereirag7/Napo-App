@@ -405,6 +405,24 @@ def cambiar_importancia(evento_id: str, nivel: str) -> tuple[bool, str]:
     return True, f"Importancia {nivel}: el orden de Inicio ya se actualizó."
 
 
+def cambiar_titulo_portada(evento_id: str, titulo: str) -> tuple[bool, str]:
+    """Titular corto solo para Inicio (también en noticias publicadas: no cambia la noticia, solo cómo se ve en la portada)."""
+    from napo_actualidad_datos import MAX_TITULO_PORTADA, poner_titulo_portada
+    titulo = " ".join(str(titulo or "").split())
+    if len(titulo) > MAX_TITULO_PORTADA:
+        return False, f"El título de portada tiene {len(titulo)} caracteres y el máximo es {MAX_TITULO_PORTADA}."
+    ok, filas = _get("actualidad_eventos", {"select": "id,notas_editoriales_internas", "id": f"eq.{evento_id}"})
+    if not ok or not filas:
+        return False, "No se encontró la noticia."
+    nota = poner_titulo_portada(filas[0].get("notas_editoriales_internas"), titulo)
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "select": "id"}, {"notas_editoriales_internas": nota})
+    if not ok or not res:
+        return False, f"No se pudo guardar el título de portada ({str(res)[:120]})."
+    refrescar_sitio()
+    return True, ("Título de portada guardado: Inicio ya lo muestra." if titulo
+                  else "Listo: Inicio vuelve a mostrar el titular completo.")
+
+
 def editar_borrador(evento_id: str, datos: dict[str, Any]) -> tuple[bool, Any]:
     """Edita titular, resumen, importancia y «¿Por qué importa?» de un borrador (lo publicado se corrige con una
     actualización, así queda registro). Devuelve (ok, mensaje)."""
