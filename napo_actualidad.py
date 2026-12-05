@@ -616,6 +616,9 @@ def _audio_noticia(evento: dict, lugar: str):
         return
     clave = f"_audio_noticia_{lugar}_{evento.get('id', '')}"
     titulo = str(evento.get("title", ""))
+    if lugar in ("dest", "lista", "ini"):  # las noticias del día: su voz se prepara en segundo plano
+        from napo_resumen import precargar_audio
+        precargar_audio(texto_voz_noticia(evento))
     if st.session_state.get(clave):
         from napo_componentes import reproductor_audio
         from napo_resumen import audio_resumen
@@ -1164,6 +1167,8 @@ def _noticiero(eventos: list[dict]):
                         'la vas a poder escuchar acá.</p></div>', unsafe_allow_html=True)
         return
     texto = texto_noticiero(noticias, de_hoy)
+    from napo_resumen import precargar_audio
+    precargar_audio(texto)
     minutos = max(1, round(len(texto.split()) / 150))
     if de_hoy:
         titulo = "🎧 Las noticias de hoy, en audio"

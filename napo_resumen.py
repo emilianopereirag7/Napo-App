@@ -9,7 +9,6 @@ from __future__ import annotations
 import html
 from datetime import datetime
 
-import streamlit as st
 
 from napo_config import ACTIVOS, TZ_ARG
 from napo_datos import resumen_serie, serie_activo
@@ -202,20 +201,103 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
     return {"frases": frases, "voz": texto_voz}
 
 
-@st.cache_data(ttl=1800, max_entries=12, show_spinner=False)
-def _audio_guardado(texto: str) -> bytes:
-    """Genera la voz una vez por texto y la guarda media hora (todas las visitas comparten el mismo audio)."""
-    audio, aviso = generar_audio(texto)
-    if not audio:
-        raise RuntimeError(aviso or "sin audio")  # un error no se guarda: la próxima visita lo vuelve a intentar
-    return audio
+# ---------------------------------------------------------------- audios precargados
+# La voz tarda varios segundos en generarse. Para que al tocar ▶ arranque enseguida, los audios se preparan en
+# segundo plano apenas alguien abre la página, y quedan guardados en memoria para todas las visitas (media hora).
+# Si alguien toca ▶ mientras se está preparando, espera a ese mismo trabajo (no se genera dos veces).
+import hashlib
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+DURACION_AUDIO = 1800  # segundos que se guarda cada audio
+MAX_AUDIOS = 40
+_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="lepo-voz")
+_AUDIOS: dict[str, tuple[float, bytes]] = {}
+_EN_CURSO: dict = {}
+_CANDADO = threading.Lock()
+
+
+def _clave_audio(texto: str) -> str:
+    return hashlib.sha1(str(texto).encode("utf-8")).hexdigest()
+
+
+def _generar_y_guardar(clave: str, texto: str):
+    try:
+        audio, _ = generar_audio(texto)
+        if audio:
+            with _CANDADO:
+                _AUDIOS[clave] = (time.time(), audio)
+                if len(_AUDIOS) > MAX_AUDIOS:  # se van los más viejos
+                    for k, _v in sorted(_AUDIOS.items(), key=lambda kv: kv[1][0])[:len(_AUDIOS) - MAX_AUDIOS]:
+                        _AUDIOS.pop(k, None)
+        return audio
+    finally:
+        with _CANDADO:
+            _EN_CURSO.pop(clave, None)
+
+
+def _guardado(clave: str):
+    item = _AUDIOS.get(clave)
+    if item and time.time() - item[0] < DURACION_AUDIO:
+        return item[1]
+    return None
+
+
+def precargar_audio(texto: str):
+    """Pide preparar la voz de este texto en segundo plano (si no está lista ni en preparación). No espera."""
+    if not texto:
+        return
+    clave = _clave_audio(texto)
+    with _CANDADO:
+        if _guardado(clave) is not None or clave in _EN_CURSO:
+            return
+        _EN_CURSO[clave] = _POOL.submit(_generar_y_guardar, clave, texto)
+
+
+def audio_listo(texto: str) -> bool:
+    return bool(texto) and _guardado(_clave_audio(texto)) is not None
 
 
 def audio_resumen(texto: str):
+    """El audio de este texto: el ya preparado, el que se está preparando (lo espera) o uno nuevo. None si falla."""
+    if not texto:
+        return None
+    clave = _clave_audio(texto)
+    listo = _guardado(clave)
+    if listo is not None:
+        return listo
+    with _CANDADO:
+        futuro = _EN_CURSO.get(clave)
+        if futuro is None:
+            futuro = _EN_CURSO[clave] = _POOL.submit(_generar_y_guardar, clave, texto)
     try:
-        return _audio_guardado(texto)
+        return futuro.result(timeout=90)
     except Exception:
         return None
+
+
+def precargar_reportes(ids: list) -> None:
+    """Trae en segundo plano el audio guardado de los primeros reportes (así el ▶ no espera a la base).
+
+    Lo guarda `obtener_audio` (una hora, para todas las visitas); acá solo se evita pedirlo dos veces a la vez."""
+    from napo_reportes import obtener_audio
+
+    def _traer(rid, clave):
+        try:
+            obtener_audio(rid)
+        except Exception:
+            pass
+        finally:
+            with _CANDADO:
+                _EN_CURSO.pop(clave, None)
+
+    for rid in ids[:4]:
+        clave = f"rep:{rid}"
+        with _CANDADO:
+            if clave in _EN_CURSO:
+                continue
+            _EN_CURSO[clave] = _POOL.submit(_traer, rid, clave)
 
 
 def resumen_html(frases: list[tuple[str, str]], titulo: str = "🎧 El mercado hoy, en un minuto",

@@ -1278,3 +1278,25 @@ def test_dias_anteriores_por_dia():
     grupos = agrupar_por_dia(ev)
     assert [len(n) for _, n in grupos] == [2, 1, 1] and grupos[-1][0] is None
     assert nombre_dia(grupos[0][0]).startswith("Ayer, ") and nombre_dia(None) == "Sin fecha"
+
+
+def test_audios_precargados(monkeypatch):
+    import time
+
+    import napo_resumen
+    llamadas = []
+
+    def generar_lento(texto):
+        llamadas.append(texto)
+        time.sleep(0.3)
+        return b"mp3-" + texto.encode(), None
+    monkeypatch.setattr(napo_resumen, "generar_audio", generar_lento)
+    napo_resumen._AUDIOS.clear()
+    napo_resumen.precargar_audio("Hola mercado")
+    napo_resumen.precargar_audio("Hola mercado")  # pedido repetido: no se genera dos veces
+    assert napo_resumen.audio_resumen("Hola mercado") == b"mp3-Hola mercado"  # espera al trabajo en curso
+    assert llamadas == ["Hola mercado"]
+    inicio = time.time()
+    assert napo_resumen.audio_resumen("Hola mercado") == b"mp3-Hola mercado"  # ya está: no espera
+    assert time.time() - inicio < 0.05 and llamadas == ["Hola mercado"]
+    assert napo_resumen.audio_listo("Hola mercado") and not napo_resumen.audio_listo("otro texto")

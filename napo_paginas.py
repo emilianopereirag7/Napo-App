@@ -29,7 +29,7 @@ from napo_actualidad import noticias_del_activo, noticias_del_sector, render_act
 from napo_actualidad_datos import cargar_actualidad_publicada
 import napo_buscador as buscador
 from napo_calendario import agenda, dia_corto, resultados_proximos
-from napo_resumen import armar_resumen, armar_resumen_activos, audio_resumen, resumen_html
+from napo_resumen import armar_resumen, armar_resumen_activos, audio_resumen, precargar_audio, precargar_reportes, resumen_html
 from napo_graficos import (
     grafico_comparacion, grafico_heatmap, grafico_precio, leyenda_heatmap_html, metricas_comparacion, rendimiento_acumulado,
 )
@@ -107,6 +107,7 @@ def _precio_para_reporte(ticker: str) -> dict | None:
 
 def render_reportes(lista, prefijo: str):
     """Cada reporte en una tarjeta: título, bajada y minigráfico; el audio; el análisis desplegable; fuente y compartir."""
+    precargar_reportes([r["id"] for r in lista if r.get("tiene_audio")])  # el audio de los primeros, ya traído
     for rep in lista:
         with st.container(key=f"repcaja_{prefijo}_{rep['id']}"):
             st.markdown(reporte_html(rep, "cabeza", _precio_para_reporte(str(rep.get("ticker", "")))), unsafe_allow_html=True)
@@ -1221,6 +1222,7 @@ def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_au
     if not resumen["frases"]:
         return
     pedido = f"{key}_audio_pedido"
+    precargar_audio(resumen["voz"])  # se prepara en segundo plano: al tocar ▶ ya está
     with st.container(key=key):
         extra = {"fuentes": fuentes} if fuentes else {}
         st.markdown(resumen_html(resumen["frases"], titulo, **extra), unsafe_allow_html=True)
