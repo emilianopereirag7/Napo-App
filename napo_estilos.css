@@ -1944,3 +1944,17 @@ div[data-testid="stSpinner"] p { animation: napo-parpadeo 1.6s ease-in-out infin
 .stApp [role="tab"][aria-selected="true"] p, .stApp [role="tab"][aria-selected="true"] { color: var(--text) !important; font-weight: 700 !important; }
 .napo-share-btn span { display: inline-flex; align-items: center; }
 .napo-share-btn svg { display: block; }
+
+/* Tu lista en números: cambio grande y ranking con barras */
+.napo-lista-k { display: block; font-size: 12px; letter-spacing: .8px; text-transform: uppercase; font-weight: 700; color: var(--text-2); }
+.napo-lista-grande { font-family: 'Manrope', 'Inter', sans-serif; font-size: 44px; font-weight: 800; letter-spacing: -1.5px; line-height: 1.1; margin: 4px 0; }
+.napo-lista-sub { display: block; font-size: 12.5px; color: var(--text-2); margin-bottom: 14px; }
+.napo-rk { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.napo-rk-fila { display: grid; grid-template-columns: 58px 1fr 74px; align-items: center; gap: 10px; font-size: 13.5px; }
+.napo-rk-t { font-weight: 800; color: var(--text); }
+.napo-rk-barra { height: 8px; border-radius: 6px; background: rgba(148, 163, 184, .18); overflow: hidden; }
+.napo-rk-barra i { display: block; height: 100%; border-radius: 6px; animation: napo-llenar .8s cubic-bezier(.2, .7, .2, 1) both; transform-origin: left; }
+.napo-rk-barra i.up { background: linear-gradient(90deg, #16A34A, #22C55E); } .napo-rk-barra i.down { background: linear-gradient(90deg, #DC2626, #F87171); }
+.napo-rk-fila b { text-align: right; }
+@keyframes napo-llenar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .napo-rk-barra i { animation: none; } }

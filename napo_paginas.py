@@ -702,24 +702,31 @@ def _bloque_lista_en_numeros(tickers: list[str]):
         else:
             final = float(base["Tu lista"].iloc[-1])
             cambio = final - 100
-            activos = base.drop(columns="Tu lista").iloc[-1] - 100
-            mejor, peor = activos.idxmax(), activos.idxmin()
+            activos = (base.drop(columns="Tu lista").iloc[-1] - 100).sort_values(ascending=False)
             clase = "napo-up" if cambio >= 0 else "napo-down"
+            textos_periodo = {"1M": "en el último mes", "3M": "en los últimos 3 meses", "YTD": "en lo que va del año",
+                              "12M": "en los últimos 12 meses"}
+            desde_txt = base.index[0].strftime("%d/%m/%Y")
+            tope = max(abs(float(activos.max())), abs(float(activos.min())), 1e-9)
+            barras = "".join(
+                f'<div class="napo-rk-fila"><span class="napo-rk-t">{html.escape(t)}</span>'
+                f'<span class="napo-rk-barra"><i class="{"up" if v >= 0 else "down"}" style="width:{abs(v) / tope * 100:.0f}%"></i></span>'
+                f'<b class="{"napo-up" if v >= 0 else "napo-down"}">{fmt_var(float(v))}</b></div>'
+                for t, v in activos.items())
             st.markdown(
                 '<div class="napo-lista-panel">'
-                f'<div class="napo-lista-vals"><div><small>Valor inicial</small><b>100</b></div>'
-                f'<div><small>Valor final</small><b>{fmt_numero(final, 1)}</b></div></div>'
-                f'<div class="napo-lista-cambio"><span>Cambio de la lista</span><b class="{clase}">{fmt_var(cambio)}</b></div>'
-                f'<div class="napo-dc-fila"><span>Mejor del período</span><b>{html.escape(mejor)} {fmt_var(float(activos[mejor]))}</b></div>'
-                f'<div class="napo-dc-fila"><span>Peor del período</span><b>{html.escape(peor)} {fmt_var(float(activos[peor]))}</b></div>'
-                f'<div class="napo-dc-fila"><span>Activos que suben</span><b>{int((activos > 0).sum())} de {len(activos)}</b></div>'
+                f'<small class="napo-lista-k">Tu lista {textos_periodo.get(periodo, "")}</small>'
+                f'<div class="napo-lista-grande {clase}">{fmt_var(cambio)}</div>'
+                f'<small class="napo-lista-sub">Desde el {desde_txt} · {len(activos)} activos, el mismo peso cada uno · '
+                f'{int((activos > 0).sum())} de {len(activos)} suben</small>'
+                f'<div class="napo-rk">{barras}</div>'
                 '</div>', unsafe_allow_html=True)
     with col_graf:
         if not base.empty:
             serie = (base[["Tu lista"]] - 100)
             st.plotly_chart(grafico_comparacion(serie), use_container_width=True, theme=None,
                             config={"displayModeBar": False, "scrollZoom": False}, key="graf_lista")
-    st.caption("Como si hubieras puesto lo mismo en cada activo al empezar el período (la lista arranca en 100). "
+    st.caption("Cuánto subió o bajó tu lista si cada activo pesara lo mismo al empezar el período. "
                "No usa montos ni cantidades: es una foto de cómo se movieron tus activos, no de una cartera real.")
     col_s, col_t = st.columns(2, gap="large")
     with col_s:
