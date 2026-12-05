@@ -437,9 +437,14 @@ def tab_ranking(precios):
 
     st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
     st.markdown(leyenda_heatmap_html(), unsafe_allow_html=True)
-    st.markdown(mosaico_calor_html(df_rend, "monto"), unsafe_allow_html=True)
-    st.caption("Variación diaria vs. cierre anterior · Agrupado por sector · Los casilleros más grandes son los de mayor monto "
-               "operado del día (no la capitalización) · Fuente: Yahoo Finance, con posible demora.")
+    with st.container(key="rank_vista"):
+        vista = selector_pildoras("Ordenar el mapa", ["📈 Por variación", "💰 Por monto operado"], "rank_mapa", "📈 Por variación")
+    por_monto = vista == "💰 Por monto operado"
+    st.markdown(mosaico_calor_html(df_rend, "monto" if por_monto else "variacion"), unsafe_allow_html=True)
+    st.caption("Variación diaria vs. cierre anterior · Agrupado por sector · "
+               + ("Los casilleros más grandes son los de mayor monto operado del día (no la capitalización)"
+                  if por_monto else "Dentro de cada sector, de la que más sube a la que más baja; más grande = se movió más")
+               + " · Fuente: Yahoo Finance, con posible demora.")
 
     precio = lambda r: fmt_pesos(r["Último"])
     TOPS = {

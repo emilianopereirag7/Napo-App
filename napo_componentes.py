@@ -943,7 +943,15 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
         except (TypeError, ValueError):
             return 0.0
 
-    montos = sorted(monto(f) for fs in sectores.values() for f in fs)
+    def variacion(fila):
+        try:
+            return float(fila.get("Variación (%)", 0) or 0)
+        except (TypeError, ValueError):
+            return 0.0
+
+    # el tamaño del casillero: por monto operado o por cuánto se movió (en valor absoluto)
+    peso = monto if tamano == "monto" else (lambda f: abs(variacion(f)))
+    montos = sorted(peso(f) for fs in sectores.values() for f in fs)
     def cuantil(q):
         return montos[min(len(montos) - 1, int(q * len(montos)))] if montos else 0.0
     umbral_grande, umbral_ancho = cuantil(0.88), cuantil(0.62)
@@ -956,8 +964,8 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
         for fila in filas:
             var = float(fila["Variación (%)"])
             clase = ""
-            if tamano == "monto" and len(montos) >= 8:
-                m = monto(fila)
+            if len(montos) >= 8:
+                m = peso(fila)
                 clase = " big" if m >= umbral_grande and m > 0 else " wide" if m >= umbral_ancho and m > 0 else ""
             ticker = html.escape(str(fila["Ticker"]))
             nombre = html.escape(str(fila.get("Activo", fila["Ticker"])))
