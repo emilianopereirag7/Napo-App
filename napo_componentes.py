@@ -231,8 +231,11 @@ def canal_retorno_html(variante: str = "normal") -> str:
 
 # «Bancá a Lepo» (dic-2026): link de Mercado Pago, Cafecito u otra plataforma de aportes, en el Secret APOYO_URL.
 # Lepo no cobra ni guarda datos de pago: el aporte se hace en la plataforma. Sin el Secret, la tarjeta no aparece.
+APOYO_URL_POR_DEFECTO = "https://link.mercadopago.com.ar/lepofinanzas"  # link público de Mercado Pago de Lepo
+
+
 def apoyo_url() -> str:
-    url = secreto("APOYO_URL")
+    url = secreto("APOYO_URL", APOYO_URL_POR_DEFECTO)
     return url if url.lower().startswith("https://") else ""
 
 
