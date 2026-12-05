@@ -1181,8 +1181,9 @@ def _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos):
                     ' · tocá un activo para ver su ficha</div>', unsafe_allow_html=True)
         return
     if not mercado.empty:
-        st.markdown(titulo_app("Lo que más se operó hoy"), unsafe_allow_html=True)
-        st.markdown(_lista_ranking(mercado, "Monto (M $)", False, lambda r: fmt_pesos(r["Último"])), unsafe_allow_html=True)
+        with st.container(key="ini_operado"):  # en celular se oculta: ya está en «Volumen» de lo que más se movió
+            st.markdown(titulo_app("Lo que más se operó hoy"), unsafe_allow_html=True)
+            st.markdown(_lista_ranking(mercado, "Monto (M $)", False, lambda r: fmt_pesos(r["Último"])), unsafe_allow_html=True)
     else:
         estado_vacio("Mercado sin datos por ahora", "No pudimos traer los precios del mercado. Probá recargar en unos minutos.", "📉")
 

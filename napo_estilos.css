@@ -2065,3 +2065,20 @@ a.napo-mv:active { transform: scale(.97) !important; transition: transform .1s e
 .napo-lista-prom { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--border);
     margin-top: 12px; padding-top: 10px; font-size: 13.5px; color: var(--text-2); }
 .napo-lista-prom b { font-size: 16px; }
+
+/* ===== Celular, tanda dic-2026: menos scroll y lectura más rápida ===== */
+@media (max-width: 640px) {
+    /* aviso beta en una línea chica */
+    .napo-demo-banner { font-size: 11.5px !important; line-height: 1.35 !important; padding: 6px 10px !important; margin: 4px 0 8px !important; }
+    /* noticias secundarias: bajada en dos líneas */
+    .napo-nota.compacta .napo-nota-bajada { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .napo-nota.compacta .napo-nota-titulo { font-size: 16px; }
+    /* portada: la escena animada más baja */
+    .napo-hv { transform: scale(.82); transform-origin: top center; margin-bottom: -60px; }
+    /* «Lo que más se operó» ya está en la solapa «Volumen» */
+    .st-key-ini_operado { display: none !important; }
+    /* textos de fuente y aclaraciones, más compactos */
+    .napo-frescura, .napo-fuente-chica { font-size: 12.5px !important; }
+    /* que el último contenido no quede tapado por la barra de abajo */
+    [data-testid="stMainBlockContainer"] { padding-bottom: 120px !important; }
+}
