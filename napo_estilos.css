@@ -2001,3 +2001,51 @@ div[data-testid="stSpinner"] p { animation: napo-parpadeo 1.6s ease-in-out infin
 .napo-ny { font-size: 13.5px; color: var(--text-2); background: var(--card); border: 1px solid var(--border); border-radius: 14px;
     padding: 9px 14px; margin: -4px 0 12px; }
 .napo-ny b { color: var(--text); } .napo-ny small { opacity: .85; }
+
+/* ===================== MOVIMIENTO, TANDA 4: más visible y pensado para el celular (dic-2026) ===================== */
+/* Al abrir una sección, los bloques suben y aparecen uno atrás del otro (cascada real, no solo un fundido) */
+[data-testid="stMainBlockContainer"] [data-testid="stElementContainer"] { animation: napo-entrar .6s cubic-bezier(.2, .7, .2, 1) both; }
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(2) { animation-delay: .05s; }
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(3) { animation-delay: .1s; }
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(4) { animation-delay: .15s; }
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(5) { animation-delay: .2s; }
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] > [data-testid="stElementContainer"]:nth-child(n+6) { animation-delay: .25s; }
+@keyframes napo-entrar { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+
+/* Al deslizar: las tarjetas suben más marcado a medida que entran en pantalla */
+@supports (animation-timeline: view()) {
+    .napo-nota, .napo-sector, .napo-rep2, .napo-metodo-bloque, .napo-fuentes-grupo, .napo-ap, .napo-ix, .napo-gl, .napo-lista,
+    .napo-act, .napo-resumen, .napo-noticiero {
+        animation: napo-revelar2 linear both; animation-timeline: view(); animation-range: entry 0% cover 28%;
+    }
+}
+@keyframes napo-revelar2 { from { opacity: 0; transform: translateY(46px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* Fondo: las manchas de color se mueven más y cambian de tono */
+.stApp::before { opacity: .9 !important; animation: napo-deriva1 14s ease-in-out infinite alternate, napo-matiz 20s linear infinite !important; }
+.stApp::after { opacity: .85 !important; animation: napo-deriva2 17s ease-in-out infinite alternate !important; }
+@keyframes napo-matiz { from { filter: blur(70px) hue-rotate(0deg); } to { filter: blur(70px) hue-rotate(40deg); } }
+
+/* Portada: la tarjeta del celular flota y las etiquetas se mueven más */
+.napo-hv-tel { animation: napo-flotar-tel 6s ease-in-out infinite; }
+@keyframes napo-flotar-tel { 0%, 100% { transform: translate(-50%, -50%) rotate(-2deg); } 50% { transform: translate(-50%, -54%) rotate(-1deg); } }
+@keyframes napo-flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+
+/* Tocar en el celular: las tarjetas y botones responden al dedo */
+.napo-nota:active, .napo-act:active, a.napo-fila:active, a.napo-tile:active, a.napo-gl-item:active, .napo-ap:active, .napo-ix:active,
+a.napo-mv:active { transform: scale(.97) !important; transition: transform .1s ease !important; }
+
+/* Pastillas de variación: un brillo que las recorre cada tanto (que se note que el dato está vivo) */
+.napo-badge-up, .napo-badge-down { position: relative; overflow: hidden; }
+.napo-badge-up::after, .napo-badge-down::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent); animation: napo-barrido 6s ease-in-out 1.5s infinite; }
+
+/* Menú de abajo (celular): la sección elegida «salta» al tocarla */
+.st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] [data-testid="stIconEmoji"] { animation: napo-saltar .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes napo-saltar { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-6px) scale(1.18); } 100% { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-testid="stMainBlockContainer"] [data-testid="stElementContainer"], .napo-nota, .napo-sector, .napo-rep2, .napo-ap, .napo-ix,
+    .napo-gl, .napo-lista, .napo-act, .napo-resumen, .napo-noticiero, .napo-hv-tel, .napo-badge-up::after, .napo-badge-down::after,
+    .st-key-navprincipal [data-testid="stButtonGroup"] button [data-testid="stIconEmoji"], .stApp::before, .stApp::after { animation: none !important; }
+}
