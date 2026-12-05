@@ -2082,3 +2082,14 @@ a.napo-mv:active { transform: scale(.97) !important; transition: transform .1s e
     /* que el último contenido no quede tapado por la barra de abajo */
     [data-testid="stMainBlockContainer"] { padding-bottom: 120px !important; }
 }
+
+/* ===== «Bancá a Lepo» (aportes, dic-2026) ===== */
+.napo-apoyo { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 16px 0 8px 0;
+    padding: 18px 20px; border-radius: 20px; border: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(64,88,242,0.10), rgba(246,185,154,0.16)); }
+.napo-apoyo-txt { flex: 1 1 260px; }
+.napo-apoyo-t { font-family: 'Manrope', 'Inter', sans-serif; font-size: 18px; font-weight: 800; color: var(--text); }
+.napo-apoyo-txt p { color: var(--text-2); font-size: 14px; line-height: 1.5; margin: 4px 0 0 0; }
+a.napo-apoyo-btn { display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 999px; background: #4058F2;
+    color: #FFFFFF !important; font-weight: 700; font-size: 14.5px; text-decoration: none !important; white-space: nowrap; }
+a.napo-apoyo-btn:hover { background: #1E2FB8; }

@@ -229,6 +229,28 @@ def canal_retorno_html(variante: str = "normal") -> str:
     )
 
 
+# «Bancá a Lepo» (dic-2026): link de Mercado Pago, Cafecito u otra plataforma de aportes, en el Secret APOYO_URL.
+# Lepo no cobra ni guarda datos de pago: el aporte se hace en la plataforma. Sin el Secret, la tarjeta no aparece.
+def apoyo_url() -> str:
+    url = secreto("APOYO_URL")
+    return url if url.lower().startswith("https://") else ""
+
+
+def apoyo_html(variante: str = "normal", url: str | None = None) -> str:
+    """Tarjeta para colaborar con Lepo. Vacía si no hay link cargado."""
+    url = apoyo_url() if url is None else url
+    if not url.lower().startswith("https://"):
+        return ""
+    return (
+        f'<div class="napo-apoyo {html.escape(variante)}"><div class="napo-apoyo-txt">'
+        '<div class="napo-apoyo-t">💙 Bancá a Lepo</div>'
+        '<p>Lepo es gratis y sin publicidad. Si te sirve, podés colaborar con lo que quieras: ayuda a pagar los servidores, '
+        'la voz y el tiempo para seguir sumando noticias verificadas.</p></div>'
+        f'<a class="napo-apoyo-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
+        'Colaborar con Lepo ↗</a></div>'
+    )
+
+
 APP_URL_POR_DEFECTO = "https://lepofinanzas.com.ar"  # dominio propio: Cloudflare redirige a lepofinanzas.streamlit.app
 
 

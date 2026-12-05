@@ -1322,3 +1322,11 @@ def test_evolucion_solo_para_el_operador(app_sin_internet, monkeypatch):
         hay = any("Evolución y fuentes" in str(x.label) for x in at.expander)
         assert hay == operador
         assert any("Compartir" in str(m.value) for m in at.markdown)  # compartir queda a la vista
+
+
+def test_apoyo_solo_con_link_https():
+    from napo_componentes import apoyo_html
+    assert apoyo_html(url="") == ""
+    assert apoyo_html(url="http://inseguro.com") == ""
+    h = apoyo_html(url="https://link.mercadopago.com.ar/lepo")
+    assert "Bancá a Lepo" in h and "https://link.mercadopago.com.ar/lepo" in h and 'rel="noopener noreferrer"' in h
