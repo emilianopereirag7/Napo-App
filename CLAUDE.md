@@ -70,7 +70,7 @@ Principios innegociables:
 - **Celular, tanda dic-2026:** aviso beta más chico, bajada de noticias secundarias en 2 líneas, escena de la portada más baja, «Lo que más se operó» oculto en celular (`st-key-ini_operado`; ya está en «Volumen»), espacio abajo para que la barra no tape el final.
 - **Tono del sitio:** formal pero cercano, rioplatense y con voseo («¿Tantos dólares? Tranqui, acá te lo explicamos», «Lo básico, sin vueltas»). Nunca consejos ni calificaciones.
 - **Ideas para más adelante:** lanzar Lepo como podcast/video (Spotify, YouTube) con los audios diarios. Logos en alta calidad requieren un servicio de logos con clave (los favicons de algunas empresas se ven pixelados).
-- **Logo de Lepo: un peón** (por las partidas de ajedrez con el abuelo Pole), `LOGO_SVG` en `napo_componentes.py` y `favicon.png`. Bajada: «El mercado, para escuchar».
+- **Logo de Lepo: un peón** (por las partidas de ajedrez con el abuelo Pole), `LOGO_SVG` en `napo_componentes.py` y `favicon.png`. Bajada: «El mercado, para escuchar». Se probó el peón con auriculares (dic-2026) y no convenció: queda el peón solo; quizás se revisa más adelante.
 - **Accesibilidad:** `ajustes_del_navegador()` (napo_eventos) pone `lang="es-AR"` en cada carga; cada iframe propio se titula con `window.frameElement.title`; la cinta tiene `aria-hidden` y un texto `.napo-sr` para lectores; zonas que se deslizan con `tabindex="0"` y `role="region"`. Auditar con axe-core (0 fallas en dic-2026).
 - Logos por CSS `background-image` desde el servicio de favicons con whitelist `DOMINIOS` en `napo_logos.py`; si falla, círculo con iniciales.
 
