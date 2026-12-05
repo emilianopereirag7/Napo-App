@@ -1998,3 +1998,6 @@ div[data-testid="stSpinner"] p { animation: napo-parpadeo 1.6s ease-in-out infin
         background: linear-gradient(90deg, #4058F2, #8B7CF0); border-radius: 8px; }
     .napo-aps, .napo-vids, .napo-res-cards { cursor: grab; }
 }
+.napo-ny { font-size: 13.5px; color: var(--text-2); background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 9px 14px; margin: -4px 0 12px; }
+.napo-ny b { color: var(--text); } .napo-ny small { opacity: .85; }

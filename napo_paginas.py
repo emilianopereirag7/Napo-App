@@ -214,6 +214,50 @@ def bloque_buscador(precios, reportes, dolares):
                        "un ticker (YPF) o un tema (dólar, petróleo, bancos).")
 
 
+def precio_nueva_york(ticker: str, info: dict, ultimo_ars: float, ccl_venta, serie_ny) -> dict | None:
+    """{simbolo, precio, var, ratio, texto} del papel en Nueva York; None si no hay datos.
+
+    El ratio se calcula con los precios reales (no se inventa): para un CEDEAR, cuántos CEDEARs equivalen a una acción;
+    para un ADR, cuántas acciones locales hay en un ADR.
+    """
+    from napo_config import simbolo_nueva_york
+    simbolo = simbolo_nueva_york(ticker)
+    r = resumen_serie(serie_ny) if serie_ny is not None and not serie_ny.empty else None
+    if not simbolo or not r:
+        return None
+    salida = {"simbolo": simbolo, "precio": r["ultimo"], "var": r["var"], "ratio": None, "texto": ""}
+    if ccl_venta and ultimo_ars:
+        bruto = r["ultimo"] * float(ccl_venta) / float(ultimo_ars)
+        if 0.5 <= bruto <= 5000:
+            ratio = round(bruto) if bruto >= 1.5 else round(bruto, 1)
+            salida["ratio"] = ratio
+            if info["tipo"] == "Acción":
+                salida["texto"] = "1 ADR = 1 acción local" if ratio == 1 else f"1 ADR ≈ {fmt_numero(ratio, 0)} acciones locales"
+            else:
+                salida["texto"] = f"1 acción ≈ {fmt_numero(ratio, 0)} CEDEARs" if ratio >= 1.5 else "1 acción ≈ 1 CEDEAR"
+    return salida
+
+
+def _precio_nueva_york(ticker: str, info: dict, resumen: dict, ccl_venta) -> str:
+    from napo_config import simbolo_nueva_york
+    simbolo = simbolo_nueva_york(ticker)
+    if not simbolo:
+        return ""
+    try:
+        serie = serie_activo(cargar_historial(simbolo), simbolo)
+    except Exception:
+        return ""
+    datos = precio_nueva_york(ticker, info, resumen["ultimo"], ccl_venta, serie)
+    if not datos:
+        return ""
+    clase = "napo-up" if datos["var"] >= 0 else "napo-down"
+    que = "ADR" if info["tipo"] == "Acción" else "Acción"
+    ratio = f' · <span>{html.escape(datos["texto"])}</span>' if datos["texto"] else ""
+    return (f'<div class="napo-ny">🇺🇸 <b>{que} en Nueva York ({html.escape(datos["simbolo"])}):</b> '
+            f'US$ {fmt_numero(datos["precio"], 2)} <span class="{clase}">{fmt_var(datos["var"])}</span>{ratio}'
+            '<small> · el precio en dólares de la ficha es por papel que se opera en Argentina</small></div>')
+
+
 def tab_explorador(precios, reportes, dolares=None):
     """Solapa 1: radar de activos con ficha técnica y gráfico."""
     _titulo_pagina("Explorador de activos", "Elegí una empresa o ETF para ver su cotización, su gráfico y los reportes publicados.")
@@ -252,6 +296,9 @@ def tab_explorador(precios, reportes, dolares=None):
             moneda = selector_pildoras("Ver precios en", monedas, "exp_moneda_sel", "ARS")
         ccl = float(ccl_venta) if moneda == "USD CCL" and ccl_venta else None
         st.markdown(ficha_cabecera_html(ticker_sel, info, resumen, ccl, link_oficial), unsafe_allow_html=True)
+        exterior = _precio_nueva_york(ticker_sel, info, resumen, ccl_venta)
+        if exterior:
+            st.markdown(exterior, unsafe_allow_html=True)
     fecha_res = resultados_proximos([ticker_sel], dias=120).get(ticker_sel)
     if fecha_res:
         st.markdown(f'<div class="napo-tip">📅 <b>Próxima presentación de resultados: {html.escape(dia_corto(fecha_res))}</b> '

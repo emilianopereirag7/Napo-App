@@ -1245,3 +1245,22 @@ def test_tema_del_reporte():
                                                       {"titular": nvidia["title"], "ticker": "AMD"},
                                                       {"titular": ypf["title"], "ticker": "YPF"}])
     assert [r["ticker"] for _, r in mal] == ["AAPL", "AMD"]
+
+
+def test_precio_en_nueva_york():
+    import pandas as pd
+
+    from napo_config import ACTIVOS, simbolo_nueva_york
+    from napo_paginas import precio_nueva_york
+    assert simbolo_nueva_york("YPF") == "YPF" and simbolo_nueva_york("PAMP") == "PAM"
+    assert simbolo_nueva_york("AAPL") == "AAPL" and simbolo_nueva_york("ALUA") == ""
+    idx = pd.bdate_range(end="2026-12-04", periods=3)
+    def serie(cierres):
+        return pd.DataFrame({"Open": cierres, "High": cierres, "Low": cierres, "Close": cierres, "Volume": [1.0] * 3}, index=idx)
+    aapl = serie([280.0, 285.0, 290.0])
+    d = precio_nueva_york("AAPL", ACTIVOS["AAPL"], 25375.0, 1750.0, aapl)  # 290 × 1750 / 25375 = 20
+    assert d["precio"] == 290.0 and d["ratio"] == 20 and d["texto"] == "1 acción ≈ 20 CEDEARs"
+    ypf = serie([33.0, 34.0, 35.0])
+    d = precio_nueva_york("YPF", ACTIVOS["YPF"], 61250.0, 1750.0, ypf)  # 35 × 1750 / 61250 = 1
+    assert d["texto"] == "1 ADR = 1 acción local"
+    assert precio_nueva_york("ALUA", ACTIVOS["ALUA"], 1000.0, 1750.0, ypf) is None

@@ -170,6 +170,22 @@ INDICES_MARQUESINA = [
     ("Oro", "GC=F", "US$ ", 0),
 ]
 
+# ADR en Nueva York de las acciones argentinas que tienen (para mostrar su precio en dólares de verdad).
+# Los CEDEAR usan su propio ticker en Nueva York (el de Lepo sin «.BA»).
+ADR_NUEVA_YORK = {"YPF": "YPF", "GGAL": "GGAL", "BMA": "BMA", "PAMP": "PAM", "CEPU": "CEPU", "TGSU2": "TGS", "EDN": "EDN",
+                  "BBAR": "BBAR", "SUPV": "SUPV", "LOMA": "LOMA", "TECO2": "TEO", "CRES": "CRESY", "IRSA": "IRS"}
+
+
+def simbolo_nueva_york(ticker: str) -> str:
+    """Símbolo de Yahoo del papel en Nueva York (ADR o acción subyacente del CEDEAR); vacío si no hay."""
+    info = ACTIVOS.get(ticker)
+    if not info:
+        return ""
+    if info["tipo"] == "Acción":
+        return ADR_NUEVA_YORK.get(ticker, "")
+    return info["yahoo"].removesuffix(".BA")
+
+
 # Más índices y ETF de referencia, solo para las tarjetas de «Índices del día» en Mercado (no van en la cinta)
 INDICES_EXTRA = [
     ("Bovespa (Brasil)", "^BVSP", "", 0),
