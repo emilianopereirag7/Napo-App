@@ -46,6 +46,7 @@ def extraer_por_que(nota_interna: str) -> str:
 # Temas para noticias sin activo vinculado: (nombre en pantalla, cómo lo dice la voz)
 TEMAS = {
     "ARG": ("Economía argentina", "la economía argentina"),
+    "EEUU": ("Estados Unidos", "la economía de Estados Unidos"),
     "GLOBAL": ("Mercado internacional", "el mercado internacional"),
 }
 
@@ -62,14 +63,51 @@ def _clave(titular: str) -> str:
     return " ".join(str(titular or "").split()).casefold()
 
 
+_GENERICAS = {"grupo", "financiero", "banco", "energia", "holdings", "corporacion", "argentina", "argentinos", "platforms",
+              "group", "inc", "bolsas", "mercados", "sociedad", "compania", "central", "transportadora", "valores"}
+
+
+def _sin_tildes(texto: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(texto or "").casefold()) if unicodedata.category(c) != "Mn")
+
+
+def empresa_nombrada(titulo: str, candidatos, estricto: bool = False) -> str:
+    """El primer activo (de `candidatos`) cuyo ticker o nombre aparece en el titular; vacío si ninguno.
+
+    estricto=True (para buscar fuera de los activos vinculados): solo el ticker exacto o el nombre completo."""
+    from napo_config import ACTIVOS
+    t = " " + re.sub(r"[^a-z0-9& ]", " ", _sin_tildes(titulo)) + " "
+    for ticker in candidatos:
+        info = ACTIVOS.get(ticker)
+        if not info:
+            continue
+        nombre = re.sub(r"\s*\(.*?\)", "", _sin_tildes(info["nombre"]))
+        claves = {ticker.casefold(), nombre}
+        if not estricto:
+            claves |= {p for p in re.split(r"[^a-z0-9&]+", nombre) if len(p) >= 4 and p not in _GENERICAS}
+        if any(c and f" {c} " in t for c in claves):
+            return ticker
+    return ""
+
+
 def ticker_de_noticia(evento: dict) -> str:
+    """De quién es el reporte: la empresa nombrada en el titular; si no hay, el país o mercado (nunca una empresa al azar)."""
     from napo_config import ACTIVOS
 
-    for t in evento.get("related_tickers") or []:
-        if str(t).upper() in ACTIVOS:
-            return str(t).upper()
-    paises = [str(p).casefold() for p in evento.get("countries") or []]
-    return "ARG" if "argentina" in paises else "GLOBAL"
+    relacionados = [str(t).upper() for t in evento.get("related_tickers") or [] if str(t).upper() in ACTIVOS]
+    titulo = str(evento.get("title") or "")
+    nombrada = empresa_nombrada(titulo, relacionados) or empresa_nombrada(titulo, [t for t in ACTIVOS if len(t) >= 3], estricto=True)
+    if nombrada:
+        return nombrada
+    if evento.get("scope") == "empresa" and relacionados:
+        return relacionados[0]
+    paises = {_sin_tildes(p) for p in evento.get("countries") or []}
+    if "argentina" in paises:
+        return "ARG"
+    if paises & {"estados unidos", "eeuu", "ee. uu.", "usa"}:
+        return "EEUU"
+    return "GLOBAL"
 
 
 def reporte_desde_noticia(evento: dict, por_que: str = "") -> dict[str, Any]:
@@ -153,3 +191,32 @@ def crear_reportes_faltantes(ids: list[str] | None = None) -> tuple[int, list[st
         else:
             errores.append(f"«{str(evento.get('title'))[:60]}»: {msg[:200]}")
     return creados, errores
+
+
+def reportes_a_corregir(eventos: list[dict], reportes: list[dict] | None) -> list[tuple[dict, dict]]:
+    """[(noticia, reporte)] de reportes automáticos cuyo tema (empresa o país) no es el correcto."""
+    por_titulo = {_clave(r.get("titular")): r for r in reportes or []}
+    salida = []
+    for e in eventos:
+        rep = por_titulo.get(_clave(e.get("title")))
+        if rep and str(rep.get("ticker")) != ticker_de_noticia(e):
+            salida.append((e, rep))
+    return salida
+
+
+def corregir_reportes(eventos: list[dict], reportes: list[dict] | None) -> tuple[int, list[str]]:
+    """Borra y vuelve a crear (con su audio) los reportes con el tema equivocado. Devuelve (cuántos, errores)."""
+    from napo_reportes import eliminar_reporte
+    pendientes = reportes_a_corregir(eventos, reportes)
+    if not pendientes:
+        return 0, []
+    por_que = _por_que_de([str(e.get("id")) for e, _ in pendientes if e.get("id")])
+    hechos, errores = 0, []
+    for e, rep in pendientes:
+        ok, msg = crear_reporte(e, por_que.get(str(e.get("id")), ""))
+        if ok:
+            eliminar_reporte(rep["id"])
+            hechos += 1
+        else:
+            errores.append(f"«{str(e.get('title'))[:60]}»: {msg[:160]}")
+    return hechos, errores

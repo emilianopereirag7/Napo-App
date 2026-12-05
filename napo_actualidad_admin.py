@@ -887,6 +887,20 @@ def _bloque_reportes_faltantes():
     reportes = listar_reportes(100)
     if datos.get("status") != "ok" or reportes is None:
         return
+    from napo_reporte_noticia import corregir_reportes, reportes_a_corregir
+    mal = reportes_a_corregir(datos.get("events", []), reportes)
+    if mal:
+        with st.container(border=True):
+            st.markdown(f"**🔁 {len(mal)} reporte(s) en audio con el tema equivocado**")
+            st.caption("Por ejemplo, una noticia del empleo en EE. UU. que quedó bajo «Apple». Se rehacen bajo la empresa "
+                       "nombrada en el titular o, si no nombra ninguna, bajo el país o mercado (con audio nuevo).")
+            if st.button(f"Corregir los {len(mal)} reportes", key="act_corregir_reportes"):
+                with st.spinner("Rehaciendo los reportes con su audio..."):
+                    hechos, errores = corregir_reportes(datos.get("events", []), reportes)
+                refrescar_sitio()
+                _flash("warning" if errores else "success",
+                       f"Se corrigieron {hechos} reporte(s)." + (" Fallaron: " + " | ".join(errores) if errores else ""))
+                st.rerun()
     faltan = noticias_sin_reporte(datos.get("events", []), reportes)
     if not faltan:
         st.caption("🎧 Todas las noticias publicadas tienen su reporte en audio.")

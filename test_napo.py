@@ -762,7 +762,8 @@ def test_reporte_desde_noticia():
     assert "economía argentina" in guion and "alcista" not in guion and "sesenta y un millones" in guion
     from napo_componentes import reporte_html
     assert "Economía argentina" in reporte_html(dict(rep, creado="2026-12-03T15:00:00+00:00"), "cabeza")
-    assert reporte_desde_noticia({**ev, "related_tickers": ["YPF"]})["ticker"] == "YPF"
+    assert reporte_desde_noticia({**ev, "related_tickers": ["YPF"]})["ticker"] == "ARG"  # no nombra a YPF: va al país
+    assert reporte_desde_noticia({**ev, "scope": "empresa", "related_tickers": ["YPF"]})["ticker"] == "YPF"
     assert reporte_desde_noticia({**ev, "countries": ["Estados Unidos"]})["ticker"] == "GLOBAL"
     # ya tiene reporte si hay uno con el mismo titular (sin importar mayúsculas ni espacios)
     assert noticias_sin_reporte([ev], [{"titular": "el bcra compró  US$61 millones"}]) == []
@@ -1224,3 +1225,22 @@ def test_shorts_usan_la_clave_privada(monkeypatch):
     assert napo_basedatos.conexion("t", privada=True)[1]["apikey"] == "sb_secret_priv"
     claves.pop("SUPABASE_API_KEY")
     assert napo_basedatos.conexion("t", privada=True)[1]["apikey"] == "sb_publishable_pub"  # sin la privada, como antes
+
+
+def test_tema_del_reporte():
+    from napo_reporte_noticia import reportes_a_corregir, ticker_de_noticia
+    empleo = {"title": "EE. UU. perdió 6.000 empleos en noviembre", "scope": "global", "countries": ["Estados Unidos"],
+              "related_tickers": ["AAPL", "SPY"]}
+    nvidia = {"title": "Las acciones de Nvidia cayeron más de 6%", "scope": "empresa", "countries": ["Estados Unidos"],
+              "related_tickers": ["AMD", "AVGO", "NVDA"]}
+    riesgo = {"title": "Hoy, viernes 4/12: el riesgo país bajó y los ADR argentinos rebotaron", "scope": "pais",
+              "countries": ["Argentina"], "related_tickers": ["BMA", "GGAL"]}
+    ypf = {"title": "YPF anunció una inversión", "scope": "empresa", "countries": ["Argentina"], "related_tickers": ["YPF"]}
+    assert ticker_de_noticia(empleo) == "EEUU"       # no Apple
+    assert ticker_de_noticia(nvidia) == "NVDA"       # la nombrada, no la primera de la lista
+    assert ticker_de_noticia(riesgo) == "ARG"
+    assert ticker_de_noticia(ypf) == "YPF"
+    mal = reportes_a_corregir([empleo, nvidia, ypf], [{"titular": empleo["title"], "ticker": "AAPL"},
+                                                      {"titular": nvidia["title"], "ticker": "AMD"},
+                                                      {"titular": ypf["title"], "ticker": "YPF"}])
+    assert [r["ticker"] for _, r in mal] == ["AAPL", "AMD"]
