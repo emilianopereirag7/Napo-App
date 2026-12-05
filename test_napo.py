@@ -1038,9 +1038,9 @@ def test_piezas_estilo_app():
 
 def test_indices_del_dia():
     from napo_componentes import indices_html
-    precios = _precios_falsos(["^MERV", "^GSPC", "^IXIC", "^DJI", "CL=F", "GC=F"], ruedas=22)
+    precios = _precios_falsos(["^MERV", "^GSPC", "^IXIC", "^DJI", "CL=F", "GC=F", "EWZ", "^VIX"], ruedas=22)
     h = indices_html(precios)
-    assert h.count('class="napo-ix ') == 6 and "Nasdaq" in h and "Dow Jones" in h and "<svg" in h
+    assert h.count('class="napo-ix ') == 8 and "EWZ" in h and "VIX" in h  # los que no tienen datos no aparecen and "Nasdaq" in h and "Dow Jones" in h and "<svg" in h
     assert indices_html(None) == ""
 
 

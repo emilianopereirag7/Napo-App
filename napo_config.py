@@ -170,7 +170,18 @@ INDICES_MARQUESINA = [
     ("Oro", "GC=F", "US$ ", 0),
 ]
 
-SIMBOLOS_TODOS = [a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
+# Más índices y ETF de referencia, solo para las tarjetas de «Índices del día» en Mercado (no van en la cinta)
+INDICES_EXTRA = [
+    ("Bovespa (Brasil)", "^BVSP", "", 0),
+    ("Russell 2000", "^RUT", "", 0),
+    ("VIX (volatilidad)", "^VIX", "", 2),
+    ("EWZ · ETF Brasil", "EWZ", "US$ ", 2),
+    ("EEM · ETF emergentes", "EEM", "US$ ", 2),
+    ("Bitcoin", "BTC-USD", "US$ ", 0),
+]
+
+SIMBOLOS_TODOS = ([a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
+                  + [i[1] for i in INDICES_EXTRA])
 
 # Dólares del panel cambiario: (etiqueta, "casa" en DolarApi)
 DOLARES_PANEL = [

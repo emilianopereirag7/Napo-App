@@ -642,9 +642,9 @@ def movers_html(items: list) -> str:
 
 def indices_html(precios) -> str:
     """«Índices del día»: tarjetas con el valor, la variación y el minigráfico del último mes (solo datos reales)."""
-    from napo_config import INDICES_MARQUESINA
+    from napo_config import INDICES_EXTRA, INDICES_MARQUESINA
     tarjetas = ""
-    for nombre, simbolo, prefijo, decimales in INDICES_MARQUESINA:
+    for nombre, simbolo, prefijo, decimales in INDICES_MARQUESINA + INDICES_EXTRA:
         df = serie_activo(precios, simbolo)
         r = resumen_serie(df)
         if not r:
