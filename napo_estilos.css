@@ -2166,3 +2166,11 @@ a.napo-red:hover { background: #4058F2; color: #FFFFFF !important; transform: tr
 .napo-redes.tarjeta .napo-redes-t { font-size: 18px; }
 /* tarjetas de dólares: el «$» y el número siempre en el mismo renglón (achica la letra si la tarjeta es angosta) */
 .napo-kpi-grid .napo-card-value { white-space: nowrap !important; font-size: clamp(21px, 2.1vw, 30px) !important; }
+/* la letra del valor se ajusta al ancho real de cada tarjeta: nunca se corta */
+.napo-kpi-grid .napo-card { container-type: inline-size; min-width: 0; }
+.napo-kpi-grid .napo-card-value { font-size: 22px !important; overflow: hidden; text-overflow: clip; }
+@supports (font-size: 1cqw) { .napo-kpi-grid .napo-card-value { font-size: clamp(16px, 14.5cqw, 30px) !important; } }
+@supports (font-size: 1cqw) {
+    .napo-kpi-grid .napo-card-value { font-size: clamp(16px, 16cqw, 30px) !important; }
+    .napo-kpi-grid .napo-card-sub { white-space: nowrap; font-size: clamp(10.5px, 9.2cqw, 13.5px) !important; overflow: hidden; }
+}
