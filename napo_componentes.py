@@ -229,7 +229,7 @@ def canal_retorno_html(variante: str = "normal") -> str:
     )
 
 
-APP_URL_POR_DEFECTO = "https://lepofinanzas.streamlit.app"
+APP_URL_POR_DEFECTO = "https://lepofinanzas.com.ar"  # dominio propio: Cloudflare redirige a lepofinanzas.streamlit.app
 
 
 def url_app() -> str:
