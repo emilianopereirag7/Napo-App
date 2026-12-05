@@ -293,7 +293,8 @@ def boton_link_html(texto: str, url: str) -> str:
 ALTO_REPRODUCTOR = 150  # px del marco del reproductor (entra en celulares desde 320 px de ancho)
 
 
-def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio") -> str:
+def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio",
+                      autoplay: bool = False) -> str:
     """Reproductor compacto: portada, título, barra de progreso y controles. Todo texto va escapado.
 
     `impacto` se ignora: Lepo no califica activos (queda el parámetro para no romper llamadas viejas).
@@ -364,15 +365,17 @@ function seek(e){{const r=bar.getBoundingClientRect();const x=(e.touches?e.touch
 if(isFinite(a.duration))a.currentTime=Math.min(1,Math.max(0,x/r.width))*a.duration}}
 bar.addEventListener('click',seek);bar.addEventListener('touchstart',seek,{{passive:true}});
 try{{window.frameElement.title='Reproductor de audio: {html.escape(titular, quote=True)}'}}catch(e){{}}
+{"a.play().catch(()=>{});" if autoplay else ""}
 </script></body></html>"""
 
 
-def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio"):
-    """Reproductor compacto dentro de un marco de alto fijo."""
+def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio",
+                      autoplay: bool = False):
+    """Reproductor compacto dentro de un marco de alto fijo. autoplay=True cuando aparece porque la persona tocó ▶."""
     import base64
 
     contenido = base64.b64encode(audio).decode("ascii")
-    st.components.v1.html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo), height=ALTO_REPRODUCTOR)
+    st.components.v1.html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo, autoplay), height=ALTO_REPRODUCTOR)
 
 
 def simbolo_tradingview(yahoo: str) -> str:

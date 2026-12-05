@@ -115,11 +115,11 @@ def render_reportes(lista, prefijo: str):
                 if st.session_state.get(clave):
                     audio = obtener_audio(rep["id"])
                     if audio:
-                        reproductor_audio(audio, str(rep.get("ticker", "")), "Escuchá este reporte", subtitulo="Reporte en audio")
+                        reproductor_audio(audio, str(rep.get("ticker", "")), "Escuchá este reporte", subtitulo="Reporte en audio", autoplay=True)
                     else:
                         st.caption("No pudimos cargar el audio de este reporte. Probá de nuevo en unos minutos.")
                 else:
-                    st.button("🎧 Escuchar · menos de 2 min", key=f"btn_{clave}", on_click=_marcar_audio,
+                    st.button("Escuchar este reporte · menos de 2 min", key=f"btn_{clave}", on_click=_marcar_audio,
                               args=(clave, rep["id"], rep["ticker"]))
             analisis = reporte_html(rep, "analisis")
             if analisis:
@@ -1181,7 +1181,7 @@ def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_au
             with st.spinner("Preparando la voz…"):
                 audio = audio_resumen(resumen["voz"])
             if audio:
-                reproductor_audio(audio, "HOY", titulo_audio, subtitulo=subtitulo_audio)
+                reproductor_audio(audio, "HOY", titulo_audio, subtitulo=subtitulo_audio, autoplay=True)
             else:
                 st.caption("No pudimos generar la voz ahora. El resumen está escrito arriba; probá el audio en unos minutos.")
         else:
@@ -1197,7 +1197,7 @@ def _eventos_publicados() -> list[dict]:
 def _bloque_resumen_dia(precios, dolares, riesgo_pais):
     """«El mercado hoy, en un minuto»: texto con datos reales y, a pedido, el audio."""
     _tarjeta_resumen(armar_resumen(precios, dolares, riesgo_pais, _eventos_publicados()), "resumen_dia",
-                     "🎧 El mercado hoy, en un minuto", "🎧 Escuchar el resumen · 1 minuto",
+                     "🎧 El mercado hoy, en un minuto", "Escuchar el resumen · 1 minuto",
                      "Escuchá el resumen del día", "Resumen del día")
 
 
@@ -1210,7 +1210,7 @@ def _bloque_resumen_mis_activos(tickers: list[str], precios):
         dolares, riesgo = None, None
     _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados(), dolares=dolares, riesgo_pais=riesgo),
                      "resumen_mis",
-                     "🎧 Tus activos hoy", "🎧 Escuchar tus activos · 30 segundos",
+                     "🎧 Tus activos hoy", "Escuchar tus activos · 30 segundos",
                      "Escuchá tus activos de hoy", "Tus activos",
                      fuentes="Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.")
 
@@ -1226,7 +1226,6 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     if tickers_seguidos:  # quien ya armó su lista la ve apenas entra
         with st.container(key="inicio_mis"):
             _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
-    st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
     video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
     if video:
         with st.expander("▶️ Mirá cómo funciona Lepo (1 minuto)", expanded=False):
@@ -1260,6 +1259,8 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             _form_agregar("inicio")
         _bloque_agenda(tickers_seguidos)  # «Próximos días»: al final, es lo menos urgente
 
+    st.markdown(titulo_app("¿Cómo funciona Lepo?"), unsafe_allow_html=True)
+    st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
     st.markdown(titulo_app("🎓 Aprendé en un minuto"), unsafe_allow_html=True)
     st.markdown(aprende_html(APRENDE), unsafe_allow_html=True)
     videos = leer_videos(secreto("VIDEOS_APRENDER"))  # Secret: «Título | link de YouTube | canal», un renglón por video

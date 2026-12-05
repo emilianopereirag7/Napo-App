@@ -623,11 +623,11 @@ def _audio_noticia(evento: dict, lugar: str):
             audio = audio_resumen(texto_voz_noticia(evento))
         if audio:
             portada = (evento.get("related_tickers") or ["LEPO"])[0]  # logo del activo, si la noticia tiene uno
-            reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio")
+            reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio", autoplay=True)
         else:
             st.caption("No pudimos generar la voz ahora. La noticia está escrita arriba; probá el audio en unos minutos.")
     else:
-        st.button("🎧 Escuchar esta noticia", key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
+        st.button("Escuchar esta noticia", key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
 
 
 def _render_detalle(evento: dict):
@@ -918,8 +918,9 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     )
 
 
-def _render_evento_compacto(evento: dict, seguidos: set[str] | None = None):
+def _render_evento_compacto(evento: dict, seguidos: set[str] | None = None, lugar: str = "cmp"):
     st.markdown(_nota_html(evento, "compacta"), unsafe_allow_html=True)
+    _audio_noticia(evento, lugar)
 
 
 def render_actualidad_de_activos(tickers: list[str], con_titulo: bool = True):
@@ -1023,6 +1024,7 @@ def render_ultimas_noticias(limite: int = 3):
     if not de_hoy:
         st.caption("Todavía no hay noticias de hoy: estas son las últimas publicadas (cada una dice de qué día es).")
     st.markdown(_nota_html(lista[0], "destacada"), unsafe_allow_html=True)
+    _audio_noticia(lista[0], "ini")
     _botones_importancia(lista[0])
     resto = lista[1:]
     if resto:
@@ -1030,6 +1032,7 @@ def render_ultimas_noticias(limite: int = 3):
         for col, evento in zip(cols, resto):
             with col:
                 st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
+                _audio_noticia(evento, "ini")
                 _botones_importancia(evento)
     st.caption("Cada noticia muestra su fuente y su estado de verificación. La evolución de cada hecho está en Actualidad.")
 
@@ -1150,12 +1153,12 @@ def _noticiero(eventos: list[dict]):
             with st.spinner("Preparando la voz…"):
                 audio = audio_resumen(texto)
             if audio:
-                reproductor_audio(audio, "LEPO", titulo.replace("🎧 ", ""), subtitulo=f"{len(noticias)} noticias en audio")
+                reproductor_audio(audio, "LEPO", titulo.replace("🎧 ", ""), subtitulo=f"{len(noticias)} noticias en audio", autoplay=True)
             else:
                 st.caption("No pudimos generar la voz ahora. Las noticias están escritas abajo; probá el audio en unos minutos.")
         else:
             cuantas = "la noticia" if len(noticias) == 1 else f"las {len(noticias)} noticias"
-            st.button(f"🎧 Escuchar {cuantas} · {minutos} min aprox.", key="noticiero_btn", on_click=_cb_noticiero,
+            st.button(f"Escuchar {cuantas} · {minutos} min aprox.", key="noticiero_btn", on_click=_cb_noticiero,
                       args=(clave,), type="primary", use_container_width=True)
 
 

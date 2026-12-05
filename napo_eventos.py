@@ -72,6 +72,21 @@ def id_visitante() -> str:
     return ss["_visitante"]
 
 
+# En computadora, la rueda del mouse desliza de costado los carruseles (Aprendé, Videos, Próximos resultados, Índices)
+# cuando el puntero está encima. Se instala una sola vez en la página; no cambia ningún dato.
+_JS_RUEDA = r"""
+try{(function(){const w=window.parent; if(w.__lepoRueda) return; w.__lepoRueda=1;
+w.document.addEventListener('wheel',function(e){
+  const c=e.target.closest&&e.target.closest('.napo-aps,.napo-vids,.napo-res-cards,.napo-ixs,.napo-movers');
+  if(!c||Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+  const max=c.scrollWidth-c.clientWidth; if(max<=0) return;
+  if((e.deltaY>0&&c.scrollLeft>=max-1)||(e.deltaY<0&&c.scrollLeft<=0)) return;  /* en los bordes, la página sigue bajando */
+  c.scrollLeft+=e.deltaY; e.preventDefault();
+},{passive:false});
+})();}catch(e){}
+"""
+
+
 def ajustes_del_navegador():
     """Marco oculto que, en cada carga, deja la página en castellano (lang="es-AR", para que los lectores de
     pantalla no lean con pronunciación inglesa) y, si es un visitante nuevo, guarda su cookie anónima."""
@@ -98,7 +113,7 @@ def ajustes_del_navegador():
                 "<script>try{" + cookie
                 + "const d=window.parent.document; d.documentElement.lang='es-AR';"
                 + "window.frameElement.title='Ajustes de la página'; window.frameElement.setAttribute('aria-hidden','true');"
-                + "window.frameElement.tabIndex=-1;}catch(e){}</script>",
+                + "window.frameElement.tabIndex=-1;}catch(e){}" + _JS_RUEDA + "</script>",
                 height=0,
             )
     except Exception:
