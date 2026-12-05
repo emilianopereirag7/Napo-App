@@ -1296,8 +1296,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     with col_dest:
         if not mercado.empty:
             _bloque_destacados(mercado, precios)
-        if not tickers_seguidos:
-            _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
+        # «Lo que más se operó» ya está en la solapa «Volumen» de arriba: no se repite (así las dos columnas quedan parejas)
         with st.popover("➕ Seguir un activo", use_container_width=True):
             _form_agregar("inicio")
 

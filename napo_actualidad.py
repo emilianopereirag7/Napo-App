@@ -922,7 +922,7 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     chip = (f'<span class="napo-chip {clase_estado}">{html.escape(etiqueta_estado)}</span>'
             if estado in ESTADOS_VISIBLES_PUBLICO else "")
     titulo = html.escape(str(evento.get("title", "Sin título")))
-    bajada = html.escape(_bajada(evento.get("summary", ""), 220 if modo == "destacada" else 150))
+    bajada = html.escape(_bajada(evento.get("summary", ""), 340 if modo == "destacada" else 150))
 
     if modo == "compacta":
         logos = "".join(logo_link_html(t, 24) for t in tickers[:3]) + "".join(
@@ -1081,13 +1081,16 @@ def render_ultimas_noticias(limite: int = 3):
         st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
         _audio_noticia(lista[0], "ini")
         _botones_importancia(lista[0])
+        if resto:  # en la columna de la principal, así no queda un hueco al lado de las secundarias
+            st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
     if resto:
         with col_resto:  # las siguientes, más chicas, una abajo de la otra
             for evento in resto:
                 st.markdown(_nota_html(_en_portada(evento), "compacta"), unsafe_allow_html=True)
                 _audio_noticia(evento, "ini")
                 _botones_importancia(evento)
-    st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
+    if not resto:
+        st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
 
 
 def _mostrar_demo():
