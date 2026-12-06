@@ -158,6 +158,7 @@ with st.container(key="navprincipal"):
         seccion = st.radio("Menú", SECCIONES, index=SECCIONES.index(seccion_inicial), horizontal=True, key="seccion", label_visibility="collapsed")
 seccion = seccion if seccion in SECCIONES else "Inicio"
 if st.session_state.get("_ultima_seccion") not in (None, seccion):  # cambió de sección: la página vuelve arriba
+    st.session_state.pop("_dia_pedido", None)  # el resumen de un día (?dia=) se olvida al cambiar de sección
     st.session_state["_subir_arriba"] = st.session_state.get("_subir_n", 0) + 1
     st.session_state["_subir_n"] = st.session_state["_subir_arriba"]
 st.session_state["_ultima_seccion"] = seccion

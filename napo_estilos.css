@@ -2412,3 +2412,17 @@ html body .stApp .st-key-tip_app { gap: 6px; }
 html body .stApp [class*="st-key-compres_"] a.napo-wa-resumen { margin-top: 0; min-height: 44px; padding: 8px 14px; }
 html body .stApp [class*="st-key-compres_"] [data-testid="stDownloadButton"] button { min-height: 44px; border-radius: 14px; font-weight: 700; }
 html body .stApp [class*="st-key-compres_"] [data-testid="stHorizontalBlock"] { gap: 10px; }
+/* Inicio · dólares y movimientos: los dos botones de abajo («¿Tantos dólares?» y «Seguir un activo») del mismo alto y a la misma altura */
+html body .stApp .st-key-ini_fila_par .napo-glosario { margin-top: 0; }
+html body .stApp .st-key-ini_fila_par .napo-glosario summary { min-height: 46px; box-sizing: border-box; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 14px; }
+html body .stApp .st-key-ini_fila_par .napo-glosario summary::after { float: none; margin-left: 8px; }
+html body .stApp .st-key-ini_fila_par [data-testid="stPopover"] button { min-height: 48px; border-radius: 14px; }
+html body .stApp .st-key-ini_fila_par [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > :last-child { margin-top: auto; }
+html body .stApp .st-key-ini_fila_par [data-testid="stMarkdownContainer"]:has(> .napo-glosario) { margin-bottom: 0 !important; }
+/* Archivo de resúmenes: «Ver el resumen del viernes 4/12» y navegación entre días (dic-2026) */
+a.napo-dia-link { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; margin: 8px 8px 0 0; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text) !important; font-weight: 600; font-size: 14px;
+    text-decoration: none !important; }
+@media (hover: hover) { a.napo-dia-link:hover { border-color: var(--klein, #4058F2); } }
+.napo-dia-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }

@@ -1178,6 +1178,14 @@ def tab_feedback(url: str):
 
 def tab_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     """Solapa de inicio: portada con propuesta de valor y dos columnas (noticias a la izquierda, mercado a la derecha)."""
+    if "dia" in st.query_params:  # link fijo de un día: se recuerda en la sesión (al cambiar de sección se olvida)
+        st.session_state["_dia_pedido"] = str(st.query_params.get("dia", ""))[:10]
+        try:
+            del st.query_params["dia"]
+        except Exception:
+            pass
+    if st.session_state.get("_dia_pedido") and _pagina_dia(st.session_state["_dia_pedido"]):
+        return
     _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais)
 
 
@@ -1267,7 +1275,7 @@ def _cb_pedir_audio(clave: str, detalle: str):
 
 
 def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_audio: str, subtitulo_audio: str,
-                     fuentes: str | None = None):
+                     fuentes: str | None = None, fecha=None):
     """Tarjeta de resumen (texto con datos reales) con su audio a pedido. Se usa en Inicio y en Mis activos."""
     if not resumen["frases"]:
         return
@@ -1275,6 +1283,8 @@ def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_au
     precargar_audio(resumen["voz"])  # se prepara en segundo plano: al tocar ▶ ya está
     with st.container(key=key):
         extra = {"fuentes": fuentes} if fuentes else {}
+        if fecha:  # un día archivado: no es «Actualizado ahora»
+            extra["bajada"] = "Así lo contamos ese día, con los datos de ese momento"
         st.markdown(resumen_html(resumen["frases"], titulo, **extra), unsafe_allow_html=True)
         if st.session_state.get(pedido):
             with st.spinner("Preparando la voz…"):
@@ -1286,11 +1296,13 @@ def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_au
         else:
             st.button(boton, key=f"{key}_escuchar", on_click=_cb_pedir_audio, args=(pedido, subtitulo_audio.lower()),
                       type="primary", use_container_width=True)
-        if key == "resumen_dia":  # el resumen del día, listo para mandar a un grupo o subir a historias
+        if key in ("resumen_dia", "resumen_hist"):  # el resumen, listo para mandar a un grupo o subir a historias
             from datetime import datetime as _dt
 
             from napo_imagen import botones_compartir_resumen
-            botones_compartir_resumen(titulo.replace("🎧 ", ""), resumen["frases"], key, _dt.now(TZ_ARG))
+            cuando = _dt.combine(fecha, _dt.min.time()) if fecha else _dt.now(TZ_ARG)
+            botones_compartir_resumen(titulo.replace("🎧 ", ""), resumen["frases"], key, cuando,
+                                      consulta=f"dia={cuando.date().isoformat()}")
 
 
 def noticias_nuevas_de(tickers: list[str], eventos: list[dict], desde: str = "") -> list[dict]:
@@ -1334,10 +1346,58 @@ def _eventos_publicados() -> list[dict]:
 
 
 def _bloque_resumen_dia(precios, dolares, riesgo_pais):
-    """«El mercado hoy, en un minuto»: texto con datos reales y, a pedido, el audio."""
-    _tarjeta_resumen(armar_resumen(precios, dolares, riesgo_pais, _eventos_publicados()), "resumen_dia",
-                     "🎧 El mercado hoy, en un minuto", "Escuchar el resumen · 1 minuto",
+    """«El mercado hoy, en un minuto»: texto con datos reales y, a pedido, el audio. Se archiva para su link fijo."""
+    from datetime import datetime as _dt
+
+    import napo_resumenes
+    resumen = armar_resumen(precios, dolares, riesgo_pais, _eventos_publicados())
+    titulo = "🎧 El mercado hoy, en un minuto"
+    _tarjeta_resumen(resumen, "resumen_dia", titulo, "Escuchar el resumen · 1 minuto",
                      "Escuchá el resumen del día", "Resumen del día")
+    ahora = _dt.now(TZ_ARG)
+    if resumen["frases"]:
+        napo_resumenes.guardar_en_segundo_plano(ahora, "El mercado hoy, en un minuto", resumen["frases"], resumen["voz"])
+    anterior = napo_resumenes.vecino(ahora.date())
+    if anterior:
+        st.markdown(f'<a class="napo-dia-link" href="?dia={anterior.isoformat()}&ref=lepo" target="_self">'
+                    f'📅 Ver el resumen del {fecha_corta(anterior)}</a>', unsafe_allow_html=True)
+
+
+_DIAS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+_MESES_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
+             "diciembre"]
+
+
+def fecha_corta(d) -> str:
+    """«viernes 4/12»."""
+    return f"{_DIAS_ES[d.weekday()]} {d.day}/{d.month}"
+
+
+def _pagina_dia(pedido: str) -> bool:
+    """`?dia=AAAA-MM-DD`: el resumen guardado de ese día, con audio, compartir y días vecinos. True si se mostró."""
+    import napo_resumenes
+    dia = napo_resumenes.fecha_valida(pedido)
+    if not dia:
+        st.session_state.pop("_dia_pedido", None)
+        return False
+    guardado = napo_resumenes.leer(dia)
+    if not guardado or not guardado["frases"]:
+        st.info(f"Todavía no tenemos guardado el resumen del {fecha_corta(dia)}. Te dejamos lo de hoy.")
+        st.session_state.pop("_dia_pedido", None)
+        return False
+    titulo = f"El mercado el {_DIAS_ES[dia.weekday()]} {dia.day} de {_MESES_ES[dia.month - 1]}"
+    resumen = {"frases": guardado["frases"], "voz": guardado["voz"] or " ".join(t for _, t in guardado["frases"])}
+    _tarjeta_resumen(resumen, "resumen_hist", f"🎧 {titulo}", "Escuchar ese día · 1 minuto",
+                     titulo, "Resumen del día", fecha=dia)
+    antes, despues = napo_resumenes.vecino(dia), napo_resumenes.vecino(dia, antes=False)
+    links = []
+    if antes:
+        links.append(f'<a class="napo-dia-link" href="?dia={antes.isoformat()}&ref=lepo" target="_self">← {fecha_corta(antes)}</a>')
+    links.append('<a class="napo-dia-link" href="?s=inicio&ref=lepo" target="_self">Ir a lo de hoy</a>')
+    if despues:
+        links.append(f'<a class="napo-dia-link" href="?dia={despues.isoformat()}&ref=lepo" target="_self">{fecha_corta(despues)} →</a>')
+    st.markdown(f'<div class="napo-dia-nav">{"".join(links)}</div>', unsafe_allow_html=True)
+    return True
 
 
 def _cuando_rueda() -> str:

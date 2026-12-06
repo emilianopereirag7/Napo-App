@@ -306,10 +306,11 @@ def texto_para_compartir(titulo: str, frases: list, enlace: str) -> str:
     return "\n".join(lineas)[:1400] + f"\n\nEscuchalo en Lepo: {enlace}"
 
 
-def compartir_resumen_html(titulo: str, frases: list, seccion: str = "inicio") -> str:
-    """Botón «Mandalo por WhatsApp» con el resumen entero escrito (es lo que más circula en grupos)."""
+def compartir_resumen_html(titulo: str, frases: list, consulta: str = "s=inicio") -> str:
+    """Botón «Mandalo por WhatsApp» con el resumen entero escrito (es lo que más circula en grupos).
+    `consulta`: a dónde lleva el link (por defecto Inicio; el resumen del día lleva a su página fija, `dia=AAAA-MM-DD`)."""
     from urllib.parse import quote
-    enlace = f"{url_app()}/?s={seccion}&utm_source=whatsapp&utm_campaign=resumen"
+    enlace = f"{url_app()}/?{consulta}&utm_source=whatsapp&utm_campaign=resumen"
     texto = texto_para_compartir(titulo, frases, enlace)
     return (f'<a class="napo-wa-resumen" href="https://wa.me/?text={html.escape(quote(texto), quote=True)}" target="_blank" '
             f'rel="noopener noreferrer" aria-label="Mandar el resumen por WhatsApp"><span>{ICONO_WHATSAPP}</span>'

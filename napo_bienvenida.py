@@ -15,7 +15,7 @@ from napo_componentes import LOGO_SVG
 from napo_formatos import fmt_numero
 
 COOKIE = "napo_bienvenida"
-_PARAMETROS_DIRECTOS = ("s", "n", "r", "mis", "cocina")
+_PARAMETROS_DIRECTOS = ("s", "n", "r", "mis", "cocina", "dia")
 
 
 def corresponde() -> bool:

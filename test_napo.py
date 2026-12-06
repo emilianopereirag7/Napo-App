@@ -1472,3 +1472,18 @@ def test_imagen_para_historias():
     assert limpiar("🎧 Dólar a $ 1.510") == "Dólar a $ 1.510"
     png = imagen_resumen("🎧 El mercado hoy", [("Bolsa", "El Merval sube 1%."), ("Dólar", "MEP a $ 1.500.")], datetime(2026, 12, 4))
     assert Image.open(BytesIO(png)).size == (1080, 1920)
+
+
+def test_archivo_de_resumenes(monkeypatch):
+    from datetime import date, datetime
+
+    import napo_resumenes as nr
+    assert nr.fecha_valida("2026-12-04") == date(2026, 12, 4) and nr.fecha_valida("x") is None and nr.fecha_valida("1990-01-01") is None
+    assert nr.vale_guardar([("Bolsa", "x")], datetime(2026, 12, 4)) and not nr.vale_guardar([("Bolsa", "x")], datetime(2026, 12, 5))
+    assert not nr.vale_guardar([("Última noticia", "x")], datetime(2026, 12, 4))
+    llamadas = []
+    monkeypatch.setattr(nr, "_pedir", lambda *a, **k: llamadas.append((a, k)) or [])
+    nr._ULTIMO.clear(); nr._CACHE.clear()
+    assert nr.guardar_en_segundo_plano(datetime(2026, 12, 4, 15), "t", [("Bolsa", "sube")], "voz")
+    assert not nr.guardar_en_segundo_plano(datetime(2026, 12, 4, 15), "t", [("Bolsa", "sube")], "voz")  # mismo texto: no repite
+    assert nr.leer(date(2026, 12, 4)) is None and nr.vecino(date(2026, 12, 4)) is None

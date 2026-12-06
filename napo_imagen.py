@@ -129,7 +129,7 @@ def _png_cacheado(titulo: str, frases: tuple, dia: str) -> bytes:
     return _hacer(titulo, frases, dia)
 
 
-def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: datetime):
+def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: datetime, consulta: str = "s=inicio"):
     """«Mandalo por WhatsApp» (texto) y «Imagen para historias» (PNG vertical), uno al lado del otro."""
     import streamlit as st
 
@@ -137,7 +137,7 @@ def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: dat
     with st.container(key=f"compres_{clave}"):
         c1, c2 = st.columns(2)
         with c1:
-            st.markdown(compartir_resumen_html(titulo, frases), unsafe_allow_html=True)
+            st.markdown(compartir_resumen_html(titulo, frases, consulta), unsafe_allow_html=True)
         with c2:
             try:
                 png = _png_cacheado(titulo, tuple((str(a), str(b)) for a, b in frases), cuando.date().isoformat())

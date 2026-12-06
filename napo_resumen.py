@@ -315,14 +315,16 @@ def precargar_reportes(ids: list) -> None:
 
 
 def resumen_html(frases: list[tuple[str, str]], titulo: str = "🎧 El mercado hoy, en un minuto",
-                 fuentes: str = "Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.") -> str:
+                 fuentes: str = "Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.",
+                 bajada: str | None = None) -> str:
     filas = "".join(
         f'<div class="napo-resumen-fila"><span>{html.escape(t)}</span><p>{html.escape(x)}</p></div>' for t, x in frases
     )
     ahora = datetime.now(TZ_ARG).strftime("%H:%M")
+    bajada = bajada or f"Actualizado {ahora} hs · se arma solo con datos reales"
     return (
         f'<div class="napo-resumen-cab"><div class="napo-resumen-t">{html.escape(titulo)}</div>'
-        f'<div class="napo-resumen-h">Actualizado {ahora} hs · se arma solo con datos reales</div></div>'
+        f'<div class="napo-resumen-h">{html.escape(bajada)}</div></div>'
         f'<div class="napo-resumen-cuerpo">{filas}</div>'
         f'<div class="napo-resumen-n">{html.escape(fuentes)} '
         'Datos con posible demora. Describe lo que pasó; no es una recomendación.</div>'
