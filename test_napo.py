@@ -1568,3 +1568,13 @@ def test_rendimiento_vs_dolar():
     r = rendimiento_vs_dolar(precio, dolar, 31)
     assert round(r["pesos"], 1) == 21.0 and round(r["dolar"], 1) == 10.0 and round(r["en_dolares"], 1) == 10.0
     assert rendimiento_vs_dolar(precio.iloc[-10:], dolar, 31) is None
+
+
+def test_precio_en_dolares():
+    import pandas as pd
+
+    from napo_paginas import en_dolares
+    precio = pd.Series([1000.0, 1100.0, 1210.0], index=pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-04"]))
+    dolar = pd.Series([1000.0, 1100.0], index=pd.to_datetime(["2026-12-01", "2026-12-03"]))
+    r = en_dolares(precio, dolar)
+    assert list(r.round(3)) == [1.0, 1.1, 1.1]  # el 2/12 usa el dólar del 1/12; el 4/12, el del 3/12

@@ -1122,6 +1122,22 @@ def _distribucion_html(titulo: str, partes: list) -> str:
             f'<div class="napo-dist-barra" role="img" aria-label="{html.escape(titulo)}">{barra}</div>{filas}</div>')
 
 
+def en_dolares(precio: pd.Series, dolar: pd.Series) -> pd.Series:
+    """Precio en pesos dividido por el dólar de ese día (o el último anterior con dato)."""
+    precio = precio.dropna()
+    if precio.empty or dolar is None or dolar.dropna().empty:
+        return pd.Series(dtype=float)
+    indice = pd.to_datetime(precio.index)
+    if getattr(indice, "tz", None) is not None:
+        indice = indice.tz_localize(None)
+    dia = indice.normalize()
+    cotiz = dolar.dropna().sort_index()
+    cotiz.index = pd.to_datetime(cotiz.index).normalize()
+    alineado = cotiz.reindex(cotiz.index.union(dia)).ffill().reindex(dia)
+    salida = pd.Series(precio.values / alineado.values, index=precio.index)
+    return salida.replace([float("inf")], float("nan")).dropna()
+
+
 def _bloque_lista_en_numeros(tickers: list[str]):
     """«¿Cómo les fue a tus activos?»: cada activo con su propio rendimiento en el período (sin montos ni pesos).
 
@@ -1129,9 +1145,13 @@ def _bloque_lista_en_numeros(tickers: list[str]):
     if len(tickers) < 2:
         return
     st.markdown(titulo_app("¿Cómo les fue a tus activos?"), unsafe_allow_html=True)
-    col_per, col_sel = st.columns([1, 2], vertical_alignment="bottom")
+    col_per, col_mon, col_sel = st.columns([1, 1, 1.6], vertical_alignment="bottom")
     with col_per:
         periodo = selector_pildoras("Período", list(PERIODOS_LISTA), "lista_periodo", "3M")
+    with col_mon:
+        ccl = historial_dolares()
+        monedas = ["En pesos", "En dólares CCL"] if not ccl.empty and "CCL" in ccl else ["En pesos"]
+        moneda = selector_pildoras("Medido", monedas, "lista_moneda", "En pesos")
     with col_sel:
         elegidos = st.multiselect("Elegí qué activos ver", tickers[:15], default=tickers[:6], key="lista_elegidos",
                                   format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}", placeholder="Elegí uno o más")
@@ -1148,6 +1168,9 @@ def _bloque_lista_en_numeros(tickers: list[str]):
         dias = PERIODOS_LISTA[periodo]
         desde = pd.Timestamp(year=fin.year, month=1, day=1) if dias is None else fin - pd.Timedelta(days=dias)
         series = {t: s_[s_.index >= desde] for t, s_ in series.items()}
+        if moneda == "En dólares CCL":
+            series = {t: en_dolares(s_, ccl["CCL"]) for t, s_ in series.items()}
+            series = {t: s_ for t, s_ in series.items() if len(s_) >= 2}
     base = rendimiento_lista(series)
     if base.empty:
         st.caption("No hay precios suficientes para este período.")
@@ -1166,7 +1189,8 @@ def _bloque_lista_en_numeros(tickers: list[str]):
         promedio = float(base["Tu lista"].iloc[-1]) - 100
         st.markdown(
             '<div class="napo-lista-panel">'
-            f'<small class="napo-lista-k">Cada activo {textos_periodo.get(periodo, "")}</small>'
+            f'<small class="napo-lista-k">Cada activo {textos_periodo.get(periodo, "")}'
+            f'{" · en dólares CCL" if moneda == "En dólares CCL" else ""}</small>'
             f'<small class="napo-lista-sub">Desde el {base.index[0].strftime("%d/%m/%Y")} · '
             f'{int((activos > 0).sum())} de {len(activos)} suben</small>'
             f'<div class="napo-rk">{barras}</div>'
@@ -1179,7 +1203,9 @@ def _bloque_lista_en_numeros(tickers: list[str]):
         serie = base[list(activos.index)] - 100  # una línea por activo, de la que mejor le fue a la que peor
         st.plotly_chart(grafico_comparacion(serie), use_container_width=True, theme=None,
                         config={"displayModeBar": False, "scrollZoom": False}, key="graf_lista")
-    st.caption("Rendimiento de cada activo en pesos, en el período elegido. No usa montos ni cantidades.")
+    st.caption(("Rendimiento de cada activo medido en dólares CCL (precio en pesos dividido por el dólar CCL de cada día)"
+                if moneda == "En dólares CCL" else "Rendimiento de cada activo en pesos")
+               + ", en el período elegido. No usa montos ni cantidades.")
     col_s, col_t = st.columns(2, gap="large")
     with col_s:
         st.markdown(_distribucion_html("Por sector", distribucion(tickers, ACTIVOS, "sector")), unsafe_allow_html=True)
