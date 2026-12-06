@@ -675,14 +675,12 @@ def tab_ranking(precios):
         st.markdown(titulo_app("Cómo vienen los índices hoy"), unsafe_allow_html=True)
         st.markdown(indices, unsafe_allow_html=True)
         st.caption("Valor y variación del día · línea: último mes · Fuente: Yahoo Finance, con posible demora.")
-    _bloque_historial_dolar()
-    _bloque_dolar_vs_inflacion()
-    _bloque_plazo_fijo()
     tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "rank_tipo", "Todos")
 
     df_rend = _filas_mercado(precios, tipo_sel)
     if df_rend.empty:
         estado_vacio("Mercado sin datos por ahora", "No pudimos traer los precios del mercado. Probá recargar en unos minutos.", "📉")
+        _bloques_pesos_y_dolar()
         return
     df_rend = df_rend.sort_values("Variación (%)", ascending=False).reset_index(drop=True)
 
@@ -734,6 +732,14 @@ def tab_ranking(precios):
         else:
             st.caption(f"{len(tabla)} {'activo' if len(tabla) == 1 else 'activos'} · tocá uno para ver su ficha.")
             st.markdown(tabla_mercado_html(tabla), unsafe_allow_html=True)
+    _bloques_pesos_y_dolar()
+
+
+def _bloques_pesos_y_dolar():
+    """Abajo de las acciones (pedido de Emiliano): dólar, dólar vs. inflación y plazo fijo."""
+    _bloque_historial_dolar()
+    _bloque_dolar_vs_inflacion()
+    _bloque_plazo_fijo()
 
 
 def _vaciar_seguimiento():
