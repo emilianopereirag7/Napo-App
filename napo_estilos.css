@@ -2299,7 +2299,7 @@ html body .stApp [class*="st-key-repcaja_"] .napo-rep-mercado { margin-bottom: 1
 html body .stApp .napo-rep-fuente2 { margin: 8px 0 6px !important; }
 
 /* Ayuda › Glosario (dic-2026) */
-.napo-glosario { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 8px; }
+.napo-glosario-pag { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 8px; }
 .napo-glo-item { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
 .napo-glo-item b { font-family: 'Manrope', 'Inter', sans-serif; font-size: 15.5px; color: var(--text); }
 .napo-glo-item p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
@@ -2311,11 +2311,8 @@ html body .stApp [class*="st-key-repcaja_"] { padding-bottom: 20px !important; }
 html body .stApp [class*="st-key-repcaja_"] .napo-share { margin-top: 6px !important; }
 /* Dólares: 5 tarjetas parejas (la última ocupa el resto de la fila, sin hueco) */
 html body .stApp .napo-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(3n+2) { grid-column: span 2; }
 @media (max-width: 640px) {
     html body .stApp .napo-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-    html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(3n+2) { grid-column: auto; }
-    html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(2n+1) { grid-column: span 2; }
 }
 
 /* Explorador › Cara a cara (dic-2026) */
@@ -2332,3 +2329,15 @@ a.napo-cc-nota, .napo-cc-nota { margin-top: 4px; font-size: 13px; line-height: 1
 a.napo-cc-nota:hover { text-decoration: underline !important; }
 .napo-cc-nota.vacia { color: var(--text-2) !important; }
 @media (max-width: 640px) { .napo-cc-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .napo-cc { padding: 10px; } .napo-cc-precio { font-size: 17px; } .napo-cc-fila { font-size: 12px; } }
+
+/* Panel de dólares como lista (dic-2026): parejo y del mismo alto que la columna de al lado */
+.napo-dol { background: var(--card); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+.napo-dol-fila { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; padding: 13px 18px; border-top: 1px solid var(--border); }
+.napo-dol-fila:first-child { border-top: 0; }
+.napo-dol-fila small { font-size: 11.5px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--text-2); }
+.napo-dol-fila b { font-family: 'Manrope', 'Inter', sans-serif; font-size: 20px; font-weight: 800; color: var(--text); text-align: right; white-space: nowrap; }
+.napo-dol-fila span { grid-column: 1 / -1; font-size: 12.5px; color: var(--text-2); margin-top: -4px; }
+.napo-dol-fila.riesgo { background: rgba(64,88,242,.06); }
+html body .stApp .napo-dol-fila { padding: 9px 16px; row-gap: 2px; }
+html body .stApp .napo-dol-fila b { font-size: 18px; }
+html body .stApp .napo-dol-fila span { margin-top: 0; font-size: 12px; }

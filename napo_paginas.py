@@ -73,7 +73,11 @@ def panel_cambiario(dolares, riesgo_pais, titulo: str = "Panel cambiario"):
     else:
         items_cambio.append(dict(label="Riesgo País", value="—", sub="Sin datos por ahora"))
     if not (dolares is None and riesgo_pais is None):
-        kpi_grid(items_cambio)
+        filas = "".join(
+            f'<div class="napo-dol-fila{" riesgo" if it["label"] == "Riesgo País" else ""}"><small>{html.escape(it["label"])}</small>'
+            f'<b>{html.escape(it["value"])}</b>' + (f'<span>{html.escape(it["sub"])}</span>' if it.get("sub") else "") + '</div>'
+            for it in items_cambio)
+        st.markdown(f'<div class="napo-dol" role="list" aria-label="Dólares y riesgo país">{filas}</div>', unsafe_allow_html=True)
 
     horas = [parse_iso(c.get("fechaActualizacion")) for c in (dolares or {}).values()]
     horas = [h for h in horas if h is not None]
@@ -1518,7 +1522,7 @@ def _glosario_completo():
     if not terminos:
         estado_vacio("No encontramos ese término", "Probá con otra palabra. Si te falta alguno, avisanos y lo sumamos.", "📘")
         return
-    st.markdown('<div class="napo-glosario">' + "".join(
+    st.markdown('<div class="napo-glosario-pag">' + "".join(
         f'<div class="napo-glo-item"><b>{html.escape(t)}</b><p>{html.escape(d)}</p></div>' for t, d in terminos) + "</div>",
         unsafe_allow_html=True)
 
