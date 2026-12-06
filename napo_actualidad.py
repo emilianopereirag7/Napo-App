@@ -727,10 +727,19 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     col_activo, col_tema = st.columns([1, 1], gap="large")
     with col_activo:
         st.markdown('<div class="napo-etiqueta">Buscar activo</div>', unsafe_allow_html=True)
-        opciones_activo = ["Todos los activos"] + list(ACTIVOS.keys())
+        # solo los activos que tienen noticias publicadas, con la cantidad
+        n_por_activo: dict[str, int] = {}
+        for e in eventos:
+            for t in {_clave_ticker(x) for x in e.get("related_tickers", [])}:
+                if t in ACTIVOS:
+                    n_por_activo[t] = n_por_activo.get(t, 0) + 1
+        opciones_activo = ["Todos los activos"] + sorted(n_por_activo, key=lambda t: (-n_por_activo[t], t))
+        clave_activo = f"actualidad_activo_{sufijo}"
+        if st.session_state.get(clave_activo) not in (None, *opciones_activo):
+            st.session_state[clave_activo] = "Todos los activos"
         activo_sel = st.selectbox(
-            "Buscar activo", opciones_activo, key=f"actualidad_activo_{sufijo}", label_visibility="collapsed",
-            format_func=lambda t: t if t == "Todos los activos" else f"{t} · {ACTIVOS[t]['nombre']}",
+            "Buscar activo", opciones_activo, key=clave_activo, label_visibility="collapsed",
+            format_func=lambda t: t if t == "Todos los activos" else f"{t} · {ACTIVOS[t]['nombre']} ({n_por_activo[t]})",
         )
     with col_tema:
         st.markdown('<div class="napo-etiqueta">Buscar por tema</div>', unsafe_allow_html=True)
@@ -757,8 +766,13 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed",
                           format_func=etiqueta) or "Todo el mercado"
     with col_sector:  # los sectores van en un desplegable: la fila de filtros queda corta
-        sector = st.selectbox("Sector", ["Todos los sectores"] + sectores, key=clave_sector, label_visibility="collapsed",
-                              format_func=lambda o: o if o == "Todos los sectores" else etiqueta(o))
+        # solo los sectores que tienen noticias, con la cantidad (así ninguno lleva a una página vacía)
+        cuantas = {x: len(filtrar_eventos(eventos, x, tickers, "")) for x in sectores}
+        con_noticias = [x for x in sectores if cuantas[x]]
+        if st.session_state.get(clave_sector) not in (None, "Todos los sectores", *con_noticias):
+            st.session_state[clave_sector] = "Todos los sectores"
+        sector = st.selectbox("Sector", ["Todos los sectores"] + con_noticias, key=clave_sector, label_visibility="collapsed",
+                              format_func=lambda o: o if o == "Todos los sectores" else f"{etiqueta(o)} ({cuantas[o]})")
     if sector != "Todos los sectores":
         filtro = sector
 
