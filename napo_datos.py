@@ -110,6 +110,82 @@ def tasas_plazo_fijo() -> list[dict]:
         return []
 
 
+RIESGO_PAIS_HIST_URL = "https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais"
+
+
+@st.cache_data(ttl=3 * 3600, show_spinner=False)
+def historial_riesgo_pais(dias: int = 800) -> pd.Series:
+    """Riesgo país diario en puntos básicos (ArgentinaDatos), últimos `dias`. Vacía si la fuente falla."""
+    try:
+        resp = requests.get(RIESGO_PAIS_HIST_URL, timeout=HTTP_TIMEOUT)
+        resp.raise_for_status()
+        datos = pd.DataFrame(resp.json())
+        datos["fecha"] = pd.to_datetime(datos["fecha"], errors="coerce")
+        datos["valor"] = pd.to_numeric(datos["valor"], errors="coerce")
+        serie = datos.dropna(subset=["fecha", "valor"]).groupby("fecha")["valor"].last().sort_index()
+        return serie[serie.index >= serie.index.max() - pd.Timedelta(days=dias)]
+    except Exception:
+        return pd.Series(dtype=float)
+
+
+FCI_DINERO_URL = "https://api.argentinadatos.com/v1/finanzas/fci/mercadoDinero/{cual}"
+# Billeteras que invierten el saldo en un fondo común de dinero: (nombre, palabras que tiene que tener el nombre del fondo)
+BILLETERAS_FCI = [
+    ("Mercado Pago", ("mercado fondo",)),
+    ("Ualá", ("ualintec",)),
+    ("Personal Pay", ("personal pay",)),
+    ("Naranja X", ("naranja",)),
+    ("Prex", ("prex",)),
+    ("Cocos", ("cocos",)),
+    ("Lemon", ("lemon",)),
+    ("Fiwind", ("fiwind",)),
+]
+
+
+def _sin_acentos(texto: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(texto).lower()) if unicodedata.category(c) != "Mn")
+
+
+def rendimiento_billeteras(ultimo: list, penultimo: list) -> list[dict]:
+    """TNA aproximada de cada billetera a partir del valor de la cuotaparte de su fondo en los dos últimos días.
+    [{nombre, fondo, tna}] de mayor a menor. Solo las que aparecen en los datos (si no está el fondo, no se muestra)."""
+    from datetime import date
+    previos = {str(f.get("fondo")): f for f in penultimo or [] if f.get("fondo")}
+    filas = []
+    for nombre, claves in BILLETERAS_FCI:
+        candidatos = [f for f in ultimo or [] if f.get("fondo") and all(k in _sin_acentos(f["fondo"]) for k in claves)]
+        candidatos.sort(key=lambda f: ("clase a" not in _sin_acentos(f["fondo"]), str(f["fondo"])))  # primero la clase A
+        for f in candidatos:
+            p = previos.get(str(f["fondo"]))
+            try:
+                v1, v0 = float(f["vcp"]), float(p["vcp"])
+                dias = (date.fromisoformat(str(f["fecha"])[:10]) - date.fromisoformat(str(p["fecha"])[:10])).days
+            except (TypeError, ValueError, KeyError):
+                continue
+            if v0 <= 0 or dias <= 0:
+                continue
+            tna = (v1 / v0 - 1) * 365 / dias * 100
+            if 0 < tna < 200:  # descarta saltos raros de un día
+                filas.append({"nombre": nombre, "fondo": str(f["fondo"]), "tna": tna})
+                break
+    return sorted(filas, key=lambda f: f["tna"], reverse=True)
+
+
+@st.cache_data(ttl=3 * 3600, show_spinner=False)
+def tasas_billeteras() -> list[dict]:
+    """Rendimiento de billeteras virtuales (fondos de dinero, CNV vía ArgentinaDatos). Vacío si la fuente falla."""
+    try:
+        datos = []
+        for cual in ("ultimo", "penultimo"):
+            resp = requests.get(FCI_DINERO_URL.format(cual=cual), timeout=HTTP_TIMEOUT)
+            resp.raise_for_status()
+            datos.append(resp.json())
+        return rendimiento_billeteras(*datos)
+    except Exception:
+        return []
+
+
 TAMANO_LOTE = 40  # símbolos por descarga: si Yahoo rechaza un lote, los demás igual se cargan
 FRESCURA_PRECIOS = 600  # segundos: pasado este tiempo, los precios se actualizan en segundo plano
 ESPERA_TRAS_FALLO = 60  # segundos sin reintentar después de que Yahoo no respondió

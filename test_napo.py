@@ -1531,4 +1531,28 @@ def test_plazo_fijo():
     assert nombre_banco("BANCO BBVA ARGENTINA S.A.") == "Banco BBVA Argentina"
     assert nombre_banco("INDUSTRIAL AND COMMERCIAL BANK OF CHINA (ARGENTINA) S.A.U.") == "ICBC"
     assert nombre_banco("BANCO CREDICOOP COOPERATIVO LIMITADO") == "Banco Credicoop"
-    assert nombre_banco("BANCO DE LA NACION ARGENTINA") == "Banco de la Nacion Argentina"
+    assert nombre_banco("BANCO DE LA NACION ARGENTINA") == "Banco de la Nación Argentina"
+
+
+def test_calculadora_de_inflacion():
+    import pandas as pd
+
+    from napo_paginas import ajustar_por_inflacion
+    inf = pd.Series([10.0, 10.0, 10.0], index=pd.period_range("2026-08", periods=3, freq="M"))
+    hoy, acum = ajustar_por_inflacion(1000, inf, pd.Period("2026-08", "M"))
+    assert round(hoy, 2) == 1210.0 and round(acum, 1) == 21.0
+    assert ajustar_por_inflacion(1000, inf, pd.Period("2026-10", "M")) is None
+
+
+def test_billeteras_y_bancos_conocidos():
+    from napo_datos import rendimiento_billeteras
+    from napo_paginas import es_banco_conocido
+    ult = [{"fondo": "Mercado Fondo - Clase A", "fecha": "2026-12-04", "vcp": 100.1},
+           {"fondo": "Ualintec Ahorro Pesos - Clase A", "fecha": "2026-12-04", "vcp": 50.05},
+           {"fondo": "Otro Fondo", "fecha": "2026-12-04", "vcp": 10}]
+    pen = [{"fondo": "Mercado Fondo - Clase A", "fecha": "2026-12-03", "vcp": 100.0},
+           {"fondo": "Ualintec Ahorro Pesos - Clase A", "fecha": "2026-12-03", "vcp": 50.0}]
+    r = rendimiento_billeteras(ult, pen)
+    assert [f["nombre"] for f in r] == ["Mercado Pago", "Ualá"] and round(r[0]["tna"], 1) == 36.5
+    assert rendimiento_billeteras([], []) == []
+    assert es_banco_conocido("BANCO DE GALICIA Y BUENOS AIRES S.A.U.") and not es_banco_conocido("BANCO MERIDIAN S.A.")

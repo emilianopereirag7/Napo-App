@@ -325,3 +325,24 @@ def grafico_dolares(df: pd.DataFrame):
         dragmode=False,
     )
     return fig
+
+
+def grafico_riesgo_pais(serie: pd.Series):
+    """Riesgo país en puntos básicos: línea con área suave."""
+    fig = go.Figure(go.Scatter(
+        x=serie.index, y=serie.values, mode="lines", name="Riesgo país",
+        line=dict(color="#4058F2", width=2.4), fill="tozeroy", fillcolor=_rgba("#4058F2", 0.08),
+        hovertemplate="<b>%{y:,.0f} pb</b><extra></extra>"))
+    bajo, alto = float(serie.min()), float(serie.max())
+    margen = max((alto - bajo) * 0.15, 20)
+    fig.update_layout(
+        height=300, margin=dict(l=56, r=16, t=16, b=28), showlegend=False,
+        paper_bgcolor=_c()["fondo_grafico"], plot_bgcolor=_c()["fondo_grafico"],
+        font=dict(family="Inter, sans-serif", color=_c()["texto2"], size=12), hovermode="x unified", separators=",.",
+        hoverlabel=dict(bgcolor=_c()["tarjeta"], bordercolor=_c()["borde"], font=dict(color=_c()["texto"], size=12)),
+        xaxis=dict(showgrid=False, linecolor=BORDER_SUBTLE, tickformat="%m/%y", hoverformat="%d/%m/%Y"),
+        yaxis=dict(gridcolor=_c()["grilla"], zeroline=False, ticksuffix=" pb", tickformat=",.0f",
+                   range=[max(0, bajo - margen), alto + margen]),
+        dragmode=False,
+    )
+    return fig

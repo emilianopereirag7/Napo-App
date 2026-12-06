@@ -23,7 +23,7 @@ from napo_contenido import (
 )
 from napo_contenido import APRENDE
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
-from napo_datos import historial_dolares, inflacion_mensual, tasas_plazo_fijo, cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
+from napo_datos import tasas_billeteras, historial_riesgo_pais, historial_dolares, inflacion_mensual, tasas_plazo_fijo, cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import noticias_del_activo, noticias_del_sector, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias, resumen_semanal
@@ -598,7 +598,8 @@ def nombre_banco(texto: str) -> str:
             palabras.append(p.lower())
         else:
             palabras.append(p.capitalize())
-    return " ".join(palabras)
+    acentos = {"Nacion": "Nación", "Cordoba": "Córdoba", "Credito": "Crédito", "Compania": "Compañía"}
+    return " ".join(acentos.get(p, p) for p in palabras)
 
 
 def interes_plazo_fijo(monto: float, tna: float, dias: int) -> float:
@@ -606,13 +607,28 @@ def interes_plazo_fijo(monto: float, tna: float, dias: int) -> float:
     return monto * tna / 100 * dias / 365
 
 
+BANCOS_CONOCIDOS = ("NACION ARGENTINA", "PROVINCIA DE BUENOS AIRES", "GALICIA", "SANTANDER", "BBVA", "MACRO", "ICBC",
+                    "INDUSTRIAL AND COMMERCIAL", "CIUDAD DE BUENOS AIRES", "CREDICOOP", "PATAGONIA", "SUPERVIELLE",
+                    "HIPOTECARIO", "BRUBANK", "COMAFI", "PROVINCIA DE CORDOBA", "HSBC", "NARANJA", "REBA")
+
+
+def es_banco_conocido(entidad: str) -> bool:
+    from napo_datos import _sin_acentos
+    texto = _sin_acentos(entidad).upper()
+    return any(b in texto for b in BANCOS_CONOCIDOS)
+
+
 def _bloque_plazo_fijo():
-    """«🏦 Plazo fijo hoy»: tasas de los bancos (BCRA vía ArgentinaDatos) y cuánto da a 30 días. Sin recomendar."""
+    """«🏦 Plazo fijo y billeteras»: tasas de bancos conocidos (BCRA), billeteras virtuales (fondos de dinero, CNV)
+    o todos los bancos, y cuánto da cada uno. Sin recomendar."""
     tasas = tasas_plazo_fijo()
-    if not tasas:
+    billeteras = tasas_billeteras()
+    if not tasas and not billeteras:
         return
     with st.container(key="plazo_fijo"):
-        st.markdown(titulo_app("🏦 Plazo fijo hoy"), unsafe_allow_html=True)
+        st.markdown(titulo_app("🏦 Plazo fijo y billeteras"), unsafe_allow_html=True)
+        vistas = [v for v, hay in (("🏦 Bancos conocidos", tasas), ("📱 Billeteras", billeteras), ("Todos los bancos", tasas)) if hay]
+        vista = selector_pildoras("Ver", vistas, "pf_vista", vistas[0])
         c1, c2 = st.columns([1.2, 1], vertical_alignment="bottom")
         with c1:
             monto = st.number_input("Si ponés (en pesos)", min_value=0.0, value=1000000.0, step=100000.0, format="%.0f",
@@ -620,24 +636,37 @@ def _bloque_plazo_fijo():
         with c2:
             dias = int(selector_pildoras("Plazo", ["30 días", "60 días", "90 días"], "pf_dias", "30 días").split()[0])
         monto = float(monto or 0)
+        if vista == "📱 Billeteras":
+            filas_datos = [(f["nombre"], f"Fondo: {f['fondo']}", f["tna"]) for f in billeteras]
+            encabezado = "Billetera"
+        else:
+            elegidas = [t for t in tasas if vista == "Todos los bancos" or es_banco_conocido(t["entidad"])] or tasas
+            filas_datos = [(nombre_banco(t["entidad"]), "", t["tna"]) for t in elegidas[:12 if vista == "Todos los bancos" else 10]]
+            encabezado = "Banco"
         filas = "".join(
-            f'<div class="napo-pf-f"><span class="n">{html.escape(nombre_banco(t["entidad"]))}</span>'
-            f'<span class="t">{fmt_numero(t["tna"], 1)}% TNA</span>'
-            f'<b>+{fmt_pesos(interes_plazo_fijo(monto, t["tna"], dias))}</b></div>'
-            for t in tasas[:8])
-        st.markdown(f'<div class="napo-pf" role="list" aria-label="Tasas de plazo fijo por banco">'
-                    f'<div class="napo-pf-h"><span>Banco</span><span>Tasa</span><span>Ganás en {dias} días</span></div>{filas}</div>',
+            f'<div class="napo-pf-f"><span class="n">{html.escape(n)}'
+            + (f'<small>{html.escape(sub)}</small>' if sub else "") + '</span>'
+            f'<span class="t">{fmt_numero(tna, 1)}% TNA</span>'
+            f'<b>+{fmt_pesos(interes_plazo_fijo(monto, tna, dias))}</b></div>'
+            for n, sub, tna in filas_datos)
+        st.markdown(f'<div class="napo-pf" role="list" aria-label="Tasas por entidad">'
+                    f'<div class="napo-pf-h"><span>{encabezado}</span><span>Tasa</span><span>Ganás en {dias} días</span></div>{filas}</div>',
                     unsafe_allow_html=True)
         inflacion = inflacion_mensual()
-        mensual = tasas[0]["tna"] * 30 / 365
-        if len(inflacion):
+        if filas_datos and len(inflacion):
             mes = inflacion.index[-1]
-            st.markdown(f'<div class="napo-tip">📏 La tasa más alta equivale a <b>{fmt_numero(mensual, 2)}% por mes</b>; '
+            mensual = max(t for _, _, t in filas_datos) * 30 / 365
+            st.markdown(f'<div class="napo-tip">📏 La tasa más alta de esta lista equivale a <b>{fmt_numero(mensual, 2)}% por mes</b>; '
                         f'la última inflación mensual ({_MESES_CORTOS[mes.month - 1]} {mes.year}) fue '
                         f'<b>{fmt_numero(float(inflacion.iloc[-1]), 1)}%</b>.</div>', unsafe_allow_html=True)
-        st.caption(f"Las {min(8, len(tasas))} tasas más altas para clientes, plazo fijo tradicional en pesos. TNA = tasa nominal anual. "
-                   "Interés simple, antes de impuestos; cada banco puede pedir montos mínimos o condiciones. "
-                   "Fuente: BCRA (vía ArgentinaDatos). Información, no una recomendación.")
+        if vista == "📱 Billeteras":
+            st.caption("Las billeteras invierten tu saldo en un fondo común de dinero: el rendimiento no es fijo, cambia día a día. "
+                       "La tasa se estima con el valor de la cuotaparte de los dos últimos días con dato (CNV vía ArgentinaDatos). "
+                       "Solo aparecen las billeteras cuyo fondo figura en esos datos. Información, no una recomendación.")
+        else:
+            st.caption("Plazo fijo tradicional en pesos, tasa para clientes. TNA = tasa nominal anual. Interés simple, antes de impuestos; "
+                       "cada banco puede pedir montos mínimos o condiciones. Fuente: BCRA (vía ArgentinaDatos). "
+                       "Información, no una recomendación.")
 
 
 def _bloque_historial_dolar():
@@ -736,10 +765,79 @@ def tab_ranking(precios):
 
 
 def _bloques_pesos_y_dolar():
-    """Abajo de las acciones (pedido de Emiliano): dólar, dólar vs. inflación y plazo fijo."""
+    """Abajo de las acciones (pedido de Emiliano): dólar, dólar vs. inflación, inflación, plazo fijo y riesgo país."""
     _bloque_historial_dolar()
     _bloque_dolar_vs_inflacion()
+    _bloque_calculadora_inflacion()
     _bloque_plazo_fijo()
+    _bloque_riesgo_pais()
+
+
+def ajustar_por_inflacion(monto: float, inflacion, desde) -> tuple[float, float] | None:
+    """(monto de hoy, inflación acumulada %) de `monto` pesos de fin del mes `desde` (Period) al último mes con dato."""
+    if inflacion is None or not len(inflacion) or desde not in inflacion.index or desde >= inflacion.index[-1]:
+        return None
+    tramo = inflacion[inflacion.index > desde]
+    factor = float((1 + tramo / 100).prod())
+    return monto * factor, (factor - 1) * 100
+
+
+def _bloque_calculadora_inflacion():
+    """«🧮 ¿Cuánto valen hoy tus pesos de antes?» con la inflación del INDEC."""
+    inflacion = inflacion_mensual()
+    if len(inflacion) < 3:
+        return
+    meses = list(inflacion.index[:-1])[::-1][:60]  # hasta 5 años para atrás, del más nuevo al más viejo
+    etiqueta = lambda m: f"{_MESES_CORTOS[m.month - 1]} {m.year}"
+    ultimo = inflacion.index[-1]
+    with st.container(key="calc_inflacion"):
+        st.markdown(titulo_app("🧮 ¿Cuánto valen hoy tus pesos de antes?"), unsafe_allow_html=True)
+        c1, c2 = st.columns(2)
+        with c1:
+            monto = st.number_input("Un precio o un monto en pesos", min_value=0.0, value=10000.0, step=1000.0, format="%.0f",
+                                    key="ci_monto")
+        with c2:
+            desde = st.selectbox("De fines de…", meses, index=min(11, len(meses) - 1), format_func=etiqueta, key="ci_desde")
+        r = ajustar_por_inflacion(float(monto or 0), inflacion, desde)
+        if r:
+            hoy, acumulada = r
+            st.markdown(
+                f'<div class="napo-ci"><div><small>En {html.escape(etiqueta(desde))}</small><b>{fmt_pesos(float(monto or 0))}</b></div>'
+                f'<div class="napo-ci-flecha" aria-hidden="true">→</div>'
+                f'<div><small>Equivale a ({html.escape(etiqueta(ultimo))})</small><b>{fmt_pesos(hoy)}</b></div>'
+                f'<div class="napo-ci-inf"><small>Inflación acumulada</small><b>{fmt_var(acumulada)}</b></div></div>',
+                unsafe_allow_html=True)
+        st.caption("Lo que costaba ese monto, actualizado por inflación mes a mes hasta el último dato del INDEC "
+                   "(vía ArgentinaDatos). Sirve para comparar precios o sueldos en el tiempo.")
+
+
+def _bloque_riesgo_pais():
+    """«📉 Riesgo país»: cómo se movió en el último año."""
+    serie = historial_riesgo_pais()
+    if len(serie) < 10:
+        return
+    from napo_graficos import grafico_riesgo_pais
+    import pandas as pd
+    with st.container(key="hist_riesgo"):
+        st.markdown(titulo_app("📉 Cómo se movió el riesgo país"), unsafe_allow_html=True)
+        periodo = selector_pildoras("Período", list(PERIODOS_DOLAR), "rp_per", "1 año")
+        dias = PERIODOS_DOLAR.get(periodo, 366)
+        tramo = serie[serie.index >= serie.index.max() - pd.Timedelta(days=dias)]
+        if len(tramo) < 2:
+            return
+        ini, fin = float(tramo.iloc[0]), float(tramo.iloc[-1])
+        dif = fin - ini
+        st.markdown(f'<div class="napo-conv" role="list">'
+                    f'<div class="napo-conv-c"><small>Hoy</small><b>{fmt_numero(fin, 0)} pb</b><span>Dato del {tramo.index[-1]:%d/%m/%Y}</span></div>'
+                    f'<div class="napo-conv-c"><small>Hace {html.escape(periodo)}</small><b>{fmt_numero(ini, 0)} pb</b>'
+                    f'<span class="{"baja" if dif > 0 else "sube"}">{"+" if dif > 0 else "−"}{fmt_numero(abs(dif), 0)} puntos</span></div>'
+                    f'<div class="napo-conv-c"><small>Mínimo del período</small><b>{fmt_numero(float(tramo.min()), 0)} pb</b>'
+                    f'<span>{tramo.idxmin():%d/%m/%Y}</span></div>'
+                    f'<div class="napo-conv-c"><small>Máximo del período</small><b>{fmt_numero(float(tramo.max()), 0)} pb</b>'
+                    f'<span>{tramo.idxmax():%d/%m/%Y}</span></div></div>', unsafe_allow_html=True)
+        st.plotly_chart(grafico_riesgo_pais(tramo), use_container_width=True, theme=None, config={"displayModeBar": False})
+        st.caption("Puntos básicos: 100 puntos = 1% de tasa extra que el mercado le pide a la Argentina frente a los bonos de EE.UU. "
+                   "Cuando baja, el mercado ve menos riesgo. Fuente: ArgentinaDatos.")
 
 
 def _vaciar_seguimiento():
