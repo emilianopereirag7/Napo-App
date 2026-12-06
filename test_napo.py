@@ -1412,3 +1412,11 @@ def test_buscador_tema_no_mezcla_empresas():
     assert "GGAL" not in tec and "COME" not in tec
     assert all(ACTIVOS[t]["sector"].startswith("Tecnolog") for t in tec[:5])
     assert activos_que_coinciden("galicia")[0] == "GGAL"
+
+
+def test_explicado_simple_encuentra_terminos():
+    from napo_actualidad import terminos_de
+    ev = {"title": "El riesgo país bajó y los ADR argentinos subieron", "summary": "El dólar MEP cerró estable."}
+    nombres = [n for n, _ in terminos_de(ev)]
+    assert nombres == ["Dólar MEP", "Riesgo país", "ADR"]
+    assert terminos_de({"title": "Apple presentó un teléfono", "summary": "Nuevo modelo."}) == []

@@ -646,6 +646,29 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
         st.button(etiqueta, key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
 
 
+def terminos_de(evento: dict, maximo: int = 3) -> list[tuple[str, str]]:
+    """Términos de TERMINOS_NOTICIAS que aparecen en el titular o el resumen: [(nombre, explicación)]."""
+    from napo_contenido import TERMINOS_NOTICIAS
+    texto = _norm(f"{evento.get('home_title') or ''} {evento.get('title', '')} {evento.get('summary', '')}")
+    salida = []
+    for nombre, patrones, explicacion in TERMINOS_NOTICIAS:
+        if any(re.search(p, texto) for p in patrones):
+            salida.append((nombre, explicacion))
+        if len(salida) >= maximo:
+            break
+    return salida
+
+
+def _explicado_simple(evento: dict):
+    """«📘 ¿Qué es…?»: explica en criollo los términos que aparecen en la noticia (para quien recién empieza)."""
+    terminos = terminos_de(evento)
+    if not terminos or evento.get("is_demo"):
+        return
+    with st.expander("📘 Explicado simple: " + ", ".join(n for n, _ in terminos)):
+        st.markdown("".join(f'<p class="napo-termino"><b>{html.escape(n)}:</b> {html.escape(d)}</p>' for n, d in terminos),
+                    unsafe_allow_html=True)
+
+
 def _render_detalle(evento: dict):
     """Evolución, vínculos y fuentes de un acontecimiento, dentro de un desplegable."""
     actualizaciones = sorted(evento.get("updates", []), key=lambda u: _parse_fecha(u.get("at")), reverse=True)
@@ -717,6 +740,7 @@ def _grilla_notas(eventos: list[dict], lugar: str):
             with col:
                 st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
                 _audio_noticia(evento, lugar, compartir=True)
+                _explicado_simple(evento)
                 _render_detalle(evento)
 
 
@@ -814,6 +838,7 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         principal, resto = hoy[0], hoy[1:]
         st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
         _audio_noticia(principal, "dest", compartir=True)
+        _explicado_simple(principal)
         _render_detalle(principal)
         _grilla_notas(resto, "lista")
     else:

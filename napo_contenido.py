@@ -193,3 +193,30 @@ APRENDE = [
     ("🏦", "Plazo fijo", "Le prestás plata a un banco por un tiempo y te devuelve más. La tasa se conoce de antemano."),
     ("🧩", "Acción", "Una pequeña parte de una empresa. Si a la empresa le va mejor o peor, eso suele reflejarse en su precio."),
 ]
+
+
+# Términos que se explican debajo de cada noticia de Actualidad cuando aparecen en el texto (dic-2026).
+# (nombre, patrones que lo encuentran sin acentos ni mayúsculas, explicación simple). Informativo: nunca consejos.
+TERMINOS_NOTICIAS = [
+    ("Dólar MEP", [r"\bmep\b", r"dolar bolsa"], dict((t, d) for _, t, d in APRENDE)["Dólar MEP"]),
+    ("Dólar CCL", [r"\bccl\b", r"contado con liquidacion"], dict((t, d) for _, t, d in APRENDE)["Dólar CCL"]),
+    ("Riesgo país", [r"riesgo pais"], dict((t, d) for _, t, d in APRENDE)["Riesgo país"]),
+    ("CEDEAR", [r"\bcedears?\b"], dict((t, d) for _, t, d in APRENDE)["CEDEAR"]),
+    ("Merval", [r"\bmerval\b"], dict((t, d) for _, t, d in APRENDE)["Merval"]),
+    ("ADR", [r"\badrs?\b"], "Un certificado que se opera en Nueva York y representa acciones de una empresa de otro país, "
+                             "como YPF o Galicia. Su precio en dólares se mueve junto con el de la acción en Buenos Aires."),
+    ("Bonos", [r"\bbonos?\b"], "Un préstamo que se puede comprar y vender: el que lo emite (un país o una empresa) promete "
+                                "devolver la plata con intereses en fechas fijas."),
+    ("BCRA", [r"\bbcra\b", r"banco central"], "El Banco Central de la República Argentina: emite los pesos, maneja las "
+                                               "reservas en dólares y fija algunas tasas de interés."),
+    ("Reservas", [r"\breservas\b"], "Los dólares y otros activos que guarda el Banco Central. Sirven, entre otras cosas, "
+                                     "para pagar deudas y para intervenir en el mercado de cambios."),
+    ("Wall Street", [r"wall street"], "Así se le dice a la bolsa de Nueva York y, en general, al mercado financiero de Estados Unidos."),
+    ("S&P 500", [r"s&p ?500", r"\bs ?& ?p\b"], "Un índice con las 500 empresas más grandes de Estados Unidos. Se usa para medir "
+                                               "cómo le va a la bolsa estadounidense en general."),
+    ("Nasdaq", [r"\bnasdaq\b"], "La bolsa de Estados Unidos donde cotizan muchas tecnológicas, y también el índice que la resume."),
+    ("Inflación", [r"\binflacion\b", r"\bipc\b"], "Cuánto suben los precios en general en un período. En Argentina la mide "
+                                                      "el INDEC todos los meses con el Índice de Precios al Consumidor (IPC)."),
+    ("Tasa de interés", [r"\btasas?\b"], "Lo que se paga por usar plata prestada (o lo que se cobra por prestarla), en "
+                                         "porcentaje. Cuando suben, endeudarse sale más caro."),
+]

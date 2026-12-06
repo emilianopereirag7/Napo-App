@@ -2249,3 +2249,6 @@ html body .stApp .napo-ix > :not(.napo-ix-spark):not(small):not(b) { align-self:
 @media (max-width: 640px) {
     html body .stApp [class*="st-key-audshare_"] [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; row-gap: 6px !important; }
 }
+
+.napo-termino { font-size: 14.5px; line-height: 1.5; color: var(--text-2); margin: 0 0 8px 0; }
+.napo-termino b { color: var(--text); }
