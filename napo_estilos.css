@@ -2227,3 +2227,8 @@ html body .stApp .napo-share.al-lado .napo-share-btn svg { width: 17px; height: 
     .stApp .napo-bv-firma { margin-top: 4px !important; }
 }
 @media (max-width: 640px) and (max-height: 700px) { .stApp .napo-bv-chips { display: none; } .stApp .napo-bv-t { margin-top: 10px !important; } }
+/* Bienvenida: la tarjeta del dólar centrada siempre (antes, con «reducir movimiento» activado quedaba corrida a la izquierda
+   porque le quedaba el translateX(-50%) de cuando estaba posicionada). Flota con «translate», que no pisa nada. */
+html body .stApp .napo-bv-dato { transform: none !important; animation: napo-bv-flota 5s ease-in-out infinite; }
+@keyframes napo-bv-flota { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+@media (prefers-reduced-motion: reduce) { html body .stApp .napo-bv-dato { animation: none !important; } }
