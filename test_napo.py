@@ -584,13 +584,14 @@ def test_no_se_sigue_dos_veces(app_sin_internet):
     at.query_params["s"] = "mis-activos"
     at.query_params["mis"] = "YPF"
     at.run()
-    boton = next(x for x in at.button if x.key == "seg_pop_YPF")
-    assert boton.disabled and boton.label.startswith("✓")  # el que ya seguís no se puede volver a agregar
+    boton = next(x for x in at.button if x.key == "seg_popya_YPF")
+    assert boton.label.startswith("✓")  # el que ya seguís no se agrega de nuevo: tocarlo lo saca
     selector = next(x for x in at.selectbox if x.key == "seguimiento_nuevo_ticker")
     assert "YPF" not in selector.options and "GGAL" in [o.split(" ·")[0] for o in selector.options]
     next(x for x in at.button if x.key == "seg_pop_GGAL").click().run()
-    next(x for x in at.button if x.key == "seg_pop_GGAL").click().run() if not next(x for x in at.button if x.key == "seg_pop_GGAL").disabled else None
     assert at.session_state["activos_seguidos"] == ["YPF", "GGAL"]
+    next(x for x in at.button if x.key == "seg_quitar_YPF").click().run()  # la ✕ lo saca de la lista
+    assert at.session_state["activos_seguidos"] == ["GGAL"]
 
 
 def test_modo_claro_y_oscuro(app_sin_internet):

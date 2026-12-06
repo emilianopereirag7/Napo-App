@@ -726,9 +726,22 @@ def _accesos_rapidos(prefijo: str, con_destino: bool = False):
         for col, ticker in zip(cols, POPULARES):
             with col:
                 ya = ticker in seguidos
-                st.button(f"✓ {ticker}" if ya else f"+ {ticker}", key=f"{prefijo}_pop_{ticker}", on_click=_cb_seguir,
-                          args=(ticker, _destino_elegido() if con_destino else None), disabled=ya, help=f"Ya seguís {ACTIVOS[ticker]['nombre']}" if ya else ACTIVOS[ticker]["nombre"],
-                          use_container_width=True)
+                if ya:  # tocarlo de nuevo lo saca de la lista
+                    st.button(f"✓ {ticker}", key=f"{prefijo}_popya_{ticker}", on_click=_cb_dejar_de_seguir, args=(ticker,),
+                              help=f"Ya seguís {ACTIVOS[ticker]['nombre']}. Tocá para sacarlo de tu lista.", use_container_width=True)
+                else:
+                    st.button(f"+ {ticker}", key=f"{prefijo}_pop_{ticker}", on_click=_cb_seguir,
+                              args=(ticker, _destino_elegido() if con_destino else None), help=ACTIVOS[ticker]["nombre"],
+                              use_container_width=True)
+    if prefijo == "seg" and seguidos:  # todo lo que seguís, con una ✕ para sacarlo
+        st.markdown('<div class="napo-etiqueta">Tu lista · tocá ✕ para sacar un activo</div>', unsafe_allow_html=True)
+        with st.container(key="seg_quitar"):
+            orden = [t for t in st.session_state.get("activos_seguidos", []) if t in ACTIVOS]
+            cols = st.columns(min(8, max(1, len(orden))))
+            for i, ticker in enumerate(orden):
+                with cols[i % len(cols)]:
+                    st.button(f"{ticker}  ✕", key=f"seg_quitar_{ticker}", on_click=_cb_dejar_de_seguir, args=(ticker,),
+                              help=f"Dejar de seguir {ACTIVOS[ticker]['nombre']}", use_container_width=True)
 
 
 def _tabla_seguimiento(filas):

@@ -2341,3 +2341,19 @@ a.napo-cc-nota:hover { text-decoration: underline !important; }
 html body .stApp .napo-dol-fila { padding: 9px 16px; row-gap: 2px; }
 html body .stApp .napo-dol-fila b { font-size: 18px; }
 html body .stApp .napo-dol-fila span { margin-top: 0; font-size: 12px; }
+
+/* Mis activos: sacar un activo de la lista */
+.st-key-seg_quitar button { border-radius: 999px !important; border: 1px solid var(--border) !important; background: var(--card) !important;
+    min-height: 38px !important; font-weight: 700 !important; }
+@media (hover: hover) { .st-key-seg_quitar button:hover { border-color: #DC2626 !important; color: #DC2626 !important; } }
+
+/* los que ya seguís, en verde (tocarlos los saca) */
+html body .stApp [class*="_popya_"] button { background: #E8F8EE !important; border-color: #86D9A4 !important; color: #15803D !important; }
+html body .stApp [class*="_popya_"] button p { color: #15803D !important; }
+@media (hover: hover) { html body .stApp [class*="_popya_"] button:hover { background: #FDECEC !important; border-color: #F3A5A5 !important; }
+    html body .stApp [class*="_popya_"] button:hover p { color: #B91C1C !important; } }
+@media (max-width: 640px) {
+    html body .stApp .st-key-seg_quitar [data-testid="stHorizontalBlock"] { flex-direction: row !important; flex-wrap: wrap !important; gap: 8px !important; }
+    html body .stApp .st-key-seg_quitar [data-testid="stColumn"] { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+    html body .stApp .st-key-seg_quitar [data-testid="stColumn"] > div > div > div { gap: 8px !important; }
+}
