@@ -1578,3 +1578,14 @@ def test_precio_en_dolares():
     dolar = pd.Series([1000.0, 1100.0], index=pd.to_datetime(["2026-12-01", "2026-12-03"]))
     r = en_dolares(precio, dolar)
     assert list(r.round(3)) == [1.0, 1.1, 1.1]  # el 2/12 usa el dólar del 1/12; el 4/12, el del 3/12
+
+
+def test_pregunta_del_dia():
+    from datetime import date
+
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    from napo_paginas import pregunta_de_hoy
+    for p, ops, ok, exp in PREGUNTAS_DEL_DIA:
+        assert len(ops) == 3 and 0 <= ok < 3 and p.endswith("?") and exp
+        assert not any(x in (p + exp).lower() for x in ("comprá", "vendé", "alcista", "bajista"))
+    assert pregunta_de_hoy(date(2026, 12, 7)) != pregunta_de_hoy(date(2026, 12, 8))

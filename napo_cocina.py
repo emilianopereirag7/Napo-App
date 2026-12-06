@@ -1054,6 +1054,8 @@ def _seccion_uso():
     kpi_grid([
         dict(label="Imágenes descargadas", value=str(r.get("imagenes", 0)), sub="descargas del resumen (30 días)"),
         dict(label="Llegaron por WhatsApp", value=str(r.get("desde_whatsapp", 0)), sub="visitas desde un link compartido"),
+        dict(label="Respondieron la pregunta del día", value=str(r.get("preguntas", 0)),
+             sub=f"{r.get('preguntas_bien', 0)} acertaron (30 días)"),
     ])
     st.markdown("**¿Vuelven?**")
     kpi_grid([

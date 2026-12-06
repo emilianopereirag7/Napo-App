@@ -1884,6 +1884,7 @@ SECCIONES_INICIO = [
     ("agenda", "🗓️ Próximos días y canal"),
     ("shorts", "Las noticias, en 1 minuto"),
     ("aprende", "🎓 Lo básico, sin vueltas"),
+    ("pregunta", "🧠 La pregunta del día"),
     ("videos", "▶️ Videos para aprender"),
 ]
 _IDS_INICIO = [k for k, _ in SECCIONES_INICIO]
@@ -2060,11 +2061,55 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     tip_app()
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
                "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
-               "aprende": aprende, "videos": videos_bloque}
+               "aprende": aprende, "pregunta": _pregunta_del_dia, "videos": videos_bloque}
     for clave in orden:
         if clave not in ocultas:
             bloques[clave]()
     st.caption(DISCLAIMER_CARTERA)
+
+
+def pregunta_de_hoy(hoy=None) -> tuple[int, tuple]:
+    """(número, pregunta) del día: rota sola, la misma para todos durante el día."""
+    from datetime import datetime as _dt
+
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    hoy = hoy or _dt.now(TZ_ARG).date()
+    n = hoy.toordinal() % len(PREGUNTAS_DEL_DIA)
+    return n, PREGUNTAS_DEL_DIA[n]
+
+
+def _cb_responder(n: int, i: int, correcta: bool):
+    st.session_state[f"_preg_{n}"] = i
+    try:
+        from napo_eventos import registrar
+        registrar("pregunta", f"{n}:{'bien' if correcta else 'mal'}")
+    except Exception:
+        pass
+
+
+def _pregunta_del_dia():
+    """«🧠 La pregunta del día»: tres opciones, respuesta al toque con la explicación. Educativo, sin consejos."""
+    n, (pregunta, opciones, correcta, explicacion) = pregunta_de_hoy()
+    with st.container(key="preg_dia"):
+        st.markdown(titulo_app("🧠 La pregunta del día"), unsafe_allow_html=True)
+        st.markdown(f'<div class="napo-preg-q">{html.escape(pregunta)}</div>', unsafe_allow_html=True)
+        elegida = st.session_state.get(f"_preg_{n}")
+        if elegida is None:
+            cols = st.columns(len(opciones))
+            for i, (col, op) in enumerate(zip(cols, opciones)):
+                with col:
+                    st.button(op, key=f"preg_{n}_{i}", on_click=_cb_responder, args=(n, i, i == correcta), use_container_width=True)
+            st.caption("Tocá una opción. Mañana hay otra.")
+        else:
+            bien = elegida == correcta
+            filas = "".join(
+                f'<div class="napo-preg-op {"ok" if i == correcta else ("mal" if i == elegida else "")}">'
+                f'{"✓ " if i == correcta else ("✕ " if i == elegida else "")}{html.escape(op)}</div>'
+                for i, op in enumerate(opciones))
+            st.markdown(
+                f'<div class="napo-preg-r {"ok" if bien else "mal"}"><b>{"¡Bien! 🎉" if bien else "Casi. La respuesta es la marcada en verde."}</b>'
+                f'{filas}<p>{html.escape(explicacion)}</p></div>', unsafe_allow_html=True)
+            st.caption("Mañana hay una pregunta nueva.")
 
 
 def terminos_glosario() -> list[tuple[str, str]]:
