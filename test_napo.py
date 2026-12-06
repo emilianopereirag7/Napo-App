@@ -1444,7 +1444,8 @@ def test_orden_de_inicio():
     ids = [k for k, _ in SECCIONES_INICIO]
     assert orden_inicio({}) == (ids, set())
     orden, ocultas = orden_inicio({"orden": ["noticias", "claves", "inventada"], "ocultas": ["como", "otra"]})
-    assert orden[:2] == ["noticias", "claves"] and set(orden) == set(ids) and len(orden) == len(ids)
+    assert orden[0] == "noticias" and orden.index("noticias") < orden.index("claves")
+    assert set(orden) == set(ids) and len(orden) == len(ids)
     assert ocultas == {"como"}
 
 
@@ -1487,3 +1488,12 @@ def test_archivo_de_resumenes(monkeypatch):
     assert nr.guardar_en_segundo_plano(datetime(2026, 12, 4, 15), "t", [("Bolsa", "sube")], "voz")
     assert not nr.guardar_en_segundo_plano(datetime(2026, 12, 4, 15), "t", [("Bolsa", "sube")], "voz")  # mismo texto: no repite
     assert nr.leer(date(2026, 12, 4)) is None and nr.vecino(date(2026, 12, 4)) is None
+
+
+def test_conversor_de_dolares():
+    from napo_paginas import convertir, orden_inicio
+    d = {"bolsa": {"compra": 1400, "venta": 1500}, "tarjeta": {"compra": None, "venta": 2000}, "blue": {"compra": 0, "venta": 0}}
+    assert convertir(150000, True, d) == [("MEP", 1500.0, 100.0), ("Tarjeta", 2000.0, 75.0)]
+    assert convertir(100, False, d) == [("MEP", 1400.0, 140000.0)]
+    orden, _ = orden_inicio({"orden": ["mercado", "claves"]})
+    assert orden.index("conversor") == orden.index("mercado") + 1 and orden[0] == "mercado"

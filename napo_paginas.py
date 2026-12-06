@@ -1413,6 +1413,57 @@ def _pagina_dia(pedido: str) -> bool:
     return True
 
 
+CASAS_CONVERSOR = [("Oficial", "oficial"), ("MEP", "bolsa"), ("CCL", "contadoconliqui"), ("Blue", "blue"), ("Tarjeta", "tarjeta")]
+
+
+def convertir(monto: float, a_dolares: bool, dolares: dict | None) -> list[tuple[str, float, float]]:
+    """[(casa, cotización usada, resultado)]. Para comprar dólares se usa la venta; para venderlos, la compra.
+    El dólar tarjeta no tiene compra (no se pueden vender dólares a ese precio): solo aparece al pasar pesos a dólares."""
+    filas = []
+    for nombre, casa in CASAS_CONVERSOR:
+        if casa == "tarjeta" and not a_dolares:
+            continue
+        cot = (dolares or {}).get(casa) or {}
+        precio = cot.get("venta") if a_dolares else cot.get("compra")
+        try:
+            precio = float(precio)
+        except (TypeError, ValueError):
+            continue
+        if precio <= 0:
+            continue
+        filas.append((nombre, precio, monto / precio if a_dolares else monto * precio))
+    return filas
+
+
+def _conversor_dolares(dolares):
+    """«💱 ¿Cuánto es en dólares?»: cuenta de referencia con las cotizaciones del momento (sin consejos)."""
+    if not dolares:
+        return
+    with st.container(key="conversor"):
+        st.markdown(titulo_app("💱 ¿Cuánto es en dólares?"), unsafe_allow_html=True)
+        c1, c2 = st.columns([1, 1.3], vertical_alignment="bottom")
+        with c1:
+            sentido = selector_pildoras("Quiero pasar", ["Pesos → dólares", "Dólares → pesos"], "conv_sentido", "Pesos → dólares")
+        a_dolares = sentido != "Dólares → pesos"
+        with c2:
+            monto = st.number_input("Pesos que tenés" if a_dolares else "Dólares que tenés", min_value=0.0,
+                                    value=100000.0 if a_dolares else 100.0, step=10000.0 if a_dolares else 50.0,
+                                    format="%.0f", key=f"conv_monto_{int(a_dolares)}")
+        filas = convertir(float(monto or 0), a_dolares, dolares)
+        if not filas:
+            st.caption("No tenemos cotizaciones en este momento.")
+            return
+        celdas = "".join(
+            f'<div class="napo-conv-c"><small>Dólar {html.escape(n)}</small>'
+            f'<b>{"US$ " + fmt_numero(r, 2) if a_dolares else fmt_pesos(r)}</b>'
+            f'<span>a {fmt_pesos(p)}</span></div>' for n, p, r in filas)
+        st.markdown(f'<div class="napo-conv" role="list" aria-label="Resultado en cada tipo de dólar">{celdas}</div>',
+                    unsafe_allow_html=True)
+        st.caption("Cuenta de referencia con la cotización de venta (para comprar dólares) o de compra (para venderlos). "
+                   "Bancos y casas de cambio pueden cobrar distinto y pedir límites; el tarjeta ya incluye impuestos. "
+                   "No es una recomendación.")
+
+
 def _cuando_rueda() -> str:
     return "en la última rueda" if _es_finde() else "hoy"
 
@@ -1490,6 +1541,7 @@ SECCIONES_INICIO = [
     ("noticias", "📰 Lo más importante"),
     ("apoyo", "💙 Bancá a Lepo"),
     ("mercado", "💵 Dólares y lo que más se movió"),
+    ("conversor", "💱 Conversor de dólares"),
     ("reporte", "🎧 El último reporte"),
     ("agenda", "🗓️ Próximos días y canal"),
     ("shorts", "Las noticias, en 1 minuto"),
@@ -1503,7 +1555,10 @@ _CLAVE_AJUSTE = "__INICIO__"  # se guarda como una fila especial de cocina_borra
 def orden_inicio(guardado: dict | None) -> tuple[list[str], set[str]]:
     """(orden, ocultas) a partir de lo guardado: secciones nuevas al final, desconocidas afuera."""
     orden = [k for k in (guardado or {}).get("orden", []) if k in _IDS_INICIO]
-    orden += [k for k in _IDS_INICIO if k not in orden]
+    for i, k in enumerate(_IDS_INICIO):  # secciones nuevas: justo después de la que va antes por defecto
+        if k not in orden:
+            previa = next((p for p in reversed(_IDS_INICIO[:i]) if p in orden), None)
+            orden.insert(orden.index(previa) + 1 if previa else 0, k)
     ocultas = {k for k in (guardado or {}).get("ocultas", []) if k in _IDS_INICIO}
     return orden, ocultas
 
@@ -1630,6 +1685,9 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             with st.popover("➕ Seguir un activo", use_container_width=True):
                 _form_agregar("inicio")
 
+    def conversor():
+        _conversor_dolares(dolares)
+
     def reporte():
         if reportes:
             st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
@@ -1663,7 +1721,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 
     tip_app()
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
-               "apoyo": apoyo, "mercado": mercado_bloque, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
+               "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
                "aprende": aprende, "videos": videos_bloque}
     for clave in orden:
         if clave not in ocultas:

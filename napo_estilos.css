@@ -2427,3 +2427,10 @@ a.napo-dia-link { display: inline-flex; align-items: center; gap: 6px; padding: 
 @media (hover: hover) { a.napo-dia-link:hover { border-color: var(--klein, #4058F2); } }
 .napo-dia-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
 html body .stApp [class*="st-key-compres_"] [data-testid="stDownloadButton"] button p { font-weight: 700; font-size: 14.5px; }
+/* Conversor de dólares en Inicio (dic-2026) */
+.napo-conv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 4px; }
+.napo-conv-c { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+.napo-conv-c small { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); }
+.napo-conv-c b { font-family: Manrope, Inter, sans-serif; font-size: 21px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.napo-conv-c span { font-size: 12.5px; color: var(--text-2); }
+html body .stApp .st-key-conversor .napo-conv { margin-bottom: 8px; }
