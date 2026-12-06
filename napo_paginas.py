@@ -1477,7 +1477,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 
     # Mercado del día: dólares y destacados, uno al lado del otro
     st.markdown(apoyo_html(), unsafe_allow_html=True)  # «Bancá a Lepo», a la vista después de las noticias
-    col_dolar, col_dest = st.columns(2, gap="large")
+    col_dolar, col_dest = st.container(key="ini_fila_par").columns(2, gap="large")  # las dos cajas del mismo alto
     with col_dolar:
         panel_cambiario(dolares, riesgo_pais, "Así cerró la semana" if es_finde else "Panel cambiario")
     with col_dest:

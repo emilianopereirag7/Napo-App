@@ -1149,7 +1149,8 @@ def render_ultimas_noticias(limite: int = 3):
     if not de_hoy:
         st.caption("Todavía no hay noticias de hoy: estas son las últimas publicadas (cada una dice de qué día es).")
     resto = lista[1:]
-    col_principal, col_resto = st.columns([1.6, 1], gap="large") if resto else (st.container(), None)
+    col_principal, col_resto = (st.container(key="ini_notas_par").columns([1.6, 1], gap="large")  # cajas del mismo alto
+                                if resto else (st.container(), None))
     with col_principal:  # la noticia principal, grande
         st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
         _audio_noticia(lista[0], "ini", compartir=True)

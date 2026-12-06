@@ -2357,3 +2357,34 @@ html body .stApp [class*="_popya_"] button p { color: #15803D !important; }
     html body .stApp .st-key-seg_quitar [data-testid="stColumn"] { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
     html body .stApp .st-key-seg_quitar [data-testid="stColumn"] > div > div > div { gap: 8px !important; }
 }
+
+/* Inicio: las dos columnas de cada fila terminan a la misma altura (dic-2026) */
+@media (min-width: 641px) {
+    html body .stApp :is(.st-key-ini_fila_par, .st-key-ini_notas_par) > [data-testid="stHorizontalBlock"] { align-items: stretch !important; }
+    html body .stApp :is(.st-key-ini_fila_par, .st-key-ini_notas_par) [data-testid="stColumn"] { display: flex !important; flex-direction: column !important; }
+    html body .stApp :is(.st-key-ini_fila_par, .st-key-ini_notas_par) [data-testid="stColumn"] > [data-testid="stVerticalBlock"] { flex: 1 1 auto !important; height: 100%; }
+    /* dólares: la lista crece y reparte las filas; a la derecha, la grilla de logos crece */
+    html body .stApp .st-key-ini_fila_par [data-testid="stElementContainer"]:has(.napo-dol),
+    html body .stApp .st-key-ini_fila_par [data-testid="stElementContainer"]:has(.napo-gl) { flex: 1 1 auto !important; display: flex; }
+    html body .stApp .st-key-ini_fila_par [data-testid="stElementContainer"]:has(.napo-dol) > div,
+    html body .stApp .st-key-ini_fila_par [data-testid="stElementContainer"]:has(.napo-gl) > div { flex: 1; display: flex; }
+    html body .stApp .st-key-ini_fila_par [data-testid="stElementContainer"]:has(.napo-dol) [data-testid="stMarkdownContainer"],
+    html body .stApp .st-key-ini_fila_par [data-testid="stElementContainer"]:has(.napo-gl) [data-testid="stMarkdownContainer"] { flex: 1; display: flex; }
+    html body .stApp .st-key-ini_fila_par .napo-dol { flex: 1; display: flex; flex-direction: column; }
+    html body .stApp .st-key-ini_fila_par .napo-dol-fila { flex: 1; }
+    html body .stApp .st-key-ini_fila_par .napo-gl { flex: 1; align-content: space-evenly; }
+    /* noticias: la principal crece hasta igualar la columna de las secundarias */
+    html body .stApp .st-key-ini_notas_par [data-testid="stElementContainer"]:has(.napo-nota.destacada) { flex: 1 1 auto !important; display: flex; }
+    html body .stApp .st-key-ini_notas_par [data-testid="stElementContainer"]:has(.napo-nota.destacada) > div,
+    html body .stApp .st-key-ini_notas_par [data-testid="stElementContainer"]:has(.napo-nota.destacada) [data-testid="stMarkdownContainer"] { flex: 1; display: flex; }
+    html body .stApp .st-key-ini_notas_par .napo-nota.destacada { flex: 1; display: flex; flex-direction: column; }
+    html body .stApp .st-key-ini_notas_par .napo-nota.destacada .napo-nota-cover { flex: 1 1 auto; min-height: 180px; }
+    html body .stApp .st-key-ini_notas_par [data-testid="stColumn"]:last-child > [data-testid="stVerticalBlock"] { justify-content: space-between; }
+}
+@media (min-width: 641px) {
+    html body .stApp .st-key-ini_notas_par [data-testid="stElementContainer"]:has(.napo-nota.destacada) div:has(.napo-nota.destacada),
+    html body .stApp .st-key-ini_fila_par [data-testid="stElementContainer"]:has(.napo-dol) div:has(.napo-dol),
+    html body .stApp .st-key-ini_fila_par [data-testid="stElementContainer"]:has(.napo-gl) div:has(.napo-gl) { height: 100% !important; width: 100%; }
+    html body .stApp .st-key-ini_notas_par .napo-nota.destacada, html body .stApp .st-key-ini_fila_par .napo-dol,
+    html body .stApp .st-key-ini_fila_par .napo-gl { height: 100% !important; box-sizing: border-box; }
+}
