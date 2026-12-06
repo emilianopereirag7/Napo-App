@@ -2568,3 +2568,9 @@ html body .stApp .st-key-preg_dia [data-testid="stButton"] button { min-height: 
 html body .stApp .st-key-preg_dia [data-testid="stButton"] button p,
 html body .stApp .st-key-preg_dia [data-testid="stButton"] button div { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
 a.napo-reto { margin-top: 10px; }
+/* Botón «A+ Letra más grande» al lado del claro/oscuro (dic-2026) */
+.st-key-tema_toggle .st-key-btn_letra button { width: 44px; height: 44px; min-height: 44px !important; padding: 0 !important; border-radius: 50% !important; }
+.st-key-tema_toggle .st-key-btn_letra button p { font-size: 15px !important; font-weight: 800; font-family: Manrope, Inter, sans-serif; }
+/* cabecera con dos botones redondos (A+ y claro/oscuro) */
+.st-key-cabecera [data-testid="stColumn"]:last-child { flex: 0 0 98px !important; min-width: 98px !important; width: 98px !important; }
+.st-key-tema_toggle { flex-wrap: nowrap !important; gap: 8px !important; }

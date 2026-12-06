@@ -78,7 +78,7 @@ if napo_bienvenida.corresponde():
 st.markdown('<div class="napo-progreso" aria-hidden="true"></div>', unsafe_allow_html=True)  # barra de lectura
 marquesina(dolares, riesgo_pais, precios)
 with st.container(key="cabecera"):  # logo y fecha a la izquierda; botón claro/oscuro a la derecha
-    col_cab, col_tema = st.columns([12, 1], vertical_alignment="center")
+    col_cab, col_tema = st.columns([10, 2], vertical_alignment="center")
     with col_cab:
         encabezado()
     with col_tema:
