@@ -129,6 +129,14 @@ def _png_cacheado(titulo: str, frases: tuple, dia: str) -> bytes:
     return _hacer(titulo, frases, dia)
 
 
+def _cb_imagen(clave: str):
+    try:
+        from napo_eventos import registrar
+        registrar("compartir", f"imagen · {clave}")
+    except Exception:
+        pass
+
+
 def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: datetime, consulta: str = "s=inicio"):
     """«Mandalo por WhatsApp» (texto) y «Imagen para historias» (PNG vertical), uno al lado del otro."""
     import streamlit as st
@@ -145,5 +153,5 @@ def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: dat
                 png = None
             if png:
                 st.download_button("📸 Imagen para historias", png, file_name=f"lepo-{cuando:%Y-%m-%d}.png", mime="image/png",
-                                   key=f"img_{clave}", use_container_width=True,
+                                   key=f"img_{clave}", use_container_width=True, on_click=_cb_imagen, args=(clave,),
                                    help="Una imagen vertical con el resumen, para subir a Instagram o a tu estado de WhatsApp.")

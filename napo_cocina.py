@@ -1050,6 +1050,11 @@ def _seccion_uso():
         for nombre, cantidad in r["entradas_top"] or [("Todavía sin datos", 0)]:
             st.caption(f"{nombre}" + (f" · {cantidad}" if cantidad else ""))
         st.caption("Para medir cada red, compartí links con origen: …streamlit.app/?s=mercado&utm_source=instagram")
+    st.markdown("**¿Se comparte?**")
+    kpi_grid([
+        dict(label="Imágenes para historias", value=str(r.get("imagenes", 0)), sub="descargas del resumen (30 días)"),
+        dict(label="Llegaron por WhatsApp", value=str(r.get("desde_whatsapp", 0)), sub="visitas desde un link compartido"),
+    ])
     st.markdown("**¿Vuelven?**")
     kpi_grid([
         dict(label="Visitantes (30 días)", value=str(r["visitantes_30d"]), sub="navegadores distintos"),

@@ -257,6 +257,8 @@ def resumir(filas) -> dict:
         "audios_top": _top(df[df["tipo"] == "audio"]["detalle"]),
         "tickers_top": _top(df[df["tipo"] == "ticker"]["detalle"]),
         "shorts": int((df["tipo"] == "short").sum()),
+        "imagenes": int((df["tipo"] == "compartir").sum()),
+        "desde_whatsapp": int(df[(df["tipo"] == "entrada") & df["detalle"].astype(str).str.contains("whatsapp", case=False)]["sesion"].nunique()),
         "usaron_cartera": int(df[df["tipo"] == "cartera"]["sesion"].nunique()),
         "por_dia": por_dia,
     }
