@@ -87,10 +87,15 @@ def frescura_precios(precios=None) -> str:
     ultima = None
     try:
         if precios is not None and len(precios.index):
-            ultima = pd.Timestamp(precios.index[-1]).date()
+            # la última rueda hábil (Bitcoin cotiza el fin de semana y agrega filas de sábado y domingo)
+            fechas = [pd.Timestamp(x).date() for x in precios.index]
+            habiles = [f for f in fechas if f.weekday() < 5]
+            ultima = (habiles or fechas)[-1]
     except Exception:
         ultima = None
     hoy = datetime.now(tz).date()
+    if hoy.weekday() >= 5 and ultima == hoy:  # nunca «Actualizado» un sábado o domingo
+        ultima = None
     if ultima and ultima != hoy:
         dias = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
         return f"Cierre del {dias[ultima.weekday()]} {ultima:%d/%m}"

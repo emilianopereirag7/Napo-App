@@ -1420,3 +1420,12 @@ def test_explicado_simple_encuentra_terminos():
     nombres = [n for n, _ in terminos_de(ev)]
     assert nombres == ["Dólar MEP", "Riesgo país", "ADR"]
     assert terminos_de({"title": "Apple presentó un teléfono", "summary": "Nuevo modelo."}) == []
+
+
+def test_noticias_nuevas_de_tus_activos():
+    from napo_paginas import noticias_nuevas_de
+    ev = [{"id": "1", "title": "YPF anunció", "related_tickers": ["YPF"], "updated_at": "2026-12-04T15:00:00+00:00"},
+          {"id": "2", "title": "Otra", "related_tickers": ["KO"], "updated_at": "2026-12-04T16:00:00+00:00"},
+          {"id": "3", "title": "YPF vieja", "related_tickers": ["YPF"], "updated_at": "2026-12-01T10:00:00+00:00"}]
+    assert [e["id"] for e in noticias_nuevas_de(["YPF"], ev, "2026-12-03T00:00:00+00:00")] == ["1"]
+    assert noticias_nuevas_de(["GGAL"], ev, "2026-12-03T00:00:00+00:00") == []

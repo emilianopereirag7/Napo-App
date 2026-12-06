@@ -2280,3 +2280,20 @@ a.napo-chip-activo:hover { border-color: #4058F2; }
 .napo-clave p a:hover { text-decoration: underline !important; }
 @media (max-width: 760px) { .napo-claves-g { grid-template-columns: 1fr; gap: 10px; } }
 .napo-claves-g { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)) !important; }
+
+/* Aviso de noticias nuevas sobre tus activos (dic-2026) */
+.napo-aviso-activos { border: 1px solid rgba(246,185,154,.7); background: linear-gradient(135deg, rgba(246,185,154,.18), rgba(64,88,242,.06)), var(--card);
+    border-radius: 18px; padding: 12px 16px; margin: 10px 0 14px; }
+.napo-aviso-t { font-family: 'Manrope', 'Inter', sans-serif; font-weight: 800; font-size: 15.5px; color: var(--text); }
+.napo-aviso-activos ul { margin: 6px 0 0; padding-left: 18px; }
+.napo-aviso-activos li { font-size: 14px; line-height: 1.5; color: var(--text-2); margin: 3px 0; }
+.napo-aviso-activos li b { color: var(--klein); }
+.napo-aviso-activos a { color: var(--text) !important; text-decoration: none !important; font-weight: 600; }
+.napo-aviso-activos a:hover { text-decoration: underline !important; }
+
+/* Tarjeta de reporte (dic-2026): el gráfico ocupa todo el ancho al lado del precio y el botón de audio no se monta sobre el cuadro */
+html body .stApp .napo-rep-spark { max-width: none !important; margin-left: 0 !important; flex: 1 1 auto !important; align-items: stretch !important; }
+html body .stApp .napo-rep-spark small { text-align: right; }
+html body .stApp .napo-rep-mercado { margin-bottom: 14px !important; }
+html body .stApp [class*="st-key-repcaja_"] .napo-rep-mercado { margin-bottom: 14px !important; }
+html body .stApp .napo-rep-fuente2 { margin: 8px 0 6px !important; }

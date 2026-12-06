@@ -494,8 +494,8 @@ def tab_ranking(precios):
 
     precio = lambda r: fmt_pesos(r["Último"])
     TOPS = {
-        "📈 Suben más": ("Las que más subieron hoy.", lambda: _lista_ranking(df_rend, "Variación (%)", False, precio, cantidad=10)),
-        "📉 Bajan más": ("Las que más bajaron hoy.", lambda: _lista_ranking(df_rend, "Variación (%)", True, precio, cantidad=10)),
+        "📈 Suben más": (f"Las que más subieron {_cuando_rueda()}.", lambda: _lista_ranking(df_rend, "Variación (%)", False, precio, cantidad=10)),
+        "📉 Bajan más": (f"Las que más bajaron {_cuando_rueda()}.", lambda: _lista_ranking(df_rend, "Variación (%)", True, precio, cantidad=10)),
         "💰 Más operadas": ("Las que movieron más plata hoy (precio por volumen).",
                            lambda: _lista_ranking(df_rend, "Monto (M $)", False, lambda r: f"$ {fmt_numero(r['Monto (M $)'], 0)} M",
                                                  cantidad=10)),
@@ -503,7 +503,7 @@ def tab_ranking(precios):
                             lambda: _lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"↕ {fmt_pct(r['Amplitud (%)'])}",
                                                    con_variacion=False, cantidad=10)),
     }
-    st.markdown(titulo_app("Los que más se movieron hoy"), unsafe_allow_html=True)
+    st.markdown(titulo_app(f"Los que más se movieron {_cuando_rueda()}"), unsafe_allow_html=True)
     with st.container(key="rank_tops"):
         top = selector_pildoras("Ver", list(TOPS), "rank_top", "📈 Suben más")
     explicacion, armar = TOPS.get(top, TOPS["📈 Suben más"])
@@ -545,6 +545,8 @@ def _cookie(nombre: str) -> str:
 def inicializar_seguimiento():
     """Inicializa la lista y migra automáticamente el estado antiguo de Mi cartera."""
     ss = st.session_state
+    if "_ultima_visita" not in ss:  # para avisar qué hay de nuevo desde la vez anterior (cookie napo_ult, ISO)
+        ss["_ultima_visita"] = _cookie("napo_ult")[:32]
     if "seguimiento_base" not in ss:
         legado = ss.get("cartera_base", ss.get("cartera"))
         if legado is None:  # la lista guardada en el link: ?mis=YPF,GGAL; si no hay, la de la última visita (cookie)
@@ -625,7 +627,9 @@ def guardar_lista_en_link():
     ss["listas"] = {n: [t for t in ts if t in seguidos] for n, ts in ss.get("listas", {}).items()}
     ss["listas"] = {n: ts for n, ts in ss["listas"].items() if ts}
     listas = escribir_listas(ss["listas"])
-    ss["_guardar_en_navegador"] = {"napo_mis": valor, "napo_listas": listas}  # también queda para la próxima visita
+    from datetime import datetime as _dt, timezone as _tz
+    ss["_guardar_en_navegador"] = {"napo_mis": valor, "napo_listas": listas,  # también queda para la próxima visita
+                                   "napo_ult": _dt.now(_tz.utc).isoformat(timespec="seconds")}
     try:
         for clave, texto in (("mis", valor), ("listas", listas)):
             if texto and texto != st.query_params.get(clave, ""):
@@ -919,10 +923,11 @@ def tab_seguimiento(precios, reportes, dolares=None):
     )
     if ss.get("activos_seguidos"):
         st.markdown(
-            '<div class="napo-tip">🔖 <b>Tu lista queda guardada en el link de esta página.</b> Agregala a favoritos '
-            '(o a la pantalla de inicio del celular) para volver a encontrarla. Si compartís el link, compartís la lista.</div>',
+            '<div class="napo-tip">🔖 <b>Tu lista queda guardada en este navegador</b> y también en el link de esta página: '
+            'si compartís el link, compartís la lista. En otro celular o compu, abrí ese link para tenerla ahí.</div>',
             unsafe_allow_html=True,
         )
+        _aviso_activos(ss.get("activos_seguidos", []))
     with st.container(key="mis_barra"):
         c_bus, c_dest = st.columns([3, 2], vertical_alignment="bottom")
         with c_bus:
@@ -1276,6 +1281,41 @@ def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_au
                       type="primary", use_container_width=True)
 
 
+def noticias_nuevas_de(tickers: list[str], eventos: list[dict], desde: str = "") -> list[dict]:
+    """Noticias publicadas sobre los activos que seguís: las posteriores a tu última visita (`desde`, ISO);
+    si no hay visita anterior, las del día vigente. Las más recientes primero."""
+    from napo_actualidad import dia_de_la_noticia, dia_vigente
+    seguidos = {t.upper() for t in tickers}
+    propias = [e for e in eventos if not e.get("is_demo") and seguidos & {str(x).upper() for x in e.get("related_tickers", [])}]
+    if desde:
+        nuevas = [e for e in propias if str(e.get("updated_at") or e.get("created_at") or "") > desde]
+    else:
+        dia, _, _ = dia_vigente(eventos) if eventos else (None, "", True)
+        nuevas = [e for e in propias if dia_de_la_noticia(e) == dia]
+    return sorted(nuevas, key=lambda e: str(e.get("updated_at") or ""), reverse=True)
+
+
+def _aviso_activos(tickers: list[str]):
+    """«🔔 2 noticias nuevas sobre tus activos»: con link a la página de cada una."""
+    if not tickers:
+        return
+    from napo_actualidad import href_noticia
+    desde = st.session_state.get("_ultima_visita", "")
+    nuevas = noticias_nuevas_de(tickers, _eventos_publicados(), desde)
+    if not nuevas:
+        return
+    seguidos = {t.upper() for t in tickers}
+    filas = "".join(
+        f'<li><b>{html.escape(", ".join(sorted(seguidos & {str(x).upper() for x in e.get("related_tickers", [])})[:3]))}</b> · '
+        f'<a href="{href_noticia(e["id"])}" target="_self">{html.escape(str(e.get("home_title") or e.get("title", "")))}</a></li>'
+        for e in nuevas[:3])
+    cuando = "desde tu última visita" if desde else "hoy"
+    n = len(nuevas)
+    st.markdown(f'<div class="napo-aviso-activos" role="status"><div class="napo-aviso-t">🔔 {n} '
+                f'{"noticia nueva" if n == 1 else "noticias nuevas"} sobre tus activos {cuando}</div><ul>{filas}</ul></div>',
+                unsafe_allow_html=True)
+
+
 def _eventos_publicados() -> list[dict]:
     publicadas = cargar_actualidad_publicada()
     return publicadas.get("events", []) if publicadas.get("status") == "ok" else []
@@ -1286,6 +1326,10 @@ def _bloque_resumen_dia(precios, dolares, riesgo_pais):
     _tarjeta_resumen(armar_resumen(precios, dolares, riesgo_pais, _eventos_publicados()), "resumen_dia",
                      "🎧 El mercado hoy, en un minuto", "Escuchar el resumen · 1 minuto",
                      "Escuchá el resumen del día", "Resumen del día")
+
+
+def _cuando_rueda() -> str:
+    return "en la última rueda" if _es_finde() else "hoy"
 
 
 def _es_finde() -> bool:
@@ -1368,6 +1412,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         _bloque_resumen_dia(precios, dolares, riesgo_pais)
     mercado = _filas_mercado(precios)
     if tickers_seguidos:  # quien ya armó su lista la ve apenas entra
+        _aviso_activos(tickers_seguidos)
         with st.container(key="inicio_mis"):
             _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
     video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
