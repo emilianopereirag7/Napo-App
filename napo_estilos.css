@@ -2245,3 +2245,7 @@ html body .stApp .napo-ix { display: flex; flex-direction: column; }
 html body .stApp .napo-ix small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html body .stApp .napo-ix-spark { margin-top: auto; padding-top: 6px; }
 html body .stApp .napo-ix > :not(.napo-ix-spark):not(small):not(b) { align-self: flex-start; }
+/* en celular, si el botón + los íconos no entran en una fila, los íconos bajan abajo del botón (nunca se cortan) */
+@media (max-width: 640px) {
+    html body .stApp [class*="st-key-audshare_"] [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; row-gap: 6px !important; }
+}
