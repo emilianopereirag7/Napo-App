@@ -2549,3 +2549,21 @@ html body .stApp .st-key-preg_dia [data-testid="stButton"] button { min-height: 
 .napo-preg-op.mal { border-color: #DC2626; background: rgba(220, 38, 38, .08); color: var(--text); text-decoration: line-through; }
 .napo-preg-r p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .napo-preg-r { animation: none !important; } }
+/* Pregunta del día: racha, aciertos y medallas (dic-2026) */
+.napo-marcador { display: grid; grid-template-columns: 1fr 1fr 2.2fr; gap: 10px; margin: 2px 0 12px; }
+.napo-mc { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.napo-mc small { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); }
+.napo-mc b { font-family: Manrope, Inter, sans-serif; font-size: 19px; font-weight: 800; color: var(--text); }
+.napo-mc.med div { display: flex; flex-wrap: wrap; gap: 6px; }
+.napo-med { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    background: linear-gradient(135deg, rgba(64, 88, 242, .14), rgba(246, 185, 154, .25)); color: var(--text);
+    animation: napo-pop .5s cubic-bezier(.2, .9, .3, 1.4) both; }
+.napo-med-vacia { font-size: 13px; color: var(--text-2); }
+.napo-prox { font-size: 12.5px; color: var(--text-2); }
+.napo-preg-q.practica { margin-top: 16px; }
+.napo-preg-q.practica span { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 999px; font-size: 12px;
+    background: rgba(64, 88, 242, .12); color: #4058F2; vertical-align: middle; }
+@media (max-width: 640px) { .napo-marcador { grid-template-columns: 1fr 1fr; } .napo-mc.med { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .napo-med { animation: none !important; } }
+html body .stApp .st-key-preg_dia [data-testid="stButton"] button p,
+html body .stApp .st-key-preg_dia [data-testid="stButton"] button div { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }

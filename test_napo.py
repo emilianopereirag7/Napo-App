@@ -1589,3 +1589,21 @@ def test_pregunta_del_dia():
         assert len(ops) == 3 and 0 <= ok < 3 and p.endswith("?") and exp
         assert not any(x in (p + exp).lower() for x in ("comprá", "vendé", "alcista", "bajista"))
     assert pregunta_de_hoy(date(2026, 12, 7)) != pregunta_de_hoy(date(2026, 12, 8))
+
+
+def test_racha_y_medallas():
+    from datetime import date
+
+    from napo_paginas import escribir_juego, leer_juego, medallas_de, sumar_respuesta
+    j = leer_juego("")
+    assert j["racha"] == 0 and j["elegida"] is None
+    j = sumar_respuesta(j, date(2026, 12, 7), 1, True)
+    assert (j["racha"], j["bien"], j["total"]) == (1, 1, 1)
+    assert sumar_respuesta(j, date(2026, 12, 7), 0, False) == j  # mismo día: no suma dos veces
+    j = sumar_respuesta(j, date(2026, 12, 8), 0, False)
+    j = sumar_respuesta(j, date(2026, 12, 9), 2, True)
+    assert (j["racha"], j["bien"], j["total"]) == (3, 2, 3)
+    assert leer_juego(escribir_juego(j)) == j
+    assert sumar_respuesta(j, date(2026, 12, 12), 1, True)["racha"] == 1  # se cortó
+    assert any(n == "En racha" and g for _, n, _, g in medallas_de(j))
+    assert leer_juego("basura|x")["racha"] == 0

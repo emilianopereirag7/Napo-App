@@ -994,6 +994,8 @@ def guardar_lista_en_link():
                                    "napo_ult": _dt.now(_tz.utc).isoformat(timespec="seconds")}
     if ss.get("_tip_app_visto"):
         ss["_guardar_en_navegador"]["napo_tip_app"] = "1"
+    if ss.get("_juego", {}).get("fecha"):  # racha y aciertos de «La pregunta del día»
+        ss["_guardar_en_navegador"]["napo_racha"] = escribir_juego(ss["_juego"])
     try:
         for clave, texto in (("mis", valor), ("listas", listas)):
             if texto and texto != st.query_params.get(clave, ""):
@@ -2078,8 +2080,60 @@ def pregunta_de_hoy(hoy=None) -> tuple[int, tuple]:
     return n, PREGUNTAS_DEL_DIA[n]
 
 
+MEDALLAS_RACHA = [(3, "🔥", "En racha", "3 días seguidos"), (7, "🏅", "Una semana", "7 días seguidos"),
+                  (15, "🥈", "Constancia", "15 días seguidos"), (30, "🏆", "Un mes entero", "30 días seguidos")]
+MEDALLAS_ACIERTOS = [(5, "🌱", "Primeros pasos", "5 aciertos"), (15, "🎓", "Aprendiz", "15 aciertos"),
+                     (40, "📘", "Conocedor", "40 aciertos"), (100, "🧠", "Experto", "100 aciertos")]
+
+
+def leer_juego(texto: str) -> dict:
+    """Cookie `napo_racha` = «fecha|racha|aciertos|respondidas|elegida» (sin datos personales)."""
+    partes = (str(texto or "").split("|") + [""] * 5)[:5]
+    try:
+        return {"fecha": partes[0][:10], "racha": int(partes[1] or 0), "bien": int(partes[2] or 0),
+                "total": int(partes[3] or 0), "elegida": int(partes[4]) if partes[4] != "" else None}
+    except ValueError:
+        return {"fecha": "", "racha": 0, "bien": 0, "total": 0, "elegida": None}
+
+
+def escribir_juego(j: dict) -> str:
+    return f'{j["fecha"]}|{j["racha"]}|{j["bien"]}|{j["total"]}|{"" if j["elegida"] is None else j["elegida"]}'
+
+
+def sumar_respuesta(j: dict, hoy, elegida: int, correcta: bool) -> dict:
+    """Actualiza racha y aciertos con la respuesta de hoy (si ya respondió hoy, no cambia nada)."""
+    from datetime import timedelta
+    if j["fecha"] == hoy.isoformat():
+        return j
+    seguida = j["fecha"] == (hoy - timedelta(days=1)).isoformat()
+    return {"fecha": hoy.isoformat(), "racha": j["racha"] + 1 if seguida else 1, "bien": j["bien"] + int(correcta),
+            "total": j["total"] + 1, "elegida": elegida}
+
+
+def medallas_de(j: dict) -> list[tuple[str, str, str, bool]]:
+    """[(emoji, nombre, cómo se gana, ganada)] de racha (la mejor alcanzada hoy) y de aciertos."""
+    return ([(e, n, c, j["racha"] >= k) for k, e, n, c in MEDALLAS_RACHA]
+            + [(e, n, c, j["bien"] >= k) for k, e, n, c in MEDALLAS_ACIERTOS])
+
+
+def _juego_actual() -> dict:
+    ss = st.session_state
+    if "_juego" not in ss:
+        ss["_juego"] = leer_juego(_cookie("napo_racha"))
+    j = dict(ss["_juego"])
+    from datetime import datetime as _dt, timedelta
+    hoy = _dt.now(TZ_ARG).date()
+    if j["fecha"] and j["fecha"] < (hoy - timedelta(days=1)).isoformat():
+        j["racha"] = 0  # se cortó la racha (se muestra en 0 hasta que responda hoy)
+    return j
+
+
 def _cb_responder(n: int, i: int, correcta: bool):
-    st.session_state[f"_preg_{n}"] = i
+    from datetime import datetime as _dt
+    ss = st.session_state
+    ss[f"_preg_{n}"] = i
+    ss["_juego"] = sumar_respuesta(leer_juego(_cookie("napo_racha")) if "_juego" not in ss else ss["_juego"],
+                                   _dt.now(TZ_ARG).date(), i, correcta)
     try:
         from napo_eventos import registrar
         registrar("pregunta", f"{n}:{'bien' if correcta else 'mal'}")
@@ -2087,29 +2141,84 @@ def _cb_responder(n: int, i: int, correcta: bool):
         pass
 
 
+def _cb_practica():
+    import random
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    n_hoy, _ = pregunta_de_hoy()
+    ss = st.session_state
+    ss["_practica"] = random.choice([k for k in range(len(PREGUNTAS_DEL_DIA)) if k not in (n_hoy, ss.get("_practica"))])
+    ss.pop("_practica_elegida", None)
+
+
+def _cb_practica_responder(i: int, correcta: bool):
+    ss = st.session_state
+    ss["_practica_elegida"] = i
+    ss["_practica_bien"] = ss.get("_practica_bien", 0) + int(correcta)
+    ss["_practica_total"] = ss.get("_practica_total", 0) + 1
+
+
+def _resultado_html(opciones, correcta, elegida, explicacion, titulo_bien="¡Bien! 🎉") -> str:
+    bien = elegida == correcta
+    filas = "".join(
+        f'<div class="napo-preg-op {"ok" if i == correcta else ("mal" if i == elegida else "")}">'
+        f'{"✓ " if i == correcta else ("✕ " if i == elegida else "")}{html.escape(op)}</div>'
+        for i, op in enumerate(opciones))
+    return (f'<div class="napo-preg-r {"ok" if bien else "mal"}"><b>{titulo_bien if bien else "Casi. La respuesta es la marcada en verde."}</b>'
+            f'{filas}<p>{html.escape(explicacion)}</p></div>')
+
+
+def _marcador_html(j: dict) -> str:
+    gan = [m for m in medallas_de(j) if m[3]]
+    prox = next((m for m in medallas_de(j) if not m[3]), None)
+    medallas = "".join(f'<span class="napo-med" title="{html.escape(c)}">{e} {html.escape(n)}</span>' for e, n, c, _ in gan)
+    return (f'<div class="napo-marcador"><div class="napo-mc"><small>Racha</small><b>🔥 {j["racha"]} {"día" if j["racha"] == 1 else "días"}</b></div>'
+            f'<div class="napo-mc"><small>Aciertos</small><b>✅ {j["bien"]} de {j["total"]}</b></div>'
+            f'<div class="napo-mc med"><small>Medallas</small><div>{medallas or "<span class=napo-med-vacia>Todavía ninguna</span>"}</div>'
+            + (f'<span class="napo-prox">Próxima: {prox[0]} {html.escape(prox[1])} ({html.escape(prox[2])})</span>' if prox else "")
+            + '</div></div>')
+
+
 def _pregunta_del_dia():
-    """«🧠 La pregunta del día»: tres opciones, respuesta al toque con la explicación. Educativo, sin consejos."""
+    """«🧠 La pregunta del día» con juego: racha de días, aciertos y medallas (guardados solo en este navegador,
+    cookie `napo_racha`), más preguntas de práctica que no cuentan para la racha. Educativo, sin consejos."""
+    from datetime import datetime as _dt
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    ss = st.session_state
     n, (pregunta, opciones, correcta, explicacion) = pregunta_de_hoy()
+    j = _juego_actual()
+    hoy = _dt.now(TZ_ARG).date().isoformat()
+    elegida = ss.get(f"_preg_{n}", j["elegida"] if j["fecha"] == hoy else None)
     with st.container(key="preg_dia"):
         st.markdown(titulo_app("🧠 La pregunta del día"), unsafe_allow_html=True)
+        st.markdown(_marcador_html(j), unsafe_allow_html=True)
         st.markdown(f'<div class="napo-preg-q">{html.escape(pregunta)}</div>', unsafe_allow_html=True)
-        elegida = st.session_state.get(f"_preg_{n}")
         if elegida is None:
             cols = st.columns(len(opciones))
             for i, (col, op) in enumerate(zip(cols, opciones)):
                 with col:
                     st.button(op, key=f"preg_{n}_{i}", on_click=_cb_responder, args=(n, i, i == correcta), use_container_width=True)
-            st.caption("Tocá una opción. Mañana hay otra.")
+            st.caption("Respondé todos los días para sumar racha 🔥. Tu progreso queda guardado solo en este navegador.")
+            return
+        st.markdown(_resultado_html(opciones, correcta, elegida, explicacion), unsafe_allow_html=True)
+        # práctica: otras preguntas, sin límite y sin tocar la racha
+        p = ss.get("_practica")
+        if p is None:
+            st.button("🎯 Practicá con otra pregunta", key="preg_practica", on_click=_cb_practica, use_container_width=True)
+            st.caption("Mañana hay una pregunta nueva para tu racha.")
+            return
+        pq, pops, pok, pexp = PREGUNTAS_DEL_DIA[p]
+        st.markdown(f'<div class="napo-preg-q practica"><span>🎯 Práctica</span>{html.escape(pq)}</div>', unsafe_allow_html=True)
+        pel = ss.get("_practica_elegida")
+        if pel is None:
+            cols = st.columns(len(pops))
+            for i, (col, op) in enumerate(zip(cols, pops)):
+                with col:
+                    st.button(op, key=f"prac_{p}_{i}", on_click=_cb_practica_responder, args=(i, i == pok), use_container_width=True)
         else:
-            bien = elegida == correcta
-            filas = "".join(
-                f'<div class="napo-preg-op {"ok" if i == correcta else ("mal" if i == elegida else "")}">'
-                f'{"✓ " if i == correcta else ("✕ " if i == elegida else "")}{html.escape(op)}</div>'
-                for i, op in enumerate(opciones))
-            st.markdown(
-                f'<div class="napo-preg-r {"ok" if bien else "mal"}"><b>{"¡Bien! 🎉" if bien else "Casi. La respuesta es la marcada en verde."}</b>'
-                f'{filas}<p>{html.escape(explicacion)}</p></div>', unsafe_allow_html=True)
-            st.caption("Mañana hay una pregunta nueva.")
+            st.markdown(_resultado_html(pops, pok, pel, pexp), unsafe_allow_html=True)
+            st.button("🎯 Otra más", key="preg_practica_otra", on_click=_cb_practica, use_container_width=True)
+            st.caption(f"Práctica de hoy: {ss.get('_practica_bien', 0)} de {ss.get('_practica_total', 0)} bien. "
+                       "La práctica no suma a la racha.")
 
 
 def terminos_glosario() -> list[tuple[str, str]]:
