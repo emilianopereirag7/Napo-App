@@ -7,7 +7,7 @@
 - **Nunca subas secretos al repositorio** (claves de Supabase, COCINA_CLAVE, etc.). Viven en los Secrets de Streamlit Cloud.
 
 ## Qué es el producto
-**Nombre: Lepo** (dic-2026), por Leli y Pole, los abuelos de Emiliano; su abuela era no vidente, por eso el audio y la accesibilidad son parte de la misión. El nombre de marca vive en `napo_config.MARCA`; los archivos `napo_*.py`, las clases `napo-*` y la cookie `napo_v` son nombres internos y no se renombran.
+**Nombre: Lepo** (dic-2026), por Leli y Pole, los abuelos de Emiliano; su abuela tenía una discapacidad visual muy grande (NO decir «no vidente» ni «ciega»: no es exacto), y pensando en ella el audio y la accesibilidad son parte de la misión (el proyecto no nació solo de eso: no decir «por eso hice Lepo»). El nombre de marca vive en `napo_config.MARCA`; los archivos `napo_*.py`, las clases `napo-*` y la cookie `napo_v` son nombres internos y no se renombran.
 Panel informativo y educativo del mercado argentino, en Streamlit Community Cloud (`lepofinanzas.streamlit.app`), con Supabase y GitHub. Panel operador oculto en `?cocina=1` ("La Cocina").
 Principios innegociables:
 - **Accesible:** todo lo que se escucha también está escrito; todo lo importante se puede escuchar; contraste y lectores de pantalla.

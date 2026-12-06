@@ -138,8 +138,8 @@ METODO_BLOQUES = [
 
 QUIENES_SOMOS = (
     "Lepo lleva el nombre de mis abuelos, Leli y Pole. Con mi abuelo miraba fútbol, íbamos al club del barrio y me enseñó "
-    "a jugar al ajedrez. Mi abuela era no vidente: con ella jugábamos a la sopa de letras, le hacía las compras y me "
-    "cocinaba las mejores tartas. Por ella, Lepo está pensado para escucharse: el mercado contado en audio, en castellano "
+    "a jugar al ajedrez. Mi abuela tenía una discapacidad visual muy grande, que con los años se fue agravando: con ella "
+    "jugábamos a la sopa de letras, le hacía las compras y me cocinaba las mejores tartas. Pensando en ella, Lepo está hecho para escucharse: el mercado contado en audio, en castellano "
     "rioplatense, para que cualquiera pueda entenderlo, también quien no puede leer una pantalla. Y todo lo que se escucha "
     "también está escrito, para quien no puede oírlo. "
     "Lepo es un proyecto independiente, creado y editado por Emiliano Pereira García: periodista especializado en "
