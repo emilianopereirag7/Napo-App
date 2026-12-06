@@ -23,7 +23,7 @@ from napo_contenido import (
 )
 from napo_contenido import APRENDE
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
-from napo_datos import historial_dolares, inflacion_mensual, cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
+from napo_datos import historial_dolares, inflacion_mensual, tasas_plazo_fijo, cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import noticias_del_activo, noticias_del_sector, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias, resumen_semanal
@@ -581,6 +581,65 @@ def _bloque_dolar_vs_inflacion():
                    "Comparación informativa, no es una recomendación.")
 
 
+_SIGLAS_BANCO = {"BBVA", "ICBC", "HSBC", "CMF", "BICA", "BNA", "CABA", "BIND", "VOII"}
+_MINUSCULAS_BANCO = {"de", "la", "del", "y", "el", "los", "las"}
+
+
+def nombre_banco(texto: str) -> str:
+    """«BANCO DE LA NACION ARGENTINA» → «Banco de la Nacion Argentina» (siglas en mayúsculas, sin «S.A.»)."""
+    texto = str(texto).upper().replace("INDUSTRIAL AND COMMERCIAL BANK OF CHINA (ARGENTINA)", "ICBC")
+    sobran = {"S.A.", "S.A.U.", "SA", "SAU", "S.A", "LIMITADO", "COOPERATIVO", "LTDA.", "LTDA"}
+    partes = [p for p in texto.split() if p not in sobran]
+    palabras = []
+    for i, p in enumerate(partes):
+        if p.upper() in _SIGLAS_BANCO:
+            palabras.append(p.upper())
+        elif i and p.lower() in _MINUSCULAS_BANCO:
+            palabras.append(p.lower())
+        else:
+            palabras.append(p.capitalize())
+    return " ".join(palabras)
+
+
+def interes_plazo_fijo(monto: float, tna: float, dias: int) -> float:
+    """Interés simple de un plazo fijo tradicional: monto × TNA × días / 365 (sin impuestos)."""
+    return monto * tna / 100 * dias / 365
+
+
+def _bloque_plazo_fijo():
+    """«🏦 Plazo fijo hoy»: tasas de los bancos (BCRA vía ArgentinaDatos) y cuánto da a 30 días. Sin recomendar."""
+    tasas = tasas_plazo_fijo()
+    if not tasas:
+        return
+    with st.container(key="plazo_fijo"):
+        st.markdown(titulo_app("🏦 Plazo fijo hoy"), unsafe_allow_html=True)
+        c1, c2 = st.columns([1.2, 1], vertical_alignment="bottom")
+        with c1:
+            monto = st.number_input("Si ponés (en pesos)", min_value=0.0, value=1000000.0, step=100000.0, format="%.0f",
+                                    key="pf_monto")
+        with c2:
+            dias = int(selector_pildoras("Plazo", ["30 días", "60 días", "90 días"], "pf_dias", "30 días").split()[0])
+        monto = float(monto or 0)
+        filas = "".join(
+            f'<div class="napo-pf-f"><span class="n">{html.escape(nombre_banco(t["entidad"]))}</span>'
+            f'<span class="t">{fmt_numero(t["tna"], 1)}% TNA</span>'
+            f'<b>+{fmt_pesos(interes_plazo_fijo(monto, t["tna"], dias))}</b></div>'
+            for t in tasas[:8])
+        st.markdown(f'<div class="napo-pf" role="list" aria-label="Tasas de plazo fijo por banco">'
+                    f'<div class="napo-pf-h"><span>Banco</span><span>Tasa</span><span>Ganás en {dias} días</span></div>{filas}</div>',
+                    unsafe_allow_html=True)
+        inflacion = inflacion_mensual()
+        mensual = tasas[0]["tna"] * 30 / 365
+        if len(inflacion):
+            mes = inflacion.index[-1]
+            st.markdown(f'<div class="napo-tip">📏 La tasa más alta equivale a <b>{fmt_numero(mensual, 2)}% por mes</b>; '
+                        f'la última inflación mensual ({_MESES_CORTOS[mes.month - 1]} {mes.year}) fue '
+                        f'<b>{fmt_numero(float(inflacion.iloc[-1]), 1)}%</b>.</div>', unsafe_allow_html=True)
+        st.caption(f"Las {min(8, len(tasas))} tasas más altas para clientes, plazo fijo tradicional en pesos. TNA = tasa nominal anual. "
+                   "Interés simple, antes de impuestos; cada banco puede pedir montos mínimos o condiciones. "
+                   "Fuente: BCRA (vía ArgentinaDatos). Información, no una recomendación.")
+
+
 def _bloque_historial_dolar():
     """«💵 Cómo se movió el dólar»: gráfico (ArgentinaDatos) + cuánto subió cada uno y la brecha con el oficial."""
     df = historial_dolares()
@@ -618,6 +677,7 @@ def tab_ranking(precios):
         st.caption("Valor y variación del día · línea: último mes · Fuente: Yahoo Finance, con posible demora.")
     _bloque_historial_dolar()
     _bloque_dolar_vs_inflacion()
+    _bloque_plazo_fijo()
     tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "rank_tipo", "Todos")
 
     df_rend = _filas_mercado(precios, tipo_sel)

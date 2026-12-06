@@ -79,6 +79,37 @@ def inflacion_mensual() -> pd.Series:
         return pd.Series(dtype=float)
 
 
+PLAZO_FIJO_URL = "https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijo"
+
+
+def _tna(valor):
+    try:
+        v = float(valor)
+    except (TypeError, ValueError):
+        return None
+    if v <= 0:
+        return None
+    return round(v * 100, 4) if v < 1.5 else v  # la fuente la da como fracción (0,29); por las dudas acepta también 29
+
+
+@st.cache_data(ttl=3 * 3600, show_spinner=False)
+def tasas_plazo_fijo() -> list[dict]:
+    """[{entidad, tna (en %), tna_no_clientes, enlace}] ordenado de mayor a menor TNA para clientes. Vacío si falla."""
+    try:
+        resp = requests.get(PLAZO_FIJO_URL, timeout=HTTP_TIMEOUT)
+        resp.raise_for_status()
+        filas = []
+        for item in resp.json():
+            tna = _tna(item.get("tnaClientes"))
+            if tna is None:
+                continue
+            filas.append({"entidad": str(item.get("entidad") or "").strip(), "tna": tna,
+                          "tna_no_clientes": _tna(item.get("tnaNoClientes")), "enlace": str(item.get("enlace") or "")})
+        return sorted(filas, key=lambda f: f["tna"], reverse=True)
+    except Exception:
+        return []
+
+
 TAMANO_LOTE = 40  # símbolos por descarga: si Yahoo rechaza un lote, los demás igual se cargan
 FRESCURA_PRECIOS = 600  # segundos: pasado este tiempo, los precios se actualizan en segundo plano
 ESPERA_TRAS_FALLO = 60  # segundos sin reintentar después de que Yahoo no respondió

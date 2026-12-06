@@ -2447,3 +2447,14 @@ html body .stApp .st-key-hist_dolar .napo-conv { margin-bottom: 6px; }
 .napo-vs-b i { display: block; height: 100%; border-radius: 999px; background: #4058F2; }
 .napo-vs-f.inf .napo-vs-b i { background: #F6B99A; } .napo-vs-f.inf span { color: #C2410C; }
 @media (max-width: 640px) { .napo-vs-f { grid-template-columns: 96px 1fr 64px; gap: 8px; } .napo-vs-f span { font-size: 13px; } }
+/* Plazo fijo hoy (Mercado, dic-2026) */
+.napo-pf { border: 1px solid var(--border); border-radius: 18px; background: var(--card); overflow: hidden; margin-top: 4px; }
+.napo-pf-h, .napo-pf-f { display: grid; grid-template-columns: 1fr 104px 130px; gap: 10px; align-items: center; padding: 10px 16px; }
+.napo-pf-h { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-2); border-bottom: 1px solid var(--border); }
+.napo-pf-h span:not(:first-child), .napo-pf-f .t, .napo-pf-f b { text-align: right; }
+.napo-pf-f + .napo-pf-f { border-top: 1px solid var(--border); }
+.napo-pf-f .n { font-size: 14px; font-weight: 600; color: var(--text); }
+.napo-pf-f .t { font-size: 13.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.napo-pf-f b { font-family: Manrope, Inter, sans-serif; font-size: 15px; color: #16A34A; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) { .napo-pf-h, .napo-pf-f { grid-template-columns: 1fr 76px 104px; gap: 6px; padding: 9px 12px; } .napo-pf-f .n { font-size: 13px; } }
+html body .stApp .st-key-plazo_fijo .napo-tip { margin-top: 10px; }

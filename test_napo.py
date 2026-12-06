@@ -1521,3 +1521,14 @@ def test_dolar_vs_inflacion():
     r = dolar_vs_inflacion(inf, dol)
     assert round(r["inflacion"], 1) == 26.8 and round(r["dolares"]["MEP"], 1) == 10.0
     assert dolar_vs_inflacion(inf.iloc[:5], dol) is None
+
+
+def test_plazo_fijo():
+    from napo_datos import _tna
+    from napo_paginas import interes_plazo_fijo, nombre_banco
+    assert _tna(0.29) == 29.0 and _tna(29) == 29 and _tna(None) is None and _tna(0) is None
+    assert round(interes_plazo_fijo(1_000_000, 36.5, 30), 2) == 30000.0
+    assert nombre_banco("BANCO BBVA ARGENTINA S.A.") == "Banco BBVA Argentina"
+    assert nombre_banco("INDUSTRIAL AND COMMERCIAL BANK OF CHINA (ARGENTINA) S.A.U.") == "ICBC"
+    assert nombre_banco("BANCO CREDICOOP COOPERATIVO LIMITADO") == "Banco Credicoop"
+    assert nombre_banco("BANCO DE LA NACION ARGENTINA") == "Banco de la Nacion Argentina"
