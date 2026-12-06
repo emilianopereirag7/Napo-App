@@ -2317,3 +2317,18 @@ html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(3n+2) { grid-c
     html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(3n+2) { grid-column: auto; }
     html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(2n+1) { grid-column: span 2; }
 }
+
+/* Explorador › Cara a cara (dic-2026) */
+.napo-cc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 10px; }
+.napo-cc { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+a.napo-cc-cab { display: flex; align-items: center; gap: 10px; text-decoration: none !important; color: var(--text) !important; }
+a.napo-cc-cab b { display: block; font-family: 'Manrope', 'Inter', sans-serif; font-size: 16px; }
+a.napo-cc-cab span { display: block; font-size: 12.5px; color: var(--text-2); }
+.napo-cc-precio { font-family: 'Manrope', 'Inter', sans-serif; font-weight: 800; font-size: 22px; color: var(--text); margin-top: 4px; }
+.napo-cc-fila { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; border-top: 1px solid var(--border); padding-top: 6px; }
+.napo-cc-fila span { color: var(--text-2); }
+.napo-cc-fila b { color: var(--text); font-weight: 700; text-align: right; }
+a.napo-cc-nota, .napo-cc-nota { margin-top: 4px; font-size: 13px; line-height: 1.4; color: var(--text) !important; text-decoration: none !important; }
+a.napo-cc-nota:hover { text-decoration: underline !important; }
+.napo-cc-nota.vacia { color: var(--text-2) !important; }
+@media (max-width: 640px) { .napo-cc-grid { grid-template-columns: 1fr 1fr; gap: 8px; } .napo-cc { padding: 10px; } .napo-cc-precio { font-size: 17px; } .napo-cc-fila { font-size: 12px; } }

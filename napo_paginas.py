@@ -13,7 +13,7 @@ from napo_seguimiento import (
     MAX_LISTAS, a_csv, desde_csv, distribucion, escribir_listas, leer_listas, limpiar_lista, nombre_lista,
 )
 from napo_seguimiento import lista_vacia, rendimiento_lista, resumir_activos
-from napo_componentes import (
+from napo_componentes import (href_activo, 
     aviso_legal_html, apoyo_html, redes_html, boton_ir, canal_retorno_html, datos_generales_html, ficha_cabecera_html, compartir_html, estadisticas_html, glosario_html, como_funciona_html, selector_pildoras, avatar_html, boton_link_html, carrusel_shorts_html, estado_vacio, ficha_activo_html, grafico_tradingview, kpi_grid, resumen_seguimiento_html, tabla_mercado_html, tarjeta_activo_html, lista_activos_html,
     movers_html, hero_html, leer_videos, videos_html, grilla_logos_html, indices_html, resultados_html, aprende_html, mosaico_calor_html, reporte_html, reproductor_audio, section_title, shorts_html, titulo_app,
 )
@@ -388,6 +388,32 @@ def _tabla_comparacion_html(metricas: list[dict], periodo: str) -> str:
 PERIODOS_COMPARAR = {"1M": 31, "3M": 92, "6M": 183, "1A": 366}
 
 
+def _cara_a_cara(a: str, b: str, df_a: pd.DataFrame, df_b: pd.DataFrame, rend: pd.DataFrame, periodo: str):
+    """Dos empresas lado a lado: precio, variación del día y del período, sector y su última noticia."""
+    from napo_actualidad import href_noticia
+
+    def tarjeta(t, df):
+        info, r = ACTIVOS[t], resumen_serie(df)
+        if not r:
+            return ""
+        per = float(rend[t].dropna().iloc[-1]) if t in rend and not rend[t].dropna().empty else None
+        nota = (noticias_del_activo(t, 1) or [None])[0]
+        nota_html = (f'<a class="napo-cc-nota" href="{href_noticia(nota["id"])}" target="_self">📰 '
+                     f'{html.escape(str(nota.get("home_title") or nota.get("title", "")))}</a>'
+                     if nota and nota.get("id") else '<span class="napo-cc-nota vacia">Sin noticias publicadas</span>')
+        def pct(v):
+            return f'<b class="{"napo-up" if v >= 0 else "napo-down"}">{"▲" if v >= 0 else "▼"} {fmt_var(abs(v)).lstrip("+")}</b>'
+        return (f'<div class="napo-cc"><a class="napo-cc-cab" href="{href_activo(t)}" target="_self">{avatar_html(t, 40)}'
+                f'<div><b>{html.escape(t)}</b><span>{html.escape(info["nombre"])}</span></div></a>'
+                f'<div class="napo-cc-precio">{fmt_pesos(r["ultimo"])}</div>'
+                f'<div class="napo-cc-fila"><span>Último día</span>{pct(r["var"])}</div>'
+                + (f'<div class="napo-cc-fila"><span>En {html.escape(periodo)}</span>{pct(per)}</div>' if per is not None else "")
+                + f'<div class="napo-cc-fila"><span>Sector</span><b>{html.escape(info.get("sector", ""))}</b></div>{nota_html}</div>')
+    caras = tarjeta(a, df_a) + tarjeta(b, df_b)
+    if caras:
+        st.markdown(f'<div class="napo-pag-t">Cara a cara</div><div class="napo-cc-grid">{caras}</div>', unsafe_allow_html=True)
+
+
 def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
     """Rendimiento del activo contra el Merval, el S&P 500 u otro activo, en el mismo gráfico (todos desde 0%)."""
     st.markdown(titulo_app("¿Cuál rindió más? Comparalos"), unsafe_allow_html=True)
@@ -422,6 +448,8 @@ def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
     st.plotly_chart(grafico_comparacion(rend), use_container_width=True, theme=None,  # colores propios (claro/oscuro)
                     config={"displayModeBar": False, "scrollZoom": False})
     st.markdown(_tabla_comparacion_html(metricas_comparacion(rend), periodo), unsafe_allow_html=True)
+    if otro != "Ninguno" and otro in rend.columns:
+        _cara_a_cara(ticker, otro, df_activo, df_otro, rend, periodo)
     st.caption(
         "Cuánto subió o bajó cada uno desde el primer día del período (todos arrancan en 0%). "
         "El activo y el Merval están en pesos y el S&P 500 en dólares: con inflación y devaluación, lo que cotiza "
