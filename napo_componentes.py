@@ -345,30 +345,36 @@ background:linear-gradient(135deg,#1D4ED8,#0B1F66);font-weight:800;font-size:12p
 .t{{font-weight:700;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .s{{font-size:11.5px;color:{c["texto2"]};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .mid{{display:flex;align-items:center;gap:10px}}
-.play{{width:44px;height:44px;border-radius:50%;background:#22C55E;color:#04130A;font-size:17px;flex:none;border:0;cursor:pointer;
-display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(34,197,94,.3)}}
+.play{{width:44px;height:44px;border-radius:50%;background:#4058F2;color:#FFFFFF;font-size:17px;flex:none;border:0;cursor:pointer;
+display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(64,88,242,.38)}}
+.play:focus-visible,.mini button:focus-visible,.bar:focus-visible{{outline:2px solid #F6B99A;outline-offset:2px}}
 .play:active{{transform:scale(.95)}}
 .prog{{flex:1;min-width:0}}
 .bar{{height:6px;background:{c["borde"]};border-radius:99px;position:relative;cursor:pointer;touch-action:none}}
-.fill{{position:absolute;left:0;top:0;bottom:0;width:0;background:#22C55E;border-radius:99px}}
+.fill{{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#4058F2,#7C8CFF);border-radius:99px}}
 .dot{{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:{c["texto"]};border-radius:50%;left:0}}
 .times{{display:flex;justify-content:space-between;font-size:11px;color:{c["texto2"]};margin-top:5px;font-variant-numeric:tabular-nums}}
 .mini{{display:flex;gap:4px;flex:none}}
 .mini button{{background:none;border:1px solid {c["borde"]};color:{c["texto2"]};border-radius:9px;height:30px;min-width:38px;padding:0 6px;
 font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
-.mini button:active{{background:#223048}}
-@media (max-width:260px){{.mini .bk{{display:none}}}}
+.mini button:active{{background:rgba(64,88,242,.18)}}
+.eq{{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-left:6px;vertical-align:-1px}}
+.eq i{{width:2.5px;height:4px;background:#4058F2;border-radius:2px}}
+.on .eq i{{animation:eq .9s ease-in-out infinite}}.on .eq i:nth-child(2){{animation-delay:-.3s}}.on .eq i:nth-child(3){{animation-delay:-.6s}}
+@keyframes eq{{0%,100%{{height:3px}}50%{{height:12px}}}}
+@media (prefers-reduced-motion:reduce){{.on .eq i{{animation:none}}}}
+@media (max-width:300px){{.mini .bk,.mini .fw{{display:none}}}}
 </style></head><body>
-<div class="pl">
+<div class="pl" id="pl">
  <div class="top">
   <div class="cover" style="{portada}">{texto_portada}</div>
-  <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">Lepo · {html.escape(subtitulo)} · voz argentina</div></div>
+  <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">Lepo · {html.escape(subtitulo)} · voz argentina<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
  </div>
  <div class="mid">
   <button class="play" id="pp" aria-label="Reproducir o pausar">&#9654;</button>
-  <div class="prog"><div class="bar" id="bar"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div>
+  <div class="prog"><div class="bar" id="bar" role="slider" tabindex="0" aria-label="Avance del audio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div>
    <div class="times"><span id="cur">0:00</span><span id="dur">--:--</span></div></div>
-  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button id="sp" aria-label="Velocidad">1x</button></div>
+  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button class="fw" id="fw" aria-label="Adelantar 15 segundos">+15</button><button id="sp" aria-label="Velocidad">1x</button></div>
  </div>
 </div>
 <audio id="a" preload="metadata" src="data:audio/mpeg;base64,{audio_b64}"></audio>
@@ -376,16 +382,20 @@ font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
 const a=document.getElementById('a'),pp=document.getElementById('pp'),fill=document.getElementById('fill'),dot=document.getElementById('dot'),
 cur=document.getElementById('cur'),dur=document.getElementById('dur'),bar=document.getElementById('bar'),sp=document.getElementById('sp');
 const fmt=s=>{{if(!isFinite(s))return'--:--';s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}};
-const vel=[1,1.25,1.5,0.75];let vi=0;
+const vel=[1,1.25,1.5,0.75];let vi=0;try{{const g=parseFloat(localStorage.getItem('lepo_vel'));if(vel.includes(g)){{vi=vel.indexOf(g);a.playbackRate=g;a.defaultPlaybackRate=g;sp.textContent=g+'x'}}}}catch(e){{}}
 function upd(){{const d=a.duration,c=a.currentTime;cur.textContent=fmt(c);dur.textContent=fmt(d);
-const p=isFinite(d)&&d>0?c/d*100:0;fill.style.width=p+'%';dot.style.left=p+'%'}}
+const p=isFinite(d)&&d>0?c/d*100:0;fill.style.width=p+'%';dot.style.left=p+'%';bar.setAttribute('aria-valuenow',Math.round(p));bar.setAttribute('aria-valuetext',fmt(c)+' de '+fmt(d))}}
 a.addEventListener('timeupdate',upd);a.addEventListener('loadedmetadata',upd);a.addEventListener('durationchange',upd);
-a.addEventListener('play',()=>pp.innerHTML='&#10074;&#10074;');
-a.addEventListener('pause',()=>pp.innerHTML='&#9654;');
-a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;'}});
+const pl=document.getElementById('pl');
+a.addEventListener('play',()=>{{pp.innerHTML='&#10074;&#10074;';pl.classList.add('on');a.playbackRate=vel[vi]}});
+a.addEventListener('pause',()=>{{pp.innerHTML='&#9654;';pl.classList.remove('on')}});
+a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;';pl.classList.remove('on')}});
 pp.onclick=()=>{{a.paused?a.play().catch(()=>{{}}):a.pause()}};
-document.getElementById('bk').onclick=()=>{{a.currentTime=Math.max(0,a.currentTime-15)}};
-sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x'}};
+const salto=n=>{{if(isFinite(a.duration))a.currentTime=Math.min(a.duration,Math.max(0,a.currentTime+n))}};
+document.getElementById('bk').onclick=()=>salto(-15);document.getElementById('fw').onclick=()=>salto(15);
+sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x';try{{localStorage.setItem('lepo_vel',vel[vi])}}catch(e){{}}}};
+document.addEventListener('keydown',e=>{{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+if(e.key===' '||e.key==='k'){{e.preventDefault();pp.click()}}else if(e.key==='ArrowRight'){{e.preventDefault();salto(5)}}else if(e.key==='ArrowLeft'){{e.preventDefault();salto(-5)}}}});
 function seek(e){{const r=bar.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
 if(isFinite(a.duration))a.currentTime=Math.min(1,Math.max(0,x/r.width))*a.duration}}
 bar.addEventListener('click',seek);bar.addEventListener('touchstart',seek,{{passive:true}});
