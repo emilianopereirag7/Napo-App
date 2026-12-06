@@ -297,3 +297,31 @@ def metricas_comparacion(rend: pd.DataFrame) -> list[dict]:
             "caida_max": float(((nivel / nivel.cummax()) - 1).min() * 100),
         })
     return salida
+
+
+COLORES_DOLAR = {"Oficial": "#64748B", "MEP": "#4058F2", "CCL": "#00A888", "Blue": "#E76624"}
+
+
+def grafico_dolares(df: pd.DataFrame):
+    """Cotización de venta de cada dólar, en pesos. Etiqueta con el último valor al final de cada línea."""
+    fig = go.Figure()
+    for nombre in df.columns:
+        serie = df[nombre].dropna()
+        if serie.empty:
+            continue
+        color = COLORES_DOLAR.get(nombre, "#4058F2")
+        fig.add_trace(go.Scatter(x=serie.index, y=serie.values, mode="lines", name=nombre,
+                                 line=dict(color=color, width=2.4 if nombre == "MEP" else 1.8),
+                                 hovertemplate=f"<b>{nombre}</b> $ %{{y:,.0f}}<extra></extra>"))
+    fig.update_layout(
+        height=360, margin=dict(l=56, r=16, t=36, b=28),
+        paper_bgcolor=_c()["fondo_grafico"], plot_bgcolor=_c()["fondo_grafico"],
+        font=dict(family="Inter, sans-serif", color=_c()["texto2"], size=12),
+        hovermode="x unified", separators=",.",
+        hoverlabel=dict(bgcolor=_c()["tarjeta"], bordercolor=_c()["borde"], font=dict(color=_c()["texto"], size=12)),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(color=_c()["texto"], size=12.5)),
+        xaxis=dict(showgrid=False, linecolor=BORDER_SUBTLE, tickformat="%d/%m", hoverformat="%d/%m/%Y"),
+        yaxis=dict(gridcolor=_c()["grilla"], zeroline=False, tickprefix="$ ", tickformat=",.0f"),
+        dragmode=False,
+    )
+    return fig

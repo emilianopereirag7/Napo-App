@@ -33,6 +33,34 @@ def obtener_riesgo_pais():
         return None
 
 
+HISTORIAL_DOLAR_URL = "https://api.argentinadatos.com/v1/cotizaciones/dolares/{casa}"
+CASAS_HISTORIAL = [("Oficial", "oficial"), ("MEP", "bolsa"), ("CCL", "contadoconliqui"), ("Blue", "blue")]
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def historial_dolares(dias: int = 366) -> pd.DataFrame:
+    """Cotización de venta de cada dólar por día (ArgentinaDatos), últimos `dias`. Vacío si la fuente falla.
+    Columnas: Oficial, MEP, CCL, Blue (las que haya); índice: fecha."""
+    series = {}
+    for nombre, casa in CASAS_HISTORIAL:
+        try:
+            resp = requests.get(HISTORIAL_DOLAR_URL.format(casa=casa), timeout=HTTP_TIMEOUT)
+            resp.raise_for_status()
+            datos = pd.DataFrame(resp.json())
+            datos["fecha"] = pd.to_datetime(datos["fecha"], errors="coerce")
+            datos["venta"] = pd.to_numeric(datos["venta"], errors="coerce")
+            serie = datos.dropna(subset=["fecha", "venta"]).groupby("fecha")["venta"].last().sort_index()
+            if len(serie) >= 2:
+                series[nombre] = serie
+        except Exception:
+            continue
+    if not series:
+        return pd.DataFrame()
+    df = pd.DataFrame(series).sort_index()
+    desde = df.index.max() - pd.Timedelta(days=dias)
+    return df[df.index >= desde].ffill()
+
+
 TAMANO_LOTE = 40  # símbolos por descarga: si Yahoo rechaza un lote, los demás igual se cargan
 FRESCURA_PRECIOS = 600  # segundos: pasado este tiempo, los precios se actualizan en segundo plano
 ESPERA_TRAS_FALLO = 60  # segundos sin reintentar después de que Yahoo no respondió

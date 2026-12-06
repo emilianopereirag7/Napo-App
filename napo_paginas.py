@@ -23,7 +23,7 @@ from napo_contenido import (
 )
 from napo_contenido import APRENDE
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
-from napo_datos import cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
+from napo_datos import historial_dolares, cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import noticias_del_activo, noticias_del_sector, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias, resumen_semanal
@@ -510,6 +510,57 @@ def _lista_ranking(df: pd.DataFrame, columna: str, ascendente: bool, derecha, co
     ])
 
 
+PERIODOS_DOLAR = {"1 mes": 31, "3 meses": 92, "6 meses": 183, "1 año": 366}
+
+
+def variacion_dolares(df, dias: int) -> list[dict]:
+    """Para cada dólar: valor al inicio del período, último valor y variación %. Más la brecha con el oficial."""
+    import pandas as pd
+    if df is None or df.empty:
+        return []
+    tramo = df[df.index >= df.index.max() - pd.Timedelta(days=dias)]
+    filas = []
+    for nombre in tramo.columns:
+        serie = tramo[nombre].dropna()
+        if len(serie) < 2 or not serie.iloc[0]:
+            continue
+        ultimo = float(serie.iloc[-1])
+        fila = {"nombre": nombre, "desde": float(serie.iloc[0]), "hasta": ultimo,
+                "var": (ultimo / float(serie.iloc[0]) - 1) * 100, "fecha_desde": serie.index[0]}
+        oficial = tramo["Oficial"].dropna() if "Oficial" in tramo else None
+        if nombre != "Oficial" and oficial is not None and len(oficial) and float(oficial.iloc[-1]):
+            fila["brecha"] = (ultimo / float(oficial.iloc[-1]) - 1) * 100
+        filas.append(fila)
+    return filas
+
+
+def _bloque_historial_dolar():
+    """«💵 Cómo se movió el dólar»: gráfico (ArgentinaDatos) + cuánto subió cada uno y la brecha con el oficial."""
+    df = historial_dolares()
+    if df.empty:
+        return
+    from napo_graficos import grafico_dolares
+    with st.container(key="hist_dolar"):
+        st.markdown(titulo_app("💵 Cómo se movió el dólar"), unsafe_allow_html=True)
+        periodo = selector_pildoras("Período", list(PERIODOS_DOLAR), "hist_dolar_per", "3 meses")
+        dias = PERIODOS_DOLAR.get(periodo, 92)
+        import pandas as pd
+        tramo = df[df.index >= df.index.max() - pd.Timedelta(days=dias)]
+        st.plotly_chart(grafico_dolares(tramo), use_container_width=True, theme=None, config={"displayModeBar": False})
+        filas = variacion_dolares(df, dias)
+        if filas:
+            celdas = "".join(
+                f'<div class="napo-conv-c"><small>Dólar {html.escape(f["nombre"])}</small>'
+                f'<b>{fmt_pesos(f["hasta"])}</b>'
+                f'<span class="{"sube" if f["var"] >= 0 else "baja"}">{fmt_var(f["var"])} en {html.escape(periodo)}</span>'
+                + (f'<span>Brecha con el oficial: {fmt_numero(f["brecha"], 1)}%</span>' if "brecha" in f else "")
+                + '</div>' for f in filas)
+            st.markdown(f'<div class="napo-conv" role="list" aria-label="Variación de cada dólar">{celdas}</div>',
+                        unsafe_allow_html=True)
+        st.caption(f"Cotización de venta de cada día · Último dato: {df.index.max():%d/%m/%Y} · "
+                   "La brecha es cuánto más caro está cada dólar que el oficial · Fuente: ArgentinaDatos.")
+
+
 def tab_ranking(precios):
     """Solapa 2: heatmap y rankings del día."""
     _titulo_pagina("Mercado hoy", "Cómo se mueven las acciones y CEDEARs, agrupados por sector.")
@@ -518,6 +569,7 @@ def tab_ranking(precios):
         st.markdown(titulo_app("Cómo vienen los índices hoy"), unsafe_allow_html=True)
         st.markdown(indices, unsafe_allow_html=True)
         st.caption("Valor y variación del día · línea: último mes · Fuente: Yahoo Finance, con posible demora.")
+    _bloque_historial_dolar()
     tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "rank_tipo", "Todos")
 
     df_rend = _filas_mercado(precios, tipo_sel)

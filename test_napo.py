@@ -1497,3 +1497,15 @@ def test_conversor_de_dolares():
     assert convertir(100, False, d) == [("MEP", 1400.0, 140000.0)]
     orden, _ = orden_inicio({"orden": ["mercado", "claves"]})
     assert orden.index("conversor") == orden.index("mercado") + 1 and orden[0] == "mercado"
+
+
+def test_variacion_y_brecha_del_dolar():
+    import pandas as pd
+
+    from napo_paginas import variacion_dolares
+    idx = pd.date_range("2026-09-01", periods=100, freq="D")
+    df = pd.DataFrame({"Oficial": [1000.0] * 99 + [1100.0], "MEP": [1200.0] * 99 + [1320.0]}, index=idx)
+    filas = {f["nombre"]: f for f in variacion_dolares(df, 31)}
+    assert round(filas["Oficial"]["var"], 2) == 10.0 and "brecha" not in filas["Oficial"]
+    assert round(filas["MEP"]["brecha"], 2) == 20.0
+    assert variacion_dolares(pd.DataFrame(), 31) == []
