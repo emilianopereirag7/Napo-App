@@ -1191,13 +1191,17 @@ def _frescura_html(precios) -> str:
 def _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos):
     """Activos seguidos (o, si no hay, lo más operado del día)."""
     if tickers_seguidos:
-        st.markdown(titulo_app("⭐ Tus activos hoy"), unsafe_allow_html=True)
+        from datetime import datetime as _dt
+        finde = _dt.now(TZ_ARG).weekday() >= 5 and not mercado.empty and "Var semana (%)" in mercado
+        semana = dict(zip(mercado["Ticker"], mercado["Var semana (%)"])) if finde else {}
+        st.markdown(titulo_app("⭐ Tus activos en la semana" if finde else "⭐ Tus activos hoy"), unsafe_allow_html=True)
         resumen = resumir_activos(tickers_seguidos[:12], precios, ACTIVOS, dolares)
         st.markdown(movers_html([
-            (r["ticker"], fmt_pesos(r["precio_ars"]) if r["precio_ars"] is not None else "Sin cotización", r["var_dia"])
+            (r["ticker"], fmt_pesos(r["precio_ars"]) if r["precio_ars"] is not None else "Sin cotización",
+             semana.get(r["ticker"], r["var_dia"]))
             for r in resumen]), unsafe_allow_html=True)
-        st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}'
-                    ' · tocá un activo para ver su ficha</div>', unsafe_allow_html=True)
+        detalle = "variación de las últimas 5 ruedas" if finde else "tocá un activo para ver su ficha"
+        st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)} · {detalle}</div>', unsafe_allow_html=True)
         return
     if not mercado.empty:
         with st.container(key="ini_operado"):  # en celular se oculta: ya está en «Volumen» de lo que más se movió
@@ -1271,6 +1275,11 @@ def _bloque_resumen_dia(precios, dolares, riesgo_pais):
                      "Escuchá el resumen del día", "Resumen del día")
 
 
+def _es_finde() -> bool:
+    from datetime import datetime as _dt
+    return _dt.now(TZ_ARG).weekday() >= 5
+
+
 def _bloque_resumen_mis_activos(tickers: list[str], precios):
     """«Tus activos hoy»: el mismo formato, con la lista de la persona."""
     from napo_datos import obtener_dolares, obtener_riesgo_pais
@@ -1280,7 +1289,7 @@ def _bloque_resumen_mis_activos(tickers: list[str], precios):
         dolares, riesgo = None, None
     _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados(), dolares=dolares, riesgo_pais=riesgo),
                      "resumen_mis",
-                     "🎧 Tus activos hoy", "Escuchar tus activos · 30 segundos",
+                     "🎧 Tus activos, al cierre de la semana" if _es_finde() else "🎧 Tus activos hoy", "Escuchar tus activos · 30 segundos",
                      "Escuchá tus activos de hoy", "Tus activos",
                      fuentes="Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.")
 
