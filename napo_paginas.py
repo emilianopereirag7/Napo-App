@@ -990,57 +990,12 @@ def tab_seguimiento(precios, reportes, dolares=None):
     zona_activos = st.container()
     zona_noticias = st.container()
 
-    # --- administración de la lista (al final de la página)
-    base = ss["seguimiento_base"]
-    with st.expander("✏️ Administrar mi lista", expanded=False):
-        archivo = st.file_uploader("Importar una lista guardada (CSV)", type=["csv"], key="seguimiento_archivo")
-        if archivo is not None:
-            firma = (archivo.name, archivo.size)
-            if ss.get("seguimiento_firma") != firma:
-                ss["seguimiento_firma"] = firma
-                tabla, avisos = desde_csv(archivo.getvalue(), validos)
-                ss["seguimiento_base"] = tabla
-                ss["seguimiento_v"] += 1
-                ss["seguimiento_avisos"] = avisos
-                ss["activos_seguidos"] = tabla["ticker"].tolist()
-        else:
-            ss["seguimiento_firma"] = None
-
-        for aviso in ss.pop("seguimiento_avisos", []):
-            st.warning(aviso)
-
-        base = ss["seguimiento_base"]
-        if len(base):
-            st.markdown("**Activos que seguís** · podés cambiar símbolos o quitar filas")
-            editada = st.data_editor(
-                base, num_rows="dynamic", hide_index=True,
-                key=f"seguimiento_editor_{ss['seguimiento_v']}",
-                column_config={
-                    "ticker": st.column_config.SelectboxColumn(
-                        "Activo", options=validos, required=True,
-                        help="La lista sirve para personalizar noticias y resúmenes; no representa posiciones ni cantidades.",
-                    ),
-                },
-                disabled=[],
-            )
-        else:
-            editada = base
-
-        vigente, avisos = limpiar_lista(editada, validos)
-        for aviso in avisos:
-            st.warning(aviso)
-        ss["seguimiento_base"] = vigente.copy()
-        ss["activos_seguidos"] = vigente["ticker"].tolist()
-
-        if not vigente.empty:
-            col_desc, col_vaciar, _ = st.columns([2, 1, 2])
-            with col_desc:
-                st.download_button(
-                    "⬇️ Descargar mis activos (CSV)", data=a_csv(vigente).encode("utf-8-sig"),
-                    file_name="mis_activos_napo.csv", mime="text/csv", key="seguimiento_descargar",
-                )
-            with col_vaciar:
-                st.button("Vaciar lista", key="seguimiento_vaciar", on_click=_vaciar_seguimiento)
+    # la lista se edita con los botones de arriba (agregar, ✓ y ✕); ya no hay administrador aparte
+    vigente, avisos = limpiar_lista(ss["seguimiento_base"], validos)
+    for aviso in avisos + ss.pop("seguimiento_avisos", []):
+        st.warning(aviso)
+    ss["seguimiento_base"] = vigente.copy()
+    ss["activos_seguidos"] = vigente["ticker"].tolist()
 
     # --- tarjetas, noticias y reportes (se dibujan arriba del administrador)
     with zona_activos:
