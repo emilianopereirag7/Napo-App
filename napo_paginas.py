@@ -532,13 +532,24 @@ def _vaciar_seguimiento():
     ss["activos_seguidos"] = []
 
 
+def _cookie(nombre: str) -> str:
+    """Valor de una cookie del navegador (la lista de la visita anterior); vacío si no hay."""
+    try:
+        from urllib.parse import unquote
+        return unquote(str(st.context.cookies.get(nombre) or ""))
+    except Exception:
+        return ""
+
+
 def inicializar_seguimiento():
     """Inicializa la lista y migra automáticamente el estado antiguo de Mi cartera."""
     ss = st.session_state
     if "seguimiento_base" not in ss:
         legado = ss.get("cartera_base", ss.get("cartera"))
-        if legado is None:  # la lista guardada en el link: ?mis=YPF,GGAL
+        if legado is None:  # la lista guardada en el link: ?mis=YPF,GGAL; si no hay, la de la última visita (cookie)
             del_link = [t for t in str(st.query_params.get("mis", "")).split(",") if t.strip()]
+            if not del_link and "mis" not in st.query_params:
+                del_link = [t for t in _cookie("napo_mis").split(",") if t.strip()]
             legado = del_link or None
         migrada, avisos = limpiar_lista(legado, list(ACTIVOS))
         ss["seguimiento_base"] = migrada
@@ -548,7 +559,7 @@ def inicializar_seguimiento():
     ss.setdefault("activos_seguidos", ss["seguimiento_base"]["ticker"].tolist())
     if "listas" not in ss:  # listas con nombre guardadas en el link: ?listas=Energía:YPF,PAMP|Para mirar:NVDA
         try:
-            ss["listas"] = leer_listas(st.query_params.get("listas", ""), ACTIVOS)
+            ss["listas"] = leer_listas(st.query_params.get("listas", "") or _cookie("napo_listas"), ACTIVOS)
         except Exception:
             ss["listas"] = {}
 
@@ -613,6 +624,7 @@ def guardar_lista_en_link():
     ss["listas"] = {n: [t for t in ts if t in seguidos] for n, ts in ss.get("listas", {}).items()}
     ss["listas"] = {n: ts for n, ts in ss["listas"].items() if ts}
     listas = escribir_listas(ss["listas"])
+    ss["_guardar_en_navegador"] = {"napo_mis": valor, "napo_listas": listas}  # también queda para la próxima visita
     try:
         for clave, texto in (("mis", valor), ("listas", listas)):
             if texto and texto != st.query_params.get(clave, ""):

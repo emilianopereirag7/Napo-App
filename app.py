@@ -83,7 +83,6 @@ with st.container(key="cabecera"):  # logo y fecha a la izquierda; botón claro/
         encabezado()
     with col_tema:
         napo_tema.selector()
-banner_demo()
 acceso_cocina()
 panel_operador()
 
@@ -187,6 +186,7 @@ elif seccion == "Academia Lepo":
 elif seccion == "Tu opinión":
     tab_feedback(url_feedback)
 
+banner_demo()  # el aviso de versión beta va abajo de todo, antes del pie
 pie_de_pagina()
 
 

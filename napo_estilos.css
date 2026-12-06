@@ -2232,3 +2232,16 @@ html body .stApp .napo-share.al-lado .napo-share-btn svg { width: 17px; height: 
 html body .stApp .napo-bv-dato { transform: none !important; animation: napo-bv-flota 5s ease-in-out infinite; }
 @keyframes napo-bv-flota { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { html body .stApp .napo-bv-dato { animation: none !important; } }
+/* Botón «Escuchar» + íconos de compartir: juntos a la izquierda, en una sola fila (también en celular) */
+html body .stApp [class*="st-key-audshare_"] [data-testid="stHorizontalBlock"] { justify-content: flex-start !important; flex-wrap: nowrap !important; gap: 12px !important; }
+html body .stApp [class*="st-key-audshare_"] [data-testid="stColumn"] { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+html body .stApp [class*="st-key-audshare_"] .napo-share.al-lado { justify-content: flex-start !important; }
+
+.napo-sem-lista { margin: 12px 0 0 0 !important; padding-left: 22px; }
+.napo-sem-lista li { margin: 6px 0; font-size: 15px; line-height: 1.45; color: var(--text); }
+/* Índices de Mercado parejos (dic-2026): todas las tarjetas del mismo alto, nombre en una línea y el minigráfico pegado abajo */
+html body .stApp .napo-ixs { align-items: stretch; }
+html body .stApp .napo-ix { display: flex; flex-direction: column; }
+html body .stApp .napo-ix small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .stApp .napo-ix-spark { margin-top: auto; padding-top: 6px; }
+html body .stApp .napo-ix > :not(.napo-ix-spark):not(small):not(b) { align-self: flex-start; }

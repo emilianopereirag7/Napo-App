@@ -635,7 +635,8 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
         if compartir:
             st.markdown(compartir_html(titulo, f"n={evento.get('id', '')}"), unsafe_allow_html=True)
     elif compartir:  # el botón de audio y «Compartir» en una misma fila
-        c_audio, c_share = st.columns([1.7, 1], gap="small", vertical_alignment="center")
+        fila = st.container(key=f"audshare_{lugar}_{evento.get('id', '')}")  # botón y compartir pegados, sin hueco
+        c_audio, c_share = fila.columns([1.7, 1], gap="small", vertical_alignment="center")
         with c_audio:
             st.button(etiqueta, key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
         with c_share:
@@ -1223,8 +1224,7 @@ def _noticiero(eventos: list[dict]):
         titulo = f"🎧 Las noticias del {DIAS_SEMANA[d.weekday()]}, en audio" if d else "🎧 Las últimas noticias, en audio"
     lista = "".join(f"<li>{html.escape(str(e['title']))}</li>" for e in noticias)
     with st.container(key="noticiero"):
-        st.markdown(f'<div class="napo-noticiero"><div class="napo-noticiero-t">{titulo}</div>'
-                    f'<ol>{lista}</ol></div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="napo-noticiero"><div class="napo-noticiero-t">{titulo}</div></div>', unsafe_allow_html=True)
         clave = "_noticiero_pedido"
         if st.session_state.get(clave):
             from napo_componentes import reproductor_audio
@@ -1239,6 +1239,8 @@ def _noticiero(eventos: list[dict]):
             cuantas = "la noticia" if len(noticias) == 1 else f"las {len(noticias)} noticias"
             st.button(f"Escuchar {cuantas} · {minutos} min aprox.", key="noticiero_btn", on_click=_cb_noticiero,
                       args=(clave,), type="primary", use_container_width=True)
+        # abajo, los titulares escritos (para leer)
+        st.markdown(f'<div class="napo-noticiero"><ol class="napo-sem-lista">{lista}</ol></div>', unsafe_allow_html=True)
 
 
 def noticias_de_la_semana(eventos: list[dict], maximo: int = 5, ahora: datetime | None = None) -> list[dict]:
@@ -1290,10 +1292,9 @@ def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compa
         dia = f'<span class="napo-sem-dia">{html.escape(DIAS_SEMANA[d.weekday()][:3].capitalize())} {d.day}/{d.month}</span>' if d else ""
         return f"<li>{dia}{html.escape(str(e.get('home_title') or e['title']))}</li>"
     with st.container(key=f"semana_{lugar}"):
-        lista_html = "" if compacto else f'<ol>{"".join(item(e) for e in noticias)}</ol>'  # en Inicio las tarjetas van abajo
         st.markdown(f'<div class="napo-noticiero semana"><div class="napo-noticiero-t">{titulo}</div>'
-                    '<p class="napo-sem-sub">Es fin de semana: te dejamos lo más importante de los últimos días, para leer o escuchar.</p>'
-                    f'{lista_html}</div>', unsafe_allow_html=True)
+                    '<p class="napo-sem-sub">Es fin de semana: te dejamos lo más importante de los últimos días, para escuchar o leer.</p>'
+                    '</div>', unsafe_allow_html=True)
         clave = f"_semana_pedido_{lugar}"
         if st.session_state.get(clave):
             from napo_componentes import reproductor_audio
@@ -1307,6 +1308,9 @@ def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compa
         else:
             st.button(f"Escuchar la semana · {minutos} min aprox.", key=f"semana_escuchar_{lugar}", on_click=_cb_noticiero,
                       args=(clave,), type="primary", use_container_width=True)
+        # abajo, las mismas noticias escritas (para leer)
+        st.markdown(f'<div class="napo-noticiero semana"><ol class="napo-sem-lista">{"".join(item(e) for e in noticias)}</ol></div>',
+                    unsafe_allow_html=True)
     return True
 
 

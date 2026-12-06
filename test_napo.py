@@ -1403,3 +1403,12 @@ def test_resumen_de_activos_semanal():
     r = armar_resumen_activos(["YPF"], precios, [], semanal=True)
     assert "En la semana" in r["frases"][0][1] and "10" in r["frases"][1][1]
     assert "en la semana" in r["voz"].lower()
+
+
+def test_buscador_tema_no_mezcla_empresas():
+    from napo_buscador import activos_que_coinciden
+    from napo_config import ACTIVOS
+    tec = activos_que_coinciden("Tecnología", 10)
+    assert "GGAL" not in tec and "COME" not in tec
+    assert all(ACTIVOS[t]["sector"].startswith("Tecnolog") for t in tec[:5])
+    assert activos_que_coinciden("galicia")[0] == "GGAL"

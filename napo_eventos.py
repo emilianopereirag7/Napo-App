@@ -114,6 +114,9 @@ def ajustes_del_navegador():
         import napo_cocina
 
         cookie += napo_tema.cookie_js() + napo_bienvenida.cookie_js() + napo_cocina.cookie_js()
+        for nombre, valor in (ss.get("_guardar_en_navegador") or {}).items():  # «Mis activos» se recuerda en este navegador
+            cookie += (f"document.cookie='{nombre}='+encodeURIComponent({_json.dumps(str(valor))})"
+                       "+'; max-age=31536000; path=/; SameSite=Lax';")
         subir = ss.pop("_subir_arriba", 0)
         if subir:  # cambió la sección: arranca desde arriba (con el menú abajo en el celular, si no, quedaba a mitad de página)
             cookie += (f"/*{subir}*/const m=window.parent.document.querySelector('[data-testid=\"stMain\"]');"
