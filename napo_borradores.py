@@ -130,6 +130,7 @@ def listar(limite: int = MAX_BORRADORES) -> tuple[bool, Any]:
     return _pedir("GET", params={
         "select": "id,ticker,titular,creado_en,actualizado_en",
         "order": "actualizado_en.desc",
+        "ticker": "neq.__INICIO__",  # la fila de ajustes de Inicio no es un borrador
         "limit": str(max(1, min(int(limite), 100))),
     })
 

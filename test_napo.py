@@ -1437,3 +1437,12 @@ def test_glosario_completo_sin_repetidos():
     nombres = [t for t, _ in terminos_glosario()]
     assert len(nombres) >= 20 and nombres == sorted(nombres, key=lambda x: x.lower().replace("ó", "o").replace("í", "i").replace("é", "e").replace("á", "a"))
     assert sum(1 for n in nombres if n.startswith("Dólar MEP")) == 1
+
+
+def test_orden_de_inicio():
+    from napo_paginas import SECCIONES_INICIO, orden_inicio
+    ids = [k for k, _ in SECCIONES_INICIO]
+    assert orden_inicio({}) == (ids, set())
+    orden, ocultas = orden_inicio({"orden": ["noticias", "claves", "inventada"], "ocultas": ["como", "otra"]})
+    assert orden[:2] == ["noticias", "claves"] and set(orden) == set(ids) and len(orden) == len(ids)
+    assert ocultas == {"como"}

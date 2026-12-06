@@ -1400,66 +1400,175 @@ def _claves_del_dia(precios, dolares, riesgo_pais):
                 f'<div class="napo-claves-g">{items}</div></div>', unsafe_allow_html=True)
 
 
+# Secciones de Inicio que el operador puede ordenar u ocultar desde el mismo Inicio (con la sesión de La Cocina)
+SECCIONES_INICIO = [
+    ("claves", "⚡ Lo que tenés que saber hoy"),
+    ("como", "¿Primera vez por acá? Así funciona Lepo"),
+    ("resumen", "🎧 El mercado hoy / La semana"),
+    ("mis", "⭐ Tus activos (si seguís alguno)"),
+    ("video", "▶️ Video de presentación (si está cargado)"),
+    ("noticias", "📰 Lo más importante"),
+    ("apoyo", "💙 Bancá a Lepo"),
+    ("mercado", "💵 Dólares y lo que más se movió"),
+    ("reporte", "🎧 El último reporte"),
+    ("agenda", "🗓️ Próximos días y canal"),
+    ("shorts", "Las noticias, en 1 minuto"),
+    ("aprende", "🎓 Lo básico, sin vueltas"),
+    ("videos", "▶️ Videos para aprender"),
+]
+_IDS_INICIO = [k for k, _ in SECCIONES_INICIO]
+_CLAVE_AJUSTE = "__INICIO__"  # se guarda como una fila especial de cocina_borradores (no hace falta tabla nueva)
+
+
+def orden_inicio(guardado: dict | None) -> tuple[list[str], set[str]]:
+    """(orden, ocultas) a partir de lo guardado: secciones nuevas al final, desconocidas afuera."""
+    orden = [k for k in (guardado or {}).get("orden", []) if k in _IDS_INICIO]
+    orden += [k for k in _IDS_INICIO if k not in orden]
+    ocultas = {k for k in (guardado or {}).get("ocultas", []) if k in _IDS_INICIO}
+    return orden, ocultas
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _ajuste_inicio() -> dict:
+    try:
+        import napo_borradores as nb
+        ok, filas = nb._pedir("GET", params={"select": "id,datos", "ticker": f"eq.{_CLAVE_AJUSTE}", "limit": "1"})
+        if ok and filas:
+            return {"id": filas[0].get("id"), **(filas[0].get("datos") or {})}
+    except Exception:
+        pass
+    return {}
+
+
+def _guardar_ajuste_inicio(orden: list[str], ocultas: set[str]):
+    import napo_borradores as nb
+    actual = _ajuste_inicio()
+    ok, res = nb.guardar({"orden": orden, "ocultas": sorted(ocultas)}, _CLAVE_AJUSTE, "Orden de Inicio (ajuste)", actual.get("id"))
+    _ajuste_inicio.clear()
+    st.session_state["_toast"] = "✅ Inicio actualizado para todos." if ok else f"⚠️ No se pudo guardar: {str(res)[:120]}"
+
+
+def _cb_mover_inicio(clave: str, paso: int):
+    orden, ocultas = orden_inicio(_ajuste_inicio())
+    i = orden.index(clave)
+    j = max(0, min(len(orden) - 1, i + paso))
+    orden[i], orden[j] = orden[j], orden[i]
+    _guardar_ajuste_inicio(orden, ocultas)
+
+
+def _cb_mostrar_inicio(clave: str):
+    orden, ocultas = orden_inicio(_ajuste_inicio())
+    ocultas.symmetric_difference_update({clave})
+    _guardar_ajuste_inicio(orden, ocultas)
+
+
+def _cb_restablecer_inicio():
+    _guardar_ajuste_inicio(list(_IDS_INICIO), set())
+
+
+def _editor_inicio(orden: list[str], ocultas: set[str]):
+    """Solo con la sesión de La Cocina: subir, bajar, mostrar u ocultar cada sección de Inicio (para todos)."""
+    nombres = dict(SECCIONES_INICIO)
+    with st.expander("🧩 Ordenar las secciones de Inicio (solo vos lo ves)"):
+        st.caption("Los cambios se guardan al tocar y se ven para todos en menos de un minuto.")
+        for n, clave in enumerate(orden):
+            c_nom, c_sub, c_baj, c_ver = st.columns([5, 1, 1, 1.4], vertical_alignment="center")
+            visible = clave not in ocultas
+            c_nom.markdown(f"{'' if visible else '~~'}{n + 1}. {nombres[clave]}{'' if visible else '~~ · oculta'}")
+            c_sub.button("⬆️", key=f"ini_sub_{clave}", on_click=_cb_mover_inicio, args=(clave, -1), disabled=n == 0,
+                         help="Subir")
+            c_baj.button("⬇️", key=f"ini_baj_{clave}", on_click=_cb_mover_inicio, args=(clave, 1),
+                         disabled=n == len(orden) - 1, help="Bajar")
+            c_ver.button("Ocultar" if visible else "Mostrar", key=f"ini_ver_{clave}", on_click=_cb_mostrar_inicio, args=(clave,))
+        st.button("↺ Volver al orden original", key="ini_reset", on_click=_cb_restablecer_inicio)
+
+
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
-    """Portada, atajos y dos columnas: lo verificado (izquierda) y el mercado del día (derecha)."""
+    """Portada fija y, abajo, las secciones en el orden que eligió el operador (por defecto, SECCIONES_INICIO)."""
     ss = st.session_state
     tickers_seguidos = ss.get("activos_seguidos", [])
-
-    st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
-    _claves_del_dia(precios, dolares, riesgo_pais)  # para quien entra unos segundos: lo esencial, arriba de todo
-    # Para quien llega por primera vez: qué es esto y cómo se usa, bien arriba
-    st.markdown(titulo_app("¿Primera vez por acá? Así funciona Lepo"), unsafe_allow_html=True)
-    st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
     from datetime import datetime as _dt
     es_finde = _dt.now(TZ_ARG).weekday() >= 5
-    # sábado y domingo: el resumen de la semana reemplaza al del día (si no hubo noticias en la semana, queda el del día)
-    if not (es_finde and resumen_semanal(lugar="ini", compacto=True)):
-        _bloque_resumen_dia(precios, dolares, riesgo_pais)
     mercado = _filas_mercado(precios)
-    if tickers_seguidos:  # quien ya armó su lista la ve apenas entra: sus activos y sus noticias nuevas, en una sola caja
-        with st.container(key="inicio_mis"):
-            _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
-            _aviso_activos(tickers_seguidos, dentro=True)
-    video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
-    if video:
-        with st.expander("▶️ Mirá cómo funciona Lepo (1 minuto)", expanded=False):
-            st.video(video)
 
-    # Noticias: una principal grande y las siguientes al costado (ancho completo, sin huecos)
-    # sábado y domingo: el audio de la semana ya está arriba; acá van las tarjetas de la semana (una sola vez)
-    st.markdown(titulo_app("📰 Lo más importante de la semana" if es_finde else "📰 Lo más importante de hoy"), unsafe_allow_html=True)
-    render_ultimas_noticias(limite=3)
+    st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
+    orden, ocultas = orden_inicio(_ajuste_inicio())
+    if ss.get("cocina_ok"):
+        _editor_inicio(orden, ocultas)
 
-    # Mercado del día: dólares y destacados, uno al lado del otro
-    st.markdown(apoyo_html(), unsafe_allow_html=True)  # «Bancá a Lepo», a la vista después de las noticias
-    col_dolar, col_dest = st.container(key="ini_fila_par").columns(2, gap="large")  # las dos cajas del mismo alto
-    with col_dolar:
-        panel_cambiario(dolares, riesgo_pais, "Así cerró la semana" if es_finde else "Panel cambiario")
-    with col_dest:
-        if not mercado.empty:
-            _bloque_destacados(mercado, precios, semanal=es_finde)
-        # «Lo que más se operó» ya está en la solapa «Volumen» de arriba: no se repite (así las dos columnas quedan parejas)
-        with st.popover("➕ Seguir un activo", use_container_width=True):
-            _form_agregar("inicio")
+    def claves():
+        _claves_del_dia(precios, dolares, riesgo_pais)  # para quien entra unos segundos: lo esencial
 
-    # Audio y lo que viene
-    if reportes:  # a todo el ancho: al lado de una columna angosta quedaba desproporcionado
-        st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
-        render_reportes(reportes[:1], "inicio")
-    _bloque_agenda(tickers_seguidos)
-    st.markdown(canal_retorno_html(), unsafe_allow_html=True)
+    def como():
+        st.markdown(titulo_app("¿Primera vez por acá? Así funciona Lepo"), unsafe_allow_html=True)
+        st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
 
-    if shorts:
-        st.markdown(titulo_app("Las noticias, en 1 minuto"), unsafe_allow_html=True)
-        st.markdown(carrusel_shorts_html(shorts[:5]), unsafe_allow_html=True)
+    def resumen():
+        # sábado y domingo: el resumen de la semana reemplaza al del día (si no hubo noticias en la semana, queda el del día)
+        if not (es_finde and resumen_semanal(lugar="ini", compacto=True)):
+            _bloque_resumen_dia(precios, dolares, riesgo_pais)
 
-    st.markdown(titulo_app("🎓 Lo básico, sin vueltas: aprendé en un minuto"), unsafe_allow_html=True)
-    st.markdown(aprende_html(APRENDE), unsafe_allow_html=True)
-    videos = leer_videos(secreto("VIDEOS_APRENDER"))  # Secret: «Título | link de YouTube | canal», un renglón por video
-    if videos:
-        st.markdown(titulo_app("▶️ Videos para aprender"), unsafe_allow_html=True)
-        st.markdown(videos_html(videos), unsafe_allow_html=True)
-        st.caption("Videos de creadores de contenido, elegidos por Lepo. Se abren en YouTube.")
+    def mis():
+        if tickers_seguidos:  # sus activos y sus noticias nuevas, en una sola caja
+            with st.container(key="inicio_mis"):
+                _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
+                _aviso_activos(tickers_seguidos, dentro=True)
+
+    def video():
+        url = secreto("VIDEO_URL")  # opcional: video de presentación cargado en los Secrets
+        if url:
+            with st.expander("▶️ Mirá cómo funciona Lepo (1 minuto)", expanded=False):
+                st.video(url)
+
+    def noticias():
+        st.markdown(titulo_app("📰 Lo más importante de la semana" if es_finde else "📰 Lo más importante de hoy"),
+                    unsafe_allow_html=True)
+        render_ultimas_noticias(limite=3)
+
+    def apoyo():
+        st.markdown(apoyo_html(), unsafe_allow_html=True)
+
+    def mercado_bloque():
+        col_dolar, col_dest = st.container(key="ini_fila_par").columns(2, gap="large")  # las dos cajas del mismo alto
+        with col_dolar:
+            panel_cambiario(dolares, riesgo_pais, "Así cerró la semana" if es_finde else "Panel cambiario")
+        with col_dest:
+            if not mercado.empty:
+                _bloque_destacados(mercado, precios, semanal=es_finde)
+            with st.popover("➕ Seguir un activo", use_container_width=True):
+                _form_agregar("inicio")
+
+    def reporte():
+        if reportes:
+            st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
+            render_reportes(reportes[:1], "inicio")
+
+    def agenda():
+        _bloque_agenda(tickers_seguidos)
+        st.markdown(canal_retorno_html(), unsafe_allow_html=True)
+
+    def shorts_bloque():
+        if shorts:
+            st.markdown(titulo_app("Las noticias, en 1 minuto"), unsafe_allow_html=True)
+            st.markdown(carrusel_shorts_html(shorts[:5]), unsafe_allow_html=True)
+
+    def aprende():
+        st.markdown(titulo_app("🎓 Lo básico, sin vueltas: aprendé en un minuto"), unsafe_allow_html=True)
+        st.markdown(aprende_html(APRENDE), unsafe_allow_html=True)
+
+    def videos_bloque():
+        videos = leer_videos(secreto("VIDEOS_APRENDER"))  # Secret: «Título | link de YouTube | canal», un renglón por video
+        if videos:
+            st.markdown(titulo_app("▶️ Videos para aprender"), unsafe_allow_html=True)
+            st.markdown(videos_html(videos), unsafe_allow_html=True)
+            st.caption("Videos de creadores de contenido, elegidos por Lepo. Se abren en YouTube.")
+
+    bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
+               "apoyo": apoyo, "mercado": mercado_bloque, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
+               "aprende": aprende, "videos": videos_bloque}
+    for clave in orden:
+        if clave not in ocultas:
+            bloques[clave]()
     st.caption(DISCLAIMER_CARTERA)
 
 
