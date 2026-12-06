@@ -2408,3 +2408,7 @@ a.napo-wa-resumen svg { width: 18px; height: 18px; }
 .napo-tip-app .tx { font-size: 14px; line-height: 1.55; color: var(--text-2); }
 html body .stApp .st-key-tip_app { gap: 6px; }
 @media (min-width: 900px) { html body .stApp .st-key-tip_app { display: none; } }
+/* Compartir el resumen: WhatsApp + imagen para historias, parejos (dic-2026) */
+html body .stApp [class*="st-key-compres_"] a.napo-wa-resumen { margin-top: 0; min-height: 44px; padding: 8px 14px; }
+html body .stApp [class*="st-key-compres_"] [data-testid="stDownloadButton"] button { min-height: 44px; border-radius: 14px; font-weight: 700; }
+html body .stApp [class*="st-key-compres_"] [data-testid="stHorizontalBlock"] { gap: 10px; }

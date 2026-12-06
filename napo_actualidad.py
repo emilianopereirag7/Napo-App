@@ -1386,9 +1386,14 @@ def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compa
         st.markdown(f'<div class="napo-noticiero semana"><ol class="napo-sem-lista">{"".join(item(e) for e in noticias)}</ol></div>',
                     unsafe_allow_html=True)
         if lugar == "ini":  # la semana, lista para mandar a un grupo de WhatsApp
-            from napo_componentes import compartir_resumen_html
-            frases = [("", str(e.get("home_title") or e["title"])) for e in noticias]
-            st.markdown(compartir_resumen_html("La semana en Lepo", frases), unsafe_allow_html=True)
+            from napo_imagen import botones_compartir_resumen
+
+            def fecha(e):
+                d = dia_de_la_noticia(e)
+                return f"{DIAS_SEMANA[d.weekday()].capitalize()} {d.day}/{d.month}" if d else ""
+            frases = [(fecha(e), str(e.get("home_title") or e["title"])) for e in noticias]
+            from datetime import datetime as _dt
+            botones_compartir_resumen("La semana en Lepo", frases, "semana", _dt.now(TZ_ARG))
     return True
 
 

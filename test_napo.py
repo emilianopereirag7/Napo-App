@@ -1460,3 +1460,15 @@ def test_tip_app_texto():
     from napo_paginas import tip_app_html
     h = tip_app_html()
     assert "pantalla principal" in h and "Agregar a inicio" in h
+
+
+def test_imagen_para_historias():
+    from datetime import datetime
+    from io import BytesIO
+
+    from PIL import Image
+
+    from napo_imagen import imagen_resumen, limpiar
+    assert limpiar("🎧 Dólar a $ 1.510") == "Dólar a $ 1.510"
+    png = imagen_resumen("🎧 El mercado hoy", [("Bolsa", "El Merval sube 1%."), ("Dólar", "MEP a $ 1.500.")], datetime(2026, 12, 4))
+    assert Image.open(BytesIO(png)).size == (1080, 1920)

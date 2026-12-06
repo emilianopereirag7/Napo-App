@@ -1286,9 +1286,11 @@ def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_au
         else:
             st.button(boton, key=f"{key}_escuchar", on_click=_cb_pedir_audio, args=(pedido, subtitulo_audio.lower()),
                       type="primary", use_container_width=True)
-        if key == "resumen_dia":  # el resumen del día, listo para mandar a un grupo
-            from napo_componentes import compartir_resumen_html
-            st.markdown(compartir_resumen_html(titulo.replace("🎧 ", ""), resumen["frases"]), unsafe_allow_html=True)
+        if key == "resumen_dia":  # el resumen del día, listo para mandar a un grupo o subir a historias
+            from datetime import datetime as _dt
+
+            from napo_imagen import botones_compartir_resumen
+            botones_compartir_resumen(titulo.replace("🎧 ", ""), resumen["frases"], key, _dt.now(TZ_ARG))
 
 
 def noticias_nuevas_de(tickers: list[str], eventos: list[dict], desde: str = "") -> list[dict]:
