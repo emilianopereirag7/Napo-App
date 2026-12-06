@@ -240,7 +240,7 @@ def guardar_borrador_y_vincular_reporte(
 @st.cache_data(ttl=15, show_spinner=False)
 def listar_eventos_admin(limite: int = 50) -> tuple[bool, Any]:
     columnas = ("id,titular,resumen_actual,alcance,estado_editorial,vigencia,importancia,publicable,requiere_revision,"
-                "creado_en,actualizado_en,notas_editoriales_internas")
+                "creado_en,actualizado_en,notas_editoriales_internas,publicado_en")
     params = {"order": "actualizado_en.desc", "limit": str(max(1, min(int(limite), 100)))}
     ok, datos = _get("actualidad_eventos", {"select": columnas + ",imagen_url,imagen_credito,publicar_programado_en", **params})
     if not ok and _falta_columna(datos, "publicar_programado_en"):  # migración v13 sin correr
@@ -287,6 +287,17 @@ def programar_evento(evento_id: str, cuando) -> tuple[bool, Any]:
     if ok:
         listar_eventos_admin.clear()
     return ok, res
+
+
+def archivar_evento(evento_id: str, archivar: bool = True) -> tuple[bool, str]:
+    """Saca de la lista de pendientes un borrador que ya estuvo publicado (no se puede borrar, para que quede registro).
+    No se ve en el sitio: sigue siendo borrador. Se puede restaurar."""
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "publicable": "eq.false", "select": "id"},
+                     {"vigencia": "archivada" if archivar else "activa"})
+    if not ok or not res:
+        return False, str(res or "No se encontró el borrador.")
+    listar_eventos_admin.clear()
+    return True, "ok"
 
 
 def despublicar_evento(evento_id: str, titular: str, resumen: str = "") -> tuple[bool, str]:
@@ -526,7 +537,10 @@ def _flash(tipo: str, mensaje: str):
 
 def _mostrar_error(resultado: Any):
     texto = str(resultado or "Error desconocido")
-    if "PGRST202" in texto or "42883" in texto or "function" in texto.lower():
+    if "Solo se pueden eliminar borradores" in texto:
+        st.warning("Esta nota ya estuvo publicada alguna vez, así que no se puede borrar (queda registro). "
+                   "Usá «🗄️ Archivar»: sale de la lista de pendientes y no se ve en el sitio.")
+    elif "PGRST202" in texto or "42883" in texto or "function" in texto.lower():
         st.error("No encuentro las funciones editoriales de la migración v10. Ejecutá primero el SQL v10 en Supabase.")
     elif "401" in texto or "403" in texto:
         st.error("Supabase rechazó la clave o los permisos. Revisá SUPABASE_API_KEY (clave Secret de backend).")
@@ -729,7 +743,8 @@ def _seccion_revision():
         st.info("Todavía no hay acontecimientos cargados en Supabase.")
         return
 
-    borradores = [e for e in eventos if not e.get("publicable")]
+    archivadas = [e for e in eventos if not e.get("publicable") and e.get("vigencia") == "archivada"]
+    borradores = [e for e in eventos if not e.get("publicable") and e.get("vigencia") != "archivada"]
     publicados = [e for e in eventos if e.get("publicable")]
     vinculos = activos_vinculados(tuple(str(e["id"]) for e in eventos[:40]))
     fuentes = fuentes_de_eventos(tuple(str(e["id"]) for e in borradores[:40]))
@@ -756,6 +771,13 @@ def _seccion_revision():
                 _acciones_borrador(evento)
     else:
         st.success("No hay borradores pendientes.")
+    if archivadas:
+        with st.expander(f"🗄️ Archivadas ({len(archivadas)}): no se ven en el sitio"):
+            for evento in archivadas:
+                c_t, c_b = st.columns([4, 1], vertical_alignment="center")
+                c_t.markdown(f"**{evento.get('titular', 'Sin titular')}**")
+                if c_b.button("Recuperar", key=f"act_desarch_{evento['id']}", use_container_width=True):
+                    _ejecutar(archivar_evento, evento["id"], False, exito="Volvió a la lista de pendientes.")
 
     if publicados:
         _bloque_reportes_faltantes()
@@ -872,11 +894,19 @@ def _acciones_borrador(evento: dict):
                 _ejecutar(programar_evento, eid, None, exito="Se quitó la programación: queda como borrador.")
             st.caption("Se publica con la primera visita al sitio después de esa hora.")
     with c3:
-        with st.popover("🗑️ Eliminar", use_container_width=True):
-            st.markdown("**¿Eliminar este borrador?**")
-            st.caption("Se borra para siempre, con sus fuentes. No se puede deshacer.")
-            if st.button("Sí, eliminar", key=f"act_del_{eid}", type="primary", use_container_width=True):
-                _ejecutar(eliminar_borrador, eid, exito=f"Se eliminó «{str(evento.get('titular', ''))[:60]}».")
+        if evento.get("publicado_en"):  # ya estuvo publicada: no se borra (registro), se archiva
+            with st.popover("🗄️ Archivar", use_container_width=True):
+                st.markdown("**¿Archivar esta nota?**")
+                st.caption("Ya estuvo publicada alguna vez, así que no se borra (queda registro). Archivada sale de esta "
+                           "lista y no se ve en el sitio. La podés recuperar desde «Archivadas», abajo.")
+                if st.button("Sí, archivar", key=f"act_arch_{eid}", type="primary", use_container_width=True):
+                    _ejecutar(archivar_evento, eid, exito=f"Se archivó «{str(evento.get('titular', ''))[:60]}».")
+        else:
+            with st.popover("🗑️ Eliminar", use_container_width=True):
+                st.markdown("**¿Eliminar este borrador?**")
+                st.caption("Se borra para siempre, con sus fuentes. No se puede deshacer.")
+                if st.button("Sí, eliminar", key=f"act_del_{eid}", type="primary", use_container_width=True):
+                    _ejecutar(eliminar_borrador, eid, exito=f"Se eliminó «{str(evento.get('titular', ''))[:60]}».")
 
 
 def publicadas_repetidas(publicados: list[dict]) -> list[list[dict]]:

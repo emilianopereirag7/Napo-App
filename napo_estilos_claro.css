@@ -165,3 +165,10 @@ hr { border-color: var(--border) !important; }
 /* Solapas (La Cocina): la elegida siempre legible */
 .stApp [role="tab"] p, .stApp [role="tab"] { color: var(--text-2) !important; }
 .stApp [role="tab"][aria-selected="true"] p, .stApp [role="tab"][aria-selected="true"] { color: var(--text) !important; font-weight: 700 !important; }
+/* Avisos de Streamlit legibles en el tema claro (antes: rojo oscuro con texto oscuro, dic-2026) */
+[data-testid="stAlertContainer"] { color: var(--text) !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) { background: #FEF2F2 !important; color: #7F1D1D !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) { background: #FFFBEB !important; color: #78350F !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) { background: #F0FDF4 !important; color: #14532D !important; }
+[data-testid="stAlertContainer"]:has([data-testid="stAlertContentInfo"]) { background: #EFF6FF !important; color: #1E3A8A !important; }
+[data-testid="stAlertContainer"] p, [data-testid="stAlertContainer"] li, [data-testid="stAlertContainer"] span { color: inherit !important; }
