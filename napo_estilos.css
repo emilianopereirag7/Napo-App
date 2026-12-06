@@ -2394,3 +2394,17 @@ html body .stApp .st-key-inicio_mis { background: var(--card); border: 1px solid
 html body .stApp .st-key-inicio_mis .napo-movers, html body .stApp .st-key-inicio_mis .napo-mov { background: transparent; }
 .napo-aviso-activos.dentro { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; padding: 10px 0 0; margin: 4px 0 0; }
 .napo-aviso-activos.dentro .napo-aviso-t { font-size: 14px; }
+
+/* Compartir el resumen por WhatsApp (dic-2026) */
+a.napo-wa-resumen { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 8px; padding: 11px 16px;
+    border-radius: 14px; border: 1px solid #25D366; background: rgba(37, 211, 102, .08); color: var(--text) !important;
+    font-weight: 700; font-size: 14.5px; text-decoration: none !important; }
+a.napo-wa-resumen svg { width: 18px; height: 18px; }
+@media (hover: hover) { a.napo-wa-resumen:hover { background: rgba(37, 211, 102, .16); } }
+
+/* Aviso «Tené Lepo como una app» para quien vuelve (dic-2026) */
+.napo-tip-app { border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px; background: var(--card); }
+.napo-tip-app .tt { font-family: Manrope, Inter, sans-serif; font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+.napo-tip-app .tx { font-size: 14px; line-height: 1.55; color: var(--text-2); }
+html body .stApp .st-key-tip_app { gap: 6px; }
+@media (min-width: 900px) { html body .stApp .st-key-tip_app { display: none; } }

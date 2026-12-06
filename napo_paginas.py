@@ -667,6 +667,8 @@ def guardar_lista_en_link():
     from datetime import datetime as _dt, timezone as _tz
     ss["_guardar_en_navegador"] = {"napo_mis": valor, "napo_listas": listas,  # también queda para la próxima visita
                                    "napo_ult": _dt.now(_tz.utc).isoformat(timespec="seconds")}
+    if ss.get("_tip_app_visto"):
+        ss["_guardar_en_navegador"]["napo_tip_app"] = "1"
     try:
         for clave, texto in (("mis", valor), ("listas", listas)):
             if texto and texto != st.query_params.get(clave, ""):
@@ -1284,6 +1286,9 @@ def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_au
         else:
             st.button(boton, key=f"{key}_escuchar", on_click=_cb_pedir_audio, args=(pedido, subtitulo_audio.lower()),
                       type="primary", use_container_width=True)
+        if key == "resumen_dia":  # el resumen del día, listo para mandar a un grupo
+            from napo_componentes import compartir_resumen_html
+            st.markdown(compartir_resumen_html(titulo.replace("🎧 ", ""), resumen["frases"]), unsafe_allow_html=True)
 
 
 def noticias_nuevas_de(tickers: list[str], eventos: list[dict], desde: str = "") -> list[dict]:
@@ -1483,6 +1488,18 @@ def _editor_inicio(orden: list[str], ocultas: set[str]):
         st.button("↺ Volver al orden original", key="ini_reset", on_click=_cb_restablecer_inicio)
 
 
+def tip_app_html() -> str:
+    """Cómo tener Lepo como una app en el celular (sin tienda ni descargas)."""
+    return ('<div class="napo-tip-app"><div class="tt">📲 Tené Lepo a un toque, como una app</div>'
+            '<div class="tx"><b>Android (Chrome):</b> menú ⋮ → «Agregar a la pantalla principal».<br>'
+            '<b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio».<br>'
+            'Así abrís el resumen del día sin buscar el link. No se descarga nada.</div></div>')
+
+
+def _cb_tip_app_listo():
+    st.session_state["_tip_app_visto"] = True
+
+
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     """Portada fija y, abajo, las secciones en el orden que eligió el operador (por defecto, SECCIONES_INICIO)."""
     ss = st.session_state
@@ -1563,6 +1580,13 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             st.markdown(videos_html(videos), unsafe_allow_html=True)
             st.caption("Videos de creadores de contenido, elegidos por Lepo. Se abren en YouTube.")
 
+    def tip_app():  # a quien vuelve: guardar Lepo como app (una sola vez; «Listo» no lo muestra más en este navegador)
+        if ss.get("_ultima_visita") and not _cookie("napo_tip_app") and not ss.get("_tip_app_visto"):
+            with st.container(key="tip_app"):
+                st.markdown(tip_app_html(), unsafe_allow_html=True)
+                st.button("Listo, no mostrar más", key="tip_app_listo", on_click=_cb_tip_app_listo)
+
+    tip_app()
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
                "apoyo": apoyo, "mercado": mercado_bloque, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
                "aprende": aprende, "videos": videos_bloque}

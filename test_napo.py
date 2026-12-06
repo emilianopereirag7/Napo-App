@@ -1446,3 +1446,17 @@ def test_orden_de_inicio():
     orden, ocultas = orden_inicio({"orden": ["noticias", "claves", "inventada"], "ocultas": ["como", "otra"]})
     assert orden[:2] == ["noticias", "claves"] and set(orden) == set(ids) and len(orden) == len(ids)
     assert ocultas == {"como"}
+
+
+def test_resumen_para_whatsapp():
+    from napo_componentes import compartir_resumen_html, texto_para_compartir
+    t = texto_para_compartir("El mercado hoy", [("Bolsa", "El Merval sube 1%."), ("Dólar", "MEP a $ 1.500.")], "https://x/?s=inicio")
+    assert t.startswith("*El mercado hoy*") and "• El Merval sube 1%." in t and t.endswith("https://x/?s=inicio")
+    h = compartir_resumen_html("El mercado hoy", [("Bolsa", "Sube.")])
+    assert "wa.me/?text=" in h and "utm_campaign%3Dresumen" in h
+
+
+def test_tip_app_texto():
+    from napo_paginas import tip_app_html
+    h = tip_app_html()
+    assert "pantalla principal" in h and "Agregar a inicio" in h

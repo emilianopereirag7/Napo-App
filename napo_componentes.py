@@ -300,6 +300,22 @@ def compartir_html(texto: str, parametro: str) -> str:
     return f'<div class="napo-share"><span class="napo-share-t">Compartir</span>{botones}</div>'
 
 
+def texto_para_compartir(titulo: str, frases: list, enlace: str) -> str:
+    """El resumen como mensaje de WhatsApp: título, una línea por dato y el link (sin emojis raros ni HTML)."""
+    lineas = [f"*{titulo.strip()}*"] + [f"• {str(t).strip()}" for _, t in frases if str(t).strip()]
+    return "\n".join(lineas)[:1400] + f"\n\nEscuchalo en Lepo: {enlace}"
+
+
+def compartir_resumen_html(titulo: str, frases: list, seccion: str = "inicio") -> str:
+    """Botón «Mandalo por WhatsApp» con el resumen entero escrito (es lo que más circula en grupos)."""
+    from urllib.parse import quote
+    enlace = f"{url_app()}/?s={seccion}&utm_source=whatsapp&utm_campaign=resumen"
+    texto = texto_para_compartir(titulo, frases, enlace)
+    return (f'<a class="napo-wa-resumen" href="https://wa.me/?text={html.escape(quote(texto), quote=True)}" target="_blank" '
+            f'rel="noopener noreferrer" aria-label="Mandar el resumen por WhatsApp"><span>{ICONO_WHATSAPP}</span>'
+            'Mandalo por WhatsApp</a>')
+
+
 def carrusel_shorts_html(shorts) -> str:
     """Los Shorts en una fila que se desliza con el dedo."""
     return shorts_html(shorts, "napo-shorts-row")
