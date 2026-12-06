@@ -122,8 +122,17 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     return {"frases": frases, "voz": texto_voz}
 
 
+def _var_semana(serie):
+    """Variación de las últimas 5 ruedas (cierre de hoy contra el de 5 ruedas atrás); None si no hay datos."""
+    try:
+        c = serie["Close"].dropna()
+        return (float(c.iloc[-1]) / float(c.iloc[-6]) - 1) * 100 if len(c) >= 6 else None
+    except Exception:
+        return None
+
+
 def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | None, maximo_voz: int = 6,
-                          dolares: dict | None = None, riesgo_pais: dict | None = None) -> dict:
+                          dolares: dict | None = None, riesgo_pais: dict | None = None, semanal: bool = False) -> dict:
     """«Tus activos hoy»: cómo le fue a cada activo seguido en la última rueda y si hay noticias nuevas.
 
     Igual que el resumen del día: solo datos reales; un activo sin precio no se menciona.
@@ -131,9 +140,11 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
     filas = []
     for ticker in tickers:
         datos = ACTIVOS.get(ticker)
-        r = resumen_serie(serie_activo(precios, datos["yahoo"])) if datos else None
+        serie = serie_activo(precios, datos["yahoo"]) if datos else None
+        r = resumen_serie(serie) if datos else None
         if r:
-            filas.append((ticker, datos["nombre"], r["var"], r["ultimo"], r["fecha"]))
+            var = _var_semana(serie) if semanal else None  # fin de semana: cómo les fue en la semana
+            filas.append((ticker, datos["nombre"], r["var"] if var is None else var, r["ultimo"], r["fecha"]))
     if not filas:
         return {"frases": [], "voz": ""}
     filas.sort(key=lambda f: abs(f[2]), reverse=True)
@@ -154,12 +165,14 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
 
     total = len(filas)
     tus = "tu único activo con precio" if total == 1 else f"tus {total} activos con precio"
-    frases = [("Balance", f"En la última rueda{f' ({fecha})' if fecha else ''}, de {tus}, {balance(total)}.")]
+    cuando = (f"En la semana{f' (hasta el {fecha})' if fecha else ''}" if semanal
+              else f"En la última rueda{f' ({fecha})' if fecha else ''}")
+    frases = [("Balance", f"{cuando}, de {tus}, {balance(total)}.")]
     for ticker, nombre, var, ultimo, _ in filas[:8]:
         frases.append((ticker, f"{nombre_hablado(nombre)} {_mueve(var)} · $\u00a0{fmt_numero(ultimo, 2)}"))
-    voz = [f"De tus {total} activos, {balance(total)}."] if total > 1 else []
+    voz = [f"{'En la semana, de' if semanal else 'De'} tus {total} activos, {balance(total)}."] if total > 1 else []
     for ticker, nombre, var, _, _ in filas[:maximo_voz]:
-        voz.append(f"{nombre_hablado(nombre)} {_mueve(var)}.")
+        voz.append(f"{nombre_hablado(nombre)} {_mueve(var)}{' en la semana' if semanal else ''}.")
     if total > maximo_voz:
         voz.append(f"Y tenés {total - maximo_voz} más en la lista.")
 
@@ -195,7 +208,8 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
             voz.append(f"Sobre tus activos, la última noticia de hoy es: {titulo}.")
 
     texto_voz = preparar_para_voz(
-        "Hola. Estos son tus activos hoy. " + " ".join(voz)
+        ("Hola. Es fin de semana: así les fue a tus activos en la semana. " if semanal else "Hola. Estos son tus activos hoy. ")
+        + " ".join(voz)
         + " Esto fue Lepo."
     )
     return {"frases": frases, "voz": texto_voz}

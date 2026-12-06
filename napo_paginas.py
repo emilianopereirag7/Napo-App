@@ -1287,7 +1287,8 @@ def _bloque_resumen_mis_activos(tickers: list[str], precios):
         dolares, riesgo = obtener_dolares(), obtener_riesgo_pais()
     except Exception:
         dolares, riesgo = None, None
-    _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados(), dolares=dolares, riesgo_pais=riesgo),
+    _tarjeta_resumen(armar_resumen_activos(tickers, precios, _eventos_publicados(), dolares=dolares, riesgo_pais=riesgo,
+                                           semanal=_es_finde()),
                      "resumen_mis",
                      "🎧 Tus activos, al cierre de la semana" if _es_finde() else "🎧 Tus activos hoy", "Escuchar tus activos · 30 segundos",
                      "Escuchá tus activos de hoy", "Tus activos",

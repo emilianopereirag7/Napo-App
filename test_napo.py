@@ -1390,3 +1390,16 @@ def test_titulo_de_la_pestana():
     from napo_eventos import _titulo_pestana
     assert _titulo_pestana("Inicio") == _titulo_pestana(None) == "Lepo · El mercado, para escuchar"
     assert _titulo_pestana("Mercado") == "Mercado · Lepo"
+
+
+def test_resumen_de_activos_semanal():
+    import numpy as np
+    import pandas as pd
+    from napo_resumen import armar_resumen_activos
+    idx = pd.bdate_range(end="2026-12-04", periods=10)
+    close = np.array([100, 100, 100, 100, 100, 100, 102, 104, 106, 110.0])  # semana: 110/100 = +10%; día: 110/106
+    cols = pd.MultiIndex.from_tuples([("YPFD.BA", c) for c in ["Open", "High", "Low", "Close", "Volume"]])
+    precios = pd.DataFrame(np.column_stack([close, close, close, close, np.full(10, 1e5)]), index=idx, columns=cols)
+    r = armar_resumen_activos(["YPF"], precios, [], semanal=True)
+    assert "En la semana" in r["frases"][0][1] and "10" in r["frases"][1][1]
+    assert "en la semana" in r["voz"].lower()
