@@ -16,7 +16,7 @@ from typing import Any
 import streamlit as st
 
 from napo_actualidad_datos import cargar_actualidad_publicada
-from napo_componentes import avatar_html, boton_ir, logo_link_html, canal_retorno_html, compartir_html, estado_vacio
+from napo_componentes import href_activo, avatar_html, boton_ir, logo_link_html, canal_retorno_html, compartir_html, estado_vacio
 from napo_config import ACTIVOS
 from napo_eventos import registrar_cambio
 from napo_secretos import secreto
@@ -947,6 +947,13 @@ def _url_segura(url) -> str:
 ESTADOS_VISIBLES_PUBLICO = {"desmentida", "retirada", "en_desarrollo"}
 
 
+def href_noticia(evento_id) -> str:
+    """Link a la página propia de una noticia (conserva la lista de Mis activos). Ya escapado para HTML."""
+    from urllib.parse import quote
+    from napo_componentes import _extra_lista
+    return html.escape(f"?n={quote(str(evento_id))}&ref=lepo{_extra_lista()}", quote=True)
+
+
 def _nota_html(evento: dict, modo: str = "normal") -> str:
     """Tarjeta de noticia estilo portal. modo: destacada | normal | compacta. Todo el texto va escapado."""
     estado = evento.get("status", "")
@@ -982,7 +989,12 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
             if estado in ESTADOS_VISIBLES_PUBLICO else "")
     # el «título de portada» (si lo hay) se ve en todas las tarjetas; el titular completo queda para el audio y compartir
     titulo = html.escape(str(evento.get("home_title") or evento.get("title", "Sin título")))
-    bajada = html.escape(_bajada(evento.get("summary", ""), 340 if modo == "destacada" else 150))
+    if modo == "pagina":  # la página de la noticia: titular completo y resumen entero
+        titulo = html.escape(str(evento.get("title", "Sin título")))
+    elif evento.get("id") and not evento.get("is_demo"):  # el titular lleva a la página propia de la noticia
+        titulo = f'<a class="napo-nota-link" href="{href_noticia(evento["id"])}" target="_self">{titulo}</a>'
+    bajada = html.escape(str(evento.get("summary", "")) if modo == "pagina"
+                         else _bajada(evento.get("summary", ""), 340 if modo == "destacada" else 150))
 
     if modo == "compacta":
         logos = "".join(logo_link_html(t, 24) for t in tickers[:3]) + "".join(
@@ -1003,9 +1015,9 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     else:
         fondo = ""
         emojis = "".join(f'<span class="napo-cover-emoji">{e}</span>' for e in iconos_tema(evento))
-        centro = "".join(logo_link_html(t, 60 if modo == "destacada" else 48) for t in tickers[:3]) + emojis
+        centro = "".join(logo_link_html(t, 60 if modo in ("destacada", "pagina") else 48) for t in tickers[:3]) + emojis
     return (
-        f'<div class="napo-nota {modo}"><div class="napo-nota-cover{" con-imagen" if imagen else ""}" style="{fondo}">'
+        f'<div class="napo-nota {"destacada pagina" if modo == "pagina" else modo}"><div class="napo-nota-cover{" con-imagen" if imagen else ""}" style="{fondo}">'
         f'<div class="napo-cover-logos">{centro}</div>{chip}</div>'
         f'<div class="napo-nota-body"><div class="napo-nota-kicker">{html.escape(kicker or "Actualidad")}</div>'
         f'<div class="napo-nota-titulo">{titulo}</div><div class="napo-nota-bajada">{bajada}</div>'
@@ -1170,21 +1182,43 @@ def _cerrar_destacada():
     st.session_state.pop("_noticia_destacada", None)
 
 
-def _noticia_compartida(eventos: list[dict]):
-    """Si se entró por un link compartido (?n=<id>), esa noticia va primero, abierta."""
+def _noticia_compartida(eventos: list[dict]) -> bool:
+    """La página propia de una noticia (link ?n=<id>, o tocar un titular): la noticia entera, sola.
+    Devuelve True si se mostró (entonces no va el resto de Actualidad)."""
     buscada = st.session_state.get("_noticia_destacada")
     if not buscada:
-        return
+        return False
     evento = next((e for e in eventos if str(e.get("id")) == str(buscada)), None)
-    with st.container(key="noticia_compartida"):
-        st.markdown('<div class="napo-compartida-t">📨 Te compartieron esta noticia</div>', unsafe_allow_html=True)
-        if evento:
-            st.markdown(_nota_html(evento, "destacada"), unsafe_allow_html=True)
-            _audio_noticia(evento, "comp")
-            _render_detalle(evento)
-        else:
-            st.caption("Esa noticia ya no está disponible (puede que se haya retirado). Abajo tenés todas las demás.")
-        st.button("Ver todas las noticias", key="cerrar_compartida", on_click=_cerrar_destacada)
+    st.button("← Todas las noticias", key="cerrar_compartida", on_click=_cerrar_destacada)
+    if not evento:
+        st.caption("Esa noticia ya no está disponible (puede que se haya retirado).")
+        return True
+    with st.container(key="pagina_noticia"):
+        st.markdown(_nota_html(evento, "pagina"), unsafe_allow_html=True)
+        _audio_noticia(evento, "comp", compartir=True)
+        if evento.get("why"):
+            st.markdown('<div class="napo-porque"><small>¿Por qué importa? · interpretación</small>'
+                        f'<p>{html.escape(str(evento["why"]))}</p></div>', unsafe_allow_html=True)
+        tickers = [str(t).upper() for t in evento.get("related_tickers", []) if str(t).upper() in ACTIVOS]
+        if tickers:
+            chips = "".join(f'<a class="napo-chip-activo" href="{href_activo(t)}" target="_self">{avatar_html(t, 22)}<b>{html.escape(t)}</b>'
+                            f'<span>{html.escape(ACTIVOS[t]["nombre"])}</span></a>' for t in tickers[:8])
+            st.markdown(f'<div class="napo-pag-t">Empresas mencionadas</div><div class="napo-chips-activos">{chips}</div>',
+                        unsafe_allow_html=True)
+        fuentes = evento.get("sources", [])
+        if fuentes:
+            st.markdown('<div class="napo-pag-t">Fuentes</div>', unsafe_allow_html=True)
+            _render_fuentes(evento)
+        _explicado_simple(evento)
+        _render_detalle(evento)
+    relacionadas = [e for e in ordenar_eventos(eventos) if e is not evento and
+                    (set(e.get("related_tickers", [])) & set(evento.get("related_tickers", [])) or
+                     set(e.get("sectors", [])) & set(evento.get("sectors", [])))][:2]
+    if relacionadas:
+        st.markdown('<div class="napo-pag-t">Seguí leyendo</div>', unsafe_allow_html=True)
+        for e in relacionadas:
+            st.markdown(_nota_html(e, "compacta"), unsafe_allow_html=True)
+    return True
 
 
 ORDINALES = ("Primera", "Segunda", "Tercera", "Cuarta", "Quinta")
@@ -1363,7 +1397,8 @@ def tab_actualidad(tickers_seguidos: list[str] | None = None):
     resultado = cargar_actualidad_publicada()
     if resultado.get("status") == "ok":
         eventos = resultado.get("events", [])
-        _noticia_compartida(eventos)
+        if _noticia_compartida(eventos):  # la página de una noticia: se muestra sola
+            return
         if eventos:
             # sábado y domingo: arriba solo el audio de la semana (las noticias están abajo, una sola vez) y sin el noticiero del día
             if noticias_de_la_semana(eventos):

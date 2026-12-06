@@ -240,7 +240,8 @@ def normalizar_registros(
             "status": str(fila.get("estado_editorial") or "en_verificacion"),
             "validity": str(fila.get("vigencia") or "activa"),
             "importance": str(fila.get("importancia") or "media"),
-            "home_title": extraer_titulo_portada(fila.get("notas_editoriales_internas")),  # solo esto sale de la nota interna
+            "home_title": extraer_titulo_portada(fila.get("notas_editoriales_internas")),  # de la nota interna solo salen
+            "why": _por_que(fila.get("notas_editoriales_internas")),  # el título de portada y «¿Por qué importa?» (ya público en el reporte)
             "created_at": fila.get("publicado_en") or fila.get("creado_en"),
             "event_date": fila.get("fecha_acontecimiento"),
             "updated_at": fila.get("actualizado_en") or fila.get("creado_en"),
@@ -271,6 +272,14 @@ def sin_repetidas(eventos: list[dict]) -> list[dict]:
 # línea, tras la marca (sin cambiar tablas). Adentro de la noticia, en Actualidad y en el audio queda el titular completo.
 MARCA_PORTADA = "[Título de portada]"
 MAX_TITULO_PORTADA = 120
+
+
+def _por_que(nota) -> str:
+    try:
+        from napo_reporte_noticia import extraer_por_que
+        return extraer_por_que(nota)
+    except Exception:
+        return ""
 
 
 def extraer_titulo_portada(nota: Any) -> str:
