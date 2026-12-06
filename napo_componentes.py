@@ -132,7 +132,7 @@ def reporte_html(rep: dict, parte: str = "cabeza", precio: dict | None = None) -
             if var is not None:
                 pastilla = f'<span class="{"napo-up" if var >= 0 else "napo-down"}">{"▲" if var >= 0 else "▼"} {fmt_pct(var)}</span>'
             mercado = (
-                f'<div class="napo-rep-mercado"><div class="napo-rep-precio"><small>Precio hoy</small>'
+                f'<div class="napo-rep-mercado"><div class="napo-rep-precio"><small>Último precio</small>'
                 f'<b>{fmt_pesos(precio["ultimo"])}</b>{pastilla}</div>'
                 f'<div class="napo-rep-spark">{sparkline_svg(precio["serie"])}<small>último mes</small></div></div>'
             )
@@ -1128,6 +1128,13 @@ def _monto(valor, ccl=None) -> str:
     return f"US$ {fmt_numero(valor / ccl, 2)}" if ccl else fmt_pesos(valor)
 
 
+def _cuando_var() -> str:
+    """«hoy» de lunes a viernes; el fin de semana la variación es la de la última rueda."""
+    from datetime import datetime as _dt
+    from napo_config import TZ_ARG
+    return "en la última rueda" if _dt.now(TZ_ARG).weekday() >= 5 else "hoy"
+
+
 def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_oficial=None, exterior: dict | None = None) -> str:
     """Encabezado compacto de la ficha: logo, nombre, tipo y sector; a la derecha, el último precio y la variación."""
     var = float(resumen["var"])
@@ -1151,7 +1158,7 @@ def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_o
         '<div class="napo-fc-precios">'
         f'<div class="napo-fc-precio"><small>{html.escape(cuando)}{html.escape(moneda)}</small>'
         f'<b>{html.escape(_monto(resumen["ultimo"], ccl))}</b>'
-        f'<span class="{clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)} hoy</span></div>'
+        f'<span class="{clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)} {_cuando_var()}</span></div>'
         + _precio_exterior_html(exterior) +
         '</div></div>'
     )

@@ -329,7 +329,7 @@ def test_tarjeta_de_reporte():
 
     cabeza = reporte_html(REPORTE, "cabeza", {"serie": [10, 11, 10.5, 12], "ultimo": 12.0, "var": 1.5})
     assert "YPF publica resultados" in cabeza and "Dato 1" in cabeza  # título y bajada (primer dato del contexto)
-    assert "<svg" in cabeza and "Precio hoy" in cabeza
+    assert "<svg" in cabeza and "Último precio" in cabeza
     assert "<svg" not in reporte_html(REPORTE, "cabeza")  # sin precios, sin minigráfico
     assert _fuente_corta("MT Newswires — UBS Adjusts — 20/11/2026 — https://marketscreener.com/n/x. Otra cosa") == (
         "MT Newswires", "https://marketscreener.com/n/x")
