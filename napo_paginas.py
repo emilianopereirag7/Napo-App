@@ -493,17 +493,22 @@ def tab_ranking(precios):
                + " · Fuente: Yahoo Finance, con posible demora.")
 
     precio = lambda r: fmt_pesos(r["Último"])
+    semana = _es_finde() and "Var semana (%)" in df_rend
+    df_top = df_rend.assign(**{"Variación (%)": df_rend["Var semana (%)"]}) if semana else df_rend  # el finde: la semana
+    cuando = "en la semana" if semana else "hoy"
     TOPS = {
-        "📈 Suben más": (f"Las que más subieron {_cuando_rueda()}.", lambda: _lista_ranking(df_rend, "Variación (%)", False, precio, cantidad=10)),
-        "📉 Bajan más": (f"Las que más bajaron {_cuando_rueda()}.", lambda: _lista_ranking(df_rend, "Variación (%)", True, precio, cantidad=10)),
-        "💰 Más operadas": ("Las que movieron más plata hoy (precio por volumen).",
+        "📈 Suben más": (f"Las que más subieron {cuando}" + (" (últimas 5 ruedas)." if semana else "."),
+                        lambda: _lista_ranking(df_top, "Variación (%)", False, precio, cantidad=10)),
+        "📉 Bajan más": (f"Las que más bajaron {cuando}" + (" (últimas 5 ruedas)." if semana else "."),
+                        lambda: _lista_ranking(df_top, "Variación (%)", True, precio, cantidad=10)),
+        "💰 Más operadas": ("Las que movieron más plata en la última rueda (precio por volumen).",
                            lambda: _lista_ranking(df_rend, "Monto (M $)", False, lambda r: f"$ {fmt_numero(r['Monto (M $)'], 0)} M",
                                                  cantidad=10)),
         "↕ Más movimiento": ("Diferencia entre el precio más alto y el más bajo de la rueda, en %. No indica si cerró arriba o abajo.",
                             lambda: _lista_ranking(df_rend, "Amplitud (%)", False, lambda r: f"↕ {fmt_pct(r['Amplitud (%)'])}",
                                                    con_variacion=False, cantidad=10)),
     }
-    st.markdown(titulo_app(f"Los que más se movieron {_cuando_rueda()}"), unsafe_allow_html=True)
+    st.markdown(titulo_app("Lo que más se movió en la semana" if semana else "Los que más se movieron hoy"), unsafe_allow_html=True)
     with st.container(key="rank_tops"):
         top = selector_pildoras("Ver", list(TOPS), "rank_top", "📈 Suben más")
     explicacion, armar = TOPS.get(top, TOPS["📈 Suben más"])
@@ -1438,14 +1443,11 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             _form_agregar("inicio")
 
     # Audio y lo que viene
-    col_rep, col_agenda = st.columns([1.4, 1], gap="large")
-    with col_rep:
-        if reportes:
-            st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
-            render_reportes(reportes[:1], "inicio")
-    with col_agenda:
-        _bloque_agenda(tickers_seguidos)
-        st.markdown(canal_retorno_html(), unsafe_allow_html=True)
+    if reportes:  # a todo el ancho: al lado de una columna angosta quedaba desproporcionado
+        st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
+        render_reportes(reportes[:1], "inicio")
+    _bloque_agenda(tickers_seguidos)
+    st.markdown(canal_retorno_html(), unsafe_allow_html=True)
 
     if shorts:
         st.markdown(titulo_app("Las noticias, en 1 minuto"), unsafe_allow_html=True)
@@ -1461,7 +1463,39 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     st.caption(DISCLAIMER_CARTERA)
 
 
-SOLAPAS_AYUDA = ["Cómo trabajamos", "Preguntas frecuentes", "Quiénes somos", "Aviso legal"]
+def terminos_glosario() -> list[tuple[str, str]]:
+    """Todos los términos que Lepo explica (glosario, aprendé, dólares, indicadores y noticias), sin repetir, de la A a la Z."""
+    from napo_contenido import APRENDE, GLOSARIO, GLOSARIO_DOLARES, GLOSARIO_INDICADORES, TERMINOS_NOTICIAS
+    from napo_buscador import normalizar
+    todos = ([(t, d) for _, t, d in APRENDE] + list(GLOSARIO.items()) + list(GLOSARIO_DOLARES) + list(GLOSARIO_INDICADORES)
+             + [(n, d) for n, _, d in TERMINOS_NOTICIAS])
+    vistos, salida = set(), []
+    for t, d in todos:
+        clave = normalizar(re.sub(r"\s*\(.*?\)", "", t))
+        if clave not in vistos:
+            vistos.add(clave); salida.append((t, d))
+    return sorted(salida, key=lambda x: normalizar(x[0]))
+
+
+def _glosario_completo():
+    """Ayuda › Glosario: buscador de términos, todos explicados simple."""
+    from napo_buscador import normalizar
+    st.caption("Todos los términos que usamos en Lepo, explicados simple. Informativo: no son consejos de inversión.")
+    q = st.text_input("Buscar un término", placeholder="Por ejemplo: MEP, riesgo país, CEDEAR…", key="glosario_q",
+                      label_visibility="collapsed")
+    terminos = terminos_glosario()
+    if q.strip():
+        n = normalizar(q)
+        terminos = [(t, d) for t, d in terminos if n in normalizar(t) or n in normalizar(d)]
+    if not terminos:
+        estado_vacio("No encontramos ese término", "Probá con otra palabra. Si te falta alguno, avisanos y lo sumamos.", "📘")
+        return
+    st.markdown('<div class="napo-glosario">' + "".join(
+        f'<div class="napo-glo-item"><b>{html.escape(t)}</b><p>{html.escape(d)}</p></div>' for t, d in terminos) + "</div>",
+        unsafe_allow_html=True)
+
+
+SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal"]
 
 
 def _html_metodologia() -> str:
@@ -1508,6 +1542,8 @@ def tab_ayuda(url_feedback: str = ""):
     solapa = selector_pildoras("Ver", SOLAPAS_AYUDA, "ayuda_solapa", st.session_state.pop("_ayuda_inicial", SOLAPAS_AYUDA[0]))
     if solapa == "Cómo trabajamos":
         st.markdown(_html_metodologia(), unsafe_allow_html=True)
+    elif solapa == "Glosario":
+        _glosario_completo()
     elif solapa == "Preguntas frecuentes":
         for i, (pregunta, respuesta) in enumerate(FAQ):
             with st.expander(pregunta, expanded=(i == 0)):

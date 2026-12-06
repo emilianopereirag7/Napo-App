@@ -99,7 +99,7 @@ if url_feedback:
 ENLACES = {
     "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "explorador": ("Explorador", None),
     "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
-    "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "metodologia": ("Ayuda", "Cómo trabajamos"),
+    "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "glosario": ("Ayuda", "Glosario"), "metodologia": ("Ayuda", "Cómo trabajamos"),
     "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"),
 }
 seccion_inicial = "Inicio"

@@ -1429,3 +1429,10 @@ def test_noticias_nuevas_de_tus_activos():
           {"id": "3", "title": "YPF vieja", "related_tickers": ["YPF"], "updated_at": "2026-12-01T10:00:00+00:00"}]
     assert [e["id"] for e in noticias_nuevas_de(["YPF"], ev, "2026-12-03T00:00:00+00:00")] == ["1"]
     assert noticias_nuevas_de(["GGAL"], ev, "2026-12-03T00:00:00+00:00") == []
+
+
+def test_glosario_completo_sin_repetidos():
+    from napo_paginas import terminos_glosario
+    nombres = [t for t, _ in terminos_glosario()]
+    assert len(nombres) >= 20 and nombres == sorted(nombres, key=lambda x: x.lower().replace("ó", "o").replace("í", "i").replace("é", "e").replace("á", "a"))
+    assert sum(1 for n in nombres if n.startswith("Dólar MEP")) == 1

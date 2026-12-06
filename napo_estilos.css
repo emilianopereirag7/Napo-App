@@ -2297,3 +2297,23 @@ html body .stApp .napo-rep-spark small { text-align: right; }
 html body .stApp .napo-rep-mercado { margin-bottom: 14px !important; }
 html body .stApp [class*="st-key-repcaja_"] .napo-rep-mercado { margin-bottom: 14px !important; }
 html body .stApp .napo-rep-fuente2 { margin: 8px 0 6px !important; }
+
+/* Ayuda › Glosario (dic-2026) */
+.napo-glosario { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 8px; }
+.napo-glo-item { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; }
+.napo-glo-item b { font-family: 'Manrope', 'Inter', sans-serif; font-size: 15.5px; color: var(--text); }
+.napo-glo-item p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+
+/* Marca en mayúsculas (pedido de Emiliano) */
+html body .stApp .napo-brand-mark, html body .stApp .napo-bv-marca span { text-transform: uppercase; letter-spacing: 0.04em !important; }
+/* Tarjeta de reporte con aire abajo (compartir no queda pegado al borde) */
+html body .stApp [class*="st-key-repcaja_"] { padding-bottom: 20px !important; }
+html body .stApp [class*="st-key-repcaja_"] .napo-share { margin-top: 6px !important; }
+/* Dólares: 5 tarjetas parejas (la última ocupa el resto de la fila, sin hueco) */
+html body .stApp .napo-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(3n+2) { grid-column: span 2; }
+@media (max-width: 640px) {
+    html body .stApp .napo-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(3n+2) { grid-column: auto; }
+    html body .stApp .napo-kpi-grid > .napo-card:last-child:nth-child(2n+1) { grid-column: span 2; }
+}
