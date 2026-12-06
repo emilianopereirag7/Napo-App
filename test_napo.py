@@ -1509,3 +1509,15 @@ def test_variacion_y_brecha_del_dolar():
     assert round(filas["Oficial"]["var"], 2) == 10.0 and "brecha" not in filas["Oficial"]
     assert round(filas["MEP"]["brecha"], 2) == 20.0
     assert variacion_dolares(pd.DataFrame(), 31) == []
+
+
+def test_dolar_vs_inflacion():
+    import pandas as pd
+
+    from napo_paginas import dolar_vs_inflacion
+    inf = pd.Series([2.0] * 12, index=pd.period_range("2025-12", periods=12, freq="M"))
+    idx = pd.date_range("2025-10-01", "2026-11-30", freq="D")
+    dol = pd.DataFrame({"MEP": [1000.0 if d < pd.Timestamp("2026-11-01") else 1100.0 for d in idx]}, index=idx)
+    r = dolar_vs_inflacion(inf, dol)
+    assert round(r["inflacion"], 1) == 26.8 and round(r["dolares"]["MEP"], 1) == 10.0
+    assert dolar_vs_inflacion(inf.iloc[:5], dol) is None

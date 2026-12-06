@@ -2437,3 +2437,13 @@ html body .stApp .st-key-conversor .napo-conv { margin-bottom: 8px; }
 /* Cómo se movió el dólar (Mercado, dic-2026) */
 .napo-conv-c span.sube { color: #16A34A; font-weight: 700; } .napo-conv-c span.baja { color: #DC2626; font-weight: 700; }
 html body .stApp .st-key-hist_dolar .napo-conv { margin-bottom: 6px; }
+/* Dólar vs. inflación (Mercado, dic-2026) */
+.napo-vs { border: 1px solid var(--border); border-radius: 18px; background: var(--card); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.napo-vs-t { font-size: 13px; color: var(--text-2); font-weight: 600; }
+.napo-vs-f { display: grid; grid-template-columns: 120px 1fr 76px; align-items: center; gap: 10px; }
+.napo-vs-f span { font-size: 14px; font-weight: 700; color: var(--text); }
+.napo-vs-f b { white-space: nowrap; text-align: right; font-family: Manrope, Inter, sans-serif; font-size: 15.5px; font-variant-numeric: tabular-nums; color: var(--text); }
+.napo-vs-b { height: 12px; border-radius: 999px; background: rgba(100, 116, 139, .15); overflow: hidden; }
+.napo-vs-b i { display: block; height: 100%; border-radius: 999px; background: #4058F2; }
+.napo-vs-f.inf .napo-vs-b i { background: #F6B99A; } .napo-vs-f.inf span { color: #C2410C; }
+@media (max-width: 640px) { .napo-vs-f { grid-template-columns: 96px 1fr 64px; gap: 8px; } .napo-vs-f span { font-size: 13px; } }

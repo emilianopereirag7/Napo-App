@@ -23,7 +23,7 @@ from napo_contenido import (
 )
 from napo_contenido import APRENDE
 from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
-from napo_datos import historial_dolares, cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
+from napo_datos import historial_dolares, inflacion_mensual, cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
 from napo_actualidad import noticias_del_activo, noticias_del_sector, render_actualidad_de_activos, render_noticias_del_activo, render_ultimas_noticias, resumen_semanal
@@ -534,6 +534,53 @@ def variacion_dolares(df, dias: int) -> list[dict]:
     return filas
 
 
+def dolar_vs_inflacion(inflacion, dolares, meses: int = 12) -> dict | None:
+    """Inflación acumulada de los últimos `meses` meses con dato y variación de cada dólar en esos mismos meses
+    (último día con dato de cada mes). None si falta algo."""
+    import pandas as pd
+    if inflacion is None or len(inflacion) < meses or dolares is None or dolares.empty:
+        return None
+    tramo = inflacion.iloc[-meses:]
+    acumulada = (float((1 + tramo / 100).prod()) - 1) * 100
+    inicio, fin = tramo.index[0] - 1, tramo.index[-1]  # fin del mes anterior al primero → fin del último
+    por_mes = dolares.groupby(dolares.index.to_period("M")).last()
+    if inicio not in por_mes.index or fin not in por_mes.index:
+        return None
+    variaciones = {}
+    for nombre in por_mes.columns:
+        a, b = por_mes.loc[inicio, nombre], por_mes.loc[fin, nombre]
+        if pd.notna(a) and pd.notna(b) and a:
+            variaciones[nombre] = (float(b) / float(a) - 1) * 100
+    if not variaciones:
+        return None
+    return {"inflacion": acumulada, "dolares": variaciones, "desde": tramo.index[0], "hasta": fin}
+
+
+_MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+
+
+def _bloque_dolar_vs_inflacion():
+    """«📊 Dólar vs. inflación»: barras con la inflación de 12 meses y la suba de cada dólar en el mismo período."""
+    datos = dolar_vs_inflacion(inflacion_mensual(), historial_dolares())
+    if not datos:
+        return
+    filas = [("Inflación", datos["inflacion"], "inf")] + [(f"Dólar {n}", v, "dol") for n, v in datos["dolares"].items()]
+    tope = max(abs(v) for _, v, _ in filas) or 1
+    barras = "".join(
+        f'<div class="napo-vs-f {clase}"><span>{html.escape(n)}</span>'
+        f'<div class="napo-vs-b"><i style="width:{max(2, abs(v) / tope * 100):.0f}%"></i></div><b>{f"{v:+.1f}%".replace(".", ",")}</b></div>'
+        for n, v, clase in filas)
+    d, h = datos["desde"], datos["hasta"]
+    periodo = f"{_MESES_CORTOS[d.month - 1]} {d.year} a {_MESES_CORTOS[h.month - 1]} {h.year}"
+    with st.container(key="dol_vs_inf"):
+        st.markdown(titulo_app("📊 Dólar vs. inflación"), unsafe_allow_html=True)
+        st.markdown(f'<div class="napo-vs"><div class="napo-vs-t">Últimos 12 meses con dato de inflación ({periodo})</div>{barras}</div>',
+                    unsafe_allow_html=True)
+        st.caption("Si un dólar subió menos que la inflación, en pesos se «abarató» frente a los precios; si subió más, se encareció. "
+                   "Inflación: INDEC (vía ArgentinaDatos), acumulada mes a mes. Dólares: cotización de venta al cierre de cada mes. "
+                   "Comparación informativa, no es una recomendación.")
+
+
 def _bloque_historial_dolar():
     """«💵 Cómo se movió el dólar»: gráfico (ArgentinaDatos) + cuánto subió cada uno y la brecha con el oficial."""
     df = historial_dolares()
@@ -570,6 +617,7 @@ def tab_ranking(precios):
         st.markdown(indices, unsafe_allow_html=True)
         st.caption("Valor y variación del día · línea: último mes · Fuente: Yahoo Finance, con posible demora.")
     _bloque_historial_dolar()
+    _bloque_dolar_vs_inflacion()
     tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "rank_tipo", "Todos")
 
     df_rend = _filas_mercado(precios, tipo_sel)

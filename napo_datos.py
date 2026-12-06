@@ -38,7 +38,7 @@ CASAS_HISTORIAL = [("Oficial", "oficial"), ("MEP", "bolsa"), ("CCL", "contadocon
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def historial_dolares(dias: int = 366) -> pd.DataFrame:
+def historial_dolares(dias: int = 800) -> pd.DataFrame:
     """Cotización de venta de cada dólar por día (ArgentinaDatos), últimos `dias`. Vacío si la fuente falla.
     Columnas: Oficial, MEP, CCL, Blue (las que haya); índice: fecha."""
     series = {}
@@ -59,6 +59,24 @@ def historial_dolares(dias: int = 366) -> pd.DataFrame:
     df = pd.DataFrame(series).sort_index()
     desde = df.index.max() - pd.Timedelta(days=dias)
     return df[df.index >= desde].ffill()
+
+
+INFLACION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacion"
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def inflacion_mensual() -> pd.Series:
+    """Inflación mensual del INDEC en % (ArgentinaDatos), índice = fin de cada mes. Vacía si la fuente falla."""
+    try:
+        resp = requests.get(INFLACION_URL, timeout=HTTP_TIMEOUT)
+        resp.raise_for_status()
+        datos = pd.DataFrame(resp.json())
+        datos["fecha"] = pd.to_datetime(datos["fecha"], errors="coerce")
+        datos["valor"] = pd.to_numeric(datos["valor"], errors="coerce")
+        datos = datos.dropna(subset=["fecha", "valor"])
+        return datos.groupby(datos["fecha"].dt.to_period("M"))["valor"].last().sort_index()
+    except Exception:
+        return pd.Series(dtype=float)
 
 
 TAMANO_LOTE = 40  # símbolos por descarga: si Yahoo rechaza un lote, los demás igual se cargan
