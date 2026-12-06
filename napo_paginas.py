@@ -1300,7 +1300,7 @@ def noticias_nuevas_de(tickers: list[str], eventos: list[dict], desde: str = "")
     return sorted(nuevas, key=lambda e: str(e.get("updated_at") or ""), reverse=True)
 
 
-def _aviso_activos(tickers: list[str]):
+def _aviso_activos(tickers: list[str], dentro: bool = False):
     """«🔔 2 noticias nuevas sobre tus activos»: con link a la página de cada una."""
     if not tickers:
         return
@@ -1316,7 +1316,7 @@ def _aviso_activos(tickers: list[str]):
         for e in nuevas[:3])
     cuando = "desde tu última visita" if desde else "hoy"
     n = len(nuevas)
-    st.markdown(f'<div class="napo-aviso-activos" role="status"><div class="napo-aviso-t">🔔 {n} '
+    st.markdown(f'<div class="napo-aviso-activos{" dentro" if dentro else ""}" role="status"><div class="napo-aviso-t">🔔 {n} '
                 f'{"noticia nueva" if n == 1 else "noticias nuevas"} sobre tus activos {cuando}</div><ul>{filas}</ul></div>',
                 unsafe_allow_html=True)
 
@@ -1416,10 +1416,10 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     if not (es_finde and resumen_semanal(lugar="ini", compacto=True)):
         _bloque_resumen_dia(precios, dolares, riesgo_pais)
     mercado = _filas_mercado(precios)
-    if tickers_seguidos:  # quien ya armó su lista la ve apenas entra
-        _aviso_activos(tickers_seguidos)
+    if tickers_seguidos:  # quien ya armó su lista la ve apenas entra: sus activos y sus noticias nuevas, en una sola caja
         with st.container(key="inicio_mis"):
             _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
+            _aviso_activos(tickers_seguidos, dentro=True)
     video = secreto("VIDEO_URL")  # opcional: link a un video de presentación (YouTube o archivo) cargado en los Secrets
     if video:
         with st.expander("▶️ Mirá cómo funciona Lepo (1 minuto)", expanded=False):

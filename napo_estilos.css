@@ -2388,3 +2388,9 @@ html body .stApp [class*="_popya_"] button p { color: #15803D !important; }
     html body .stApp .st-key-ini_notas_par .napo-nota.destacada, html body .stApp .st-key-ini_fila_par .napo-dol,
     html body .stApp .st-key-ini_fila_par .napo-gl { height: 100% !important; box-sizing: border-box; }
 }
+
+/* Inicio: tus activos y sus noticias nuevas en una sola caja (dic-2026) */
+html body .stApp .st-key-inicio_mis { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px 18px 12px; margin: 10px 0 6px; }
+html body .stApp .st-key-inicio_mis .napo-movers, html body .stApp .st-key-inicio_mis .napo-mov { background: transparent; }
+.napo-aviso-activos.dentro { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: transparent; padding: 10px 0 0; margin: 4px 0 0; }
+.napo-aviso-activos.dentro .napo-aviso-t { font-size: 14px; }
