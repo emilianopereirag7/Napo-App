@@ -1556,3 +1556,15 @@ def test_billeteras_y_bancos_conocidos():
     assert [f["nombre"] for f in r] == ["Mercado Pago", "Ualá"] and round(r[0]["tna"], 1) == 36.5
     assert rendimiento_billeteras([], []) == []
     assert es_banco_conocido("BANCO DE GALICIA Y BUENOS AIRES S.A.U.") and not es_banco_conocido("BANCO MERIDIAN S.A.")
+
+
+def test_rendimiento_vs_dolar():
+    import pandas as pd
+
+    from napo_paginas import rendimiento_vs_dolar
+    idx = pd.date_range("2026-01-01", "2026-12-04", freq="D")
+    precio = pd.Series([100.0] * (len(idx) - 1) + [121.0], index=idx)
+    dolar = pd.Series([1000.0] * (len(idx) - 1) + [1100.0], index=idx)
+    r = rendimiento_vs_dolar(precio, dolar, 31)
+    assert round(r["pesos"], 1) == 21.0 and round(r["dolar"], 1) == 10.0 and round(r["en_dolares"], 1) == 10.0
+    assert rendimiento_vs_dolar(precio.iloc[-10:], dolar, 31) is None

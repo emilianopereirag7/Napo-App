@@ -361,6 +361,7 @@ def tab_explorador(precios, reportes, dolares=None):
                            "No es una cotización en dólares independiente.")
             st.markdown(estadisticas_html(estadisticas_activo(df_activo), len(df_activo) > 150, con_hoy=False), unsafe_allow_html=True)
         elif solapa == "Rendimiento":
+            _bloque_vs_dolar(ticker_sel, df_activo)
             _bloque_comparar(ticker_sel, info, df_activo)
         else:
             grafico_tradingview(info["yahoo"])
@@ -429,6 +430,53 @@ def _cara_a_cara(a: str, b: str, df_a: pd.DataFrame, df_b: pd.DataFrame, rend: p
     caras = tarjeta(a, df_a) + tarjeta(b, df_b)
     if caras:
         st.markdown(f'<div class="napo-pag-t">Cara a cara</div><div class="napo-cc-grid">{caras}</div>', unsafe_allow_html=True)
+
+
+PERIODOS_VS_DOLAR = {"Último mes": 31, "Últimos 3 meses": 92, "Último año": 366}
+
+
+def rendimiento_vs_dolar(precio: pd.Series, dolar: pd.Series, dias: int) -> dict | None:
+    """Rendimiento del activo en pesos, suba del dólar y rendimiento medido en dólares, en los últimos `dias`.
+    None si el historial no cubre el período."""
+    precio, dolar = precio.dropna(), dolar.dropna()
+    if precio.empty or dolar.empty:
+        return None
+    precio = precio.copy()
+    precio.index = pd.to_datetime(precio.index).tz_localize(None) if getattr(precio.index, "tz", None) else pd.to_datetime(precio.index)
+    fin = precio.index.max()
+    inicio = fin - pd.Timedelta(days=dias)
+    if precio.index.min() > inicio + pd.Timedelta(days=5) or dolar.index.min() > inicio + pd.Timedelta(days=5):
+        return None
+    p0, p1 = float(precio[precio.index >= inicio].iloc[0]), float(precio.iloc[-1])
+    d_hasta = dolar[dolar.index <= fin]
+    d_desde = dolar[dolar.index <= inicio]
+    if d_hasta.empty or d_desde.empty or not p0:
+        return None
+    d0, d1 = float(d_desde.iloc[-1]), float(d_hasta.iloc[-1])
+    en_pesos, sube_dolar = (p1 / p0 - 1) * 100, (d1 / d0 - 1) * 100
+    return {"pesos": en_pesos, "dolar": sube_dolar, "en_dolares": ((1 + en_pesos / 100) / (1 + sube_dolar / 100) - 1) * 100}
+
+
+def _bloque_vs_dolar(ticker: str, df_activo: pd.DataFrame):
+    """«¿Y medido en dólares?»: el rendimiento en pesos contra la suba del dólar CCL en 1 mes, 3 meses y 1 año."""
+    dolares = historial_dolares()
+    if dolares.empty or "CCL" not in dolares or df_activo.empty:
+        return
+    filas = [(n, rendimiento_vs_dolar(df_activo["Close"], dolares["CCL"], d)) for n, d in PERIODOS_VS_DOLAR.items()]
+    filas = [(n, r) for n, r in filas if r]
+    if not filas:
+        return
+    clase = lambda v: "sube" if v >= 0 else "baja"
+    celdas = "".join(
+        f'<div class="napo-conv-c"><small>{html.escape(n)}</small>'
+        f'<b class="{clase(r["en_dolares"])}">{fmt_var(r["en_dolares"])}</b><span>medido en dólares CCL</span>'
+        f'<span>En pesos: <em class="{clase(r["pesos"])}">{fmt_var(r["pesos"])}</em> · Dólar CCL: {fmt_var(r["dolar"])}</span></div>'
+        for n, r in filas)
+    with st.container(key="vs_dolar"):
+        st.markdown(titulo_app(f"💵 ¿Y medido en dólares? {ticker} contra el dólar CCL"), unsafe_allow_html=True)
+        st.markdown(f'<div class="napo-conv" role="list">{celdas}</div>', unsafe_allow_html=True)
+        st.caption("Si el precio en pesos subió más que el dólar, medido en dólares subió; si subió menos, bajó. "
+                   "Precio de cierre (Yahoo Finance) y dólar CCL de venta (ArgentinaDatos). Rendimientos pasados, no una recomendación.")
 
 
 def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
