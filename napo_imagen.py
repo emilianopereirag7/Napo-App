@@ -138,7 +138,7 @@ def _cb_imagen(clave: str):
 
 
 def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: datetime, consulta: str = "s=inicio"):
-    """«Mandalo por WhatsApp» (texto) y «Imagen para historias» (PNG vertical), uno al lado del otro."""
+    """«Mandalo por WhatsApp» (texto) y «Compartí en Instagram, X o LinkedIn» (descarga un PNG vertical), uno al lado del otro."""
     import streamlit as st
 
     from napo_componentes import compartir_resumen_html
@@ -152,6 +152,6 @@ def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: dat
             except Exception:
                 png = None
             if png:
-                st.download_button("📸 Imagen para historias", png, file_name=f"lepo-{cuando:%Y-%m-%d}.png", mime="image/png",
+                st.download_button("📸 Compartí en Instagram, X o LinkedIn", png, file_name=f"lepo-{cuando:%Y-%m-%d}.png", mime="image/png",
                                    key=f"img_{clave}", use_container_width=True, on_click=_cb_imagen, args=(clave,),
-                                   help="Una imagen vertical con el resumen, para subir a Instagram o a tu estado de WhatsApp.")
+                                   help="Descarga una imagen con el resumen, lista para subir a una historia o un posteo.")

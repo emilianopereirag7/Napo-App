@@ -2426,3 +2426,4 @@ a.napo-dia-link { display: inline-flex; align-items: center; gap: 6px; padding: 
     text-decoration: none !important; }
 @media (hover: hover) { a.napo-dia-link:hover { border-color: var(--klein, #4058F2); } }
 .napo-dia-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+html body .stApp [class*="st-key-compres_"] [data-testid="stDownloadButton"] button p { font-weight: 700; font-size: 14.5px; }
