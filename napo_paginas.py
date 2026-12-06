@@ -303,7 +303,7 @@ def tab_explorador(precios, reportes, dolares=None):
         st.markdown(f'<div class="napo-tip">📅 <b>Próxima presentación de resultados: {html.escape(dia_corto(fecha_res))}</b> '
                     '(fecha estimada por Yahoo Finance, puede cambiar).</div>', unsafe_allow_html=True)
     with st.container(key="exp_acciones"):
-        col_seguir, col_noticias, _ = st.columns([1, 1, 1.4])
+        col_seguir, col_noticias, col_compartir = st.columns([1, 1, 1])
         with col_seguir:
             en_seg = ticker_sel in st.session_state.get("listas", {}).get(EN_SEGUIMIENTO, [])
             if ticker_sel in st.session_state.get("activos_seguidos", []):
@@ -325,6 +325,19 @@ def tab_explorador(precios, reportes, dolares=None):
         with col_noticias:
             boton_ir(f"🗞️ Noticias de {ticker_sel}", "Actualidad", "exp_ir_noticias",
                      {"actualidad_activo_publicado": ticker_sel}, ancho=True)
+        with col_compartir:  # la ficha, lista para mandar (lleva el precio del momento y el link a la ficha)
+            with st.popover("↗ Compartir esta ficha", use_container_width=True):
+                nombre_ficha = info["nombre"] if info["nombre"].upper() == ticker_sel else f"{info['nombre']} ({ticker_sel})"
+                texto = f"{nombre_ficha} en Lepo"
+                if resumen is not None:
+                    try:
+                        texto = (f"{nombre_ficha}: {fmt_pesos(float(resumen['ultimo']))}, "
+                                 f"{'sube' if float(resumen['var']) >= 0 else 'baja'} {fmt_numero(abs(float(resumen['var'])), 2)}% "
+                                 f"{_cuando_rueda()}")
+                    except Exception:
+                        pass
+                st.caption("Mandá la ficha con el precio y la historia del activo.")
+                st.markdown(compartir_html(texto, f"s=explorador&a={ticker_sel}"), unsafe_allow_html=True)
     noticias = noticias_del_activo(ticker_sel)
     st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
     if noticias:
