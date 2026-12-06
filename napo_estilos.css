@@ -2567,3 +2567,4 @@ html body .stApp .st-key-preg_dia [data-testid="stButton"] button { min-height: 
 @media (prefers-reduced-motion: reduce) { .napo-med { animation: none !important; } }
 html body .stApp .st-key-preg_dia [data-testid="stButton"] button p,
 html body .stApp .st-key-preg_dia [data-testid="stButton"] button div { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+a.napo-reto { margin-top: 10px; }

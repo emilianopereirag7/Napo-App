@@ -1607,3 +1607,11 @@ def test_racha_y_medallas():
     assert sumar_respuesta(j, date(2026, 12, 12), 1, True)["racha"] == 1  # se cortó
     assert any(n == "En racha" and g for _, n, _, g in medallas_de(j))
     assert leer_juego("basura|x")["racha"] == 0
+
+
+def test_preguntas_sin_repetir_y_reto():
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    from napo_paginas import compartir_racha_html
+    textos = [p for p, *_ in PREGUNTAS_DEL_DIA]
+    assert len(textos) >= 60 and len(set(textos)) == len(textos)
+    assert "utm_campaign%3Dpregunta" in compartir_racha_html({"racha": 4, "bien": 3})

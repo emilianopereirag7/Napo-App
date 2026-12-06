@@ -2167,6 +2167,20 @@ def _resultado_html(opciones, correcta, elegida, explicacion, titulo_bien="¡Bie
             f'{filas}<p>{html.escape(explicacion)}</p></div>')
 
 
+def compartir_racha_html(j: dict) -> str:
+    """«Desafiá a alguien» por WhatsApp: la racha + el link a Inicio (para que el juego traiga gente)."""
+    from urllib.parse import quote
+
+    from napo_componentes import ICONO_WHATSAPP, url_app
+    enlace = f"{url_app()}/?s=inicio&utm_source=whatsapp&utm_campaign=pregunta"
+    racha = j.get("racha", 0)
+    texto = (f"Llevo 🔥 {racha} {'día' if racha == 1 else 'días'} seguidos respondiendo la pregunta del día de Lepo "
+             f"({j.get('bien', 0)} aciertos). ¿Te animás? 🧠 {enlace}") if racha > 1 else \
+            f"Respondí la pregunta del día de Lepo 🧠 Son preguntas cortas de finanzas, una por día. ¿Te animás? {enlace}"
+    return (f'<a class="napo-wa-resumen napo-reto" href="https://wa.me/?text={html.escape(quote(texto), quote=True)}" '
+            f'target="_blank" rel="noopener noreferrer"><span>{ICONO_WHATSAPP}</span>Desafiá a alguien por WhatsApp</a>')
+
+
 def _marcador_html(j: dict) -> str:
     gan = [m for m in medallas_de(j) if m[3]]
     prox = next((m for m in medallas_de(j) if not m[3]), None)
@@ -2200,6 +2214,7 @@ def _pregunta_del_dia():
             st.caption("Respondé todos los días para sumar racha 🔥. Tu progreso queda guardado solo en este navegador.")
             return
         st.markdown(_resultado_html(opciones, correcta, elegida, explicacion), unsafe_allow_html=True)
+        st.markdown(compartir_racha_html(j), unsafe_allow_html=True)
         # práctica: otras preguntas, sin límite y sin tocar la racha
         p = ss.get("_practica")
         if p is None:
