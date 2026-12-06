@@ -1,6 +1,7 @@
 """Contenido de cada sección de la página: panel cambiario y las solapas."""
 
 import html
+import re
 
 import pandas as pd
 import streamlit as st
@@ -1307,12 +1308,56 @@ def _bloque_resumen_mis_activos(tickers: list[str], precios):
                      fuentes="Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.")
 
 
+def _claves_del_dia(precios, dolares, riesgo_pais):
+    """«⚡ Lo que tenés que saber hoy»: tres datos cortos (noticia principal, dólar MEP, bolsa). Solo datos reales."""
+    from napo_actualidad import dia_de_la_noticia, dia_vigente, href_noticia, noticias_de_la_semana, ordenar_por_importancia
+    eventos = [e for e in _eventos_publicados() if not e.get("is_demo")] or _eventos_publicados()
+    claves = []
+    semana = noticias_de_la_semana(eventos, maximo=1)
+    if semana:
+        principal = semana[0]
+    else:
+        dia, _, _ = dia_vigente(eventos) if eventos else (None, "", True)
+        del_dia = [e for e in eventos if dia_de_la_noticia(e) == dia]
+        principal = (ordenar_por_importancia(del_dia) or [None])[0]
+    if principal:
+        titulo = html.escape(str(principal.get("home_title") or principal.get("title", "")))
+        link = f'<a href="{href_noticia(principal["id"])}" target="_self">{titulo}</a>' if principal.get("id") else titulo
+        claves.append(("📰", "La noticia", link))
+    mep = (dolares or {}).get("bolsa") or {}
+    if mep.get("venta") is not None:
+        claves.append(("💵", "Dólar MEP", f"{fmt_pesos(mep['venta'])} para la venta"))
+    elif riesgo_pais and riesgo_pais.get("valor") is not None:
+        claves.append(("📉", "Riesgo país", f"{int(round(riesgo_pais['valor']))} puntos"))
+    bolsa = next((t for k, t in armar_resumen(precios, dolares, riesgo_pais, [])["frases"] if k == "Bolsa"), "")
+    if _es_finde():  # el fin de semana, cómo les fue a los índices en toda la semana (5 ruedas)
+        from napo_resumen import _var_semana
+        partes = []
+        for nombre, sim in (("el Merval", "^MERV"), ("el S&P 500", "^GSPC"), ("el Nasdaq", "^IXIC")):
+            v = _var_semana(serie_activo(precios, sim))
+            if v is not None:
+                partes.append(f"{nombre} {'subió' if v >= 0 else 'bajó'} {fmt_var(abs(v)).lstrip('+')}")
+        if partes:
+            bolsa = "En la semana, " + (partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]) + "."
+    if bolsa:
+        bolsa = re.sub(r"^En la última rueda(?: \([^)]*\))?, ", "", bolsa)
+        claves.append(("📈", "La bolsa", html.escape(bolsa[:1].upper() + bolsa[1:])))
+    if len(claves) < 2:
+        return
+    titulo = "⚡ Lo que tenés que saber de la semana" if _es_finde() else "⚡ Lo que tenés que saber hoy"
+    items = "".join(f'<div class="napo-clave"><span class="napo-clave-ic">{ic}</span><div><small>{html.escape(et)}</small>'
+                    f'<p>{tx}</p></div></div>' for ic, et, tx in claves)
+    st.markdown(f'<div class="napo-claves" role="region" aria-label="{titulo[2:]}"><div class="napo-claves-t">{titulo}</div>'
+                f'<div class="napo-claves-g">{items}</div></div>', unsafe_allow_html=True)
+
+
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     """Portada, atajos y dos columnas: lo verificado (izquierda) y el mercado del día (derecha)."""
     ss = st.session_state
     tickers_seguidos = ss.get("activos_seguidos", [])
 
     st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
+    _claves_del_dia(precios, dolares, riesgo_pais)  # para quien entra unos segundos: lo esencial, arriba de todo
     # Para quien llega por primera vez: qué es esto y cómo se usa, bien arriba
     st.markdown(titulo_app("¿Primera vez por acá? Así funciona Lepo"), unsafe_allow_html=True)
     st.markdown(como_funciona_html(PASOS_COMO_FUNCIONA), unsafe_allow_html=True)
