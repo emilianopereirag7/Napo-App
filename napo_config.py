@@ -202,6 +202,10 @@ SIMBOLOS_ALTERNATIVOS = {"META.BA": ["FB.BA"]}
 # Si un CEDEAR deja de actualizarse en Yahoo, su precio se ESTIMA con la acción en Nueva York × dólar CCL ÷ ratio
 # (el ratio sale de la última rueda con precio real de los dos, así que no hay que cargarlo a mano).
 SIMBOLOS_ESTIMABLES = {"META.BA": "META"}
+# Ratio de respaldo (CEDEARs por acción) si Yahoo no trae NINGÚN precio local para calcularlo. Meta: 24 a 1 (BYMA).
+RATIOS_CEDEAR = {"META.BA": 24.0}
+# Precio en vivo de BYMA vía Data912 (API pública y gratuita; ticker local sin «.BA»), para los CEDEARs con problemas.
+DATA912_URL = "https://data912.com/live/arg_cedears"
 SIMBOLOS_TODOS = ([a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
                   + [i[1] for i in INDICES_EXTRA] + [s for alts in SIMBOLOS_ALTERNATIVOS.values() for s in alts]
                   + list(SIMBOLOS_ESTIMABLES.values()))

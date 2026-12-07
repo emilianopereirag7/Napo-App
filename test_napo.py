@@ -1799,3 +1799,18 @@ def test_reportes_ordenados_por_hora_de_la_noticia(monkeypatch):
             {"titular": "Noticia de la tarde", "creado": "2026-12-07T20:45:00+00:00"},
             {"titular": "Reporte suelto", "creado": "2026-12-07T15:00:00+00:00"}]
     assert [r["titular"] for r in P.ordenar_reportes(reps)] == ["Noticia de la tarde", "Reporte suelto", "Noticia de la mañana"]
+
+
+def test_meta_sin_nada_en_yahoo_y_con_data912(monkeypatch):
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    ext = pd.DataFrame([[600.0] * 4 + [1], [610.0] * 4 + [1]], index=pd.to_datetime(["2026-12-03", "2026-12-04"]), columns=cols)
+    ccl = pd.Series([1440.0], index=pd.to_datetime(["2026-12-03"]))
+    r = D.estimar_con_nueva_york(pd.DataFrame(), ext, ccl, ratio_fijo=24.0)
+    assert list(r["Close"].round(2)) == [36000.0, 36600.0]  # 600 × 1440 / 24
+    monkeypatch.setattr(D, "_ccl_diario", lambda: ccl)
+    monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "META", "c": 37000, "v": 10})
+    s = D._completar_estimado("META.BA", pd.DataFrame(), ext)
+    assert float(s["Close"].iloc[-1]) == 37000.0 and D.FUENTE_HOY.get("META.BA") == "data912"
