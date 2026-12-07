@@ -1772,3 +1772,19 @@ def test_poner_hora_reemplaza_la_marca():
     nota = poner_hora("[Por qué importa] x\n[Preparada] 2026-12-07T09:41:00-03:00", "2026-12-07T18:05-03:00")
     assert nota.count("[Preparada]") == 1 and extraer_preparada(nota) == "2026-12-07T18:05-03:00"
     assert "[Por qué importa] x" in nota
+
+
+def test_estimar_cedear_con_nueva_york():
+    import pandas as pd
+
+    from napo_datos import estimar_con_nueva_york
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    dias_local = pd.to_datetime(["2026-12-01", "2026-12-02"])
+    dias_ext = pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"])
+    local = pd.DataFrame([[1000.0] * 4 + [5], [1000.0] * 4 + [5]], index=dias_local, columns=cols)
+    ext = pd.DataFrame([[20.0] * 4 + [9], [20.0] * 4 + [9], [22.0] * 4 + [9], [22.0] * 4 + [9]], index=dias_ext, columns=cols)
+    ccl = pd.Series([1200.0, 1200.0, 1320.0], index=pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-03"]))
+    r = estimar_con_nueva_york(local, ext, ccl)
+    # ratio = 20 × 1200 / 1000 = 24; 3/12: 22 × 1320 / 24 = 1210; 4/12 usa el CCL del 3/12
+    assert list(r["Close"].round(2)) == [1000.0, 1000.0, 1210.0, 1210.0]
+    assert estimar_con_nueva_york(local, ext.iloc[:2], ccl).equals(local)

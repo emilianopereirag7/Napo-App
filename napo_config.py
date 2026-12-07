@@ -199,8 +199,12 @@ INDICES_EXTRA = [
 # Símbolos de respaldo en Yahoo por si el principal viene vacío o atrasado (dic-2026: META.BA dejó de actualizarse;
 # el CEDEAR de Meta cotizó como FB.BA hasta el cambio de nombre).
 SIMBOLOS_ALTERNATIVOS = {"META.BA": ["FB.BA"]}
+# Si un CEDEAR deja de actualizarse en Yahoo, su precio se ESTIMA con la acción en Nueva York × dólar CCL ÷ ratio
+# (el ratio sale de la última rueda con precio real de los dos, así que no hay que cargarlo a mano).
+SIMBOLOS_ESTIMABLES = {"META.BA": "META"}
 SIMBOLOS_TODOS = ([a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
-                  + [i[1] for i in INDICES_EXTRA] + [s for alts in SIMBOLOS_ALTERNATIVOS.values() for s in alts])
+                  + [i[1] for i in INDICES_EXTRA] + [s for alts in SIMBOLOS_ALTERNATIVOS.values() for s in alts]
+                  + list(SIMBOLOS_ESTIMABLES.values()))
 
 # Dólares del panel cambiario: (etiqueta, "casa" en DolarApi)
 DOLARES_PANEL = [

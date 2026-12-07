@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 import yfinance as yf
 
-from napo_config import DOLARAPI_URL, HTTP_TIMEOUT, RANGOS, RIESGO_PAIS_URL, SIMBOLOS_ALTERNATIVOS, SIMBOLOS_TODOS
+from napo_config import DOLARAPI_URL, HTTP_TIMEOUT, RANGOS, RIESGO_PAIS_URL, SIMBOLOS_ALTERNATIVOS, SIMBOLOS_ESTIMABLES, SIMBOLOS_TODOS
 
 
 @st.cache_data(ttl=120, show_spinner=False)
@@ -317,6 +317,11 @@ def _descargar_historial(simbolo: str):
 def cargar_historial(simbolo: str):
     """Historial de un año o None. Si el símbolo tiene respaldo (SIMBOLOS_ALTERNATIVOS), el más actualizado."""
     principal = _cargar_historial_simple(simbolo)
+    if simbolo in SIMBOLOS_ESTIMABLES:  # historial con respaldo + días estimados con Nueva York (si hacen falta)
+        base = mas_fresca([_serie_simple(principal, simbolo)] + [_serie_simple(_cargar_historial_simple(a), a)
+                                                                 for a in SIMBOLOS_ALTERNATIVOS.get(simbolo, [])])
+        ext = SIMBOLOS_ESTIMABLES[simbolo]
+        return _completar_estimado(simbolo, base, _serie_simple(_cargar_historial_simple(ext), ext))
     alternativos = SIMBOLOS_ALTERNATIVOS.get(simbolo, [])
     if not alternativos:
         return principal
@@ -342,6 +347,66 @@ def _cargar_historial_simple(simbolo: str):
         return None
 
 
+ESTIMADOS: dict = {}  # símbolo local -> fecha del último precio real (cuando se muestra un precio estimado)
+
+
+def estimar_con_nueva_york(local: pd.DataFrame, exterior: pd.DataFrame, ccl: pd.Series) -> pd.DataFrame:
+    """Completa los días que le faltan al CEDEAR con la acción en Nueva York × CCL ÷ ratio. El ratio se calcula con la
+    última rueda en la que hay precio real local (así sigue al ratio verdadero sin cargarlo a mano)."""
+    if local is None or local.empty or exterior is None or exterior.empty or ccl is None or ccl.dropna().empty:
+        return local
+    ultimo = local.index.max()
+    nuevos = exterior[exterior.index > ultimo]
+    if nuevos.empty:
+        return local
+    cotiz = ccl.dropna().sort_index()
+    cotiz.index = pd.to_datetime(cotiz.index).normalize()
+
+    def ccl_en(dia):
+        previos = cotiz[cotiz.index <= pd.Timestamp(dia).normalize()]
+        return float(previos.iloc[-1]) if len(previos) else None
+    ext_hasta = exterior[exterior.index <= ultimo]["Close"].dropna()
+    c0 = ccl_en(ultimo)
+    if ext_hasta.empty or not c0 or not float(local["Close"].iloc[-1]):
+        return local
+    ratio = float(ext_hasta.iloc[-1]) * c0 / float(local["Close"].iloc[-1])
+    filas = []
+    for dia, fila in nuevos.iterrows():
+        c = ccl_en(dia)
+        if not c or ratio <= 0:
+            continue
+        f = c / ratio
+        filas.append({"Open": fila["Open"] * f, "High": fila["High"] * f, "Low": fila["Low"] * f,
+                      "Close": fila["Close"] * f, "Volume": 0.0, "_dia": dia})
+    if not filas:
+        return local
+    extra = pd.DataFrame(filas).set_index("_dia")
+    extra.index.name = local.index.name
+    return pd.concat([local, extra[["Open", "High", "Low", "Close", "Volume"]]])
+
+
+def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFrame) -> pd.DataFrame:
+    if (local.empty or exterior.empty or not isinstance(local.index, pd.DatetimeIndex)
+            or not isinstance(exterior.index, pd.DatetimeIndex)
+            or exterior.index.max() <= local.index.max() + pd.Timedelta(days=2)):
+        ESTIMADOS.pop(simbolo, None)
+        return local
+    try:
+        ccl = historial_dolares()
+        ccl = ccl["CCL"] if "CCL" in ccl else None
+    except Exception:
+        ccl = None
+    completa = estimar_con_nueva_york(local, exterior, ccl)
+    if len(completa) > len(local):
+        ESTIMADOS[simbolo] = local.index.max()
+    return completa
+
+
+def precio_estimado_desde(simbolo: str):
+    """Si el precio que se muestra de ese símbolo es estimado, la fecha del último precio real; si no, None."""
+    return ESTIMADOS.get(simbolo)
+
+
 def mas_fresca(series: list) -> pd.DataFrame:
     """De varias series del mismo activo (símbolo principal y de respaldo), la que tiene el dato más nuevo.
     A igual fecha gana la primera (la del símbolo principal)."""
@@ -355,10 +420,14 @@ def serie_activo(datos, simbolo) -> pd.DataFrame:
     """Extrae Open/High/Low/Close/Volume de un símbolo (vacío si no hay datos). Si tiene símbolos de respaldo
     (SIMBOLOS_ALTERNATIVOS) en la misma descarga, usa el que tenga el dato más nuevo."""
     principal = _serie_simple(datos, simbolo)
-    alternativos = SIMBOLOS_ALTERNATIVOS.get(simbolo, [])
-    if not alternativos or not isinstance(getattr(datos, "columns", None), pd.MultiIndex):
+    if not isinstance(getattr(datos, "columns", None), pd.MultiIndex):
         return principal
-    return mas_fresca([principal] + [_serie_simple(datos, alt) for alt in alternativos])
+    alternativos = SIMBOLOS_ALTERNATIVOS.get(simbolo, [])
+    if alternativos:
+        principal = mas_fresca([principal] + [_serie_simple(datos, alt) for alt in alternativos])
+    if simbolo in SIMBOLOS_ESTIMABLES:
+        principal = _completar_estimado(simbolo, principal, _serie_simple(datos, SIMBOLOS_ESTIMABLES[simbolo]))
+    return principal
 
 
 def _serie_simple(datos, simbolo) -> pd.DataFrame:

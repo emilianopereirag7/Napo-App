@@ -259,6 +259,18 @@ def _precio_nueva_york(ticker: str, info: dict, resumen: dict, ccl_venta) -> dic
     return datos
 
 
+def _aviso_estimados(tickers: list[str]):
+    """Si algún precio que se muestra es estimado (Yahoo no actualiza el CEDEAR), se dice claro y con desde cuándo."""
+    from napo_config import SIMBOLOS_ESTIMABLES
+    from napo_datos import precio_estimado_desde
+    for t in tickers:
+        sim = ACTIVOS.get(t, {}).get("yahoo", "")
+        desde = precio_estimado_desde(sim)
+        if desde is not None:
+            st.caption(f"≈ {t}: precio **estimado** con la acción en Nueva York ({SIMBOLOS_ESTIMABLES.get(sim, '')}) × dólar CCL ÷ ratio, "
+                       f"porque Yahoo Finance no actualiza el CEDEAR desde el {desde:%d/%m}. Puede diferir un poco del precio en la bolsa.")
+
+
 def tab_explorador(precios, reportes, dolares=None):
     """Solapa 1: radar de activos con ficha técnica y gráfico."""
     _titulo_pagina("Explorador de activos", "Elegí una empresa o ETF para ver su cotización, su gráfico y los reportes publicados.")
@@ -298,6 +310,7 @@ def tab_explorador(precios, reportes, dolares=None):
         ccl = float(ccl_venta) if moneda == "USD CCL" and ccl_venta else None
         exterior = _precio_nueva_york(ticker_sel, info, resumen, ccl_venta)
         st.markdown(ficha_cabecera_html(ticker_sel, info, resumen, ccl, link_oficial, exterior), unsafe_allow_html=True)
+    _aviso_estimados([ticker_sel])
     fecha_res = resultados_proximos([ticker_sel], dias=120).get(ticker_sel)
     if fecha_res:
         st.markdown(f'<div class="napo-tip">📅 <b>Próxima presentación de resultados: {html.escape(dia_corto(fecha_res))}</b> '
@@ -1433,6 +1446,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
                 '<div class="napo-activos-grid">' + "".join(tarjeta_activo_html(f) for f in filas) + "</div>",
                 unsafe_allow_html=True,
             )
+            _aviso_estimados(vista)
             st.caption(
                 "Precios locales en ARS: Yahoo Finance (último dato diario disponible, puede tener demora). "
                 "USD CCL est. = precio en ARS dividido por el dólar CCL vendedor informado por DolarApi; "
