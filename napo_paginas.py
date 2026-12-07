@@ -74,7 +74,7 @@ def panel_cambiario(dolares, riesgo_pais, titulo: str = "Panel cambiario"):
         items_cambio.append(dict(label="Riesgo País", value="—", sub="Sin datos por ahora"))
     if not (dolares is None and riesgo_pais is None):
         filas = "".join(
-            f'<div class="napo-dol-fila{" riesgo" if it["label"] == "Riesgo País" else ""}"><small>{html.escape(it["label"])}</small>'
+            f'<div role="listitem" class="napo-dol-fila{" riesgo" if it["label"] == "Riesgo País" else ""}"><small>{html.escape(it["label"])}</small>'
             f'<b>{html.escape(it["value"])}</b>' + (f'<span>{html.escape(it["sub"])}</span>' if it.get("sub") else "") + '</div>'
             for it in items_cambio)
         st.markdown(f'<div class="napo-dol" role="list" aria-label="Dólares y riesgo país">{filas}</div>', unsafe_allow_html=True)
@@ -468,7 +468,7 @@ def _bloque_vs_dolar(ticker: str, df_activo: pd.DataFrame):
         return
     clase = lambda v: "sube" if v >= 0 else "baja"
     celdas = "".join(
-        f'<div class="napo-conv-c"><small>{html.escape(n)}</small>'
+        f'<div class="napo-conv-c" role="listitem"><small>{html.escape(n)}</small>'
         f'<b class="{clase(r["en_dolares"])}">{fmt_var(r["en_dolares"])}</b><span>medido en dólares CCL</span>'
         f'<span>En pesos: <em class="{clase(r["pesos"])}">{fmt_var(r["pesos"])}</em> · Dólar CCL: {fmt_var(r["dolar"])}</span></div>'
         for n, r in filas)
@@ -692,13 +692,14 @@ def _bloque_plazo_fijo():
             filas_datos = [(nombre_banco(t["entidad"]), "", t["tna"]) for t in elegidas[:12 if vista == "Todos los bancos" else 10]]
             encabezado = "Banco"
         filas = "".join(
-            f'<div class="napo-pf-f"><span class="n">{html.escape(n)}'
+            f'<div class="napo-pf-f" role="listitem"><span class="n">{html.escape(n)}'
             + (f'<small>{html.escape(sub)}</small>' if sub else "") + '</span>'
             f'<span class="t">{fmt_numero(tna, 1)}% TNA</span>'
             f'<b>+{fmt_pesos(interes_plazo_fijo(monto, tna, dias))}</b></div>'
             for n, sub, tna in filas_datos)
-        st.markdown(f'<div class="napo-pf" role="list" aria-label="Tasas por entidad">'
-                    f'<div class="napo-pf-h"><span>{encabezado}</span><span>Tasa</span><span>Ganás en {dias} días</span></div>{filas}</div>',
+        st.markdown(f'<div class="napo-pf">'
+                    f'<div class="napo-pf-h" aria-hidden="true"><span>{encabezado}</span><span>Tasa</span><span>Ganás en {dias} días</span></div>'
+                    f'<div role="list" aria-label="Tasas por entidad: tasa anual y cuánto ganás en {dias} días">{filas}</div></div>',
                     unsafe_allow_html=True)
         inflacion = inflacion_mensual()
         if filas_datos and len(inflacion):
@@ -733,7 +734,7 @@ def _bloque_historial_dolar():
         filas = variacion_dolares(df, dias)
         if filas:
             celdas = "".join(
-                f'<div class="napo-conv-c"><small>Dólar {html.escape(f["nombre"])}</small>'
+                f'<div class="napo-conv-c" role="listitem"><small>Dólar {html.escape(f["nombre"])}</small>'
                 f'<b>{fmt_pesos(f["hasta"])}</b>'
                 f'<span class="{"sube" if f["var"] >= 0 else "baja"}">{fmt_var(f["var"])} en {html.escape(periodo)}</span>'
                 + (f'<span>Brecha con el oficial: {fmt_numero(f["brecha"], 1)}%</span>' if "brecha" in f else "")
@@ -876,12 +877,12 @@ def _bloque_riesgo_pais():
         ini, fin = float(tramo.iloc[0]), float(tramo.iloc[-1])
         dif = fin - ini
         st.markdown(f'<div class="napo-conv" role="list">'
-                    f'<div class="napo-conv-c"><small>Hoy</small><b>{fmt_numero(fin, 0)} pb</b><span>Dato del {tramo.index[-1]:%d/%m/%Y}</span></div>'
-                    f'<div class="napo-conv-c"><small>Hace {html.escape(periodo)}</small><b>{fmt_numero(ini, 0)} pb</b>'
+                    f'<div class="napo-conv-c" role="listitem"><small>Hoy</small><b>{fmt_numero(fin, 0)} pb</b><span>Dato del {tramo.index[-1]:%d/%m/%Y}</span></div>'
+                    f'<div class="napo-conv-c" role="listitem"><small>Hace {html.escape(periodo)}</small><b>{fmt_numero(ini, 0)} pb</b>'
                     f'<span class="{"baja" if dif > 0 else "sube"}">{"+" if dif > 0 else "−"}{fmt_numero(abs(dif), 0)} puntos</span></div>'
-                    f'<div class="napo-conv-c"><small>Mínimo del período</small><b>{fmt_numero(float(tramo.min()), 0)} pb</b>'
+                    f'<div class="napo-conv-c" role="listitem"><small>Mínimo del período</small><b>{fmt_numero(float(tramo.min()), 0)} pb</b>'
                     f'<span>{tramo.idxmin():%d/%m/%Y}</span></div>'
-                    f'<div class="napo-conv-c"><small>Máximo del período</small><b>{fmt_numero(float(tramo.max()), 0)} pb</b>'
+                    f'<div class="napo-conv-c" role="listitem"><small>Máximo del período</small><b>{fmt_numero(float(tramo.max()), 0)} pb</b>'
                     f'<span>{tramo.idxmax():%d/%m/%Y}</span></div></div>', unsafe_allow_html=True)
         st.plotly_chart(grafico_riesgo_pais(tramo), use_container_width=True, theme=None, config={"displayModeBar": False})
         st.caption("Puntos básicos: 100 puntos = 1% de tasa extra que el mercado le pide a la Argentina frente a los bonos de EE.UU. "
@@ -1479,7 +1480,10 @@ def tab_reportes(reportes):
     hoy = _dt.now(TZ_ARG).date()
     de_hoy = [r for r in visibles if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == hoy]
     anteriores = [r for r in visibles if r not in de_hoy]
-    if not de_hoy and _dt.now(TZ_ARG).weekday() >= 5 and anteriores:
+    from napo_actualidad import motivo_cierre
+    from napo_calendario import es_feriado_nacional
+    cerrado = _dt.now(TZ_ARG).weekday() >= 5 or es_feriado_nacional(hoy)  # fin de semana o feriado nacional
+    if not de_hoy and cerrado and anteriores:
         # fin de semana: en vez de «Hoy» vacío, los reportes del último día con reportes («Del viernes 4/12»)
         ultimo = parse_iso(anteriores[0].get("creado"))
         ultimo = ultimo.astimezone(TZ_ARG).date() if ultimo else None
@@ -1487,11 +1491,11 @@ def tab_reportes(reportes):
             de_hoy = [r for r in anteriores if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == ultimo]
             anteriores = [r for r in anteriores if r not in de_hoy]
             dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-            st.caption("🗓️ Fin de semana: los mercados están cerrados. Estos son los reportes del último día hábil.")
+            st.caption(f"🗓️ {motivo_cierre()}: los mercados están cerrados. Estos son los reportes del último día hábil.")
             st.markdown(f'<div class="napo-dia-t">Del {dias[ultimo.weekday()]} {ultimo.day}/{ultimo.month} '
                         f'<span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>', unsafe_allow_html=True)
             render_reportes(de_hoy, "hoy")
-    if de_hoy and not (_dt.now(TZ_ARG).weekday() >= 5 and parse_iso(de_hoy[0].get("creado")).astimezone(TZ_ARG).date() != hoy):
+    if de_hoy and not (cerrado and parse_iso(de_hoy[0].get("creado")).astimezone(TZ_ARG).date() != hoy):
         st.markdown(f'<div class="napo-dia-t">Hoy <span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>',
                     unsafe_allow_html=True)
         render_reportes(de_hoy, "hoy")
@@ -1794,7 +1798,7 @@ def _conversor_dolares(dolares):
             st.caption("No tenemos cotizaciones en este momento.")
             return
         celdas = "".join(
-            f'<div class="napo-conv-c"><small>Dólar {html.escape(n)}</small>'
+            f'<div class="napo-conv-c" role="listitem"><small>Dólar {html.escape(n)}</small>'
             f'<b>{"US$ " + fmt_numero(r, 2) if a_dolares else fmt_pesos(r)}</b>'
             f'<span>a {fmt_pesos(p)}</span></div>' for n, p, r in filas)
         st.markdown(f'<div class="napo-conv" role="list" aria-label="Resultado en cada tipo de dólar">{celdas}</div>',
