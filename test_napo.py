@@ -1637,3 +1637,13 @@ def test_feriado_como_fin_de_semana(monkeypatch):
     assert d == date(2026, 12, 7) and not es_hoy and "lunes" in titulo.lower()
     assert dia_vigente([], datetime(2026, 12, 7, 10, tzinfo=TZ_ARG))[2]  # el puente tuvo rueda: «Hoy»
     napo_calendario._almacen()["feriados"] = None
+
+
+def test_desde_tu_ultima_visita():
+    from napo_paginas import escribir_datos, frases_desde_ultima_visita, leer_datos_previos
+    antes = leer_datos_previos(escribir_datos({"mep": 1470, "merval": 2000000, "rp": 650}, "2026-12-04T15:00:00+00:00"))
+    assert antes["mep"] == 1470 and antes["cuando"].startswith("2026-12-04")
+    f = frases_desde_ultima_visita(antes, {"mep": 1490, "merval": 1980000, "rp": 640})
+    assert len(f) == 3 and "1.490" in f[0] and "bajó 10 puntos" in f[2]
+    assert frases_desde_ultima_visita(antes, {"mep": 1470}) == []
+    assert leer_datos_previos("basura")["cuando"] == ""
