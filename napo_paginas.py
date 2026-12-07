@@ -763,6 +763,34 @@ def _bloque_historial_dolar():
                    "La brecha es cuánto más caro está cada dólar que el oficial · Fuente: ArgentinaDatos.")
 
 
+def conteo_termometro(variaciones) -> tuple[int, int, int]:
+    """(suben, bajan, sin cambios): «sin cambios» = se movió menos de 0,05%."""
+    vals = [float(v) for v in variaciones if v == v]
+    suben = sum(1 for v in vals if v >= 0.05)
+    bajan = sum(1 for v in vals if v <= -0.05)
+    return suben, bajan, len(vals) - suben - bajan
+
+
+def termometro_html(df, semana: bool = False) -> str:
+    """«🌡️ Termómetro»: cuántas acciones y CEDEARs suben, bajan o quedan igual (de lo que se ve en el mapa)."""
+    col = "Var semana (%)" if semana else "Variación (%)"
+    if df is None or df.empty or col not in df:
+        return ""
+    suben, bajan, igual = conteo_termometro(df[col].tolist())
+    total = suben + bajan + igual
+    if not total:
+        return ""
+    pct = lambda n: n / total * 100
+    cuando = "en la semana" if semana else _cuando_rueda()
+    clima = ("Mayoría de subas" if suben > bajan * 1.5 else "Mayoría de bajas" if bajan > suben * 1.5 else "Día mixto")
+    return (f'<div class="napo-termo" role="img" aria-label="{suben} suben, {bajan} bajan y {igual} sin cambios {cuando}">'
+            f'<div class="napo-termo-t"><b>🌡️ {clima}</b><span>{total} activos {cuando}</span></div>'
+            f'<div class="napo-termo-b"><i class="s" style="width:{pct(suben):.1f}%"></i><i class="i" style="width:{pct(igual):.1f}%"></i>'
+            f'<i class="b" style="width:{pct(bajan):.1f}%"></i></div>'
+            f'<div class="napo-termo-l"><span class="s">▲ Suben {suben}</span><span class="i">Sin cambios {igual}</span>'
+            f'<span class="b">▼ Bajan {bajan}</span></div></div>')
+
+
 def tab_ranking(precios):
     """Solapa 2: heatmap y rankings del día."""
     _titulo_pagina("Mercado hoy", "Cómo se mueven las acciones y CEDEARs, agrupados por sector.")
@@ -781,6 +809,7 @@ def tab_ranking(precios):
     df_rend = df_rend.sort_values("Variación (%)", ascending=False).reset_index(drop=True)
 
     st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
+    st.markdown(termometro_html(df_rend, semana=_es_finde() and "Var semana (%)" in df_rend), unsafe_allow_html=True)
     st.markdown(leyenda_heatmap_html(), unsafe_allow_html=True)
     with st.container(key="rank_vista"):
         vista = selector_pildoras("Ordenar el mapa", ["📈 Por variación", "💰 Por monto operado"], "rank_mapa", "📈 Por variación")

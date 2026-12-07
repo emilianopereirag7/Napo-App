@@ -1723,3 +1723,13 @@ def test_linea_de_tiempo():
     h = linea_de_tiempo_html([{"id": "a", "title": "Mañana", "sort_at": "2026-12-07T09:41:00-03:00"},
                               {"id": "b", "title": "Tarde", "sort_at": "2026-12-07T17:40:00-03:00"}])
     assert h.index("17:40") < h.index("09:41") and "Tarde" in h and "?n=" in h
+
+
+def test_termometro():
+    import pandas as pd
+
+    from napo_paginas import conteo_termometro, termometro_html
+    assert conteo_termometro([1.2, -0.5, 0.01, float("nan"), 3]) == (2, 1, 1)
+    h = termometro_html(pd.DataFrame({"Variación (%)": [1, 2, 3, -1]}))
+    assert "Mayoría de subas" in h and "Suben 3" in h and "Bajan 1" in h
+    assert termometro_html(pd.DataFrame()) == ""

@@ -2593,3 +2593,14 @@ a.napo-reto { margin-top: 10px; }
 .napo-tl-l time { flex: 0 0 44px; font-weight: 800; color: #4058F2; font-variant-numeric: tabular-nums; }
 .napo-tl-l a { color: var(--text) !important; text-decoration: none; } .napo-tl-l a:hover { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .napo-tl-l li { animation: none !important; } }
+/* 🌡️ Termómetro del día (Mercado, dic-2026) */
+.napo-termo { border: 1px solid var(--border); border-radius: 18px; background: var(--card); padding: 12px 16px; margin: 6px 0 12px; }
+.napo-termo-t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.napo-termo-t b { font-family: Manrope, Inter, sans-serif; font-size: 16px; color: var(--text); }
+.napo-termo-t span { font-size: 12.5px; color: var(--text-2); }
+.napo-termo-b { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: rgba(100, 116, 139, .15); }
+.napo-termo-b i { display: block; height: 100%; transform-origin: left; animation: napo-t5-barra 1s cubic-bezier(.2, .8, .2, 1) both; }
+.napo-termo-b i.s { background: #16A34A; } .napo-termo-b i.i { background: #94A3B8; } .napo-termo-b i.b { background: #DC2626; }
+.napo-termo-l { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; font-weight: 700; }
+.napo-termo-l .s { color: #16A34A; } .napo-termo-l .i { color: var(--text-2); } .napo-termo-l .b { color: #DC2626; }
+@media (prefers-reduced-motion: reduce) { .napo-termo-b i { animation: none !important; } }
