@@ -2581,3 +2581,15 @@ a.napo-reto { margin-top: 10px; }
 .napo-desde b { font-family: Manrope, Inter, sans-serif; font-size: 15px; color: var(--text); }
 .napo-desde span { font-size: 14.5px; line-height: 1.5; color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .napo-desde { animation: none !important; } }
+/* ⏱️ El día, minuto a minuto (Actualidad, dic-2026) */
+.napo-tl { border: 1px solid var(--border); border-radius: 18px; background: var(--card); padding: 10px 16px; margin: 6px 0 14px; }
+.napo-tl summary { cursor: pointer; font-family: Manrope, Inter, sans-serif; font-weight: 800; font-size: 15.5px; color: var(--text); }
+.napo-tl-l { list-style: none; margin: 10px 0 2px; padding: 0 0 0 14px; border-left: 2px solid rgba(64, 88, 242, .35); }
+.napo-tl-l li { position: relative; display: flex; gap: 12px; padding: 6px 0; font-size: 14.5px; line-height: 1.45;
+    animation: napo-t5-subir .45s cubic-bezier(.2, .7, .2, 1) both; }
+.napo-tl-l li::before { content: ""; position: absolute; left: -20px; top: 12px; width: 10px; height: 10px; border-radius: 50%;
+    background: #4058F2; box-shadow: 0 0 0 3px var(--card); }
+.napo-tl-l li:first-child::before { background: #F6B99A; }
+.napo-tl-l time { flex: 0 0 44px; font-weight: 800; color: #4058F2; font-variant-numeric: tabular-nums; }
+.napo-tl-l a { color: var(--text) !important; text-decoration: none; } .napo-tl-l a:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .napo-tl-l li { animation: none !important; } }

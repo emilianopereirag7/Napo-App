@@ -1716,3 +1716,10 @@ def test_importar_preparadas_auto(monkeypatch):
     monkeypatch.setattr(A, "archivar_evento", lambda i, a=True: (archivadas.append(i) or True, "ok"))
     assert A.importar_preparadas_auto() == (1, 1)
     assert guardadas == ["Nueva noticia del día sobre el BCRA y las reservas"] and archivadas == ["v"]
+
+
+def test_linea_de_tiempo():
+    from napo_actualidad import linea_de_tiempo_html
+    h = linea_de_tiempo_html([{"id": "a", "title": "Mañana", "sort_at": "2026-12-07T09:41:00-03:00"},
+                              {"id": "b", "title": "Tarde", "sort_at": "2026-12-07T17:40:00-03:00"}])
+    assert h.index("17:40") < h.index("09:41") and "Tarde" in h and "?n=" in h

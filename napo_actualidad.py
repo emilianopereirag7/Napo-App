@@ -235,6 +235,19 @@ def momento(e: dict) -> datetime:
     return _parse_fecha(e.get("sort_at") or e.get("updated_at"))
 
 
+def linea_de_tiempo_html(eventos: list[dict]) -> str:
+    """«⏱️ El día, minuto a minuto»: hora y titular de cada noticia, de la más nueva a la más vieja (links a cada una)."""
+    filas = []
+    for e in ordenar_eventos(eventos)[:12]:
+        cuando = momento(e)
+        hora = cuando.astimezone(TZ_ARG).strftime("%H:%M") if cuando.year > datetime.min.year else "—"
+        titulo = html.escape(str(e.get("home_title") or e.get("title", "")))
+        link = f'<a href="{href_noticia(e["id"])}" target="_self">{titulo}</a>' if e.get("id") else titulo
+        filas.append(f'<li><time>{hora}</time><span>{link}</span></li>')
+    return (f'<details class="napo-tl" open><summary>⏱️ El día, minuto a minuto</summary>'
+            f'<ol class="napo-tl-l">{"".join(filas)}</ol></details>')
+
+
 def ordenar_eventos(eventos: list[dict]) -> list[dict]:
     """Ordena acontecimientos por cuándo pasaron, del más nuevo al más viejo."""
     return sorted(eventos or [], key=momento, reverse=True)
@@ -854,6 +867,8 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     if hoy:
         st.markdown(f'<div class="napo-dia-t">{titulo_dia} <span>{_plural(len(hoy), "noticia", "noticias")}</span></div>',
                     unsafe_allow_html=True)
+        if len(hoy) >= 3 and not es_demo:
+            st.markdown(linea_de_tiempo_html(hoy), unsafe_allow_html=True)
         principal, resto = hoy[0], hoy[1:]
         st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
         _audio_noticia(principal, "dest", compartir=True)
