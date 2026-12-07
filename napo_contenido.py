@@ -409,3 +409,28 @@ PREGUNTAS_DEL_DIA += [
      ["Lo que ganás descontando la inflación", "Lo que ganás en pesos", "Lo que gana el banco"],
      0, "Si ganaste 4% y la inflación fue 3%, tu rendimiento real fue cerca de 1%."),
 ]
+
+
+# Ayuda › Privacidad (dic-2026). Lenguaje simple; describe lo que el sitio hace de verdad.
+PRIVACIDAD = [
+    ("No te pedimos datos personales",
+     "Lepo no tiene registro: no pedimos nombre, mail, teléfono ni documento. No vendemos ni cedemos datos."),
+    ("Cookies propias, anónimas",
+     "Para que el sitio se acuerde de vos sin pedirte nada, tu navegador guarda pequeñas cookies propias: tu lista de «Mis "
+     "activos», el modo claro u oscuro, el tamaño de letra, tu racha de «La pregunta del día», los datos públicos del mercado de "
+     "tu última visita (para contarte qué cambió) y un código al azar que sirve para saber si volvés. Ninguna tiene tu nombre ni "
+     "datos de contacto, y duran hasta un año."),
+    ("Medición de uso",
+     "Contamos cosas como cuántas visitas hubo, qué secciones se usan o cuántos audios se escuchan, para saber qué mejorar. "
+     "Se guarda sin datos que te identifiquen y sin tu dirección IP."),
+    ("Servicios de terceros",
+     "Al usar Lepo, tu navegador se conecta con servicios que hacen funcionar el sitio: Streamlit (donde está alojado), Google "
+     "(los íconos de las empresas), TradingView (el gráfico interactivo) y YouTube (los videos). Pueden recibir datos técnicos, "
+     "como el navegador o la dirección IP, según sus propias políticas."),
+    ("Cómo borrar todo",
+     "Borrá las cookies de lepofinanzas.com.ar y lepofinanzas.streamlit.app desde la configuración de tu navegador: Lepo vuelve a "
+     "empezar de cero. Tu lista de activos también puede estar en el link (?mis=…): si lo compartís, compartís esa lista."),
+    ("Tus derechos",
+     "Podés pedir acceso, corrección o eliminación de tus datos según la Ley 25.326 de Protección de Datos Personales, "
+     "escribiéndonos por mensaje directo a @lepofinanzas. El órgano de control es la Agencia de Acceso a la Información Pública."),
+]

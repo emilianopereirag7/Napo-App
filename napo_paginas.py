@@ -1088,6 +1088,8 @@ def guardar_lista_en_link():
                                    "napo_ult": _dt.now(_tz.utc).isoformat(timespec="seconds")}
     if ss.get("_tip_app_visto"):
         ss["_guardar_en_navegador"]["napo_tip_app"] = "1"
+    if ss.get("_cookies_ok"):
+        ss["_guardar_en_navegador"]["napo_cookies"] = "1"
     if ss.get("_datos_ahora"):  # MEP, Merval y riesgo país de esta visita, para «Desde tu última visita»
         ss["_guardar_en_navegador"]["napo_datos"] = ss["_datos_ahora"]
     if ss.get("_juego", {}).get("fecha"):  # racha y aciertos de «La pregunta del día»
@@ -2150,6 +2152,22 @@ def _editor_inicio(orden: list[str], ocultas: set[str]):
         st.button("↺ Volver al orden original", key="ini_reset", on_click=_cb_restablecer_inicio)
 
 
+def _cb_cookies_ok():
+    st.session_state["_cookies_ok"] = True
+
+
+def aviso_cookies():
+    """Aviso corto de cookies hasta que la persona toca «Entendido» (cookie `napo_cookies`)."""
+    if st.session_state.get("_cookies_ok") or _cookie("napo_cookies") or st.session_state.get("cocina_ok"):
+        return
+    with st.container(key="aviso_cookies"):
+        c1, c2 = st.columns([5, 1], vertical_alignment="center")
+        c1.markdown('<div class="napo-cookies">🍪 Lepo usa cookies propias y anónimas para recordar tus preferencias y medir '
+                    'el uso. No pedimos datos personales. <a href="?s=privacidad&ref=lepo" target="_self">Más info</a></div>',
+                    unsafe_allow_html=True)
+        c2.button("Entendido", key="cookies_ok", on_click=_cb_cookies_ok, use_container_width=True)
+
+
 def tip_app_html() -> str:
     """Cómo tener Lepo como una app en el celular (sin tienda ni descargas)."""
     return ('<div class="napo-tip-app"><div class="tt">📲 Tené Lepo a un toque, como una app</div>'
@@ -2460,7 +2478,7 @@ def _glosario_completo():
         unsafe_allow_html=True)
 
 
-SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal"]
+SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal", "Privacidad"]
 
 
 def _html_metodologia() -> str:
@@ -2524,5 +2542,10 @@ def tab_ayuda(url_feedback: str = ""):
         st.markdown(apoyo_html(), unsafe_allow_html=True)
         if url_feedback:
             st.markdown(boton_link_html("💬 Contanos qué mejorarías ↗", url_feedback), unsafe_allow_html=True)
+    elif solapa == "Privacidad":
+        from napo_contenido import PRIVACIDAD
+        bloques = "".join(f'<div class="napo-priv-b"><b>{html.escape(t)}</b><p>{html.escape(x)}</p></div>' for t, x in PRIVACIDAD)
+        st.markdown(f'<div class="napo-priv"><div class="napo-seccion-t">Privacidad y cookies</div>{bloques}</div>',
+                    unsafe_allow_html=True)
     else:
         st.markdown(aviso_legal_html(DISCLAIMER_LARGO), unsafe_allow_html=True)

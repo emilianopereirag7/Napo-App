@@ -100,7 +100,7 @@ ENLACES = {
     "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "explorador": ("Explorador", None),
     "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
     "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "glosario": ("Ayuda", "Glosario"), "metodologia": ("Ayuda", "Cómo trabajamos"),
-    "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"),
+    "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"), "privacidad": ("Ayuda", "Privacidad"),
 }
 seccion_inicial = "Inicio"
 if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el menú
@@ -167,6 +167,8 @@ registrar_cambio("seccion", seccion, "_seccion_medida")  # cuenta los cambios de
 
 inicializar_seguimiento()
 bloque_buscador(precios, reportes, dolares)
+from napo_paginas import aviso_cookies
+aviso_cookies()
 if seccion == "Inicio":
     tab_inicio(precios, reportes, shorts, dolares, riesgo_pais)
 elif seccion == "Actualidad":

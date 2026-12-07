@@ -2607,3 +2607,13 @@ a.napo-reto { margin-top: 10px; }
 /* Inicio: noticias de abajo (después de la principal y las 2 de al lado), dic-2026 */
 html body .stApp .st-key-ini_notas_mas { margin-top: 14px; }
 html body .stApp .st-key-ini_notas_par .napo-nota.destacada .napo-nota-cover { max-height: 320px; }
+/* Privacidad y aviso de cookies (dic-2026) */
+.napo-priv { display: flex; flex-direction: column; gap: 12px; }
+.napo-priv-b { border: 1px solid var(--border); border-radius: 18px; background: var(--card); padding: 14px 18px; }
+.napo-priv-b b { font-family: Manrope, Inter, sans-serif; font-size: 16px; color: var(--text); }
+.napo-priv-b p { margin: 6px 0 0; font-size: 15px; line-height: 1.55; color: var(--text-2); }
+html body .stApp .st-key-aviso_cookies { border: 1px solid var(--border); border-radius: 16px; background: var(--card); padding: 8px 14px; margin: 4px 0 10px; }
+.napo-cookies { font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
+.napo-cookies a { font-weight: 700; }
+html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-height: 38px; border-radius: 12px; }
+@media (max-width: 640px) { html body .stApp .st-key-aviso_cookies [data-testid="stHorizontalBlock"] { flex-direction: column !important; } }
