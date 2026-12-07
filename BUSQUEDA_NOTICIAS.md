@@ -28,6 +28,13 @@ La Cocina crea sola el reporte en audio de cada noticia.
 - El titular dice el día cuando ayuda a entender («Hoy, viernes 4/12: …» o «Wall Street abrió en baja este viernes»).
 - `fecha_hecho` = el día en que pasó el hecho (no el de publicación).
 
+## Feriados en la Argentina con Wall Street abierto
+- Si hoy no hay rueda en BYMA (feriado) pero Wall Street opera, las noticias son sobre todo internacionales.
+  Aclaralo en el resumen de cada noticia con una oración, por ejemplo: «En la Argentina hoy no hay rueda
+  por el feriado; los ADR argentinos sí operan en Nueva York».
+- Si los ADR argentinos se movieron fuerte en Nueva York, eso puede ser noticia aunque acá no haya mercado.
+- Antes de decir que es feriado, confirmalo en una fuente (calendario de BYMA o un medio aprobado).
+
 ## Activos vinculados: todos los afectados
 - Vinculá **todas** las empresas que la noticia toca de lleno (`directo`) y las que toca de costado (`transversal`).
   Ejemplos: una medida para bancos → todos los bancos de Lepo (GGAL, BMA, BBAR, SUPV, BHIP…) y las billeteras o
