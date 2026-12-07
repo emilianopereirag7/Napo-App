@@ -322,6 +322,51 @@ def despublicar_evento(evento_id: str, titular: str, resumen: str = "") -> tuple
 _ULTIMA_REVISION = [0.0]
 
 
+HORAS_VIDA_PREPARADA = 24
+
+
+def importar_preparadas_auto() -> tuple[int, int]:
+    """Las noticias que deja la búsqueda automática entran solas como borradores (sin tocar «Traer»), y las que no se
+    publican en 24 horas se archivan (salen de pendientes; se pueden recuperar). Devuelve (cargadas, archivadas).
+    Entran como «Reportada»: vienen solo de fuentes aprobadas y con su link; el dueño las revisa antes de publicar."""
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    if not _credenciales():
+        return 0, 0
+    cargadas = archivadas = 0
+    ok, texto, _ = traer_preparadas_del_dia()
+    if ok:
+        noticias, error = leer_carga_multiple(texto, "reportada")
+        if not error:
+            existentes = _titulares_existentes()
+            for n in noticias:
+                titular = str(n["datos"].get("titular", "")).strip().casefold()
+                if not titular or titular in existentes or n["errores"]:
+                    continue
+                ok_g, _ = guardar_borrador_macro(n["datos"])
+                if ok_g:
+                    cargadas += 1
+                    existentes.add(titular)
+    ok_l, eventos = listar_eventos_admin()
+    if ok_l:
+        from napo_actualidad_datos import extraer_preparada
+        limite = datetime.now(timezone.utc) - timedelta(hours=HORAS_VIDA_PREPARADA)
+        for e in eventos:
+            preparada = extraer_preparada(e.get("notas_editoriales_internas"))
+            if not preparada or e.get("publicable") or e.get("publicado_en") or e.get("vigencia") == "archivada":
+                continue
+            try:
+                cuando = datetime.fromisoformat(preparada)
+            except ValueError:
+                continue
+            if cuando < limite and archivar_evento(str(e["id"]))[0]:
+                archivadas += 1
+    if cargadas or archivadas:
+        listar_eventos_admin.clear()
+    return cargadas, archivadas
+
+
 def revisar_programadas_en_segundo_plano(cada_segundos: int = 300):
     """Mira si hay noticias programadas para publicar, como mucho cada 5 minutos, sin hacer esperar a nadie."""
     import threading
@@ -336,6 +381,10 @@ def revisar_programadas_en_segundo_plano(cada_segundos: int = 300):
             publicar_programadas()
         except Exception:
             pass  # si falla, se reintenta en la próxima revisión
+        try:
+            importar_preparadas_auto()
+        except Exception:
+            pass
 
     threading.Thread(target=_tarea, daemon=True).start()
 
@@ -748,12 +797,19 @@ def _seccion_revision():
     publicados = [e for e in eventos if e.get("publicable")]
     vinculos = activos_vinculados(tuple(str(e["id"]) for e in eventos[:40]))
     fuentes = fuentes_de_eventos(tuple(str(e["id"]) for e in borradores[:40]))
+    if len(borradores) > 1:
+        _acciones_en_lote(borradores, publicados)
     if borradores:
         st.markdown("**Pendientes de revisión / publicación**")
         for evento in borradores:
             with st.container(border=True):
                 st.markdown(f"{_etiqueta_borrador(evento)} **{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ALCANCES.get(evento.get('alcance'), evento.get('alcance'))} · {ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · Importancia {evento.get('importancia', 'media')}")
+                from napo_actualidad_datos import extraer_preparada
+                preparada = extraer_preparada(evento.get("notas_editoriales_internas"))
+                if preparada:
+                    st.caption(f"🤖 Vino de la búsqueda automática de las {preparada[11:16]} del {preparada[8:10]}/{preparada[5:7]}. "
+                               "Si no la publicás en 24 horas, se archiva sola.")
                 st.write(str(evento.get("resumen_actual") or ""))
                 propias = fuentes.get(str(evento["id"]), [])
                 if propias:
@@ -909,6 +965,79 @@ def _acciones_borrador(evento: dict):
                     _ejecutar(eliminar_borrador, eid, exito=f"Se eliminó «{str(evento.get('titular', ''))[:60]}».")
 
 
+def _norm_titular(t) -> str:
+    import re
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", str(t or "").lower()) if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9 ]+", "", " ".join(t.split()))
+
+
+def ya_publicadas(borradores: list[dict], publicados: list[dict]) -> set[str]:
+    """Ids de borradores cuyo titular ya está publicado (las búsquedas a veces traen la misma noticia otra vez)."""
+    vistos = {_norm_titular(e.get("titular")) for e in publicados}
+    return {str(e["id"]) for e in borradores if _norm_titular(e.get("titular")) in vistos}
+
+
+def _acciones_en_lote(borradores: list[dict], publicados: list[dict]):
+    """«⚡ Varias de una»: publicar o descartar muchas noticias juntas (con su reporte en audio)."""
+    repetidas = ya_publicadas(borradores, publicados)
+    listas = [e for e in borradores if e.get("estado_editorial") != "en_verificacion" and str(e["id"]) not in repetidas]
+    etiqueta = {str(e["id"]): (("🔁 YA PUBLICADA · " if str(e["id"]) in repetidas else
+                               "🔎 En verificación · " if e.get("estado_editorial") == "en_verificacion" else "")
+                              + str(e.get("titular") or "Sin titular")[:110]) for e in borradores}
+    with st.expander(f"⚡ Varias de una: publicar o descartar en lote ({len(borradores)} pendientes)", expanded=True):
+        if repetidas:
+            st.warning(f"{len(repetidas)} {'borrador repite' if len(repetidas) == 1 else 'borradores repiten'} una noticia que ya "
+                       "está publicada (marcados con 🔁). Conviene descartarlos.")
+        c1, c2 = st.columns(2)
+        if c1.button("Marcar la lista para publicar" if len(listas) == 1 else f"Marcar las {len(listas)} listas para publicar", key="lote_todas", use_container_width=True,
+                     disabled=not listas):
+            st.session_state["lote_ids"] = [str(e["id"]) for e in listas]
+        if c2.button("Marcar la repetida" if len(repetidas) == 1 else f"Marcar las {len(repetidas)} repetidas", key="lote_rep", use_container_width=True, disabled=not repetidas):
+            st.session_state["lote_ids"] = sorted(repetidas)
+        if st.session_state.pop("_lote_limpiar", False):
+            st.session_state["lote_ids"] = []
+        st.session_state["lote_ids"] = [i for i in st.session_state.get("lote_ids", []) if i in etiqueta]
+        elegidos = st.multiselect("Noticias elegidas", list(etiqueta), key="lote_ids", format_func=lambda i: etiqueta[i],
+                                  placeholder="Elegí una o más (o usá los botones de arriba)")
+        publicables = [i for i in elegidos if i not in repetidas
+                       and next(e for e in borradores if str(e["id"]) == i).get("estado_editorial") != "en_verificacion"]
+        b1, b2 = st.columns(2)
+        if b1.button(f"🚀 Publicar {len(publicables)}", key="lote_pub", type="primary", use_container_width=True,
+                     disabled=not publicables,
+                     help="Las «En verificación» y las repetidas no se publican desde acá."):
+            ok_ids, errores = [], []
+            with st.spinner(f"Publicando {len(publicables)} noticias y creando sus reportes en audio..."):
+                for i in publicables:
+                    ok, res = publicar_evento(i)
+                    (ok_ids.append(i) if ok else errores.append(f"«{etiqueta[i][:50]}»: {str(res)[:120]}"))
+                creados, err_rep = _crear_reportes(ok_ids) if ok_ids else (0, [])
+            refrescar_sitio()
+            st.session_state["_lote_limpiar"] = True
+            if errores or err_rep:
+                _flash("warning", f"Se publicaron {len(ok_ids)} de {len(publicables)} ({creados} reportes en audio). "
+                       + " | ".join((errores + list(err_rep))[:4]))
+            else:
+                _flash("success", f"Listo: {len(ok_ids)} noticias publicadas, con {creados} reportes en audio.")
+            st.rerun()
+        with b2.popover(f"🗑️ Descartar {len(elegidos)}", use_container_width=True, disabled=not elegidos):
+            st.caption("Las que nunca se publicaron se borran para siempre; las que ya estuvieron publicadas se archivan.")
+            if st.button("Sí, descartar", key="lote_del", type="primary", use_container_width=True):
+                hechas, errores = 0, []
+                for i in elegidos:
+                    e = next(x for x in borradores if str(x["id"]) == i)
+                    ok, res = archivar_evento(i) if e.get("publicado_en") else eliminar_borrador(i)
+                    if ok:
+                        hechas += 1
+                    else:
+                        errores.append(str(res)[:120])
+                refrescar_sitio()
+                st.session_state["_lote_limpiar"] = True
+                _flash("success" if not errores else "warning",
+                       f"Se descartaron {hechas} de {len(elegidos)}." + (" " + " | ".join(errores[:3]) if errores else ""))
+                st.rerun()
+
+
 def publicadas_repetidas(publicados: list[dict]) -> list[list[dict]]:
     """Grupos de noticias publicadas con el mismo titular (la primera de cada grupo es la más reciente)."""
     grupos: dict[str, list[dict]] = {}
@@ -1053,7 +1182,7 @@ def _titulares_existentes() -> set[str]:
 
 CAMPOS_CARGA = ("titular", "resumen", "alcance", "paises", "sectores", "importancia", "fecha_hecho", "tipo_fuente",
                 "fuente_nombre", "fuente_titulo", "fuente_url", "nota_fuente", "nota_interna", "activos_tickers",
-                "activos_justificacion", "activos_tipo", "activos_relevancia", "por_que_importa")
+                "activos_justificacion", "activos_tipo", "activos_relevancia", "por_que_importa", "preparado_en")
 
 
 def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[list[dict], str | None]:
@@ -1106,6 +1235,70 @@ def _lista_fuentes_cocina():
 URL_PREPARADAS = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/noticias/noticias_preparadas.json"
 
 
+API_COMMITS_PREPARADAS = ("https://api.github.com/repos/emilianopereirag7/Napo-App/commits"
+                          "?sha=noticias&path=noticias_preparadas.json&since={desde}&per_page=10")
+RAW_PREPARADAS = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/{sha}/noticias_preparadas.json"
+
+
+def hora_preparada(texto: str) -> str:
+    """«07/12/2026 13:40 (hora Argentina)» → «2026-12-07T13:40:00-03:00» (vacío si no se entiende)."""
+    from datetime import datetime
+    m = re.search(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}):(\d{2})", str(texto or ""))
+    if not m:
+        return ""
+    d, mes, a, h, mi = (int(x) for x in m.groups())
+    try:
+        return datetime(a, mes, d, h, mi).strftime("%Y-%m-%dT%H:%M:00-03:00")
+    except ValueError:
+        return ""
+
+
+def juntar_tandas(tandas: list[dict]) -> dict:
+    """Une varias tandas de noticias preparadas (la más nueva primero) sin repetir titulares.
+    Cada noticia lleva `preparado_en` (la hora de su tanda) para ordenarla en el sitio por cuándo pasó."""
+    vistas, noticias, horas = set(), [], []
+    for t in tandas:
+        if not isinstance(t, dict):
+            continue
+        if t.get("preparado"):
+            horas.append(str(t["preparado"]).replace(" (hora Argentina)", ""))
+        cuando = hora_preparada(t.get("preparado"))
+        for n in t.get("noticias") or []:
+            clave = str((n or {}).get("titular", "")).strip().casefold()
+            if clave and clave not in vistas:
+                vistas.add(clave)
+                noticias.append({**n, "preparado_en": n.get("preparado_en") or cuando} if cuando else n)
+    return {"preparado": " · ".join(horas[:6]) + (" (hora Argentina)" if horas else ""), "noticias": noticias}
+
+
+def traer_preparadas_del_dia(horas: int = 24) -> tuple[bool, str, str]:
+    """Todas las tandas de las últimas `horas` (cada búsqueda reemplaza el archivo: sin esto, la del mediodía pisaba
+    la de la mañana). Usa la API pública de GitHub; si falla, la última tanda sola."""
+    import json
+    from datetime import datetime, timedelta, timezone
+    desde = (datetime.now(timezone.utc) - timedelta(hours=horas)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        resp = requests.get(API_COMMITS_PREPARADAS.format(desde=desde), timeout=15,
+                            headers={"Accept": "application/vnd.github+json"})
+        commits = resp.json() if resp.status_code == 200 else None
+        if not isinstance(commits, list) or not commits:
+            return traer_preparadas()
+        tandas = []
+        for c in commits:  # la API los da del más nuevo al más viejo
+            r = requests.get(RAW_PREPARADAS.format(sha=c.get("sha", "")), timeout=15)
+            if r.status_code == 200:
+                try:
+                    tandas.append(json.loads(r.text))
+                except ValueError:
+                    continue
+        if not tandas:
+            return traer_preparadas()
+        junto = juntar_tandas(tandas)
+        return True, json.dumps(junto["noticias"], ensure_ascii=False, indent=1), junto["preparado"]
+    except (requests.RequestException, ValueError):
+        return traer_preparadas()
+
+
 def traer_preparadas() -> tuple[bool, str, str]:
     """Baja la última tanda de noticias preparadas. Devuelve (ok, texto JSON o mensaje de error, cuándo se preparó)."""
     import json
@@ -1129,7 +1322,7 @@ def traer_preparadas() -> tuple[bool, str, str]:
 
 def _cb_traer_preparadas():
     ss = st.session_state
-    ok, texto, cuando = traer_preparadas()
+    ok, texto, cuando = traer_preparadas_del_dia()
     if ok:
         ss["carga_texto"] = texto
         ss.pop("carga_guardada", None)
@@ -1149,8 +1342,9 @@ def _seccion_carga_multiple():
     )
     _lista_fuentes_cocina()
     ss = st.session_state
-    st.button("📥 Traer las noticias preparadas", key="carga_traer", on_click=_cb_traer_preparadas,
-              help="Trae la última tanda que dejó lista la búsqueda automática (solo fuentes aprobadas).")
+    st.button("📥 Traer las noticias preparadas (todas las del día)", key="carga_traer", on_click=_cb_traer_preparadas,
+              help="Trae todas las tandas de las últimas 24 horas que dejó lista la búsqueda automática (solo fuentes aprobadas). "
+                   "Las que ya cargaste se saltean solas.")
     aviso = ss.pop("carga_traer_aviso", None)
     if aviso:
         getattr(st, aviso[0])(aviso[1])

@@ -2574,3 +2574,33 @@ a.napo-reto { margin-top: 10px; }
 /* cabecera con dos botones redondos (A+ y claro/oscuro) */
 .st-key-cabecera [data-testid="stColumn"]:last-child { flex: 0 0 98px !important; min-width: 98px !important; width: 98px !important; }
 .st-key-tema_toggle { flex-wrap: nowrap !important; gap: 8px !important; }
+/* «👋 Desde tu última visita» (Inicio, dic-2026) */
+.napo-desde { display: flex; flex-direction: column; gap: 4px; margin: 14px 0 0; padding: 12px 16px; border-radius: 16px;
+    background: linear-gradient(120deg, rgba(64, 88, 242, .10), rgba(246, 185, 154, .16)); border: 1px solid var(--border);
+    animation: napo-t5-subir .55s cubic-bezier(.2, .7, .2, 1) both; }
+.napo-desde b { font-family: Manrope, Inter, sans-serif; font-size: 15px; color: var(--text); }
+.napo-desde span { font-size: 14.5px; line-height: 1.5; color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .napo-desde { animation: none !important; } }
+/* ⏱️ El día, minuto a minuto (Actualidad, dic-2026) */
+.napo-tl { border: 1px solid var(--border); border-radius: 18px; background: var(--card); padding: 10px 16px; margin: 6px 0 14px; }
+.napo-tl summary { cursor: pointer; font-family: Manrope, Inter, sans-serif; font-weight: 800; font-size: 15.5px; color: var(--text); }
+.napo-tl-l { list-style: none; margin: 10px 0 2px; padding: 0 0 0 14px; border-left: 2px solid rgba(64, 88, 242, .35); }
+.napo-tl-l li { position: relative; display: flex; gap: 12px; padding: 6px 0; font-size: 14.5px; line-height: 1.45;
+    animation: napo-t5-subir .45s cubic-bezier(.2, .7, .2, 1) both; }
+.napo-tl-l li::before { content: ""; position: absolute; left: -20px; top: 12px; width: 10px; height: 10px; border-radius: 50%;
+    background: #4058F2; box-shadow: 0 0 0 3px var(--card); }
+.napo-tl-l li:first-child::before { background: #F6B99A; }
+.napo-tl-l time { flex: 0 0 44px; font-weight: 800; color: #4058F2; font-variant-numeric: tabular-nums; }
+.napo-tl-l a { color: var(--text) !important; text-decoration: none; } .napo-tl-l a:hover { text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .napo-tl-l li { animation: none !important; } }
+/* 🌡️ Termómetro del día (Mercado, dic-2026) */
+.napo-termo { border: 1px solid var(--border); border-radius: 18px; background: var(--card); padding: 12px 16px; margin: 6px 0 12px; }
+.napo-termo-t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.napo-termo-t b { font-family: Manrope, Inter, sans-serif; font-size: 16px; color: var(--text); }
+.napo-termo-t span { font-size: 12.5px; color: var(--text-2); }
+.napo-termo-b { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: rgba(100, 116, 139, .15); }
+.napo-termo-b i { display: block; height: 100%; transform-origin: left; animation: napo-t5-barra 1s cubic-bezier(.2, .8, .2, 1) both; }
+.napo-termo-b i.s { background: #16A34A; } .napo-termo-b i.i { background: #94A3B8; } .napo-termo-b i.b { background: #DC2626; }
+.napo-termo-l { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; font-weight: 700; }
+.napo-termo-l .s { color: #16A34A; } .napo-termo-l .i { color: var(--text-2); } .napo-termo-l .b { color: #DC2626; }
+@media (prefers-reduced-motion: reduce) { .napo-termo-b i { animation: none !important; } }

@@ -74,7 +74,7 @@ def panel_cambiario(dolares, riesgo_pais, titulo: str = "Panel cambiario"):
         items_cambio.append(dict(label="Riesgo País", value="—", sub="Sin datos por ahora"))
     if not (dolares is None and riesgo_pais is None):
         filas = "".join(
-            f'<div class="napo-dol-fila{" riesgo" if it["label"] == "Riesgo País" else ""}"><small>{html.escape(it["label"])}</small>'
+            f'<div role="listitem" class="napo-dol-fila{" riesgo" if it["label"] == "Riesgo País" else ""}"><small>{html.escape(it["label"])}</small>'
             f'<b>{html.escape(it["value"])}</b>' + (f'<span>{html.escape(it["sub"])}</span>' if it.get("sub") else "") + '</div>'
             for it in items_cambio)
         st.markdown(f'<div class="napo-dol" role="list" aria-label="Dólares y riesgo país">{filas}</div>', unsafe_allow_html=True)
@@ -338,6 +338,24 @@ def tab_explorador(precios, reportes, dolares=None):
                         pass
                 st.caption("Mandá la ficha con el precio y la historia del activo.")
                 st.markdown(compartir_html(texto, f"s=explorador&a={ticker_sel}"), unsafe_allow_html=True)
+                if resumen is not None:
+                    try:
+                        from datetime import datetime as _dt
+
+                        from napo_imagen import _cb_imagen, imagen_ficha
+                        cierres = df_activo["Close"].dropna()
+
+                        def _var_dias(dias):
+                            previo = cierres[cierres.index <= cierres.index.max() - pd.Timedelta(days=dias)]
+                            return (float(cierres.iloc[-1]) / float(previo.iloc[-1]) - 1) * 100 if len(previo) else None
+                        variaciones = [("Hoy" if not _es_finde() else "Últ. rueda", float(resumen["var"]))]
+                        variaciones += [(n, v) for n, v in (("Mes", _var_dias(30)), ("Año", _var_dias(365))) if v is not None]
+                        png = imagen_ficha(ticker_sel, info["nombre"], float(resumen["ultimo"]), variaciones,
+                                           list(cierres.iloc[-260:]), _dt.now(TZ_ARG), f"{info['tipo']} · {info['sector']}")
+                        st.download_button("📸 Imagen para historias", png, file_name=f"lepo-{ticker_sel}.png", mime="image/png",
+                                           key="img_ficha", on_click=_cb_imagen, args=("ficha",), use_container_width=True)
+                    except Exception:
+                        pass
     noticias = noticias_del_activo(ticker_sel)
     st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
     if noticias:
@@ -468,7 +486,7 @@ def _bloque_vs_dolar(ticker: str, df_activo: pd.DataFrame):
         return
     clase = lambda v: "sube" if v >= 0 else "baja"
     celdas = "".join(
-        f'<div class="napo-conv-c"><small>{html.escape(n)}</small>'
+        f'<div class="napo-conv-c" role="listitem"><small>{html.escape(n)}</small>'
         f'<b class="{clase(r["en_dolares"])}">{fmt_var(r["en_dolares"])}</b><span>medido en dólares CCL</span>'
         f'<span>En pesos: <em class="{clase(r["pesos"])}">{fmt_var(r["pesos"])}</em> · Dólar CCL: {fmt_var(r["dolar"])}</span></div>'
         for n, r in filas)
@@ -692,13 +710,14 @@ def _bloque_plazo_fijo():
             filas_datos = [(nombre_banco(t["entidad"]), "", t["tna"]) for t in elegidas[:12 if vista == "Todos los bancos" else 10]]
             encabezado = "Banco"
         filas = "".join(
-            f'<div class="napo-pf-f"><span class="n">{html.escape(n)}'
+            f'<div class="napo-pf-f" role="listitem"><span class="n">{html.escape(n)}'
             + (f'<small>{html.escape(sub)}</small>' if sub else "") + '</span>'
             f'<span class="t">{fmt_numero(tna, 1)}% TNA</span>'
             f'<b>+{fmt_pesos(interes_plazo_fijo(monto, tna, dias))}</b></div>'
             for n, sub, tna in filas_datos)
-        st.markdown(f'<div class="napo-pf" role="list" aria-label="Tasas por entidad">'
-                    f'<div class="napo-pf-h"><span>{encabezado}</span><span>Tasa</span><span>Ganás en {dias} días</span></div>{filas}</div>',
+        st.markdown(f'<div class="napo-pf">'
+                    f'<div class="napo-pf-h" aria-hidden="true"><span>{encabezado}</span><span>Tasa</span><span>Ganás en {dias} días</span></div>'
+                    f'<div role="list" aria-label="Tasas por entidad: tasa anual y cuánto ganás en {dias} días">{filas}</div></div>',
                     unsafe_allow_html=True)
         inflacion = inflacion_mensual()
         if filas_datos and len(inflacion):
@@ -733,7 +752,7 @@ def _bloque_historial_dolar():
         filas = variacion_dolares(df, dias)
         if filas:
             celdas = "".join(
-                f'<div class="napo-conv-c"><small>Dólar {html.escape(f["nombre"])}</small>'
+                f'<div class="napo-conv-c" role="listitem"><small>Dólar {html.escape(f["nombre"])}</small>'
                 f'<b>{fmt_pesos(f["hasta"])}</b>'
                 f'<span class="{"sube" if f["var"] >= 0 else "baja"}">{fmt_var(f["var"])} en {html.escape(periodo)}</span>'
                 + (f'<span>Brecha con el oficial: {fmt_numero(f["brecha"], 1)}%</span>' if "brecha" in f else "")
@@ -742,6 +761,34 @@ def _bloque_historial_dolar():
                         unsafe_allow_html=True)
         st.caption(f"Cotización de venta de cada día · Último dato: {df.index.max():%d/%m/%Y} · "
                    "La brecha es cuánto más caro está cada dólar que el oficial · Fuente: ArgentinaDatos.")
+
+
+def conteo_termometro(variaciones) -> tuple[int, int, int]:
+    """(suben, bajan, sin cambios): «sin cambios» = se movió menos de 0,05%."""
+    vals = [float(v) for v in variaciones if v == v]
+    suben = sum(1 for v in vals if v >= 0.05)
+    bajan = sum(1 for v in vals if v <= -0.05)
+    return suben, bajan, len(vals) - suben - bajan
+
+
+def termometro_html(df, semana: bool = False) -> str:
+    """«🌡️ Termómetro»: cuántas acciones y CEDEARs suben, bajan o quedan igual (de lo que se ve en el mapa)."""
+    col = "Var semana (%)" if semana else "Variación (%)"
+    if df is None or df.empty or col not in df:
+        return ""
+    suben, bajan, igual = conteo_termometro(df[col].tolist())
+    total = suben + bajan + igual
+    if not total:
+        return ""
+    pct = lambda n: n / total * 100
+    cuando = "en la semana" if semana else _cuando_rueda()
+    clima = ("Mayoría de subas" if suben > bajan * 1.5 else "Mayoría de bajas" if bajan > suben * 1.5 else "Día mixto")
+    return (f'<div class="napo-termo" role="img" aria-label="{suben} suben, {bajan} bajan y {igual} sin cambios {cuando}">'
+            f'<div class="napo-termo-t"><b>🌡️ {clima}</b><span>{total} activos {cuando}</span></div>'
+            f'<div class="napo-termo-b"><i class="s" style="width:{pct(suben):.1f}%"></i><i class="i" style="width:{pct(igual):.1f}%"></i>'
+            f'<i class="b" style="width:{pct(bajan):.1f}%"></i></div>'
+            f'<div class="napo-termo-l"><span class="s">▲ Suben {suben}</span><span class="i">Sin cambios {igual}</span>'
+            f'<span class="b">▼ Bajan {bajan}</span></div></div>')
 
 
 def tab_ranking(precios):
@@ -762,6 +809,7 @@ def tab_ranking(precios):
     df_rend = df_rend.sort_values("Variación (%)", ascending=False).reset_index(drop=True)
 
     st.markdown(f'<div class="napo-frescura">{_frescura_html(precios)}</div>', unsafe_allow_html=True)
+    st.markdown(termometro_html(df_rend, semana=_es_finde() and "Var semana (%)" in df_rend), unsafe_allow_html=True)
     st.markdown(leyenda_heatmap_html(), unsafe_allow_html=True)
     with st.container(key="rank_vista"):
         vista = selector_pildoras("Ordenar el mapa", ["📈 Por variación", "💰 Por monto operado"], "rank_mapa", "📈 Por variación")
@@ -876,12 +924,12 @@ def _bloque_riesgo_pais():
         ini, fin = float(tramo.iloc[0]), float(tramo.iloc[-1])
         dif = fin - ini
         st.markdown(f'<div class="napo-conv" role="list">'
-                    f'<div class="napo-conv-c"><small>Hoy</small><b>{fmt_numero(fin, 0)} pb</b><span>Dato del {tramo.index[-1]:%d/%m/%Y}</span></div>'
-                    f'<div class="napo-conv-c"><small>Hace {html.escape(periodo)}</small><b>{fmt_numero(ini, 0)} pb</b>'
+                    f'<div class="napo-conv-c" role="listitem"><small>Hoy</small><b>{fmt_numero(fin, 0)} pb</b><span>Dato del {tramo.index[-1]:%d/%m/%Y}</span></div>'
+                    f'<div class="napo-conv-c" role="listitem"><small>Hace {html.escape(periodo)}</small><b>{fmt_numero(ini, 0)} pb</b>'
                     f'<span class="{"baja" if dif > 0 else "sube"}">{"+" if dif > 0 else "−"}{fmt_numero(abs(dif), 0)} puntos</span></div>'
-                    f'<div class="napo-conv-c"><small>Mínimo del período</small><b>{fmt_numero(float(tramo.min()), 0)} pb</b>'
+                    f'<div class="napo-conv-c" role="listitem"><small>Mínimo del período</small><b>{fmt_numero(float(tramo.min()), 0)} pb</b>'
                     f'<span>{tramo.idxmin():%d/%m/%Y}</span></div>'
-                    f'<div class="napo-conv-c"><small>Máximo del período</small><b>{fmt_numero(float(tramo.max()), 0)} pb</b>'
+                    f'<div class="napo-conv-c" role="listitem"><small>Máximo del período</small><b>{fmt_numero(float(tramo.max()), 0)} pb</b>'
                     f'<span>{tramo.idxmax():%d/%m/%Y}</span></div></div>', unsafe_allow_html=True)
         st.plotly_chart(grafico_riesgo_pais(tramo), use_container_width=True, theme=None, config={"displayModeBar": False})
         st.caption("Puntos básicos: 100 puntos = 1% de tasa extra que el mercado le pide a la Argentina frente a los bonos de EE.UU. "
@@ -994,6 +1042,8 @@ def guardar_lista_en_link():
                                    "napo_ult": _dt.now(_tz.utc).isoformat(timespec="seconds")}
     if ss.get("_tip_app_visto"):
         ss["_guardar_en_navegador"]["napo_tip_app"] = "1"
+    if ss.get("_datos_ahora"):  # MEP, Merval y riesgo país de esta visita, para «Desde tu última visita»
+        ss["_guardar_en_navegador"]["napo_datos"] = ss["_datos_ahora"]
     if ss.get("_juego", {}).get("fecha"):  # racha y aciertos de «La pregunta del día»
         ss["_guardar_en_navegador"]["napo_racha"] = escribir_juego(ss["_juego"])
     try:
@@ -1208,6 +1258,18 @@ def _bloque_lista_en_numeros(tickers: list[str]):
     st.caption(("Rendimiento de cada activo medido en dólares CCL (precio en pesos dividido por el dólar CCL de cada día)"
                 if moneda == "En dólares CCL" else "Rendimiento de cada activo en pesos")
                + ", en el período elegido. No usa montos ni cantidades.")
+    try:  # la lista como imagen para historias (sin montos ni cantidades)
+        from datetime import datetime as _dt
+
+        from napo_imagen import _cb_imagen, imagen_lista
+        nombres_periodo = {"1M": "Último mes", "3M": "Últimos 3 meses", "YTD": "En lo que va del año", "12M": "Últimos 12 meses"}
+        png = imagen_lista("Así le fue a mi lista", [(t, float(v)) for t, v in activos.items()], _dt.now(TZ_ARG),
+                           f"{nombres_periodo.get(periodo, '')} · {'en dólares CCL' if moneda == 'En dólares CCL' else 'en pesos'}")
+        st.download_button("📸 Compartí cómo le fue a tu lista", png, file_name="lepo-mi-lista.png", mime="image/png",
+                           key="img_lista", on_click=_cb_imagen, args=("lista",),
+                           help="Imagen para historias con el rendimiento de cada activo. No muestra montos ni cantidades.")
+    except Exception:
+        pass
     col_s, col_t = st.columns(2, gap="large")
     with col_s:
         st.markdown(_distribucion_html("Por sector", distribucion(tickers, ACTIVOS, "sector")), unsafe_allow_html=True)
@@ -1479,7 +1541,10 @@ def tab_reportes(reportes):
     hoy = _dt.now(TZ_ARG).date()
     de_hoy = [r for r in visibles if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == hoy]
     anteriores = [r for r in visibles if r not in de_hoy]
-    if not de_hoy and _dt.now(TZ_ARG).weekday() >= 5 and anteriores:
+    from napo_actualidad import motivo_cierre
+    from napo_calendario import es_feriado_nacional
+    cerrado = _dt.now(TZ_ARG).weekday() >= 5 or es_feriado_nacional(hoy)  # fin de semana o feriado nacional
+    if not de_hoy and cerrado and anteriores:
         # fin de semana: en vez de «Hoy» vacío, los reportes del último día con reportes («Del viernes 4/12»)
         ultimo = parse_iso(anteriores[0].get("creado"))
         ultimo = ultimo.astimezone(TZ_ARG).date() if ultimo else None
@@ -1487,11 +1552,11 @@ def tab_reportes(reportes):
             de_hoy = [r for r in anteriores if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == ultimo]
             anteriores = [r for r in anteriores if r not in de_hoy]
             dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-            st.caption("🗓️ Fin de semana: los mercados están cerrados. Estos son los reportes del último día hábil.")
+            st.caption(f"🗓️ {motivo_cierre()}: los mercados están cerrados. Estos son los reportes del último día hábil.")
             st.markdown(f'<div class="napo-dia-t">Del {dias[ultimo.weekday()]} {ultimo.day}/{ultimo.month} '
                         f'<span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>', unsafe_allow_html=True)
             render_reportes(de_hoy, "hoy")
-    if de_hoy and not (_dt.now(TZ_ARG).weekday() >= 5 and parse_iso(de_hoy[0].get("creado")).astimezone(TZ_ARG).date() != hoy):
+    if de_hoy and not (cerrado and parse_iso(de_hoy[0].get("creado")).astimezone(TZ_ARG).date() != hoy):
         st.markdown(f'<div class="napo-dia-t">Hoy <span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>',
                     unsafe_allow_html=True)
         render_reportes(de_hoy, "hoy")
@@ -1794,7 +1859,7 @@ def _conversor_dolares(dolares):
             st.caption("No tenemos cotizaciones en este momento.")
             return
         celdas = "".join(
-            f'<div class="napo-conv-c"><small>Dólar {html.escape(n)}</small>'
+            f'<div class="napo-conv-c" role="listitem"><small>Dólar {html.escape(n)}</small>'
             f'<b>{"US$ " + fmt_numero(r, 2) if a_dolares else fmt_pesos(r)}</b>'
             f'<span>a {fmt_pesos(p)}</span></div>' for n, p, r in filas)
         st.markdown(f'<div class="napo-conv" role="list" aria-label="Resultado en cada tipo de dólar">{celdas}</div>',
@@ -1826,6 +1891,86 @@ def _bloque_resumen_mis_activos(tickers: list[str], precios):
                      "🎧 Tus activos, al cierre de la semana" if _es_finde() else "🎧 Tus activos hoy", "Escuchar tus activos · 30 segundos",
                      "Escuchá tus activos de hoy", "Tus activos",
                      fuentes="Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.")
+
+
+def datos_para_comparar(precios, dolares, riesgo_pais) -> dict:
+    """Los tres números que se comparan con la visita anterior: dólar MEP, Merval y riesgo país (los que haya)."""
+    datos = {}
+    mep = ((dolares or {}).get("bolsa") or {}).get("venta")
+    if mep:
+        datos["mep"] = float(mep)
+    try:
+        merval = resumen_serie(serie_activo(precios, "^MERV"))
+        if merval and merval.get("ultimo"):
+            datos["merval"] = float(merval["ultimo"])
+    except Exception:
+        pass
+    if riesgo_pais and riesgo_pais.get("valor"):
+        datos["rp"] = float(riesgo_pais["valor"])
+    return datos
+
+
+def leer_datos_previos(texto: str) -> dict:
+    """Cookie `napo_datos` = «mep|merval|rp|fecha ISO» (valores públicos de la última visita, nada personal)."""
+    partes = (str(texto or "").split("|") + ["", "", "", ""])[:4]
+    salida = {}
+    for clave, valor in zip(("mep", "merval", "rp"), partes[:3]):
+        try:
+            if valor:
+                salida[clave] = float(valor)
+        except ValueError:
+            pass
+    salida["cuando"] = partes[3][:32]
+    return salida
+
+
+def escribir_datos(datos: dict, cuando: str) -> str:
+    return "|".join(f"{datos[k]:.2f}" if k in datos else "" for k in ("mep", "merval", "rp")) + f"|{cuando}"
+
+
+def frases_desde_ultima_visita(antes: dict, ahora: dict) -> list[str]:
+    """Cómo cambiaron el MEP, el Merval y el riesgo país desde la visita anterior (solo si se movieron)."""
+    frases = []
+    if antes.get("mep") and ahora.get("mep") and abs(ahora["mep"] / antes["mep"] - 1) >= 0.001:
+        v = (ahora["mep"] / antes["mep"] - 1) * 100
+        frases.append(f"el dólar MEP pasó de {fmt_pesos(antes['mep'])} a {fmt_pesos(ahora['mep'])} ({fmt_var(v)})")
+    if antes.get("merval") and ahora.get("merval") and abs(ahora["merval"] / antes["merval"] - 1) >= 0.001:
+        frases.append(f"el Merval {fmt_var((ahora['merval'] / antes['merval'] - 1) * 100)}")
+    if antes.get("rp") and ahora.get("rp") and round(ahora["rp"]) != round(antes["rp"]):
+        d = round(ahora["rp"] - antes["rp"])
+        frases.append(f"el riesgo país {'subió' if d > 0 else 'bajó'} {abs(d)} puntos (hoy {round(ahora['rp'])})")
+    return frases
+
+
+def _desde_tu_ultima_visita(precios, dolares, riesgo_pais):
+    """«👋 Desde tu última visita…»: a quien vuelve, qué cambió (dólar, Merval, riesgo país y noticias nuevas)."""
+    from datetime import datetime as _dt, timezone as _tz
+    ss = st.session_state
+    if "_datos_previos" not in ss:
+        ss["_datos_previos"] = leer_datos_previos(_cookie("napo_datos"))
+    ahora = datos_para_comparar(precios, dolares, riesgo_pais)
+    if ahora:
+        ss["_datos_ahora"] = escribir_datos(ahora, _dt.now(_tz.utc).isoformat(timespec="seconds"))
+    antes = ss["_datos_previos"]
+    try:
+        hace = _dt.now(_tz.utc) - _dt.fromisoformat(antes.get("cuando", ""))
+    except ValueError:
+        return
+    if hace.total_seconds() < 3 * 3600:  # menos de 3 horas: no hay mucho para contar
+        return
+    frases = frases_desde_ultima_visita(antes, ahora)
+    nuevas = [e for e in _eventos_publicados() if not e.get("is_demo")
+              and str(e.get("updated_at") or e.get("created_at") or "") > antes.get("cuando", "")]
+    if nuevas:
+        frases.append(f"{len(nuevas)} {'noticia nueva' if len(nuevas) == 1 else 'noticias nuevas'} en Actualidad")
+    if not frases:
+        return
+    dias = hace.days
+    cuando = "ayer" if dias == 1 else (f"hace {dias} días" if dias > 1 else f"hace {int(hace.total_seconds() // 3600)} horas")
+    texto = frases[0][:1].upper() + frases[0][1:] + "".join(
+        (" y " if i == len(frases) - 1 else ", ") + f for i, f in enumerate(frases[1:], start=1)) + "."
+    st.markdown(f'<div class="napo-desde" role="status"><b>👋 Desde tu última visita ({cuando})</b><span>{html.escape(texto)}</span></div>',
+                unsafe_allow_html=True)
 
 
 def _claves_del_dia(precios, dolares, riesgo_pais):
@@ -1985,6 +2130,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         _editor_inicio(orden, ocultas)
 
     def claves():
+        _desde_tu_ultima_visita(precios, dolares, riesgo_pais)
         _claves_del_dia(precios, dolares, riesgo_pais)  # para quien entra unos segundos: lo esencial
 
     def como():

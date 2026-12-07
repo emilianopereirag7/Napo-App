@@ -229,9 +229,28 @@ def _parse_fecha(valor: str | None) -> datetime:
         return datetime.min.replace(tzinfo=timezone.utc)
 
 
+def momento(e: dict) -> datetime:
+    """Cuándo pasó la noticia (hora en que se preparó o se cargó), para ordenar: publicarla tarde no la sube arriba.
+    Si no hay ese dato, su última actualización."""
+    return _parse_fecha(e.get("sort_at") or e.get("updated_at"))
+
+
+def linea_de_tiempo_html(eventos: list[dict]) -> str:
+    """«⏱️ El día, minuto a minuto»: hora y titular de cada noticia, de la más nueva a la más vieja (links a cada una)."""
+    filas = []
+    for e in ordenar_eventos(eventos)[:12]:
+        cuando = momento(e)
+        hora = cuando.astimezone(TZ_ARG).strftime("%H:%M") if cuando.year > datetime.min.year else "—"
+        titulo = html.escape(str(e.get("home_title") or e.get("title", "")))
+        link = f'<a href="{href_noticia(e["id"])}" target="_self">{titulo}</a>' if e.get("id") else titulo
+        filas.append(f'<li><time>{hora}</time><span>{link}</span></li>')
+    return (f'<details class="napo-tl" open><summary>⏱️ El día, minuto a minuto</summary>'
+            f'<ol class="napo-tl-l">{"".join(filas)}</ol></details>')
+
+
 def ordenar_eventos(eventos: list[dict]) -> list[dict]:
-    """Ordena acontecimientos por su última actualización, del más nuevo al más viejo."""
-    return sorted(eventos or [], key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
+    """Ordena acontecimientos por cuándo pasaron, del más nuevo al más viejo."""
+    return sorted(eventos or [], key=momento, reverse=True)
 
 
 def _norm(texto) -> str:
@@ -431,15 +450,28 @@ def es_de_hoy(evento: dict) -> bool:
 DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
 
+def motivo_cierre(ahora: datetime | None = None) -> str:
+    """«Fin de semana» o «Feriado», para los avisos de mercado cerrado."""
+    return "Fin de semana" if (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG).weekday() >= 5 else "Feriado"
+
+
 def dia_vigente(eventos: list[dict], ahora: datetime | None = None) -> tuple:
     """El día cuyas noticias se muestran como «las del día»: (fecha, título, es_hoy).
 
-    De lunes a viernes, siempre hoy. Sábado y domingo (mercados cerrados), si no hay noticias de hoy, el último día
+    De lunes a viernes, siempre hoy. Sábado, domingo y feriados nacionales (mercados cerrados), si no hay noticias de hoy, el último día
     con noticias de los 3 anteriores (normalmente el viernes): así el sitio no queda vacío el fin de semana.
     """
     hoy = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG).date()
-    if hoy.weekday() < 5 or any(dia_de_la_noticia(e) == hoy for e in eventos):
+    if any(dia_de_la_noticia(e) == hoy for e in eventos):
         return hoy, "Hoy", True
+    if hoy.weekday() < 5:
+        try:  # un feriado nacional de semana se trata como el fin de semana (mercado cerrado)
+            from napo_calendario import es_feriado_nacional
+            feriado = es_feriado_nacional(hoy)
+        except Exception:
+            feriado = False
+        if not feriado:
+            return hoy, "Hoy", True
     dias = sorted({d for d in (dia_de_la_noticia(e) for e in eventos) if d and 0 < (hoy - d).days <= 3}, reverse=True)
     if not dias:
         return hoy, "Hoy", True
@@ -831,10 +863,12 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     hoy = [e for e in filtrados if dia_de_la_noticia(e) == dia] if not es_demo else filtrados
     anteriores = [e for e in filtrados if e not in hoy]
     if not es_hoy:
-        st.caption("🗓️ Fin de semana: los mercados están cerrados. Estas son las noticias del último día hábil.")
+        st.caption(f"🗓️ {motivo_cierre()}: los mercados están cerrados. Estas son las noticias del último día hábil.")
     if hoy:
         st.markdown(f'<div class="napo-dia-t">{titulo_dia} <span>{_plural(len(hoy), "noticia", "noticias")}</span></div>',
                     unsafe_allow_html=True)
+        if len(hoy) >= 3 and not es_demo:
+            st.markdown(linea_de_tiempo_html(hoy), unsafe_allow_html=True)
         principal, resto = hoy[0], hoy[1:]
         st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
         _audio_noticia(principal, "dest", compartir=True)
@@ -979,7 +1013,10 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
                  if lista_corr else "")
     meta = " · ".join(x for x in (
         f"Hecho del {fecha_hecho}" if fecha_hecho else "",
-        f"Actualizado {_fecha_hora(evento.get('updated_at'))}",
+        f"🕘 {_fecha_hora(evento.get('sort_at') or evento.get('updated_at'))}",  # cuándo pasó (no cuándo se publicó)
+        f"Actualizado {_fecha_hora(evento.get('updated_at'))}"
+        if len(evento.get("updates") or []) > 1
+        and abs((_parse_fecha(evento.get("updated_at")) - momento(evento)).total_seconds()) > 1800 else "",
         fuente,
         corregida,
     ) if x)
@@ -1230,7 +1267,7 @@ def noticias_para_noticiero(eventos: list[dict], maximo: int = 5, ahora: datetim
 
     Devuelve (lista, son_de_hoy)."""
     reales = [e for e in eventos if not e.get("is_demo") and e.get("title")]
-    ordenadas = sorted(reales, key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
+    ordenadas = sorted(reales, key=momento, reverse=True)
     dia, _, es_hoy = dia_vigente(reales, ahora)
     del_dia = [e for e in ordenadas if dia_de_la_noticia(e) == dia]
     return del_dia[:maximo], es_hoy
@@ -1257,7 +1294,8 @@ def texto_noticiero(noticias: list[dict], de_hoy: bool) -> str:
     else:
         d = dia_de_la_noticia(noticias[0])
         cuando = f"del {DIAS_SEMANA[d.weekday()]}" if d else "del último día hábil"
-        intro = f"Hola. Es fin de semana y los mercados están cerrados. Estas son las noticias {cuando} en Lepo."
+        es = "fin de semana" if motivo_cierre() == "Fin de semana" else "feriado"
+        intro = f"Hola. Es {es} y los mercados están cerrados. Estas son las noticias {cuando} en Lepo."
     partes = [intro]
     for i, e in enumerate(noticias):
         resumen = _oraciones_hasta(e.get("summary", ""), 420)
@@ -1325,7 +1363,7 @@ def noticias_de_la_semana(eventos: list[dict], maximo: int = 5, ahora: datetime 
     hoy = ahora.date()
     reales = [e for e in eventos if not e.get("is_demo") and e.get("title")]
     semana = [e for e in reales if dia_de_la_noticia(e) and 0 <= (hoy - dia_de_la_noticia(e)).days < 7]
-    return ordenar_por_importancia(sorted(semana, key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True))[:maximo]
+    return ordenar_por_importancia(sorted(semana, key=momento, reverse=True))[:maximo]
 
 
 def texto_semana(noticias: list[dict]) -> str:

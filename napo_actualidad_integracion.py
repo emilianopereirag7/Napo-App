@@ -412,6 +412,8 @@ def armar_payload_macro(datos: dict[str, Any]) -> tuple[dict[str, Any] | None, l
     from napo_reporte_noticia import agregar_por_que, error_por_que
     error_pq = error_por_que(datos.get("por_que_importa"))
     nota_interna = agregar_por_que(nota_interna, datos.get("por_que_importa"))
+    if datos.get("preparado_en") and "[Preparada]" not in nota_interna:  # para ordenar por cuándo pasó (ver extraer_preparada)
+        nota_interna = (nota_interna + "\n" if nota_interna else "") + f"[Preparada] {str(datos['preparado_en'])[:40]}"
     idioma = str(datos.get("idioma") or "es-AR").strip()
     dominio = dominio_de_url(fuente_url)
     fecha_hecho, error_fecha = parsear_fecha_hecho(datos.get("fecha_hecho"))

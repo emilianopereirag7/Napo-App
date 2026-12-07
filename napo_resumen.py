@@ -104,7 +104,7 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
 
         dia, _, es_hoy = dia_vigente(eventos)
         de_hoy = sorted((e for e in eventos if dia_de_la_noticia(e) == dia and e.get("title")),
-                        key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
+                        key=lambda e: _parse_fecha(e.get("sort_at") or e.get("updated_at")), reverse=True)
         if de_hoy:
             titulo = str(de_hoy[0].get("title", "")).strip().rstrip(".")
             cuando = "Hoy" if es_hoy else f"El {DIAS_SEMANA[dia.weekday()]}"
