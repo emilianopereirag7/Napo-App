@@ -55,8 +55,8 @@ def fecha_larga(cuando: datetime) -> str:
     return f"{_DIAS[cuando.weekday()].capitalize()} {cuando.day} de {_MESES[cuando.month - 1]}"
 
 
-def imagen_resumen(titulo: str, frases: list, cuando: datetime, sitio: str = "lepofinanzas.com.ar") -> bytes:
-    """PNG con el título, cada dato en una tarjeta y, abajo, dónde escucharlo. Si no entra todo, corta en la última tarjeta que entra."""
+def _lienzo(titulo: str, cuando: datetime):
+    """Fondo, marca, fecha y título (lo común a todas las imágenes). Devuelve (img, draw, margen, y)."""
     img = Image.new("RGB", (ANCHO, ALTO), AZUL_OSC)
     # degradé vertical azul Lepo → azul oscuro
     fondo = ImageDraw.Draw(img)
@@ -89,6 +89,22 @@ def imagen_resumen(titulo: str, frases: list, cuando: datetime, sitio: str = "le
         d.text((m, y), linea, font=f_tit, fill="white")
         y += 98
     y += 34
+    return img, d, m, y
+
+
+def _pie(d, sitio: str = "lepofinanzas.com.ar"):
+    d.rounded_rectangle((84, ALTO - 260, ANCHO - 84, ALTO - 140), radius=60, fill=NIEBLA)
+    f_pie = _fuente("Inter-Bold.otf", 40)
+    pie = f"Escuchalo en {sitio}"
+    d.text(((ANCHO - d.textlength(pie, font=f_pie)) / 2, ALTO - 222), pie, font=f_pie, fill=AZUL_OSC)
+    f_chico = _fuente("Inter-Regular.otf", 26)
+    aviso = "Información con fuente. No es una recomendación de inversión."
+    d.text(((ANCHO - d.textlength(aviso, font=f_chico)) / 2, ALTO - 100), aviso, font=f_chico, fill=(205, 212, 250))
+
+
+def imagen_resumen(titulo: str, frases: list, cuando: datetime, sitio: str = "lepofinanzas.com.ar") -> bytes:
+    """PNG con el título, cada dato en una tarjeta y, abajo, dónde escucharlo. Si no entra todo, corta en la última tarjeta que entra."""
+    img, d, m, y = _lienzo(titulo, cuando)
     # tarjetas
     f_eti, f_txt = _fuente("Inter-Bold.otf", 30), _fuente("Inter-Regular.otf", 36)
     limite = ALTO - 290
@@ -107,14 +123,33 @@ def imagen_resumen(titulo: str, frases: list, cuando: datetime, sitio: str = "le
             d.text((m + 38, yy), linea, font=f_txt, fill=NOCHE)
             yy += 50
         y += alto + 24
-    # pie: dónde escucharlo
-    d.rounded_rectangle((m, ALTO - 260, ANCHO - m, ALTO - 140), radius=60, fill=NIEBLA)
-    f_pie = _fuente("Inter-Bold.otf", 40)
-    pie = f"Escuchalo en {sitio}"
-    d.text(((ANCHO - d.textlength(pie, font=f_pie)) / 2, ALTO - 222), pie, font=f_pie, fill=AZUL_OSC)
-    f_chico = _fuente("Inter-Regular.otf", 26)
-    aviso = "Información con fuente. No es una recomendación de inversión."
-    d.text(((ANCHO - d.textlength(aviso, font=f_chico)) / 2, ALTO - 100), aviso, font=f_chico, fill=(205, 212, 250))
+    _pie(d, sitio)
+    salida = io.BytesIO()
+    img.convert("RGB").save(salida, format="PNG", optimize=True)
+    return salida.getvalue()
+
+
+def imagen_lista(titulo: str, filas: list, cuando: datetime, aclaracion: str = "") -> bytes:
+    """Imagen vertical con el rendimiento de cada activo de una lista: [(ticker, variación %)], de mayor a menor."""
+    img, d, m, y = _lienzo(titulo, cuando)
+    if aclaracion:
+        d.text((m, y - 18), limpiar(aclaracion), font=_fuente("Inter-Regular.otf", 30), fill=(220, 226, 255))
+        y += 40
+    filas = filas[:10]
+    tope = max([abs(v) for _, v in filas] + [1e-9])
+    alto_fila = min(104, (ALTO - 300 - y) // max(len(filas), 1))
+    f_t, f_v = _fuente("InterDisplay-ExtraBold.otf", 40), _fuente("Inter-Bold.otf", 40)
+    for ticker, v in filas:
+        d.rounded_rectangle((m, y, ANCHO - m, y + alto_fila - 16), radius=28, fill=(255, 255, 255))
+        cy = y + (alto_fila - 16) // 2
+        d.text((m + 32, cy), limpiar(ticker), font=f_t, fill=NOCHE, anchor="lm")
+        largo = int((ANCHO - 2 * m - 470) * abs(v) / tope)
+        color = (22, 163, 74) if v >= 0 else (220, 38, 38)
+        d.rounded_rectangle((m + 230, cy - 12, m + 230 + max(largo, 8), cy + 12), radius=12, fill=color)
+        txt = f"{'+' if v >= 0 else '−'}{abs(v):.1f}%".replace(".", ",")
+        d.text((ANCHO - m - 32, cy), txt, font=f_v, fill=color, anchor="rm")
+        y += alto_fila
+    _pie(d)
     salida = io.BytesIO()
     img.convert("RGB").save(salida, format="PNG", optimize=True)
     return salida.getvalue()

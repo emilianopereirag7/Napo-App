@@ -1211,6 +1211,18 @@ def _bloque_lista_en_numeros(tickers: list[str]):
     st.caption(("Rendimiento de cada activo medido en dólares CCL (precio en pesos dividido por el dólar CCL de cada día)"
                 if moneda == "En dólares CCL" else "Rendimiento de cada activo en pesos")
                + ", en el período elegido. No usa montos ni cantidades.")
+    try:  # la lista como imagen para historias (sin montos ni cantidades)
+        from datetime import datetime as _dt
+
+        from napo_imagen import _cb_imagen, imagen_lista
+        nombres_periodo = {"1M": "Último mes", "3M": "Últimos 3 meses", "YTD": "En lo que va del año", "12M": "Últimos 12 meses"}
+        png = imagen_lista("Así le fue a mi lista", [(t, float(v)) for t, v in activos.items()], _dt.now(TZ_ARG),
+                           f"{nombres_periodo.get(periodo, '')} · {'en dólares CCL' if moneda == 'En dólares CCL' else 'en pesos'}")
+        st.download_button("📸 Compartí cómo le fue a tu lista", png, file_name="lepo-mi-lista.png", mime="image/png",
+                           key="img_lista", on_click=_cb_imagen, args=("lista",),
+                           help="Imagen para historias con el rendimiento de cada activo. No muestra montos ni cantidades.")
+    except Exception:
+        pass
     col_s, col_t = st.columns(2, gap="large")
     with col_s:
         st.markdown(_distribucion_html("Por sector", distribucion(tickers, ACTIVOS, "sector")), unsafe_allow_html=True)
