@@ -41,19 +41,22 @@ CASAS_HISTORIAL = [("Oficial", "oficial"), ("MEP", "bolsa"), ("CCL", "contadocon
 def historial_dolares(dias: int = 800) -> pd.DataFrame:
     """Cotización de venta de cada dólar por día (ArgentinaDatos), últimos `dias`. Vacío si la fuente falla.
     Columnas: Oficial, MEP, CCL, Blue (las que haya); índice: fecha."""
-    series = {}
-    for nombre, casa in CASAS_HISTORIAL:
+    from concurrent.futures import ThreadPoolExecutor
+
+    def bajar(casa):
         try:
             resp = requests.get(HISTORIAL_DOLAR_URL.format(casa=casa), timeout=HTTP_TIMEOUT)
             resp.raise_for_status()
             datos = pd.DataFrame(resp.json())
             datos["fecha"] = pd.to_datetime(datos["fecha"], errors="coerce")
             datos["venta"] = pd.to_numeric(datos["venta"], errors="coerce")
-            serie = datos.dropna(subset=["fecha", "venta"]).groupby("fecha")["venta"].last().sort_index()
-            if len(serie) >= 2:
-                series[nombre] = serie
+            return datos.dropna(subset=["fecha", "venta"]).groupby("fecha")["venta"].last().sort_index()
         except Exception:
-            continue
+            return None
+
+    with ThreadPoolExecutor(max_workers=4) as hilos:  # las 4 casas a la vez (antes, una detrás de otra)
+        bajadas = list(hilos.map(bajar, [casa for _, casa in CASAS_HISTORIAL]))
+    series = {nombre: serie for (nombre, _), serie in zip(CASAS_HISTORIAL, bajadas) if serie is not None and len(serie) >= 2}
     if not series:
         return pd.DataFrame()
     df = pd.DataFrame(series).sort_index()
@@ -175,12 +178,15 @@ def rendimiento_billeteras(ultimo: list, penultimo: list) -> list[dict]:
 @st.cache_data(ttl=3 * 3600, show_spinner=False)
 def tasas_billeteras() -> list[dict]:
     """Rendimiento de billeteras virtuales (fondos de dinero, CNV vía ArgentinaDatos). Vacío si la fuente falla."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def bajar(cual):
+        resp = requests.get(FCI_DINERO_URL.format(cual=cual), timeout=HTTP_TIMEOUT)
+        resp.raise_for_status()
+        return resp.json()
     try:
-        datos = []
-        for cual in ("ultimo", "penultimo"):
-            resp = requests.get(FCI_DINERO_URL.format(cual=cual), timeout=HTTP_TIMEOUT)
-            resp.raise_for_status()
-            datos.append(resp.json())
+        with ThreadPoolExecutor(max_workers=2) as hilos:
+            datos = list(hilos.map(bajar, ("ultimo", "penultimo")))
         return rendimiento_billeteras(*datos)
     except Exception:
         return []
