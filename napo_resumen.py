@@ -9,7 +9,6 @@ from __future__ import annotations
 import html
 from datetime import datetime
 
-import streamlit as st
 
 from napo_config import ACTIVOS, TZ_ARG
 from napo_datos import resumen_serie, serie_activo
@@ -50,19 +49,16 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     frases: list[tuple[str, str]] = []
     voz: list[str] = []
 
-    # Bolsa (último dato diario disponible)
-    merval = resumen_serie(serie_activo(precios, "^MERV"))
-    sp = resumen_serie(serie_activo(precios, "^GSPC"))
-    if merval or sp:
-        fecha = _dia((merval or sp)["fecha"])
-        partes = ([f"el Merval {_mueve(merval['var'])} en pesos"] if merval else []) + ([f"el S&P 500 {_mueve(sp['var'])}"] if sp else [])
-        frases.append(("Bolsa", f"En la última rueda{f' ({fecha})' if fecha else ''}, " + " y ".join(partes) + "."))
-        hablado = "Arrancamos con la bolsa."
-        if merval:
-            hablado += f" En la última rueda, el Merval {_mueve(merval['var'])} en pesos."
-        if sp:
-            hablado += f" En Wall Street, el S&P 500 {_mueve(sp['var'])}."
-        voz.append(hablado)
+    # Bolsa (último dato diario disponible): los tres índices que más mira la gente
+    indices = [(n, resumen_serie(serie_activo(precios, sim))) for n, sim in (("el Merval", "^MERV"), ("el S&P 500", "^GSPC"),
+                                                                             ("el Nasdaq", "^IXIC"))]
+    indices = [(n, r) for n, r in indices if r]
+    if indices:
+        fecha = _dia(indices[0][1]["fecha"])
+        partes = [f"{n} {_mueve(r['var'])}" + (" en pesos" if "Merval" in n else "") for n, r in indices]
+        texto = partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]
+        frases.append(("Bolsa", f"En la última rueda{f' ({fecha})' if fecha else ''}, {texto}."))
+        voz.append("Arrancamos con la bolsa. En la última rueda, " + texto + ".")
 
     # Dólares
     cotizaciones = [(nombre, (dolares or {}).get(casa, {}).get("venta")) for casa, nombre in _DOLARES]
@@ -78,11 +74,7 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
             hablado += f" {conector}{n if conector else n[:1].upper() + n[1:]}, a {fmt_numero(v, 0)}."
         voz.append(hablado)
 
-    # Riesgo país
-    if riesgo_pais and riesgo_pais.get("valor") is not None:
-        valor = int(round(riesgo_pais["valor"]))
-        frases.append(("Riesgo país", f"Está en {valor} puntos básicos."))
-        voz.append(f"El riesgo país está en {valor} puntos básicos.")
+    # El riesgo país se muestra en el panel de cotizaciones (no en el resumen)
 
     # Lo que más se movió entre las más operadas
     filas = []
@@ -108,15 +100,18 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
 
     # Última noticia verificada: solo si es de hoy (una de ayer no se presenta como novedad)
     if eventos:
-        from napo_actualidad import es_de_hoy, _parse_fecha
+        from napo_actualidad import DIAS_SEMANA, _parse_fecha, dia_de_la_noticia, dia_vigente
 
-        de_hoy = sorted((e for e in eventos if es_de_hoy(e) and e.get("title")),
+        dia, _, es_hoy = dia_vigente(eventos)
+        de_hoy = sorted((e for e in eventos if dia_de_la_noticia(e) == dia and e.get("title")),
                         key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
         if de_hoy:
             titulo = str(de_hoy[0].get("title", "")).strip().rstrip(".")
-            cuantas = f"Hoy hay {len(de_hoy)} {'noticia' if len(de_hoy) == 1 else 'noticias'}. "
+            cuando = "Hoy" if es_hoy else f"El {DIAS_SEMANA[dia.weekday()]}"
+            cuantas = f"{cuando} {'hubo' if not es_hoy else 'hay'} {len(de_hoy)} {'noticia' if len(de_hoy) == 1 else 'noticias'}. "
             frases.append(("Última noticia", f"{cuantas}«{titulo}»."))
-            voz.append(f"Y en las noticias verificadas de hoy, lo último es: {titulo}.")
+            voz.append(f"Y en las noticias verificadas {'de hoy' if es_hoy else 'del ' + DIAS_SEMANA[dia.weekday()]}, "
+                       f"lo último es: {titulo}.")
 
     texto_voz = ""
     if frases:
@@ -127,8 +122,17 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     return {"frases": frases, "voz": texto_voz}
 
 
+def _var_semana(serie):
+    """Variación de las últimas 5 ruedas (cierre de hoy contra el de 5 ruedas atrás); None si no hay datos."""
+    try:
+        c = serie["Close"].dropna()
+        return (float(c.iloc[-1]) / float(c.iloc[-6]) - 1) * 100 if len(c) >= 6 else None
+    except Exception:
+        return None
+
+
 def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | None, maximo_voz: int = 6,
-                          dolares: dict | None = None, riesgo_pais: dict | None = None) -> dict:
+                          dolares: dict | None = None, riesgo_pais: dict | None = None, semanal: bool = False) -> dict:
     """«Tus activos hoy»: cómo le fue a cada activo seguido en la última rueda y si hay noticias nuevas.
 
     Igual que el resumen del día: solo datos reales; un activo sin precio no se menciona.
@@ -136,9 +140,11 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
     filas = []
     for ticker in tickers:
         datos = ACTIVOS.get(ticker)
-        r = resumen_serie(serie_activo(precios, datos["yahoo"])) if datos else None
+        serie = serie_activo(precios, datos["yahoo"]) if datos else None
+        r = resumen_serie(serie) if datos else None
         if r:
-            filas.append((ticker, datos["nombre"], r["var"], r["ultimo"], r["fecha"]))
+            var = _var_semana(serie) if semanal else None  # fin de semana: cómo les fue en la semana
+            filas.append((ticker, datos["nombre"], r["var"] if var is None else var, r["ultimo"], r["fecha"]))
     if not filas:
         return {"frases": [], "voz": ""}
     filas.sort(key=lambda f: abs(f[2]), reverse=True)
@@ -159,12 +165,14 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
 
     total = len(filas)
     tus = "tu único activo con precio" if total == 1 else f"tus {total} activos con precio"
-    frases = [("Balance", f"En la última rueda{f' ({fecha})' if fecha else ''}, de {tus}, {balance(total)}.")]
+    cuando = (f"En la semana{f' (hasta el {fecha})' if fecha else ''}" if semanal
+              else f"En la última rueda{f' ({fecha})' if fecha else ''}")
+    frases = [("Balance", f"{cuando}, de {tus}, {balance(total)}.")]
     for ticker, nombre, var, ultimo, _ in filas[:8]:
         frases.append((ticker, f"{nombre_hablado(nombre)} {_mueve(var)} · $\u00a0{fmt_numero(ultimo, 2)}"))
-    voz = [f"De tus {total} activos, {balance(total)}."] if total > 1 else []
+    voz = [f"{'En la semana, de' if semanal else 'De'} tus {total} activos, {balance(total)}."] if total > 1 else []
     for ticker, nombre, var, _, _ in filas[:maximo_voz]:
-        voz.append(f"{nombre_hablado(nombre)} {_mueve(var)}.")
+        voz.append(f"{nombre_hablado(nombre)} {_mueve(var)}{' en la semana' if semanal else ''}.")
     if total > maximo_voz:
         voz.append(f"Y tenés {total - maximo_voz} más en la lista.")
 
@@ -189,9 +197,10 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
 
     # noticias publicadas de hoy que nombran a tus activos
     if eventos:
-        from napo_actualidad import es_de_hoy
+        from napo_actualidad import dia_de_la_noticia, dia_vigente
+        dia, _, _ = dia_vigente(eventos)
         seguidos = {t.upper() for t in tickers}
-        propias = [e for e in eventos if es_de_hoy(e) and seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
+        propias = [e for e in eventos if dia_de_la_noticia(e) == dia and seguidos & {str(t).upper() for t in e.get("related_tickers", [])}]
         if propias:
             ultima = max(propias, key=lambda e: str(e.get("updated_at") or ""))
             titulo = str(ultima.get("title", "")).strip().rstrip(".")
@@ -199,37 +208,123 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
             voz.append(f"Sobre tus activos, la última noticia de hoy es: {titulo}.")
 
     texto_voz = preparar_para_voz(
-        "Hola. Estos son tus activos hoy. " + " ".join(voz)
+        ("Hola. Es fin de semana: así les fue a tus activos en la semana. " if semanal else "Hola. Estos son tus activos hoy. ")
+        + " ".join(voz)
         + " Esto fue Lepo."
     )
     return {"frases": frases, "voz": texto_voz}
 
 
-@st.cache_data(ttl=1800, max_entries=12, show_spinner=False)
-def _audio_guardado(texto: str) -> bytes:
-    """Genera la voz una vez por texto y la guarda media hora (todas las visitas comparten el mismo audio)."""
-    audio, aviso = generar_audio(texto)
-    if not audio:
-        raise RuntimeError(aviso or "sin audio")  # un error no se guarda: la próxima visita lo vuelve a intentar
-    return audio
+# ---------------------------------------------------------------- audios precargados
+# La voz tarda varios segundos en generarse. Para que al tocar ▶ arranque enseguida, los audios se preparan en
+# segundo plano apenas alguien abre la página, y quedan guardados en memoria para todas las visitas (media hora).
+# Si alguien toca ▶ mientras se está preparando, espera a ese mismo trabajo (no se genera dos veces).
+import hashlib
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+DURACION_AUDIO = 1800  # segundos que se guarda cada audio
+MAX_AUDIOS = 40
+_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="lepo-voz")
+_AUDIOS: dict[str, tuple[float, bytes]] = {}
+_EN_CURSO: dict = {}
+_CANDADO = threading.Lock()
+
+
+def _clave_audio(texto: str) -> str:
+    return hashlib.sha1(str(texto).encode("utf-8")).hexdigest()
+
+
+def _generar_y_guardar(clave: str, texto: str):
+    try:
+        audio, _ = generar_audio(texto)
+        if audio:
+            with _CANDADO:
+                _AUDIOS[clave] = (time.time(), audio)
+                if len(_AUDIOS) > MAX_AUDIOS:  # se van los más viejos
+                    for k, _v in sorted(_AUDIOS.items(), key=lambda kv: kv[1][0])[:len(_AUDIOS) - MAX_AUDIOS]:
+                        _AUDIOS.pop(k, None)
+        return audio
+    finally:
+        with _CANDADO:
+            _EN_CURSO.pop(clave, None)
+
+
+def _guardado(clave: str):
+    item = _AUDIOS.get(clave)
+    if item and time.time() - item[0] < DURACION_AUDIO:
+        return item[1]
+    return None
+
+
+def precargar_audio(texto: str):
+    """Pide preparar la voz de este texto en segundo plano (si no está lista ni en preparación). No espera."""
+    if not texto:
+        return
+    clave = _clave_audio(texto)
+    with _CANDADO:
+        if _guardado(clave) is not None or clave in _EN_CURSO:
+            return
+        _EN_CURSO[clave] = _POOL.submit(_generar_y_guardar, clave, texto)
+
+
+def audio_listo(texto: str) -> bool:
+    return bool(texto) and _guardado(_clave_audio(texto)) is not None
 
 
 def audio_resumen(texto: str):
+    """El audio de este texto: el ya preparado, el que se está preparando (lo espera) o uno nuevo. None si falla."""
+    if not texto:
+        return None
+    clave = _clave_audio(texto)
+    listo = _guardado(clave)
+    if listo is not None:
+        return listo
+    with _CANDADO:
+        futuro = _EN_CURSO.get(clave)
+        if futuro is None:
+            futuro = _EN_CURSO[clave] = _POOL.submit(_generar_y_guardar, clave, texto)
     try:
-        return _audio_guardado(texto)
+        return futuro.result(timeout=90)
     except Exception:
         return None
 
 
+def precargar_reportes(ids: list) -> None:
+    """Trae en segundo plano el audio guardado de los primeros reportes (así el ▶ no espera a la base).
+
+    Lo guarda `obtener_audio` (una hora, para todas las visitas); acá solo se evita pedirlo dos veces a la vez."""
+    from napo_reportes import obtener_audio
+
+    def _traer(rid, clave):
+        try:
+            obtener_audio(rid)
+        except Exception:
+            pass
+        finally:
+            with _CANDADO:
+                _EN_CURSO.pop(clave, None)
+
+    for rid in ids[:4]:
+        clave = f"rep:{rid}"
+        with _CANDADO:
+            if clave in _EN_CURSO:
+                continue
+            _EN_CURSO[clave] = _POOL.submit(_traer, rid, clave)
+
+
 def resumen_html(frases: list[tuple[str, str]], titulo: str = "🎧 El mercado hoy, en un minuto",
-                 fuentes: str = "Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.") -> str:
+                 fuentes: str = "Fuentes: Yahoo Finance, DolarApi, ArgentinaDatos y noticias publicadas en Lepo.",
+                 bajada: str | None = None) -> str:
     filas = "".join(
         f'<div class="napo-resumen-fila"><span>{html.escape(t)}</span><p>{html.escape(x)}</p></div>' for t, x in frases
     )
     ahora = datetime.now(TZ_ARG).strftime("%H:%M")
+    bajada = bajada or f"Actualizado {ahora} hs · se arma solo con datos reales"
     return (
         f'<div class="napo-resumen-cab"><div class="napo-resumen-t">{html.escape(titulo)}</div>'
-        f'<div class="napo-resumen-h">Actualizado {ahora} hs · se arma solo con datos reales</div></div>'
+        f'<div class="napo-resumen-h">{html.escape(bajada)}</div></div>'
         f'<div class="napo-resumen-cuerpo">{filas}</div>'
         f'<div class="napo-resumen-n">{html.escape(fuentes)} '
         'Datos con posible demora. Describe lo que pasó; no es una recomendación.</div>'

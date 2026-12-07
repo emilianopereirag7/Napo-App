@@ -132,7 +132,7 @@ def reporte_html(rep: dict, parte: str = "cabeza", precio: dict | None = None) -
             if var is not None:
                 pastilla = f'<span class="{"napo-up" if var >= 0 else "napo-down"}">{"▲" if var >= 0 else "▼"} {fmt_pct(var)}</span>'
             mercado = (
-                f'<div class="napo-rep-mercado"><div class="napo-rep-precio"><small>Precio hoy</small>'
+                f'<div class="napo-rep-mercado"><div class="napo-rep-precio"><small>Último precio</small>'
                 f'<b>{fmt_pesos(precio["ultimo"])}</b>{pastilla}</div>'
                 f'<div class="napo-rep-spark">{sparkline_svg(precio["serie"])}<small>último mes</small></div></div>'
             )
@@ -229,13 +229,51 @@ def canal_retorno_html(variante: str = "normal") -> str:
     )
 
 
-APP_URL_POR_DEFECTO = "https://lepofinanzas.streamlit.app"
+# «Bancá a Lepo» (dic-2026): link de Mercado Pago, Cafecito u otra plataforma de aportes, en el Secret APOYO_URL.
+# Lepo no cobra ni guarda datos de pago: el aporte se hace en la plataforma. Sin el Secret, la tarjeta no aparece.
+APOYO_URL_POR_DEFECTO = "https://link.mercadopago.com.ar/lepofinanzas"  # link público de Mercado Pago de Lepo
+
+
+def apoyo_url() -> str:
+    url = secreto("APOYO_URL", APOYO_URL_POR_DEFECTO)
+    return url if url.lower().startswith("https://") else ""
+
+
+def apoyo_html(variante: str = "normal", url: str | None = None) -> str:
+    """Tarjeta para colaborar con Lepo. Vacía si no hay link cargado."""
+    url = apoyo_url() if url is None else url
+    if not url.lower().startswith("https://"):
+        return ""
+    return (
+        f'<div class="napo-apoyo {html.escape(variante)}"><div class="napo-apoyo-txt">'
+        '<div class="napo-apoyo-t">💙 Bancá a Lepo</div>'
+        '<p>Lepo es gratis y sin publicidad. Si te sirve, podés colaborar con lo que quieras: ayuda a pagar los servidores, '
+        'la voz y el tiempo para seguir sumando noticias verificadas.</p></div>'
+        f'<a class="napo-apoyo-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
+        'Colaborar con Lepo ↗</a></div>'
+    )
+
+
+APP_URL_POR_DEFECTO = "https://lepofinanzas.com.ar"  # dominio propio: Cloudflare redirige a lepofinanzas.streamlit.app
 
 
 def url_app() -> str:
     """Dirección pública de Lepo (Secret APP_URL si hay dominio propio)."""
     url = secreto("APP_URL", APP_URL_POR_DEFECTO).rstrip("/")
     return url if url.startswith("https://") else APP_URL_POR_DEFECTO
+
+
+# Íconos de las redes (SVG en línea, sin pedir nada a internet)
+ICONO_WHATSAPP = ('<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 '
+                  '15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M17.3 14.4c-.3-.1-1.7-.8-1.9-.9-.3-.1-.5-.1-.7.1'
+                  '-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.8-.7-1.4-1.6-1.6-1.9-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5'
+                  '.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3'
+                  '.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3z"/></svg>')
+ICONO_LINKEDIN = ('<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#0A66C2"/>'
+                  '<path fill="#fff" d="M7 9.5h2.7V18H7zM8.3 5.5a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2zM11.2 9.5h2.6v1.2c.4-.7 1.3-1.4'
+                  ' 2.6-1.4 2.8 0 3.3 1.8 3.3 4.2V18H17v-4c0-1 0-2.2-1.4-2.2s-1.6 1-1.6 2.1V18h-2.8z"/></svg>')
+ICONO_X = ('<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7'
+           'L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/></svg>')
 
 
 def compartir_html(texto: str, parametro: str) -> str:
@@ -250,9 +288,9 @@ def compartir_html(texto: str, parametro: str) -> str:
 
     texto = " ".join(str(texto or "").split())[:200]
     redes = [
-        ("WhatsApp", "💬", f"https://wa.me/?text={quote(texto + ' — en Lepo: ' + enlace('whatsapp'))}"),
-        ("LinkedIn", "in", f"https://www.linkedin.com/sharing/share-offsite/?url={quote(enlace('linkedin'), safe='')}"),
-        ("X", "𝕏", f"https://twitter.com/intent/tweet?text={quote(texto)}&url={quote(enlace('x'), safe='')}"),
+        ("WhatsApp", ICONO_WHATSAPP, f"https://wa.me/?text={quote(texto + ' — en Lepo: ' + enlace('whatsapp'))}"),
+        ("LinkedIn", ICONO_LINKEDIN, f"https://www.linkedin.com/sharing/share-offsite/?url={quote(enlace('linkedin'), safe='')}"),
+        ("X", ICONO_X, f"https://twitter.com/intent/tweet?text={quote(texto)}&url={quote(enlace('x'), safe='')}"),
     ]
     botones = "".join(
         f'<a class="napo-share-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
@@ -260,6 +298,23 @@ def compartir_html(texto: str, parametro: str) -> str:
         for nombre, icono, url in redes
     )
     return f'<div class="napo-share"><span class="napo-share-t">Compartir</span>{botones}</div>'
+
+
+def texto_para_compartir(titulo: str, frases: list, enlace: str) -> str:
+    """El resumen como mensaje de WhatsApp: título, una línea por dato y el link (sin emojis raros ni HTML)."""
+    lineas = [f"*{titulo.strip()}*"] + [f"• {str(t).strip()}" for _, t in frases if str(t).strip()]
+    return "\n".join(lineas)[:1400] + f"\n\nEscuchalo en Lepo: {enlace}"
+
+
+def compartir_resumen_html(titulo: str, frases: list, consulta: str = "s=inicio") -> str:
+    """Botón «Mandalo por WhatsApp» con el resumen entero escrito (es lo que más circula en grupos).
+    `consulta`: a dónde lleva el link (por defecto Inicio; el resumen del día lleva a su página fija, `dia=AAAA-MM-DD`)."""
+    from urllib.parse import quote
+    enlace = f"{url_app()}/?{consulta}&utm_source=whatsapp&utm_campaign=resumen"
+    texto = texto_para_compartir(titulo, frases, enlace)
+    return (f'<a class="napo-wa-resumen" href="https://wa.me/?text={html.escape(quote(texto), quote=True)}" target="_blank" '
+            f'rel="noopener noreferrer" aria-label="Mandar el resumen por WhatsApp"><span>{ICONO_WHATSAPP}</span>'
+            'Mandalo por WhatsApp</a>')
 
 
 def carrusel_shorts_html(shorts) -> str:
@@ -280,7 +335,8 @@ def boton_link_html(texto: str, url: str) -> str:
 ALTO_REPRODUCTOR = 150  # px del marco del reproductor (entra en celulares desde 320 px de ancho)
 
 
-def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio") -> str:
+def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio",
+                      autoplay: bool = False) -> str:
     """Reproductor compacto: portada, título, barra de progreso y controles. Todo texto va escapado.
 
     `impacto` se ignora: Lepo no califica activos (queda el parámetro para no romper llamadas viejas).
@@ -306,30 +362,36 @@ background:linear-gradient(135deg,#1D4ED8,#0B1F66);font-weight:800;font-size:12p
 .t{{font-weight:700;font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
 .s{{font-size:11.5px;color:{c["texto2"]};margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 .mid{{display:flex;align-items:center;gap:10px}}
-.play{{width:44px;height:44px;border-radius:50%;background:#22C55E;color:#04130A;font-size:17px;flex:none;border:0;cursor:pointer;
-display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(34,197,94,.3)}}
+.play{{width:44px;height:44px;border-radius:50%;background:#4058F2;color:#FFFFFF;font-size:17px;flex:none;border:0;cursor:pointer;
+display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(64,88,242,.38)}}
+.play:focus-visible,.mini button:focus-visible,.bar:focus-visible{{outline:2px solid #F6B99A;outline-offset:2px}}
 .play:active{{transform:scale(.95)}}
 .prog{{flex:1;min-width:0}}
 .bar{{height:6px;background:{c["borde"]};border-radius:99px;position:relative;cursor:pointer;touch-action:none}}
-.fill{{position:absolute;left:0;top:0;bottom:0;width:0;background:#22C55E;border-radius:99px}}
+.fill{{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#4058F2,#7C8CFF);border-radius:99px}}
 .dot{{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:{c["texto"]};border-radius:50%;left:0}}
 .times{{display:flex;justify-content:space-between;font-size:11px;color:{c["texto2"]};margin-top:5px;font-variant-numeric:tabular-nums}}
 .mini{{display:flex;gap:4px;flex:none}}
 .mini button{{background:none;border:1px solid {c["borde"]};color:{c["texto2"]};border-radius:9px;height:30px;min-width:38px;padding:0 6px;
 font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
-.mini button:active{{background:#223048}}
-@media (max-width:260px){{.mini .bk{{display:none}}}}
+.mini button:active{{background:rgba(64,88,242,.18)}}
+.eq{{display:inline-flex;gap:2px;align-items:flex-end;height:12px;margin-left:6px;vertical-align:-1px}}
+.eq i{{width:2.5px;height:4px;background:#4058F2;border-radius:2px}}
+.on .eq i{{animation:eq .9s ease-in-out infinite}}.on .eq i:nth-child(2){{animation-delay:-.3s}}.on .eq i:nth-child(3){{animation-delay:-.6s}}
+@keyframes eq{{0%,100%{{height:3px}}50%{{height:12px}}}}
+@media (prefers-reduced-motion:reduce){{.on .eq i{{animation:none}}}}
+@media (max-width:300px){{.mini .bk,.mini .fw{{display:none}}}}
 </style></head><body>
-<div class="pl">
+<div class="pl" id="pl">
  <div class="top">
   <div class="cover" style="{portada}">{texto_portada}</div>
-  <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">Lepo · {html.escape(subtitulo)} · voz argentina</div></div>
+  <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">Lepo · {html.escape(subtitulo)} · voz argentina<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
  </div>
  <div class="mid">
   <button class="play" id="pp" aria-label="Reproducir o pausar">&#9654;</button>
-  <div class="prog"><div class="bar" id="bar"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div>
+  <div class="prog"><div class="bar" id="bar" role="slider" tabindex="0" aria-label="Avance del audio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div>
    <div class="times"><span id="cur">0:00</span><span id="dur">--:--</span></div></div>
-  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button id="sp" aria-label="Velocidad">1x</button></div>
+  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button class="fw" id="fw" aria-label="Adelantar 15 segundos">+15</button><button id="sp" aria-label="Velocidad">1x</button></div>
  </div>
 </div>
 <audio id="a" preload="metadata" src="data:audio/mpeg;base64,{audio_b64}"></audio>
@@ -337,29 +399,35 @@ font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
 const a=document.getElementById('a'),pp=document.getElementById('pp'),fill=document.getElementById('fill'),dot=document.getElementById('dot'),
 cur=document.getElementById('cur'),dur=document.getElementById('dur'),bar=document.getElementById('bar'),sp=document.getElementById('sp');
 const fmt=s=>{{if(!isFinite(s))return'--:--';s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}};
-const vel=[1,1.25,1.5,0.75];let vi=0;
+const vel=[1,1.25,1.5,0.75];let vi=0;try{{const g=parseFloat(localStorage.getItem('lepo_vel'));if(vel.includes(g)){{vi=vel.indexOf(g);a.playbackRate=g;a.defaultPlaybackRate=g;sp.textContent=g+'x'}}}}catch(e){{}}
 function upd(){{const d=a.duration,c=a.currentTime;cur.textContent=fmt(c);dur.textContent=fmt(d);
-const p=isFinite(d)&&d>0?c/d*100:0;fill.style.width=p+'%';dot.style.left=p+'%'}}
+const p=isFinite(d)&&d>0?c/d*100:0;fill.style.width=p+'%';dot.style.left=p+'%';bar.setAttribute('aria-valuenow',Math.round(p));bar.setAttribute('aria-valuetext',fmt(c)+' de '+fmt(d))}}
 a.addEventListener('timeupdate',upd);a.addEventListener('loadedmetadata',upd);a.addEventListener('durationchange',upd);
-a.addEventListener('play',()=>pp.innerHTML='&#10074;&#10074;');
-a.addEventListener('pause',()=>pp.innerHTML='&#9654;');
-a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;'}});
+const pl=document.getElementById('pl');
+a.addEventListener('play',()=>{{pp.innerHTML='&#10074;&#10074;';pl.classList.add('on');a.playbackRate=vel[vi]}});
+a.addEventListener('pause',()=>{{pp.innerHTML='&#9654;';pl.classList.remove('on')}});
+a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;';pl.classList.remove('on')}});
 pp.onclick=()=>{{a.paused?a.play().catch(()=>{{}}):a.pause()}};
-document.getElementById('bk').onclick=()=>{{a.currentTime=Math.max(0,a.currentTime-15)}};
-sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x'}};
+const salto=n=>{{if(isFinite(a.duration))a.currentTime=Math.min(a.duration,Math.max(0,a.currentTime+n))}};
+document.getElementById('bk').onclick=()=>salto(-15);document.getElementById('fw').onclick=()=>salto(15);
+sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x';try{{localStorage.setItem('lepo_vel',vel[vi])}}catch(e){{}}}};
+document.addEventListener('keydown',e=>{{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+if(e.key===' '||e.key==='k'){{e.preventDefault();pp.click()}}else if(e.key==='ArrowRight'){{e.preventDefault();salto(5)}}else if(e.key==='ArrowLeft'){{e.preventDefault();salto(-5)}}}});
 function seek(e){{const r=bar.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
 if(isFinite(a.duration))a.currentTime=Math.min(1,Math.max(0,x/r.width))*a.duration}}
 bar.addEventListener('click',seek);bar.addEventListener('touchstart',seek,{{passive:true}});
 try{{window.frameElement.title='Reproductor de audio: {html.escape(titular, quote=True)}'}}catch(e){{}}
+{"a.play().catch(()=>{});" if autoplay else ""}
 </script></body></html>"""
 
 
-def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio"):
-    """Reproductor compacto dentro de un marco de alto fijo."""
+def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio",
+                      autoplay: bool = False):
+    """Reproductor compacto dentro de un marco de alto fijo. autoplay=True cuando aparece porque la persona tocó ▶."""
     import base64
 
     contenido = base64.b64encode(audio).decode("ascii")
-    st.components.v1.html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo), height=ALTO_REPRODUCTOR)
+    st.components.v1.html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo, autoplay), height=ALTO_REPRODUCTOR)
 
 
 def simbolo_tradingview(yahoo: str) -> str:
@@ -459,7 +527,7 @@ def marquesina(dolares, riesgo_pais, precios):
 
 # Logo de Lepo: un peón, por las partidas de ajedrez con el abuelo Pole (estrategia, avanzar siempre).
 LOGO_SVG = (
-    '<svg class="napo-logo" width="42" height="42" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lepo"><defs><linearGradient id="lepo-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lepo-g)"/><g fill="#FFFFFF"><circle cx="32" cy="17" r="7.5"/><path d="M23.5 27.5 h17 a2.2 2.2 0 0 1 0 4.4 h-3.2 l3.4 12.6 h-17.4 l3.4 -12.6 h-3.2 a2.2 2.2 0 0 1 0 -4.4 Z"/><rect x="17" y="45.5" width="30" height="6.5" rx="3.2"/></g></svg>'
+    '<svg class="napo-logo" width="42" height="42" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lepo"><defs><linearGradient id="lepo-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B82F6"/><stop offset="1" stop-color="#1D4ED8"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lepo-g)"/><g class="napo-peon-g" fill="#FFFFFF"><circle cx="32" cy="17" r="7.5"/><path d="M23.5 27.5 h17 a2.2 2.2 0 0 1 0 4.4 h-3.2 l3.4 12.6 h-17.4 l3.4 -12.6 h-3.2 a2.2 2.2 0 0 1 0 -4.4 Z"/><rect x="17" y="45.5" width="30" height="6.5" rx="3.2"/></g></svg>'
 )
 
 
@@ -500,6 +568,28 @@ def banner_demo():
     st.markdown(f'<div class="napo-demo-banner">{TEXTO_BANNER}</div>', unsafe_allow_html=True)
 
 
+_ICONOS_REDES = {
+    "Instagram": '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/>'
+                 '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="currentColor"/>',
+    "TikTok": '<path fill="currentColor" d="M14.5 3h3c.3 2.2 1.6 3.6 3.5 3.8v3.1c-1.3 0-2.5-.4-3.5-1v6.2a5.9 5.9 0 1 1-5.9-5.9h.6v3.2a2.7 2.7 0 1 0 2.3 2.7z"/>',
+    "YouTube": '<rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/><path d="M10 9l5 3-5 3z" fill="var(--bg, #0B1030)"/>',
+    "X": '<path fill="currentColor" d="M17.8 3h3.1l-6.8 7.7L22 21h-6.2l-4.9-6.3L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8zm-1.1 16.2h1.7L7.4 4.7H5.6z"/>',
+    "LinkedIn": '<rect x="2" y="2" width="20" height="20" rx="4" fill="currentColor"/><path fill="var(--bg, #0B1030)" d="M6.5 9.5h2.6V18H6.5zm1.3-4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm3.1 4h2.5v1.2c.4-.7 1.3-1.4 2.6-1.4 2.7 0 3.2 1.8 3.2 4.1V18h-2.6v-4c0-1 0-2.2-1.3-2.2s-1.6 1-1.6 2.1V18h-2.6z"/>',
+}
+
+
+def redes_html(variante: str = "pie") -> str:
+    """Íconos con link a las redes de Lepo (@lepofinanzas)."""
+    from napo_config import REDES, USUARIO_REDES
+    botones = "".join(
+        f'<a class="napo-red" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
+        f'aria-label="Lepo en {html.escape(nombre)}" title="{html.escape(nombre)}">'
+        f'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">{_ICONOS_REDES.get(nombre, "")}</svg></a>'
+        for nombre, url in REDES)
+    return (f'<div class="napo-redes {html.escape(variante)}"><span class="napo-redes-t">Seguinos en @{USUARIO_REDES}</span>'
+            f'<div class="napo-redes-iconos">{botones}</div></div>')
+
+
 def pie_de_pagina():
     # Los links recargan la página: llevan la lista de «Mis activos» para no perderla.
     from urllib.parse import quote
@@ -514,6 +604,7 @@ def pie_de_pagina():
         <div class="napo-footer">
             <div class="napo-footer-links"><a href="?s=metodologia{extra}" target="_self">Cómo trabajamos</a>
             · <a href="?s=nosotros{extra}" target="_self">Quiénes somos</a> · <a href="?s=legal{extra}" target="_self">Aviso legal</a></div>
+            {redes_html()}
             Lepo — El mercado, para escuchar. Por Leli y Pole.<br>
             {TEXTO_PIE}
         </div>
@@ -626,9 +717,9 @@ def movers_html(items: list) -> str:
 
 def indices_html(precios) -> str:
     """«Índices del día»: tarjetas con el valor, la variación y el minigráfico del último mes (solo datos reales)."""
-    from napo_config import INDICES_MARQUESINA
+    from napo_config import INDICES_EXTRA, INDICES_MARQUESINA
     tarjetas = ""
-    for nombre, simbolo, prefijo, decimales in INDICES_MARQUESINA:
+    for nombre, simbolo, prefijo, decimales in INDICES_MARQUESINA + INDICES_EXTRA:
         df = serie_activo(precios, simbolo)
         r = resumen_serie(df)
         if not r:
@@ -858,7 +949,7 @@ def estadisticas_html(e: dict, rango_largo: bool, con_hoy: bool = True) -> str:
         f'<div class="napo-bloque"><div class="napo-bloque-t">Tendencia y riesgo</div><div class="napo-ficha-datos">{tendencia}</div>'
         '<div class="napo-bloque-nota">Indicadores calculados por Lepo sobre precios de cierre diarios. Son descriptivos: '
         'no anticipan lo que va a pasar ni constituyen una recomendación.</div>'
-        + glosario_html("¿Qué significan estos datos? Explicado simple", GLOSARIO_INDICADORES) + '</div>'
+        + glosario_html("¿Qué significa cada dato? Acá te lo explicamos fácil", GLOSARIO_INDICADORES) + '</div>'
         '</div>'
     )
 
@@ -930,7 +1021,15 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
         except (TypeError, ValueError):
             return 0.0
 
-    montos = sorted(monto(f) for fs in sectores.values() for f in fs)
+    def variacion(fila):
+        try:
+            return float(fila.get("Variación (%)", 0) or 0)
+        except (TypeError, ValueError):
+            return 0.0
+
+    # el tamaño del casillero: por monto operado o por cuánto se movió (en valor absoluto)
+    peso = monto if tamano == "monto" else (lambda f: abs(variacion(f)))
+    montos = sorted(peso(f) for fs in sectores.values() for f in fs)
     def cuantil(q):
         return montos[min(len(montos) - 1, int(q * len(montos)))] if montos else 0.0
     umbral_grande, umbral_ancho = cuantil(0.88), cuantil(0.62)
@@ -943,8 +1042,8 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
         for fila in filas:
             var = float(fila["Variación (%)"])
             clase = ""
-            if tamano == "monto" and len(montos) >= 8:
-                m = monto(fila)
+            if len(montos) >= 8 and len(filas) >= 6:  # en sectores chicos, todos iguales (sin cajas estiradas)
+                m = peso(fila)
                 clase = " big" if m >= umbral_grande and m > 0 else " wide" if m >= umbral_ancho and m > 0 else ""
             ticker = html.escape(str(fila["Ticker"]))
             nombre = html.escape(str(fila.get("Activo", fila["Ticker"])))
@@ -1046,7 +1145,14 @@ def _monto(valor, ccl=None) -> str:
     return f"US$ {fmt_numero(valor / ccl, 2)}" if ccl else fmt_pesos(valor)
 
 
-def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_oficial=None) -> str:
+def _cuando_var() -> str:
+    """«hoy» de lunes a viernes; el fin de semana la variación es la de la última rueda."""
+    from datetime import datetime as _dt
+    from napo_config import TZ_ARG
+    return "en la última rueda" if _dt.now(TZ_ARG).weekday() >= 5 else "hoy"
+
+
+def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_oficial=None, exterior: dict | None = None) -> str:
     """Encabezado compacto de la ficha: logo, nombre, tipo y sector; a la derecha, el último precio y la variación."""
     var = float(resumen["var"])
     clase = "napo-up" if var >= 0 else "napo-down"
@@ -1066,11 +1172,25 @@ def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_o
         f'<div class="napo-fc-n">{html.escape(info["nombre"])}</div>'
         f'<div class="napo-fc-chips"><span>{html.escape(info["tipo"])}</span><span>{html.escape(info["sector"])}</span>{enlace}</div>'
         '</div></div>'
+        '<div class="napo-fc-precios">'
         f'<div class="napo-fc-precio"><small>{html.escape(cuando)}{html.escape(moneda)}</small>'
         f'<b>{html.escape(_monto(resumen["ultimo"], ccl))}</b>'
-        f'<span class="{clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)} hoy</span></div>'
-        '</div>'
+        f'<span class="{clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)} {_cuando_var()}</span></div>'
+        + _precio_exterior_html(exterior) +
+        '</div></div>'
     )
+
+
+def _precio_exterior_html(exterior: dict | None) -> str:
+    """Segundo precio de la cabecera: el papel en Nueva York (ADR o acción del CEDEAR) y su equivalencia."""
+    if not exterior:
+        return ""
+    v = float(exterior["var"])
+    clase = "napo-up" if v >= 0 else "napo-down"
+    equivalencia = f'<em>{html.escape(exterior["texto"])}</em>' if exterior.get("texto") else ""
+    return (f'<div class="napo-fc-precio napo-fc-ny"><small>{html.escape(exterior["que"])} en Nueva York '
+            f'({html.escape(exterior["simbolo"])})</small><b>US$ {fmt_numero(exterior["precio"], 2)}</b>'
+            f'<span class="{clase}">{"▲" if v >= 0 else "▼"} {fmt_var(v)}</span>{equivalencia}</div>')
 
 
 def tabla_dos_columnas_html(titulo: str, filas: list[tuple[str, str]], ayuda: str = "") -> str:

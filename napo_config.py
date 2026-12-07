@@ -58,17 +58,17 @@ _LISTA_ACTIVOS = [
     ("CAPX", "Capex", "Energía", "Acción", "CAPX.BA"),
     ("CEPU", "Central Puerto", "Energía", "Acción", "CEPU.BA"),
     ("CGPA2", "Camuzzi Gas Pampeana", "Energía", "Acción", "CGPA2.BA"),
-    ("COME", "Sociedad Comercial del Plata", "Holding", "Acción", "COME.BA"),
-    ("CRES", "Cresud", "Agro", "Acción", "CRES.BA"),
+    ("COME", "Sociedad Comercial del Plata", "Industria", "Acción", "COME.BA"),
+    ("CRES", "Cresud", "Agro e inmobiliario", "Acción", "CRES.BA"),
     ("CVH", "Cablevisión Holding", "Telecomunicaciones", "Acción", "CVH.BA"),
     ("DGCU2", "Distribuidora de Gas Cuyana", "Energía", "Acción", "DGCU2.BA"),
     ("EDN", "Edenor", "Energía", "Acción", "EDN.BA"),
     ("GBAN", "Naturgy Ban", "Energía", "Acción", "GBAN.BA"),
-    ("GCLA", "Grupo Clarín", "Medios", "Acción", "GCLA.BA"),
+    ("GCLA", "Grupo Clarín", "Medios y entretenimiento", "Acción", "GCLA.BA"),
     ("GGAL", "Grupo Financiero Galicia", "Bancos", "Acción", "GGAL.BA"),
     ("HARG", "Holcim Argentina", "Materiales", "Acción", "HARG.BA"),
-    ("IRSA", "IRSA", "Inmobiliario", "Acción", "IRSA.BA"),
-    ("LEDE", "Ledesma", "Agro", "Acción", "LEDE.BA"),
+    ("IRSA", "IRSA", "Agro e inmobiliario", "Acción", "IRSA.BA"),
+    ("LEDE", "Ledesma", "Agro e inmobiliario", "Acción", "LEDE.BA"),
     ("LOMA", "Loma Negra", "Materiales", "Acción", "LOMA.BA"),
     ("METR", "Metrogas", "Energía", "Acción", "METR.BA"),
     ("MIRG", "Mirgor", "Industria", "Acción", "MIRG.BA"),
@@ -76,13 +76,13 @@ _LISTA_ACTIVOS = [
     ("MORI", "Morixe Hermanos", "Consumo", "Acción", "MORI.BA"),
     ("OEST", "Grupo Concesionario del Oeste", "Infraestructura", "Acción", "OEST.BA"),
     ("PAMP", "Pampa Energía", "Energía", "Acción", "PAMP.BA"),
-    ("SAMI", "San Miguel", "Agro", "Acción", "SAMI.BA"),
+    ("SAMI", "San Miguel", "Agro e inmobiliario", "Acción", "SAMI.BA"),
     ("SUPV", "Grupo Supervielle", "Bancos", "Acción", "SUPV.BA"),
     ("TECO2", "Telecom Argentina", "Telecomunicaciones", "Acción", "TECO2.BA"),
     ("TGNO4", "Transportadora de Gas del Norte", "Energía", "Acción", "TGNO4.BA"),
     ("TGSU2", "Transportadora de Gas del Sur", "Energía", "Acción", "TGSU2.BA"),
     ("TRAN", "Transener", "Energía", "Acción", "TRAN.BA"),
-    ("TXAR", "Ternium Argentina", "Siderurgia", "Acción", "TXAR.BA"),
+    ("TXAR", "Ternium Argentina", "Materiales", "Acción", "TXAR.BA"),
     ("VALO", "Grupo Financiero Valores", "Finanzas", "Acción", "VALO.BA"),
     ("YPF", "YPF", "Energía", "Acción", "YPFD.BA"),
     # ---- CEDEARs
@@ -91,7 +91,7 @@ _LISTA_ACTIVOS = [
     ("AMZN", "Amazon", "Consumo", "CEDEAR", "AMZN.BA"),
     ("BABA", "Alibaba", "Tecnología", "CEDEAR", "BABA.BA"),
     ("CVX", "Chevron", "Energía", "CEDEAR", "CVX.BA"),
-    ("DIS", "Disney", "Medios", "CEDEAR", "DIS.BA"),
+    ("DIS", "Disney", "Medios y entretenimiento", "CEDEAR", "DIS.BA"),
     ("GLOB", "Globant", "Tecnología", "CEDEAR", "GLOB.BA"),
     ("GOOGL", "Alphabet (Google)", "Tecnología", "CEDEAR", "GOOGL.BA"),
     ("JNJ", "Johnson & Johnson", "Salud", "CEDEAR", "JNJ.BA"),
@@ -101,7 +101,7 @@ _LISTA_ACTIVOS = [
     ("MELI", "MercadoLibre", "Tecnología", "CEDEAR", "MELI.BA"),
     ("META", "Meta Platforms", "Tecnología", "CEDEAR", "META.BA"),
     ("MSFT", "Microsoft", "Tecnología", "CEDEAR", "MSFT.BA"),
-    ("NFLX", "Netflix", "Medios", "CEDEAR", "NFLX.BA"),
+    ("NFLX", "Netflix", "Medios y entretenimiento", "CEDEAR", "NFLX.BA"),
     ("NVDA", "Nvidia", "Tecnología", "CEDEAR", "NVDA.BA"),
     ("ORCL", "Oracle", "Tecnología", "CEDEAR", "ORCL.BA"),
     ("PBR", "Petrobras", "Energía", "CEDEAR", "PBR.BA"),
@@ -170,7 +170,34 @@ INDICES_MARQUESINA = [
     ("Oro", "GC=F", "US$ ", 0),
 ]
 
-SIMBOLOS_TODOS = [a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
+# ADR en Nueva York de las acciones argentinas que tienen (para mostrar su precio en dólares de verdad).
+# Los CEDEAR usan su propio ticker en Nueva York (el de Lepo sin «.BA»).
+ADR_NUEVA_YORK = {"YPF": "YPF", "GGAL": "GGAL", "BMA": "BMA", "PAMP": "PAM", "CEPU": "CEPU", "TGSU2": "TGS", "EDN": "EDN",
+                  "BBAR": "BBAR", "SUPV": "SUPV", "LOMA": "LOMA", "TECO2": "TEO", "CRES": "CRESY", "IRSA": "IRS"}
+
+
+def simbolo_nueva_york(ticker: str) -> str:
+    """Símbolo de Yahoo del papel en Nueva York (ADR o acción subyacente del CEDEAR); vacío si no hay."""
+    info = ACTIVOS.get(ticker)
+    if not info:
+        return ""
+    if info["tipo"] == "Acción":
+        return ADR_NUEVA_YORK.get(ticker, "")
+    return info["yahoo"].removesuffix(".BA")
+
+
+# Más índices y ETF de referencia, solo para las tarjetas de «Índices del día» en Mercado (no van en la cinta)
+INDICES_EXTRA = [
+    ("Bovespa (Brasil)", "^BVSP", "", 0),
+    ("Russell 2000", "^RUT", "", 0),
+    ("VIX (volatilidad)", "^VIX", "", 2),
+    ("EWZ · ETF Brasil", "EWZ", "US$ ", 2),
+    ("EEM · ETF emergentes", "EEM", "US$ ", 2),
+    ("Bitcoin", "BTC-USD", "US$ ", 0),
+]
+
+SIMBOLOS_TODOS = ([a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
+                  + [i[1] for i in INDICES_EXTRA])
 
 # Dólares del panel cambiario: (etiqueta, "casa" en DolarApi)
 DOLARES_PANEL = [
@@ -182,3 +209,14 @@ DOLARES_PANEL = [
 
 # Rangos del gráfico de precios (días hacia atrás)
 RANGOS = {"1M": 31, "3M": 92, "6M": 183, "1A": 366}
+
+
+# Redes de Lepo (dic-2026): el mismo usuario en todas. Se muestran en el pie y en «Quiénes somos».
+USUARIO_REDES = "lepofinanzas"
+REDES = [
+    ("Instagram", f"https://www.instagram.com/{USUARIO_REDES}"),
+    ("TikTok", f"https://www.tiktok.com/@{USUARIO_REDES}"),
+    ("YouTube", f"https://www.youtube.com/@{USUARIO_REDES}"),
+    ("X", f"https://x.com/{USUARIO_REDES}"),
+    ("LinkedIn", f"https://www.linkedin.com/company/{USUARIO_REDES}"),
+]

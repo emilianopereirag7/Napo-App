@@ -63,22 +63,28 @@ def palabras_de(consulta: str) -> list[str]:
     return [c] if c else []
 
 
-def activos_que_coinciden(consulta: str, limite: int = 10) -> list[str]:
-    """Primero los que coinciden por ticker o nombre; después, los del sector."""
-    palabras = palabras_de(consulta)
-    por_nombre, por_sector = [], []
-    for t, a in ACTIVOS.items():
-        nombre = normalizar(f"{t} {a['nombre']}")
-        if any(p and p in nombre for p in palabras):
-            por_nombre.append(t)
-        elif any(p and p in normalizar(a.get("sector", "")) for p in palabras):
-            por_sector.append(t)
-    return (por_nombre + por_sector)[:limite]
-
-
 def _contiene(texto: str, palabras: list[str]) -> bool:
     t = normalizar(texto)
     return any(p and re.search(r"\b" + re.escape(p), t) for p in palabras)
+
+
+def es_tema(consulta: str) -> bool:
+    c = normalizar(consulta)
+    return any(c == normalizar(t) or c in sin for t, sin in TEMAS.items())
+
+
+def activos_que_coinciden(consulta: str, limite: int = 10) -> list[str]:
+    """Activos que coinciden por ticker, nombre o sector, con palabras completas (así «ia» no encuentra «Galicia»).
+    Si la consulta es un tema («Tecnología»), primero van las empresas de ese sector."""
+    palabras = palabras_de(consulta)
+    por_nombre, por_sector = [], []
+    for t, a in ACTIVOS.items():
+        if _contiene(a.get("sector", ""), palabras):
+            por_sector.append(t)
+        elif _contiene(f"{t} {a['nombre']}", palabras):
+            por_nombre.append(t)
+    orden = por_sector + por_nombre if es_tema(consulta) else por_nombre + por_sector
+    return orden[:limite]
 
 
 def noticias_que_coinciden(eventos: list[dict], consulta: str = "", ticker: str = "", limite: int = 4) -> list[dict]:

@@ -72,6 +72,31 @@ def id_visitante() -> str:
     return ss["_visitante"]
 
 
+# En computadora, la rueda del mouse desliza de costado los carruseles (Aprendé, Videos, Próximos resultados, Índices)
+# cuando el puntero está encima. Se instala una sola vez en la página; no cambia ningún dato.
+_JS_RUEDA = r"""
+try{(function(){const w=window.parent; if(w.__lepoRueda) return; w.__lepoRueda=1;
+w.document.addEventListener('wheel',function(e){
+  const c=e.target.closest&&e.target.closest('.napo-aps,.napo-vids,.napo-res-cards,.napo-ixs,.napo-movers');
+  if(!c||Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+  const max=c.scrollWidth-c.clientWidth; if(max<=0) return;
+  if((e.deltaY>0&&c.scrollLeft>=max-1)||(e.deltaY<0&&c.scrollLeft<=0)) return;  /* en los bordes, la página sigue bajando */
+  c.scrollLeft+=e.deltaY; e.preventDefault();
+},{passive:false});
+})();}catch(e){}
+"""
+
+
+import json as _json
+
+
+def _titulo_pestana(seccion) -> str:
+    """Lo que dice la pestaña del navegador: la sección en la que estás («Mercado · Lepo»)."""
+    if not seccion or seccion == "Inicio":
+        return "Lepo · El mercado, para escuchar"
+    return f"{seccion} · Lepo"
+
+
 def ajustes_del_navegador():
     """Marco oculto que, en cada carga, deja la página en castellano (lang="es-AR", para que los lectores de
     pantalla no lean con pronunciación inglesa) y, si es un visitante nuevo, guarda su cookie anónima."""
@@ -89,6 +114,9 @@ def ajustes_del_navegador():
         import napo_cocina
 
         cookie += napo_tema.cookie_js() + napo_bienvenida.cookie_js() + napo_cocina.cookie_js()
+        for nombre, valor in (ss.get("_guardar_en_navegador") or {}).items():  # «Mis activos» se recuerda en este navegador
+            cookie += (f"document.cookie='{nombre}='+encodeURIComponent({_json.dumps(str(valor))})"
+                       "+'; max-age=31536000; path=/; SameSite=Lax';")
         subir = ss.pop("_subir_arriba", 0)
         if subir:  # cambió la sección: arranca desde arriba (con el menú abajo en el celular, si no, quedaba a mitad de página)
             cookie += (f"/*{subir}*/const m=window.parent.document.querySelector('[data-testid=\"stMain\"]');"
@@ -97,8 +125,9 @@ def ajustes_del_navegador():
             components.html(
                 "<script>try{" + cookie
                 + "const d=window.parent.document; d.documentElement.lang='es-AR';"
+                + f"d.title={_json.dumps(_titulo_pestana(ss.get('_ultima_seccion')))};"
                 + "window.frameElement.title='Ajustes de la página'; window.frameElement.setAttribute('aria-hidden','true');"
-                + "window.frameElement.tabIndex=-1;}catch(e){}</script>",
+                + "window.frameElement.tabIndex=-1;}catch(e){}" + _JS_RUEDA + "</script>",
                 height=0,
             )
     except Exception:
@@ -228,6 +257,10 @@ def resumir(filas) -> dict:
         "audios_top": _top(df[df["tipo"] == "audio"]["detalle"]),
         "tickers_top": _top(df[df["tipo"] == "ticker"]["detalle"]),
         "shorts": int((df["tipo"] == "short").sum()),
+        "imagenes": int((df["tipo"] == "compartir").sum()),
+        "preguntas": int((df["tipo"] == "pregunta").sum()),
+        "preguntas_bien": int(((df["tipo"] == "pregunta") & df["detalle"].astype(str).str.endswith("bien")).sum()),
+        "desde_whatsapp": int(df[(df["tipo"] == "entrada") & df["detalle"].astype(str).str.contains("whatsapp", case=False)]["sesion"].nunique()),
         "usaron_cartera": int(df[df["tipo"] == "cartera"]["sesion"].nunique()),
         "por_dia": por_dia,
     }

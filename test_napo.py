@@ -164,7 +164,9 @@ def test_resumen_del_dia_solo_con_datos_reales():
 
     r = armar_resumen(_precios_falsos(ruedas=22), DOLARES, {"valor": 612}, None)
     titulos = [t for t, _ in r["frases"]]
-    assert titulos == ["Bolsa", "Dólar", "Riesgo país", "Lo que más se movió"]
+    assert titulos == ["Bolsa", "Dólar", "Lo que más se movió"]  # el riesgo país va en el panel de cotizaciones
+    bolsa = dict(r["frases"])["Bolsa"]
+    assert "Merval" in bolsa and "S&P 500" in bolsa and "Nasdaq" in bolsa
     assert "pesos" in r["voz"] and "$" not in r["voz"] and "(" not in r["voz"]
     assert armar_resumen(None, None, None, None) == {"frases": [], "voz": ""}  # sin datos, no inventa nada
     solo_dolar = armar_resumen(None, {"blue": {"venta": 1500}}, None, None)
@@ -327,7 +329,7 @@ def test_tarjeta_de_reporte():
 
     cabeza = reporte_html(REPORTE, "cabeza", {"serie": [10, 11, 10.5, 12], "ultimo": 12.0, "var": 1.5})
     assert "YPF publica resultados" in cabeza and "Dato 1" in cabeza  # título y bajada (primer dato del contexto)
-    assert "<svg" in cabeza and "Precio hoy" in cabeza
+    assert "<svg" in cabeza and "Último precio" in cabeza
     assert "<svg" not in reporte_html(REPORTE, "cabeza")  # sin precios, sin minigráfico
     assert _fuente_corta("MT Newswires — UBS Adjusts — 20/11/2026 — https://marketscreener.com/n/x. Otra cosa") == (
         "MT Newswires", "https://marketscreener.com/n/x")
@@ -382,7 +384,7 @@ def test_botones_de_compartir():
 
     h = compartir_html("YPF publica resultados", "r=7")
     assert "wa.me/?text=" in h and "linkedin.com/sharing" in h and "twitter.com/intent/tweet" in h
-    assert "lepofinanzas.streamlit.app/?r=7&utm_source=whatsapp" in unquote(h)
+    assert "lepofinanzas.com.ar/?r=7&utm_source=whatsapp" in unquote(h)
     assert "utm_source=linkedin" in unquote(h) and "utm_source=x" in unquote(h)
 
 
@@ -582,13 +584,14 @@ def test_no_se_sigue_dos_veces(app_sin_internet):
     at.query_params["s"] = "mis-activos"
     at.query_params["mis"] = "YPF"
     at.run()
-    boton = next(x for x in at.button if x.key == "seg_pop_YPF")
-    assert boton.disabled and boton.label.startswith("✓")  # el que ya seguís no se puede volver a agregar
+    boton = next(x for x in at.button if x.key == "seg_popya_YPF")
+    assert boton.label.startswith("✓")  # el que ya seguís no se agrega de nuevo: tocarlo lo saca
     selector = next(x for x in at.selectbox if x.key == "seguimiento_nuevo_ticker")
     assert "YPF" not in selector.options and "GGAL" in [o.split(" ·")[0] for o in selector.options]
     next(x for x in at.button if x.key == "seg_pop_GGAL").click().run()
-    next(x for x in at.button if x.key == "seg_pop_GGAL").click().run() if not next(x for x in at.button if x.key == "seg_pop_GGAL").disabled else None
     assert at.session_state["activos_seguidos"] == ["YPF", "GGAL"]
+    next(x for x in at.button if x.key == "seg_quitar_YPF").click().run()  # la ✕ lo saca de la lista
+    assert at.session_state["activos_seguidos"] == ["GGAL"]
 
 
 def test_modo_claro_y_oscuro(app_sin_internet):
@@ -689,7 +692,7 @@ def test_tu_lista_en_numeros(app_sin_internet):
     at.run()
     assert not at.exception
     textos = " ".join(str(m.value) for m in at.markdown)
-    assert "Valor inicial" in textos and "Por sector" in textos and "Por tipo de activo" in textos
+    assert "Cada activo en los últimos 3 meses" in textos and "napo-rk-fila" in textos and "Promedio simple" in textos and "Por sector" in textos and "Por tipo de activo" in textos
 
 
 def test_listas_con_nombre(app_sin_internet):
@@ -760,8 +763,10 @@ def test_reporte_desde_noticia():
     assert "economía argentina" in guion and "alcista" not in guion and "sesenta y un millones" in guion
     from napo_componentes import reporte_html
     assert "Economía argentina" in reporte_html(dict(rep, creado="2026-12-03T15:00:00+00:00"), "cabeza")
-    assert reporte_desde_noticia({**ev, "related_tickers": ["YPF"]})["ticker"] == "YPF"
-    assert reporte_desde_noticia({**ev, "countries": ["Estados Unidos"]})["ticker"] == "GLOBAL"
+    assert reporte_desde_noticia({**ev, "related_tickers": ["YPF"]})["ticker"] == "ARG"  # no nombra a YPF: va al país
+    assert reporte_desde_noticia({**ev, "scope": "empresa", "related_tickers": ["YPF"]})["ticker"] == "YPF"
+    assert reporte_desde_noticia({**ev, "countries": ["Estados Unidos"]})["ticker"] == "EEUU"
+    assert reporte_desde_noticia({**ev, "countries": ["Brasil"]})["ticker"] == "GLOBAL"
     # ya tiene reporte si hay uno con el mismo titular (sin importar mayúsculas ni espacios)
     assert noticias_sin_reporte([ev], [{"titular": "el bcra compró  US$61 millones"}]) == []
     assert noticias_sin_reporte([ev], []) == [ev]
@@ -937,22 +942,33 @@ def test_por_que_importa_llega_al_reporte():
 def test_noticiero_del_dia():
     from datetime import datetime, timedelta
 
-    from napo_actualidad import TZ_ARG, noticias_para_noticiero, texto_noticiero
-    ahora = datetime.now(TZ_ARG)
+    from napo_actualidad import TZ_ARG, dia_vigente, noticias_para_noticiero, texto_noticiero
+    miercoles = datetime(2026, 12, 2, 15, 0, tzinfo=TZ_ARG)
     hoy = {"title": "El BCRA compró US$61 millones", "summary": "Primera oración. " + "Larga " * 100 + "fin.",
-           "updated_at": ahora.isoformat(), "sources": [{"name": "Ámbito"}]}
-    ayer = {"title": "Noticia de ayer", "summary": "Algo.", "updated_at": (ahora - timedelta(days=1)).isoformat()}
-    demo = {"title": "Demo", "summary": "x", "updated_at": ahora.isoformat(), "is_demo": True}
-    noticias, de_hoy = noticias_para_noticiero([ayer, hoy, demo])
+           "updated_at": miercoles.isoformat(), "sources": [{"name": "Ámbito"}]}
+    ayer = {"title": "Noticia de ayer", "summary": "Algo.", "updated_at": (miercoles - timedelta(days=1)).isoformat()}
+    demo = {"title": "Demo", "summary": "x", "updated_at": miercoles.isoformat(), "is_demo": True}
+    noticias, de_hoy = noticias_para_noticiero([ayer, hoy, demo], ahora=miercoles)
     assert de_hoy and [n["title"] for n in noticias] == ["El BCRA compró US$61 millones"]
     texto = texto_noticiero(noticias, de_hoy)
     assert texto.startswith("Hola. Estas son las noticias de hoy") and "Primera noticia. El Banco Central compró" in texto
     assert "Larga" not in texto and "Fuente: Ámbito." in texto  # la oración larga no entra: no se corta a la mitad
-    assert noticias_para_noticiero([ayer]) == ([], False)  # lo de ayer nunca se presenta como de hoy
-    assert noticias_para_noticiero([{"title": "Sin fecha", "summary": "x"}]) == ([], False)  # sin fecha no rompe
+    # día hábil: lo de ayer nunca se presenta como de hoy
+    assert noticias_para_noticiero([ayer], ahora=miercoles) == ([], True)
+    assert noticias_para_noticiero([{"title": "Sin fecha", "summary": "x"}], ahora=miercoles) == ([], True)
     # cuenta el día del hecho: publicada hoy pero ocurrida ayer, es de ayer
-    de_ayer = dict(hoy, event_date=(ahora - timedelta(days=1)).isoformat())
-    assert noticias_para_noticiero([de_ayer]) == ([], False)
+    de_ayer = dict(hoy, event_date=(miercoles - timedelta(days=1)).isoformat())
+    assert noticias_para_noticiero([de_ayer], ahora=miercoles) == ([], True)
+    # fin de semana: se muestran las del viernes, avisando que el mercado está cerrado
+    viernes = {"title": "Cierre del viernes", "summary": "Pasó algo.", "updated_at": datetime(2026, 12, 4, 17, 0, tzinfo=TZ_ARG).isoformat()}
+    sabado = datetime(2026, 12, 5, 11, 0, tzinfo=TZ_ARG)
+    assert dia_vigente([viernes], sabado)[1:] == ("Del viernes 4/12", False)
+    noticias, de_hoy = noticias_para_noticiero([viernes], ahora=sabado)
+    assert [n["title"] for n in noticias] == ["Cierre del viernes"] and not de_hoy
+    assert "mercados están cerrados" in texto_noticiero(noticias, de_hoy) and "del viernes" in texto_noticiero(noticias, de_hoy)
+    # el lunes vuelve la regla estricta
+    lunes = datetime(2026, 12, 7, 9, 0, tzinfo=TZ_ARG)
+    assert noticias_para_noticiero([viernes], ahora=lunes) == ([], True)
 
 
 def test_frescura_de_precios():
@@ -1023,9 +1039,9 @@ def test_piezas_estilo_app():
 
 def test_indices_del_dia():
     from napo_componentes import indices_html
-    precios = _precios_falsos(["^MERV", "^GSPC", "^IXIC", "^DJI", "CL=F", "GC=F"], ruedas=22)
+    precios = _precios_falsos(["^MERV", "^GSPC", "^IXIC", "^DJI", "CL=F", "GC=F", "EWZ", "^VIX"], ruedas=22)
     h = indices_html(precios)
-    assert h.count('class="napo-ix ') == 6 and "Nasdaq" in h and "Dow Jones" in h and "<svg" in h
+    assert h.count('class="napo-ix ') == 8 and "EWZ" in h and "VIX" in h  # los que no tienen datos no aparecen and "Nasdaq" in h and "Dow Jones" in h and "<svg" in h
     assert indices_html(None) == ""
 
 
@@ -1135,3 +1151,467 @@ def test_seguir_con_destino_y_mover():
     assert ss["listas"][pg.EN_SEGUIMIENTO] == [] and ss["activos_seguidos"].count("NVDA") == 1
     pg._cb_seguir("YPF")
     assert ss["activos_seguidos"] == ["NVDA", "YPF"]
+
+
+def test_editar_borrador(monkeypatch):
+    import napo_actualidad_admin as adm
+    enviados = []
+    monkeypatch.setattr(adm, "_patch", lambda tabla, params, cuerpo: (enviados.append((params, cuerpo)) or True, [{"id": "e1"}]))
+    refrescos = []
+    monkeypatch.setattr(adm, "refrescar_sitio", lambda: refrescos.append(1))
+    ok, msg = adm.editar_borrador("e1", {"titular": "  Nuevo   título ", "resumen": "Resumen nuevo.", "importancia": "alta",
+                                         "por_que_importa": "Afecta a los bancos.",
+                                         "nota_anterior": "Preparada con IA.\n\n[Por qué importa] Texto viejo."})
+    assert ok and refrescos == [1]
+    params, cuerpo = enviados[0]
+    assert params["publicable"] == "eq.false"  # solo borradores
+    assert cuerpo["titular"] == "Nuevo título" and cuerpo["importancia"] == "alta"
+    assert cuerpo["notas_editoriales_internas"] == "Preparada con IA.\n\n[Por qué importa] Afecta a los bancos."
+    assert not adm.editar_borrador("e1", {"titular": "", "resumen": "x"})[0]
+    assert not adm.editar_borrador("e1", {"titular": "T", "resumen": "x", "por_que_importa": "Señal alcista"})[0]
+    monkeypatch.setattr(adm, "_patch", lambda tabla, params, cuerpo: (True, []))
+    assert "volvelo a borrador" in adm.editar_borrador("e1", {"titular": "T", "resumen": "x"})[1]
+
+
+def test_despublicar_saca_el_reporte_aunque_cambie_el_titulo(monkeypatch):
+    import napo_actualidad_admin as adm
+    import napo_reportes
+    monkeypatch.setattr(adm, "_patch", lambda tabla, params, cuerpo: (True, [{"id": "e1"}]))
+    borrados = []
+    monkeypatch.setattr(napo_reportes, "listar_reportes", lambda limite=30: [
+        {"id": 7, "titular": "Título viejo", "contexto": "El resumen de la nota."},
+        {"id": 8, "titular": "Otra cosa", "contexto": "Otro texto."}])
+    monkeypatch.setattr(napo_reportes, "eliminar_reporte", lambda rid: borrados.append(rid) or (True, ""))
+    ok, _ = adm.despublicar_evento("e1", "Título nuevo", "El resumen de la nota.")
+    assert ok and borrados == [7]
+
+
+def test_importancia_en_inicio(monkeypatch):
+    from napo_actualidad import ordenar_por_importancia
+    ev = [{"id": "1", "title": "Media nueva", "importance": "media", "updated_at": "2026-12-04T15:00:00-03:00"},
+          {"id": "2", "title": "Alta vieja", "importance": "alta", "updated_at": "2026-12-04T09:00:00-03:00"},
+          {"id": "3", "title": "Baja", "importance": "baja", "updated_at": "2026-12-04T16:00:00-03:00"},
+          {"id": "4", "title": "Alta nueva", "importance": "alta", "updated_at": "2026-12-04T12:00:00-03:00"}]
+    assert [e["title"] for e in ordenar_por_importancia(ev)] == ["Alta nueva", "Alta vieja", "Media nueva", "Baja"]
+    import napo_actualidad_admin as adm
+    monkeypatch.setattr(adm, "_patch", lambda t, p, c: (True, [{"id": "1"}]))
+    monkeypatch.setattr(adm, "refrescar_sitio", lambda: None)
+    assert adm.cambiar_importancia("1", "alta")[0] and not adm.cambiar_importancia("1", "urgente")[0]
+
+
+def test_botones_de_importancia_solo_para_el_operador(app_sin_internet, monkeypatch):
+    from datetime import datetime, timezone
+
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad
+    ahora = datetime.now(timezone.utc).isoformat()
+    ev = [{"id": "11111111-1111-1111-1111-111111111111", "title": "Noticia A", "summary": "R.", "status": "reportada",
+           "importance": "media", "updated_at": ahora, "created_at": ahora, "sources": [], "updates": [], "related_tickers": []}]
+    monkeypatch.setattr(napo_actualidad, "cargar_actualidad_publicada", lambda: {"status": "ok", "events": ev})
+    for operador in (False, True):
+        at = AppTest.from_file("app.py", default_timeout=60)
+        at.query_params["s"] = "inicio"
+        at.session_state["cocina_ok"] = operador
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        hay = any(b.key and b.key.startswith("imp_up_") for b in at.button)
+        assert hay == operador
+
+
+def test_shorts_usan_la_clave_privada(monkeypatch):
+    import napo_basedatos
+    claves = {"SUPABASE_URL": "https://x.supabase.co", "SUPABASE_KEY": "sb_publishable_pub", "SUPABASE_API_KEY": "sb_secret_priv"}
+    monkeypatch.setattr(napo_basedatos, "secreto", lambda n, d="": claves.get(n, d))
+    assert napo_basedatos.conexion("t")[1]["apikey"] == "sb_publishable_pub"
+    assert napo_basedatos.conexion("t", privada=True)[1]["apikey"] == "sb_secret_priv"
+    claves.pop("SUPABASE_API_KEY")
+    assert napo_basedatos.conexion("t", privada=True)[1]["apikey"] == "sb_publishable_pub"  # sin la privada, como antes
+
+
+def test_tema_del_reporte():
+    from napo_reporte_noticia import reportes_a_corregir, ticker_de_noticia
+    empleo = {"title": "EE. UU. perdió 6.000 empleos en noviembre", "scope": "global", "countries": ["Estados Unidos"],
+              "related_tickers": ["AAPL", "SPY"]}
+    nvidia = {"title": "Las acciones de Nvidia cayeron más de 6%", "scope": "empresa", "countries": ["Estados Unidos"],
+              "related_tickers": ["AMD", "AVGO", "NVDA"]}
+    riesgo = {"title": "Hoy, viernes 4/12: el riesgo país bajó y los ADR argentinos rebotaron", "scope": "pais",
+              "countries": ["Argentina"], "related_tickers": ["BMA", "GGAL"]}
+    ypf = {"title": "YPF anunció una inversión", "scope": "empresa", "countries": ["Argentina"], "related_tickers": ["YPF"]}
+    assert ticker_de_noticia(empleo) == "EEUU"       # no Apple
+    assert ticker_de_noticia(nvidia) == "NVDA"       # la nombrada, no la primera de la lista
+    assert ticker_de_noticia(riesgo) == "ARG"
+    assert ticker_de_noticia(ypf) == "YPF"
+    mal = reportes_a_corregir([empleo, nvidia, ypf], [{"titular": empleo["title"], "ticker": "AAPL"},
+                                                      {"titular": nvidia["title"], "ticker": "AMD"},
+                                                      {"titular": ypf["title"], "ticker": "YPF"}])
+    assert [r["ticker"] for _, r in mal] == ["AAPL", "AMD"]
+
+
+def test_precio_en_nueva_york():
+    import pandas as pd
+
+    from napo_config import ACTIVOS, simbolo_nueva_york
+    from napo_paginas import precio_nueva_york
+    assert simbolo_nueva_york("YPF") == "YPF" and simbolo_nueva_york("PAMP") == "PAM"
+    assert simbolo_nueva_york("AAPL") == "AAPL" and simbolo_nueva_york("ALUA") == ""
+    idx = pd.bdate_range(end="2026-12-04", periods=3)
+    def serie(cierres):
+        return pd.DataFrame({"Open": cierres, "High": cierres, "Low": cierres, "Close": cierres, "Volume": [1.0] * 3}, index=idx)
+    aapl = serie([280.0, 285.0, 290.0])
+    d = precio_nueva_york("AAPL", ACTIVOS["AAPL"], 25375.0, 1750.0, aapl)  # 290 × 1750 / 25375 = 20
+    assert d["precio"] == 290.0 and d["ratio"] == 20 and d["texto"] == "1 acción ≈ 20 CEDEARs"
+    ypf = serie([33.0, 34.0, 35.0])
+    d = precio_nueva_york("YPF", ACTIVOS["YPF"], 61250.0, 1750.0, ypf)  # 35 × 1750 / 61250 = 1
+    assert d["texto"] == "1 ADR = 1 acción local"
+    assert precio_nueva_york("ALUA", ACTIVOS["ALUA"], 1000.0, 1750.0, ypf) is None
+
+
+def test_dias_anteriores_por_dia():
+    from datetime import datetime, timedelta
+
+    from napo_actualidad import TZ_ARG, agrupar_por_dia, nombre_dia
+    hoy = datetime.now(TZ_ARG)
+    ev = [{"title": "a", "updated_at": (hoy - timedelta(days=1)).isoformat()},
+          {"title": "b", "updated_at": (hoy - timedelta(days=3)).isoformat()},
+          {"title": "c", "updated_at": (hoy - timedelta(days=1, minutes=1)).isoformat()},
+          {"title": "d"}]
+    grupos = agrupar_por_dia(ev)
+    assert [len(n) for _, n in grupos] == [2, 1, 1] and grupos[-1][0] is None
+    assert nombre_dia(grupos[0][0]).startswith("Ayer, ") and nombre_dia(None) == "Sin fecha"
+
+
+def test_audios_precargados(monkeypatch):
+    import time
+
+    import napo_resumen
+    llamadas = []
+
+    def generar_lento(texto):
+        llamadas.append(texto)
+        time.sleep(0.3)
+        return b"mp3-" + texto.encode(), None
+    monkeypatch.setattr(napo_resumen, "generar_audio", generar_lento)
+    napo_resumen._AUDIOS.clear()
+    napo_resumen.precargar_audio("Hola mercado")
+    napo_resumen.precargar_audio("Hola mercado")  # pedido repetido: no se genera dos veces
+    assert napo_resumen.audio_resumen("Hola mercado") == b"mp3-Hola mercado"  # espera al trabajo en curso
+    # (otros tests pueden dejar audios en cola en el mismo pool: solo cuenta este texto)
+    assert llamadas.count("Hola mercado") == 1
+    inicio = time.time()
+    assert napo_resumen.audio_resumen("Hola mercado") == b"mp3-Hola mercado"  # ya está: no espera
+    assert time.time() - inicio < 0.05 and llamadas.count("Hola mercado") == 1
+    assert napo_resumen.audio_listo("Hola mercado") and not napo_resumen.audio_listo("otro texto")
+
+
+def test_evolucion_solo_para_el_operador(app_sin_internet, monkeypatch):
+    from datetime import datetime, timezone
+
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad
+    ahora = datetime.now(timezone.utc).isoformat()
+    ev = [{"id": "22222222-2222-2222-2222-222222222222", "title": "Noticia B", "summary": "R.", "status": "reportada",
+           "importance": "media", "updated_at": ahora, "created_at": ahora, "sources": [{"name": "Infobae", "url": "https://www.infobae.com/x"}],
+           "updates": [], "related_tickers": []}]
+    monkeypatch.setattr(napo_actualidad, "cargar_actualidad_publicada", lambda: {"status": "ok", "events": ev})
+    for operador in (False, True):
+        at = AppTest.from_file("app.py", default_timeout=60)
+        at.query_params["s"] = "actualidad"
+        at.session_state["cocina_ok"] = operador
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        hay = any("Evolución y fuentes" in str(x.label) for x in at.expander)
+        assert hay == operador
+        assert any("Compartir" in str(m.value) for m in at.markdown)  # compartir queda a la vista
+
+
+def test_apoyo_solo_con_link_https():
+    from napo_componentes import apoyo_html
+    assert apoyo_html(url="") == ""
+    assert apoyo_html(url="http://inseguro.com") == ""
+    h = apoyo_html(url="https://link.mercadopago.com.ar/lepo")
+    assert "Bancá a Lepo" in h and "https://link.mercadopago.com.ar/lepo" in h and 'rel="noopener noreferrer"' in h
+
+
+def test_titulo_portada_en_la_nota_interna():
+    from napo_actualidad_datos import extraer_titulo_portada, poner_titulo_portada
+    from napo_reporte_noticia import agregar_por_que, extraer_por_que
+    nota = agregar_por_que("Preparada con IA.", "Afecta a los bancos.")
+    con = poner_titulo_portada(nota, "  El riesgo país   bajó ")
+    assert extraer_titulo_portada(con) == "El riesgo país bajó"
+    assert extraer_por_que(con) == "Afecta a los bancos."  # no se mezcla con «Por qué importa»
+    otra = poner_titulo_portada(con, "Otro título")
+    assert extraer_titulo_portada(otra) == "Otro título" and otra.count("[Título de portada]") == 1
+    sin = poner_titulo_portada(otra, "")
+    assert extraer_titulo_portada(sin) == "" and "Preparada con IA." in sin
+
+
+def test_redes_de_lepo():
+    from napo_componentes import redes_html
+    h = redes_html()
+    for url in ("instagram.com/lepofinanzas", "tiktok.com/@lepofinanzas", "youtube.com/@lepofinanzas", "x.com/lepofinanzas",
+                "linkedin.com/company/lepofinanzas"):
+        assert url in h
+    assert h.count('rel="noopener noreferrer"') == 5 and "@lepofinanzas" in h
+
+
+def test_noticias_repetidas_se_muestran_una_vez():
+    from napo_actualidad_datos import sin_repetidas
+    ev = [{"id": "2", "title": "El BCRA compró US$61 millones"}, {"id": "1", "title": "El  BCRA compró US$61 millones "},
+          {"id": "3", "title": "Otra"}]
+    assert [e["id"] for e in sin_repetidas(ev)] == ["2", "3"]
+
+
+def test_resumen_semanal_solo_fin_de_semana():
+    from datetime import datetime
+    from napo_actualidad import noticias_de_la_semana, texto_semana
+    from napo_config import TZ_ARG
+    ev = [{"id": str(i), "title": f"Noticia {i}", "summary": "Pasó algo. Y algo más.", "importance": imp,
+           "event_date": f"2026-12-0{d}", "updated_at": f"2026-12-0{d}T12:00:00-03:00", "sources": [{"name": "Reuters"}]}
+          for i, (d, imp) in enumerate([(1, "media"), (2, "alta"), (4, "baja"), (4, "alta")])]
+    ev.append({"id": "viejo", "title": "Vieja", "summary": "x", "importance": "alta", "event_date": "2026-11-20",
+               "updated_at": "2026-11-20T12:00:00-03:00"})
+    viernes = datetime(2026, 12, 4, 12, tzinfo=TZ_ARG)
+    sabado = datetime(2026, 12, 5, 12, tzinfo=TZ_ARG)
+    assert noticias_de_la_semana(ev, ahora=viernes) == []
+    sem = noticias_de_la_semana(ev, ahora=sabado)
+    assert [e["id"] for e in sem][:2] == ["3", "1"] and "viejo" not in [e["id"] for e in sem]
+    assert "semana" in texto_semana(sem).lower()
+
+
+def test_cocina_detecta_publicadas_repetidas():
+    from napo_actualidad_admin import publicadas_repetidas
+    pub = [{"id": "3", "titular": "El BCRA compró"}, {"id": "2", "titular": "Otra"}, {"id": "1", "titular": "el  bcra compró"}]
+    grupos = publicadas_repetidas(pub)
+    assert len(grupos) == 1 and [e["id"] for e in grupos[0]] == ["3", "1"]
+
+
+def test_titulo_de_la_pestana():
+    from napo_eventos import _titulo_pestana
+    assert _titulo_pestana("Inicio") == _titulo_pestana(None) == "Lepo · El mercado, para escuchar"
+    assert _titulo_pestana("Mercado") == "Mercado · Lepo"
+
+
+def test_resumen_de_activos_semanal():
+    import numpy as np
+    import pandas as pd
+    from napo_resumen import armar_resumen_activos
+    idx = pd.bdate_range(end="2026-12-04", periods=10)
+    close = np.array([100, 100, 100, 100, 100, 100, 102, 104, 106, 110.0])  # semana: 110/100 = +10%; día: 110/106
+    cols = pd.MultiIndex.from_tuples([("YPFD.BA", c) for c in ["Open", "High", "Low", "Close", "Volume"]])
+    precios = pd.DataFrame(np.column_stack([close, close, close, close, np.full(10, 1e5)]), index=idx, columns=cols)
+    r = armar_resumen_activos(["YPF"], precios, [], semanal=True)
+    assert "En la semana" in r["frases"][0][1] and "10" in r["frases"][1][1]
+    assert "en la semana" in r["voz"].lower()
+
+
+def test_buscador_tema_no_mezcla_empresas():
+    from napo_buscador import activos_que_coinciden
+    from napo_config import ACTIVOS
+    tec = activos_que_coinciden("Tecnología", 10)
+    assert "GGAL" not in tec and "COME" not in tec
+    assert all(ACTIVOS[t]["sector"].startswith("Tecnolog") for t in tec[:5])
+    assert activos_que_coinciden("galicia")[0] == "GGAL"
+
+
+def test_explicado_simple_encuentra_terminos():
+    from napo_actualidad import terminos_de
+    ev = {"title": "El riesgo país bajó y los ADR argentinos subieron", "summary": "El dólar MEP cerró estable."}
+    nombres = [n for n, _ in terminos_de(ev)]
+    assert nombres == ["Dólar MEP", "Riesgo país", "ADR"]
+    assert terminos_de({"title": "Apple presentó un teléfono", "summary": "Nuevo modelo."}) == []
+
+
+def test_noticias_nuevas_de_tus_activos():
+    from napo_paginas import noticias_nuevas_de
+    ev = [{"id": "1", "title": "YPF anunció", "related_tickers": ["YPF"], "updated_at": "2026-12-04T15:00:00+00:00"},
+          {"id": "2", "title": "Otra", "related_tickers": ["KO"], "updated_at": "2026-12-04T16:00:00+00:00"},
+          {"id": "3", "title": "YPF vieja", "related_tickers": ["YPF"], "updated_at": "2026-12-01T10:00:00+00:00"}]
+    assert [e["id"] for e in noticias_nuevas_de(["YPF"], ev, "2026-12-03T00:00:00+00:00")] == ["1"]
+    assert noticias_nuevas_de(["GGAL"], ev, "2026-12-03T00:00:00+00:00") == []
+
+
+def test_glosario_completo_sin_repetidos():
+    from napo_paginas import terminos_glosario
+    nombres = [t for t, _ in terminos_glosario()]
+    assert len(nombres) >= 20 and nombres == sorted(nombres, key=lambda x: x.lower().replace("ó", "o").replace("í", "i").replace("é", "e").replace("á", "a"))
+    assert sum(1 for n in nombres if n.startswith("Dólar MEP")) == 1
+
+
+def test_orden_de_inicio():
+    from napo_paginas import SECCIONES_INICIO, orden_inicio
+    ids = [k for k, _ in SECCIONES_INICIO]
+    assert orden_inicio({}) == (ids, set())
+    orden, ocultas = orden_inicio({"orden": ["noticias", "claves", "inventada"], "ocultas": ["como", "otra"]})
+    assert orden[0] == "noticias" and orden.index("noticias") < orden.index("claves")
+    assert set(orden) == set(ids) and len(orden) == len(ids)
+    assert ocultas == {"como"}
+
+
+def test_resumen_para_whatsapp():
+    from napo_componentes import compartir_resumen_html, texto_para_compartir
+    t = texto_para_compartir("El mercado hoy", [("Bolsa", "El Merval sube 1%."), ("Dólar", "MEP a $ 1.500.")], "https://x/?s=inicio")
+    assert t.startswith("*El mercado hoy*") and "• El Merval sube 1%." in t and t.endswith("https://x/?s=inicio")
+    h = compartir_resumen_html("El mercado hoy", [("Bolsa", "Sube.")])
+    assert "wa.me/?text=" in h and "utm_campaign%3Dresumen" in h
+
+
+def test_tip_app_texto():
+    from napo_paginas import tip_app_html
+    h = tip_app_html()
+    assert "pantalla principal" in h and "Agregar a inicio" in h
+
+
+def test_imagen_para_historias():
+    from datetime import datetime
+    from io import BytesIO
+
+    from PIL import Image
+
+    from napo_imagen import imagen_resumen, limpiar
+    assert limpiar("🎧 Dólar a $ 1.510") == "Dólar a $ 1.510"
+    png = imagen_resumen("🎧 El mercado hoy", [("Bolsa", "El Merval sube 1%."), ("Dólar", "MEP a $ 1.500.")], datetime(2026, 12, 4))
+    assert Image.open(BytesIO(png)).size == (1080, 1920)
+
+
+def test_archivo_de_resumenes(monkeypatch):
+    from datetime import date, datetime
+
+    import napo_resumenes as nr
+    assert nr.fecha_valida("2026-12-04") == date(2026, 12, 4) and nr.fecha_valida("x") is None and nr.fecha_valida("1990-01-01") is None
+    assert nr.vale_guardar([("Bolsa", "x")], datetime(2026, 12, 4)) and not nr.vale_guardar([("Bolsa", "x")], datetime(2026, 12, 5))
+    assert not nr.vale_guardar([("Última noticia", "x")], datetime(2026, 12, 4))
+    llamadas = []
+    monkeypatch.setattr(nr, "_pedir", lambda *a, **k: llamadas.append((a, k)) or [])
+    nr._ULTIMO.clear(); nr._CACHE.clear()
+    assert nr.guardar_en_segundo_plano(datetime(2026, 12, 4, 15), "t", [("Bolsa", "sube")], "voz")
+    assert not nr.guardar_en_segundo_plano(datetime(2026, 12, 4, 15), "t", [("Bolsa", "sube")], "voz")  # mismo texto: no repite
+    assert nr.leer(date(2026, 12, 4)) is None and nr.vecino(date(2026, 12, 4)) is None
+
+
+def test_conversor_de_dolares():
+    from napo_paginas import convertir, orden_inicio
+    d = {"bolsa": {"compra": 1400, "venta": 1500}, "tarjeta": {"compra": None, "venta": 2000}, "blue": {"compra": 0, "venta": 0}}
+    assert convertir(150000, True, d) == [("MEP", 1500.0, 100.0), ("Tarjeta", 2000.0, 75.0)]
+    assert convertir(100, False, d) == [("MEP", 1400.0, 140000.0)]
+    orden, _ = orden_inicio({"orden": ["mercado", "claves"]})
+    assert orden.index("conversor") == orden.index("mercado") + 1 and orden[0] == "mercado"
+
+
+def test_variacion_y_brecha_del_dolar():
+    import pandas as pd
+
+    from napo_paginas import variacion_dolares
+    idx = pd.date_range("2026-09-01", periods=100, freq="D")
+    df = pd.DataFrame({"Oficial": [1000.0] * 99 + [1100.0], "MEP": [1200.0] * 99 + [1320.0]}, index=idx)
+    filas = {f["nombre"]: f for f in variacion_dolares(df, 31)}
+    assert round(filas["Oficial"]["var"], 2) == 10.0 and "brecha" not in filas["Oficial"]
+    assert round(filas["MEP"]["brecha"], 2) == 20.0
+    assert variacion_dolares(pd.DataFrame(), 31) == []
+
+
+def test_dolar_vs_inflacion():
+    import pandas as pd
+
+    from napo_paginas import dolar_vs_inflacion
+    inf = pd.Series([2.0] * 12, index=pd.period_range("2025-12", periods=12, freq="M"))
+    idx = pd.date_range("2025-10-01", "2026-11-30", freq="D")
+    dol = pd.DataFrame({"MEP": [1000.0 if d < pd.Timestamp("2026-11-01") else 1100.0 for d in idx]}, index=idx)
+    r = dolar_vs_inflacion(inf, dol)
+    assert round(r["inflacion"], 1) == 26.8 and round(r["dolares"]["MEP"], 1) == 10.0
+    assert dolar_vs_inflacion(inf.iloc[:5], dol) is None
+
+
+def test_plazo_fijo():
+    from napo_datos import _tna
+    from napo_paginas import interes_plazo_fijo, nombre_banco
+    assert _tna(0.29) == 29.0 and _tna(29) == 29 and _tna(None) is None and _tna(0) is None
+    assert round(interes_plazo_fijo(1_000_000, 36.5, 30), 2) == 30000.0
+    assert nombre_banco("BANCO BBVA ARGENTINA S.A.") == "Banco BBVA Argentina"
+    assert nombre_banco("INDUSTRIAL AND COMMERCIAL BANK OF CHINA (ARGENTINA) S.A.U.") == "ICBC"
+    assert nombre_banco("BANCO CREDICOOP COOPERATIVO LIMITADO") == "Banco Credicoop"
+    assert nombre_banco("BANCO DE LA NACION ARGENTINA") == "Banco de la Nación Argentina"
+
+
+def test_calculadora_de_inflacion():
+    import pandas as pd
+
+    from napo_paginas import ajustar_por_inflacion
+    inf = pd.Series([10.0, 10.0, 10.0], index=pd.period_range("2026-08", periods=3, freq="M"))
+    hoy, acum = ajustar_por_inflacion(1000, inf, pd.Period("2026-08", "M"))
+    assert round(hoy, 2) == 1210.0 and round(acum, 1) == 21.0
+    assert ajustar_por_inflacion(1000, inf, pd.Period("2026-10", "M")) is None
+
+
+def test_billeteras_y_bancos_conocidos():
+    from napo_datos import rendimiento_billeteras
+    from napo_paginas import es_banco_conocido
+    ult = [{"fondo": "Mercado Fondo - Clase A", "fecha": "2026-12-04", "vcp": 100.1},
+           {"fondo": "Ualintec Ahorro Pesos - Clase A", "fecha": "2026-12-04", "vcp": 50.05},
+           {"fondo": "Otro Fondo", "fecha": "2026-12-04", "vcp": 10}]
+    pen = [{"fondo": "Mercado Fondo - Clase A", "fecha": "2026-12-03", "vcp": 100.0},
+           {"fondo": "Ualintec Ahorro Pesos - Clase A", "fecha": "2026-12-03", "vcp": 50.0}]
+    r = rendimiento_billeteras(ult, pen)
+    assert [f["nombre"] for f in r] == ["Mercado Pago", "Ualá"] and round(r[0]["tna"], 1) == 36.5
+    assert rendimiento_billeteras([], []) == []
+    assert es_banco_conocido("BANCO DE GALICIA Y BUENOS AIRES S.A.U.") and not es_banco_conocido("BANCO MERIDIAN S.A.")
+
+
+def test_rendimiento_vs_dolar():
+    import pandas as pd
+
+    from napo_paginas import rendimiento_vs_dolar
+    idx = pd.date_range("2026-01-01", "2026-12-04", freq="D")
+    precio = pd.Series([100.0] * (len(idx) - 1) + [121.0], index=idx)
+    dolar = pd.Series([1000.0] * (len(idx) - 1) + [1100.0], index=idx)
+    r = rendimiento_vs_dolar(precio, dolar, 31)
+    assert round(r["pesos"], 1) == 21.0 and round(r["dolar"], 1) == 10.0 and round(r["en_dolares"], 1) == 10.0
+    assert rendimiento_vs_dolar(precio.iloc[-10:], dolar, 31) is None
+
+
+def test_precio_en_dolares():
+    import pandas as pd
+
+    from napo_paginas import en_dolares
+    precio = pd.Series([1000.0, 1100.0, 1210.0], index=pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-04"]))
+    dolar = pd.Series([1000.0, 1100.0], index=pd.to_datetime(["2026-12-01", "2026-12-03"]))
+    r = en_dolares(precio, dolar)
+    assert list(r.round(3)) == [1.0, 1.1, 1.1]  # el 2/12 usa el dólar del 1/12; el 4/12, el del 3/12
+
+
+def test_pregunta_del_dia():
+    from datetime import date
+
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    from napo_paginas import pregunta_de_hoy
+    for p, ops, ok, exp in PREGUNTAS_DEL_DIA:
+        assert len(ops) == 3 and 0 <= ok < 3 and p.endswith("?") and exp
+        assert not any(x in (p + exp).lower() for x in ("comprá", "vendé", "alcista", "bajista"))
+    assert pregunta_de_hoy(date(2026, 12, 7)) != pregunta_de_hoy(date(2026, 12, 8))
+
+
+def test_racha_y_medallas():
+    from datetime import date
+
+    from napo_paginas import escribir_juego, leer_juego, medallas_de, sumar_respuesta
+    j = leer_juego("")
+    assert j["racha"] == 0 and j["elegida"] is None
+    j = sumar_respuesta(j, date(2026, 12, 7), 1, True)
+    assert (j["racha"], j["bien"], j["total"]) == (1, 1, 1)
+    assert sumar_respuesta(j, date(2026, 12, 7), 0, False) == j  # mismo día: no suma dos veces
+    j = sumar_respuesta(j, date(2026, 12, 8), 0, False)
+    j = sumar_respuesta(j, date(2026, 12, 9), 2, True)
+    assert (j["racha"], j["bien"], j["total"]) == (3, 2, 3)
+    assert leer_juego(escribir_juego(j)) == j
+    assert sumar_respuesta(j, date(2026, 12, 12), 1, True)["racha"] == 1  # se cortó
+    assert any(n == "En racha" and g for _, n, _, g in medallas_de(j))
+    assert leer_juego("basura|x")["racha"] == 0
+
+
+def test_preguntas_sin_repetir_y_reto():
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    from napo_paginas import compartir_racha_html
+    textos = [p for p, *_ in PREGUNTAS_DEL_DIA]
+    assert len(textos) >= 60 and len(set(textos)) == len(textos)
+    assert "utm_campaign%3Dpregunta" in compartir_racha_html({"racha": 4, "bien": 3})

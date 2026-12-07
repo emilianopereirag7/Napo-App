@@ -889,7 +889,8 @@ def _seccion_reportes():
         if ss.get("rep_borrador_id"):
             st.info(f"Estás trabajando sobre el borrador #{ss['rep_borrador_id']}. "
                     "«💾 Guardar como borrador» lo actualiza; al publicar sale de la cola.")
-        _seccion_generador_ia()
+        if st.toggle("Mostrar herramientas avanzadas (Prompt Maestro)", key="rep_avanzado", value=False):
+            _seccion_generador_ia()
     if editando:
         st.info(f"Estás editando el reporte #{editando}.")
         st.button("Cancelar edición", key="rep_btn_cancelar", on_click=_cb_cancelar_edicion)
@@ -1049,6 +1050,13 @@ def _seccion_uso():
         for nombre, cantidad in r["entradas_top"] or [("Todavía sin datos", 0)]:
             st.caption(f"{nombre}" + (f" · {cantidad}" if cantidad else ""))
         st.caption("Para medir cada red, compartí links con origen: …streamlit.app/?s=mercado&utm_source=instagram")
+    st.markdown("**¿Se comparte?**")
+    kpi_grid([
+        dict(label="Imágenes descargadas", value=str(r.get("imagenes", 0)), sub="descargas del resumen (30 días)"),
+        dict(label="Llegaron por WhatsApp", value=str(r.get("desde_whatsapp", 0)), sub="visitas desde un link compartido"),
+        dict(label="Respondieron la pregunta del día", value=str(r.get("preguntas", 0)),
+             sub=f"{r.get('preguntas_bien', 0)} acertaron (30 días)"),
+    ])
     st.markdown("**¿Vuelven?**")
     kpi_grid([
         dict(label="Visitantes (30 días)", value=str(r["visitantes_30d"]), sub="navegadores distintos"),

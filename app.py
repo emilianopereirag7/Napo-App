@@ -78,12 +78,11 @@ if napo_bienvenida.corresponde():
 st.markdown('<div class="napo-progreso" aria-hidden="true"></div>', unsafe_allow_html=True)  # barra de lectura
 marquesina(dolares, riesgo_pais, precios)
 with st.container(key="cabecera"):  # logo y fecha a la izquierda; botón claro/oscuro a la derecha
-    col_cab, col_tema = st.columns([12, 1], vertical_alignment="center")
+    col_cab, col_tema = st.columns([10, 2], vertical_alignment="center")
     with col_cab:
         encabezado()
     with col_tema:
         napo_tema.selector()
-banner_demo()
 acceso_cocina()
 panel_operador()
 
@@ -100,7 +99,7 @@ if url_feedback:
 ENLACES = {
     "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "explorador": ("Explorador", None),
     "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
-    "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "metodologia": ("Ayuda", "Cómo trabajamos"),
+    "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "glosario": ("Ayuda", "Glosario"), "metodologia": ("Ayuda", "Cómo trabajamos"),
     "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"),
 }
 seccion_inicial = "Inicio"
@@ -123,7 +122,8 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
         pedido = pedido or "reportes"
         st.session_state["_reporte_destacado"] = int(reporte)
     if (origen or pedido) and origen != "lepo":  # de dónde llega la gente (los links internos, ref=lepo, no cuentan) (por ejemplo, ?s=mercado&utm_source=instagram)
-        que = "noticia compartida" if noticia else "reporte compartido" if reporte.isdigit() else (pedido or "inicio")
+        que = ("noticia compartida" if noticia else "reporte compartido" if reporte.isdigit()
+               else "resumen de un día" if "dia" in st.query_params else (pedido or "inicio"))
         registrar("entrada", f"{origen or 'directo'} → {que}")
     destino = ENLACES.get(pedido)
     if destino and destino[0] in SECCIONES:
@@ -159,6 +159,7 @@ with st.container(key="navprincipal"):
         seccion = st.radio("Menú", SECCIONES, index=SECCIONES.index(seccion_inicial), horizontal=True, key="seccion", label_visibility="collapsed")
 seccion = seccion if seccion in SECCIONES else "Inicio"
 if st.session_state.get("_ultima_seccion") not in (None, seccion):  # cambió de sección: la página vuelve arriba
+    st.session_state.pop("_dia_pedido", None)  # el resumen de un día (?dia=) se olvida al cambiar de sección
     st.session_state["_subir_arriba"] = st.session_state.get("_subir_n", 0) + 1
     st.session_state["_subir_n"] = st.session_state["_subir_arriba"]
 st.session_state["_ultima_seccion"] = seccion
@@ -187,6 +188,7 @@ elif seccion == "Academia Lepo":
 elif seccion == "Tu opinión":
     tab_feedback(url_feedback)
 
+banner_demo()  # el aviso de versión beta va abajo de todo, antes del pie
 pie_de_pagina()
 
 

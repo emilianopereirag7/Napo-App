@@ -33,6 +33,159 @@ def obtener_riesgo_pais():
         return None
 
 
+HISTORIAL_DOLAR_URL = "https://api.argentinadatos.com/v1/cotizaciones/dolares/{casa}"
+CASAS_HISTORIAL = [("Oficial", "oficial"), ("MEP", "bolsa"), ("CCL", "contadoconliqui"), ("Blue", "blue")]
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def historial_dolares(dias: int = 800) -> pd.DataFrame:
+    """Cotización de venta de cada dólar por día (ArgentinaDatos), últimos `dias`. Vacío si la fuente falla.
+    Columnas: Oficial, MEP, CCL, Blue (las que haya); índice: fecha."""
+    series = {}
+    for nombre, casa in CASAS_HISTORIAL:
+        try:
+            resp = requests.get(HISTORIAL_DOLAR_URL.format(casa=casa), timeout=HTTP_TIMEOUT)
+            resp.raise_for_status()
+            datos = pd.DataFrame(resp.json())
+            datos["fecha"] = pd.to_datetime(datos["fecha"], errors="coerce")
+            datos["venta"] = pd.to_numeric(datos["venta"], errors="coerce")
+            serie = datos.dropna(subset=["fecha", "venta"]).groupby("fecha")["venta"].last().sort_index()
+            if len(serie) >= 2:
+                series[nombre] = serie
+        except Exception:
+            continue
+    if not series:
+        return pd.DataFrame()
+    df = pd.DataFrame(series).sort_index()
+    desde = df.index.max() - pd.Timedelta(days=dias)
+    return df[df.index >= desde].ffill()
+
+
+INFLACION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacion"
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def inflacion_mensual() -> pd.Series:
+    """Inflación mensual del INDEC en % (ArgentinaDatos), índice = fin de cada mes. Vacía si la fuente falla."""
+    try:
+        resp = requests.get(INFLACION_URL, timeout=HTTP_TIMEOUT)
+        resp.raise_for_status()
+        datos = pd.DataFrame(resp.json())
+        datos["fecha"] = pd.to_datetime(datos["fecha"], errors="coerce")
+        datos["valor"] = pd.to_numeric(datos["valor"], errors="coerce")
+        datos = datos.dropna(subset=["fecha", "valor"])
+        return datos.groupby(datos["fecha"].dt.to_period("M"))["valor"].last().sort_index()
+    except Exception:
+        return pd.Series(dtype=float)
+
+
+PLAZO_FIJO_URL = "https://api.argentinadatos.com/v1/finanzas/tasas/plazoFijo"
+
+
+def _tna(valor):
+    try:
+        v = float(valor)
+    except (TypeError, ValueError):
+        return None
+    if v <= 0:
+        return None
+    return round(v * 100, 4) if v < 1.5 else v  # la fuente la da como fracción (0,29); por las dudas acepta también 29
+
+
+@st.cache_data(ttl=3 * 3600, show_spinner=False)
+def tasas_plazo_fijo() -> list[dict]:
+    """[{entidad, tna (en %), tna_no_clientes, enlace}] ordenado de mayor a menor TNA para clientes. Vacío si falla."""
+    try:
+        resp = requests.get(PLAZO_FIJO_URL, timeout=HTTP_TIMEOUT)
+        resp.raise_for_status()
+        filas = []
+        for item in resp.json():
+            tna = _tna(item.get("tnaClientes"))
+            if tna is None:
+                continue
+            filas.append({"entidad": str(item.get("entidad") or "").strip(), "tna": tna,
+                          "tna_no_clientes": _tna(item.get("tnaNoClientes")), "enlace": str(item.get("enlace") or "")})
+        return sorted(filas, key=lambda f: f["tna"], reverse=True)
+    except Exception:
+        return []
+
+
+RIESGO_PAIS_HIST_URL = "https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais"
+
+
+@st.cache_data(ttl=3 * 3600, show_spinner=False)
+def historial_riesgo_pais(dias: int = 800) -> pd.Series:
+    """Riesgo país diario en puntos básicos (ArgentinaDatos), últimos `dias`. Vacía si la fuente falla."""
+    try:
+        resp = requests.get(RIESGO_PAIS_HIST_URL, timeout=HTTP_TIMEOUT)
+        resp.raise_for_status()
+        datos = pd.DataFrame(resp.json())
+        datos["fecha"] = pd.to_datetime(datos["fecha"], errors="coerce")
+        datos["valor"] = pd.to_numeric(datos["valor"], errors="coerce")
+        serie = datos.dropna(subset=["fecha", "valor"]).groupby("fecha")["valor"].last().sort_index()
+        return serie[serie.index >= serie.index.max() - pd.Timedelta(days=dias)]
+    except Exception:
+        return pd.Series(dtype=float)
+
+
+FCI_DINERO_URL = "https://api.argentinadatos.com/v1/finanzas/fci/mercadoDinero/{cual}"
+# Billeteras que invierten el saldo en un fondo común de dinero: (nombre, palabras que tiene que tener el nombre del fondo)
+BILLETERAS_FCI = [
+    ("Mercado Pago", ("mercado fondo",)),
+    ("Ualá", ("ualintec",)),
+    ("Personal Pay", ("personal pay",)),
+    ("Naranja X", ("naranja",)),
+    ("Prex", ("prex",)),
+    ("Cocos", ("cocos",)),
+    ("Lemon", ("lemon",)),
+    ("Fiwind", ("fiwind",)),
+]
+
+
+def _sin_acentos(texto: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(texto).lower()) if unicodedata.category(c) != "Mn")
+
+
+def rendimiento_billeteras(ultimo: list, penultimo: list) -> list[dict]:
+    """TNA aproximada de cada billetera a partir del valor de la cuotaparte de su fondo en los dos últimos días.
+    [{nombre, fondo, tna}] de mayor a menor. Solo las que aparecen en los datos (si no está el fondo, no se muestra)."""
+    from datetime import date
+    previos = {str(f.get("fondo")): f for f in penultimo or [] if f.get("fondo")}
+    filas = []
+    for nombre, claves in BILLETERAS_FCI:
+        candidatos = [f for f in ultimo or [] if f.get("fondo") and all(k in _sin_acentos(f["fondo"]) for k in claves)]
+        candidatos.sort(key=lambda f: ("clase a" not in _sin_acentos(f["fondo"]), str(f["fondo"])))  # primero la clase A
+        for f in candidatos:
+            p = previos.get(str(f["fondo"]))
+            try:
+                v1, v0 = float(f["vcp"]), float(p["vcp"])
+                dias = (date.fromisoformat(str(f["fecha"])[:10]) - date.fromisoformat(str(p["fecha"])[:10])).days
+            except (TypeError, ValueError, KeyError):
+                continue
+            if v0 <= 0 or dias <= 0:
+                continue
+            tna = (v1 / v0 - 1) * 365 / dias * 100
+            if 0 < tna < 200:  # descarta saltos raros de un día
+                filas.append({"nombre": nombre, "fondo": str(f["fondo"]), "tna": tna})
+                break
+    return sorted(filas, key=lambda f: f["tna"], reverse=True)
+
+
+@st.cache_data(ttl=3 * 3600, show_spinner=False)
+def tasas_billeteras() -> list[dict]:
+    """Rendimiento de billeteras virtuales (fondos de dinero, CNV vía ArgentinaDatos). Vacío si la fuente falla."""
+    try:
+        datos = []
+        for cual in ("ultimo", "penultimo"):
+            resp = requests.get(FCI_DINERO_URL.format(cual=cual), timeout=HTTP_TIMEOUT)
+            resp.raise_for_status()
+            datos.append(resp.json())
+        return rendimiento_billeteras(*datos)
+    except Exception:
+        return []
+
+
 TAMANO_LOTE = 40  # símbolos por descarga: si Yahoo rechaza un lote, los demás igual se cargan
 FRESCURA_PRECIOS = 600  # segundos: pasado este tiempo, los precios se actualizan en segundo plano
 ESPERA_TRAS_FALLO = 60  # segundos sin reintentar después de que Yahoo no respondió
@@ -87,10 +240,15 @@ def frescura_precios(precios=None) -> str:
     ultima = None
     try:
         if precios is not None and len(precios.index):
-            ultima = pd.Timestamp(precios.index[-1]).date()
+            # la última rueda hábil (Bitcoin cotiza el fin de semana y agrega filas de sábado y domingo)
+            fechas = [pd.Timestamp(x).date() for x in precios.index]
+            habiles = [f for f in fechas if f.weekday() < 5]
+            ultima = (habiles or fechas)[-1]
     except Exception:
         ultima = None
     hoy = datetime.now(tz).date()
+    if hoy.weekday() >= 5 and ultima == hoy:  # nunca «Actualizado» un sábado o domingo
+        ultima = None
     if ultima and ultima != hoy:
         dias = ("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
         return f"Cierre del {dias[ultima.weekday()]} {ultima:%d/%m}"

@@ -5,10 +5,14 @@ import requests
 from napo_secretos import secreto
 
 
-def conexion(tabla: str):
-    """(url de la tabla, encabezados) o None si faltan los Secrets."""
+def conexion(tabla: str, privada: bool = False):
+    """(url de la tabla, encabezados) o None si faltan los Secrets.
+
+    privada=True usa la clave de backend (SUPABASE_API_KEY) si está cargada: sirve para tablas con seguridad por filas
+    sin reglas públicas (por ejemplo, noticias_shorts). Si no está, usa SUPABASE_KEY como siempre.
+    """
     base = secreto("SUPABASE_URL").rstrip("/")
-    clave = secreto("SUPABASE_KEY")
+    clave = (secreto("SUPABASE_API_KEY") if privada else "") or secreto("SUPABASE_KEY")
     if not base or not clave:
         return None
     # Las claves nuevas (sb_publishable_ / sb_secret_) van SOLO en `apikey`.
@@ -23,9 +27,9 @@ def configurado() -> bool:
     return conexion("x") is not None
 
 
-def pedir(tabla: str, metodo: str, params=None, cuerpo=None, prefer=None, timeout=15):
+def pedir(tabla: str, metodo: str, params=None, cuerpo=None, prefer=None, timeout=15, privada: bool = False):
     """Hace un pedido a una tabla. Devuelve (ok, datos_o_mensaje_de_error)."""
-    con = conexion(tabla)
+    con = conexion(tabla, privada)
     if con is None:
         return False, "Faltan SUPABASE_URL y SUPABASE_KEY en los Secrets."
     url, encabezados = con

@@ -240,6 +240,8 @@ def normalizar_registros(
             "status": str(fila.get("estado_editorial") or "en_verificacion"),
             "validity": str(fila.get("vigencia") or "activa"),
             "importance": str(fila.get("importancia") or "media"),
+            "home_title": extraer_titulo_portada(fila.get("notas_editoriales_internas")),  # de la nota interna solo salen
+            "why": _por_que(fila.get("notas_editoriales_internas")),  # el título de portada y «¿Por qué importa?» (ya público en el reporte)
             "created_at": fila.get("publicado_en") or fila.get("creado_en"),
             "event_date": fila.get("fecha_acontecimiento"),
             "updated_at": fila.get("actualizado_en") or fila.get("creado_en"),
@@ -251,7 +253,48 @@ def normalizar_registros(
         })
 
     # La consulta de acontecimientos ya viene ordenada por actualizado_en DESC.
+    return sin_repetidas(salida)
+
+
+def sin_repetidas(eventos: list[dict]) -> list[dict]:
+    """Si la misma noticia se publicó dos veces (mismo titular), se muestra una sola: la más reciente."""
+    vistos, salida = set(), []
+    for e in eventos:
+        clave = " ".join(str(e.get("title") or "").casefold().split())
+        if clave and clave in vistos:
+            continue
+        vistos.add(clave)
+        salida.append(e)
     return salida
+
+
+# Título de portada (dic-2026): un titular más corto solo para Inicio. Se guarda en la nota interna, en la primera
+# línea, tras la marca (sin cambiar tablas). Adentro de la noticia, en Actualidad y en el audio queda el titular completo.
+MARCA_PORTADA = "[Título de portada]"
+MAX_TITULO_PORTADA = 120
+
+
+def _por_que(nota) -> str:
+    try:
+        from napo_reporte_noticia import extraer_por_que
+        return extraer_por_que(nota)
+    except Exception:
+        return ""
+
+
+def extraer_titulo_portada(nota: Any) -> str:
+    for linea in str(nota or "").splitlines():
+        if linea.startswith(MARCA_PORTADA):
+            return " ".join(linea[len(MARCA_PORTADA):].split())
+    return ""
+
+
+def poner_titulo_portada(nota: Any, titulo: str) -> str:
+    """Devuelve la nota con el título de portada nuevo arriba (vacío = lo saca)."""
+    resto = [l for l in str(nota or "").splitlines() if not l.startswith(MARCA_PORTADA)]
+    titulo = " ".join(str(titulo or "").split())
+    lineas = ([f"{MARCA_PORTADA} {titulo}"] if titulo else []) + resto
+    return "\n".join(lineas).strip()
 
 
 @st.cache_data(ttl=45, show_spinner=False)
@@ -281,7 +324,7 @@ def cargar_actualidad_publicada(limite: int = 100) -> dict[str, Any]:
 
     columnas = (
         "id,titular,resumen_actual,alcance,paises,sectores,estado_editorial,vigencia,"
-        "importancia,fecha_acontecimiento,publicado_en,creado_en,actualizado_en"
+        "importancia,fecha_acontecimiento,publicado_en,creado_en,actualizado_en,notas_editoriales_internas"
     )
     filtros = {
         "publicable": "eq.true",

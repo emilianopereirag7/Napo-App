@@ -37,6 +37,31 @@ def tema() -> str:
     return ss["tema"]
 
 
+COOKIE_LETRA = "napo_letra"
+# «Letra más grande» (accesibilidad): agranda todo el contenido, no solo el texto, así nada queda desarmado.
+_CSS_LETRA = """
+[data-testid="stMainBlockContainer"] { zoom: 1.2; }
+.st-key-navprincipal { zoom: 0.8334; }  /* el menú queda de su tamaño (si no, en celular la barra de abajo no entra) */
+.st-key-tema_toggle .st-key-btn_letra button { background: #4058F2 !important; color: #FFFFFF !important; border-color: #4058F2 !important; }
+.st-key-tema_toggle .st-key-btn_letra button p { color: #FFFFFF !important; }
+"""
+
+
+def letra_grande() -> bool:
+    ss = st.session_state
+    if "letra_grande" not in ss:
+        try:
+            ss["letra_grande"] = str(st.context.cookies.get(COOKIE_LETRA, "")) == "1"
+        except Exception:
+            ss["letra_grande"] = False
+    return bool(ss["letra_grande"])
+
+
+def _cb_letra():
+    st.session_state["letra_grande"] = not letra_grande()
+    st.session_state["_letra_cambiada"] = True
+
+
 def colores() -> dict:
     return _COLORES[tema()]
 
@@ -45,6 +70,8 @@ def aplicar():
     """Suma la capa clara (si corresponde). Va después de cargar_estilos()."""
     if tema() == "claro" and _CSS_CLARO.exists():
         st.markdown(f"<style>\n{_CSS_CLARO.read_text(encoding='utf-8')}\n</style>", unsafe_allow_html=True)
+    if letra_grande():
+        st.markdown(f"<style>{_CSS_LETRA}</style>", unsafe_allow_html=True)
 
 
 def _cb_cambiar():
@@ -55,13 +82,20 @@ def _cb_cambiar():
 def selector():
     """Botón chico arriba a la derecha: ☀️/🌙."""
     claro = tema() == "claro"
-    with st.container(key="tema_toggle"):
+    grande = letra_grande()
+    with st.container(key="tema_toggle", horizontal=True, horizontal_alignment="right", gap="small"):
+        with st.container(key="btn_letra", width="content"):
+            st.button("A+" if not grande else "A−", key="btn_letra_b", on_click=_cb_letra,
+                      help="Letra más grande (agranda todo el sitio)" if not grande else "Volver al tamaño normal")
         st.button("🌙" if claro else "☀️", key="btn_tema", on_click=_cb_cambiar,
                   help="Pasar a modo oscuro" if claro else "Pasar a modo claro")
 
 
 def cookie_js() -> str:
     """JavaScript para guardar la elección (lo ejecuta el marco oculto de ajustes)."""
-    if not st.session_state.pop("_tema_cambiado", False):
-        return ""
-    return f"document.cookie='{COOKIE_TEMA}={tema()}; max-age=31536000; path=/; SameSite=Lax';"
+    js = ""
+    if st.session_state.pop("_tema_cambiado", False):
+        js += f"document.cookie='{COOKIE_TEMA}={tema()}; max-age=31536000; path=/; SameSite=Lax';"
+    if st.session_state.pop("_letra_cambiada", False):
+        js += f"document.cookie='{COOKIE_LETRA}={'1' if letra_grande() else '0'}; max-age=31536000; path=/; SameSite=Lax';"
+    return js
