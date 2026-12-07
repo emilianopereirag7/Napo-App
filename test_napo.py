@@ -1747,3 +1747,28 @@ def test_shas_de_atom():
            "<entry><id>tag:github.com,2008:Grit::Commit/" + "c" * 40 + "</id><title>Noticias preparadas 04/12</title>"
            "<updated>2026-12-04T20:00:00Z</updated></entry></feed>")
     assert shas_de_atom(xml, datetime(2026, 12, 6, tzinfo=timezone.utc)) == ["a" * 40]
+
+
+def test_simbolo_de_respaldo_meta():
+    import numpy as np
+    import pandas as pd
+
+    from napo_datos import serie_activo
+    idx_viejo = pd.date_range("2026-11-01", periods=10, freq="B")
+    idx_nuevo = pd.date_range("2026-11-10", periods=15, freq="B")
+    cols = {}
+    for sim, idx in (("META.BA", idx_viejo), ("FB.BA", idx_nuevo)):
+        for campo in ("Open", "High", "Low", "Close", "Volume"):
+            cols[(sim, campo)] = pd.Series(np.arange(len(idx), dtype=float) + 1, index=idx)
+    datos = pd.DataFrame(cols)
+    s = serie_activo(datos, "META.BA")
+    assert s.index.max() == idx_nuevo.max()  # META.BA quedó atrasado: usa FB.BA
+    assert serie_activo(datos, "FB.BA").index.max() == idx_nuevo.max()
+
+
+def test_poner_hora_reemplaza_la_marca():
+    from napo_actualidad_admin import poner_hora
+    from napo_actualidad_datos import extraer_preparada
+    nota = poner_hora("[Por qué importa] x\n[Preparada] 2026-12-07T09:41:00-03:00", "2026-12-07T18:05-03:00")
+    assert nota.count("[Preparada]") == 1 and extraer_preparada(nota) == "2026-12-07T18:05-03:00"
+    assert "[Por qué importa] x" in nota

@@ -1134,6 +1134,28 @@ def _cb_importancia(evento_id: str, nivel: str):
     st.session_state["_toast"] = ("✅ " if ok else "⚠️ ") + msg
 
 
+def _editor_hora(evento: dict, clave: str):
+    """Cambiar la hora de la noticia (ordena Actualidad, Inicio y «minuto a minuto»). Solo La Cocina."""
+    actual = momento(evento)
+    if actual.year == datetime.min.year:
+        actual = datetime.now(TZ_ARG)
+    actual = actual.astimezone(TZ_ARG)
+    st.caption("La hora en que pasó la noticia: ordena el sitio (la más nueva arriba). No cambia la fecha de la fuente.")
+    dia = st.date_input("Día", value=actual.date(), key=f"hora_dia_{clave}", format="DD/MM/YYYY")
+    hora = st.time_input("Hora (Argentina)", value=actual.time().replace(second=0, microsecond=0), key=f"hora_h_{clave}", step=300)
+    st.button("Guardar hora", key=f"hora_ok_{clave}", type="primary", on_click=_cb_hora,
+              args=(str(evento["id"]), f"hora_dia_{clave}", f"hora_h_{clave}"))
+
+
+def _cb_hora(evento_id: str, k_dia: str, k_hora: str):
+    from napo_actualidad_admin import cambiar_hora
+    dia, hora = st.session_state.get(k_dia), st.session_state.get(k_hora)
+    if not dia or not hora:
+        return
+    ok, msg = cambiar_hora(evento_id, datetime.combine(dia, hora, tzinfo=TZ_ARG))
+    st.session_state["_toast"] = ("✅ " if ok else "⚠️ ") + msg
+
+
 def _cb_titulo_portada(evento_id: str):
     from napo_actualidad_admin import cambiar_titulo_portada
     ok, msg = cambiar_titulo_portada(evento_id, st.session_state.get(f"tport_{evento_id}", ""))
@@ -1161,11 +1183,13 @@ def _botones_importancia(evento: dict):
             bajar = {"alta": "media", "media": "baja"}.get(actual)
             st.button("⬇️ Menos importante", key=f"imp_dn_{eid}", disabled=not bajar, use_container_width=True,
                       on_click=_cb_importancia, args=(eid, bajar or actual), help=f"Ahora: importancia {actual}")
+        with st.popover("🕘 Hora", use_container_width=True):
+            _editor_hora(evento, f"ini_{eid}")
         with st.popover("✏️ Título en Inicio", use_container_width=True):
-            st.caption("Un titular más corto solo para la portada. Adentro de la noticia y en el audio queda el completo. "
-                       "Dejalo vacío para volver al titular completo.")
-            st.text_input("Título de portada", value=str(evento.get("home_title") or ""), key=f"tport_{eid}",
-                          max_chars=120, placeholder=str(evento.get("title") or "")[:120])
+            st.caption("Arranca con el título que se ve hoy: cambialo como quieras. Es solo para la portada; adentro de la "
+                       "noticia y en el audio queda el titular completo. Dejalo vacío para volver al completo.")
+            st.text_input("Título de portada", value=str(evento.get("home_title") or evento.get("title") or "")[:120],
+                          key=f"tport_{eid}", max_chars=120)
             st.button("Guardar título", key=f"tport_btn_{eid}", type="primary", on_click=_cb_titulo_portada, args=(eid,))
 
 
@@ -1179,7 +1203,12 @@ def render_ultimas_noticias(limite: int = 3):
     semana = noticias_de_la_semana(todas, maximo=limite)  # sábado y domingo: lo más importante de la semana
     dia, _, _ = dia_vigente(todas)
     de_hoy = semana or [e for e in todas if dia_de_la_noticia(e) == dia]
-    lista = semana or ordenar_por_importancia(de_hoy or todas)[:limite]
+    if semana:
+        lista = semana
+    else:
+        base = de_hoy or todas
+        principal = ordenar_por_importancia(base)[:1]
+        lista = principal + [e for e in ordenar_eventos(base) if e not in principal][:limite - 1]
     if not lista:
         st.caption("Todavía no hay acontecimientos publicados.")
         return
@@ -1202,6 +1231,10 @@ def render_ultimas_noticias(limite: int = 3):
                 _botones_importancia(evento)
     if not resto:
         st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
+    faltan = len(de_hoy) - len(lista) if de_hoy and not semana else 0
+    if faltan > 0:
+        st.markdown(f'<a class="napo-dia-link" href="?s=actualidad&ref=lepo" target="_self">📰 Ver las {len(de_hoy)} noticias '
+                    f'de hoy ({faltan} más) →</a>', unsafe_allow_html=True)
 
 
 def _mostrar_demo():

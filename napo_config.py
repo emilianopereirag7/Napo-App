@@ -196,8 +196,11 @@ INDICES_EXTRA = [
     ("Bitcoin", "BTC-USD", "US$ ", 0),
 ]
 
+# Símbolos de respaldo en Yahoo por si el principal viene vacío o atrasado (dic-2026: META.BA dejó de actualizarse;
+# el CEDEAR de Meta cotizó como FB.BA hasta el cambio de nombre).
+SIMBOLOS_ALTERNATIVOS = {"META.BA": ["FB.BA"]}
 SIMBOLOS_TODOS = ([a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
-                  + [i[1] for i in INDICES_EXTRA])
+                  + [i[1] for i in INDICES_EXTRA] + [s for alts in SIMBOLOS_ALTERNATIVOS.values() for s in alts])
 
 # Dólares del panel cambiario: (etiqueta, "casa" en DolarApi)
 DOLARES_PANEL = [

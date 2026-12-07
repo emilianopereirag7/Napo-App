@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 import yfinance as yf
 
-from napo_config import DOLARAPI_URL, HTTP_TIMEOUT, RANGOS, RIESGO_PAIS_URL, SIMBOLOS_TODOS
+from napo_config import DOLARAPI_URL, HTTP_TIMEOUT, RANGOS, RIESGO_PAIS_URL, SIMBOLOS_ALTERNATIVOS, SIMBOLOS_TODOS
 
 
 @st.cache_data(ttl=120, show_spinner=False)
@@ -315,6 +315,21 @@ def _descargar_historial(simbolo: str):
 
 
 def cargar_historial(simbolo: str):
+    """Historial de un año o None. Si el símbolo tiene respaldo (SIMBOLOS_ALTERNATIVOS), el más actualizado."""
+    principal = _cargar_historial_simple(simbolo)
+    alternativos = SIMBOLOS_ALTERNATIVOS.get(simbolo, [])
+    if not alternativos:
+        return principal
+    base = _serie_simple(principal, simbolo)
+    if not base.empty and (pd.Timestamp.now() - base.index.max()).days <= 4:
+        return principal  # el principal está al día: no hace falta buscar el respaldo
+    opciones = [(principal, base)] + [(h, _serie_simple(h, alt)) for alt in alternativos
+                                      for h in [_cargar_historial_simple(alt)]]
+    elegida = mas_fresca([o[1] for o in opciones])
+    return next((h for h, s_ in opciones if s_ is elegida), principal)
+
+
+def _cargar_historial_simple(simbolo: str):
     """Historial de un año o None. Si falla, no reintenta ese símbolo durante 60 segundos."""
     clave = f"hist_fallo_{simbolo}"
     ahora = time.time()
@@ -327,8 +342,26 @@ def cargar_historial(simbolo: str):
         return None
 
 
+def mas_fresca(series: list) -> pd.DataFrame:
+    """De varias series del mismo activo (símbolo principal y de respaldo), la que tiene el dato más nuevo.
+    A igual fecha gana la primera (la del símbolo principal)."""
+    validas = [s_ for s_ in series if s_ is not None and not s_.empty]
+    if not validas:
+        return pd.DataFrame()
+    return max(validas, key=lambda s_: s_.index.max())  # max devuelve la primera entre las empatadas
+
+
 def serie_activo(datos, simbolo) -> pd.DataFrame:
-    """Extrae Open/High/Low/Close/Volume de un símbolo (vacío si no hay datos)."""
+    """Extrae Open/High/Low/Close/Volume de un símbolo (vacío si no hay datos). Si tiene símbolos de respaldo
+    (SIMBOLOS_ALTERNATIVOS) en la misma descarga, usa el que tenga el dato más nuevo."""
+    principal = _serie_simple(datos, simbolo)
+    alternativos = SIMBOLOS_ALTERNATIVOS.get(simbolo, [])
+    if not alternativos or not isinstance(getattr(datos, "columns", None), pd.MultiIndex):
+        return principal
+    return mas_fresca([principal] + [_serie_simple(datos, alt) for alt in alternativos])
+
+
+def _serie_simple(datos, simbolo) -> pd.DataFrame:
     if datos is None:
         return pd.DataFrame()
     campos = ["Open", "High", "Low", "Close", "Volume"]

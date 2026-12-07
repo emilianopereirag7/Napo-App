@@ -485,6 +485,26 @@ def cambiar_titulo_portada(evento_id: str, titulo: str) -> tuple[bool, str]:
                   else "Listo: Inicio vuelve a mostrar el titular completo.")
 
 
+def poner_hora(nota: Any, cuando_iso: str) -> str:
+    """La nota interna con la marca `[Preparada] <hora>` nueva (reemplaza la anterior si había)."""
+    from napo_actualidad_datos import MARCA_PREPARADA
+    resto = [l for l in str(nota or "").splitlines() if not l.startswith(MARCA_PREPARADA)]
+    return "\n".join(resto + [f"{MARCA_PREPARADA} {cuando_iso}"]).strip()
+
+
+def cambiar_hora(evento_id: str, cuando) -> tuple[bool, str]:
+    """Cambia la hora con la que se ordena la noticia (también publicadas: no toca el contenido)."""
+    ok, filas = _get("actualidad_eventos", {"select": "id,notas_editoriales_internas", "id": f"eq.{evento_id}"})
+    if not ok or not filas:
+        return False, "No se encontró la noticia."
+    nota = poner_hora(filas[0].get("notas_editoriales_internas"), cuando.isoformat(timespec="minutes"))
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "select": "id"}, {"notas_editoriales_internas": nota})
+    if not ok or not res:
+        return False, f"No se pudo guardar la hora ({str(res)[:120]})."
+    refrescar_sitio()
+    return True, f"Hora guardada: {cuando:%d/%m %H:%M}. El sitio ya la ordena así."
+
+
 def editar_borrador(evento_id: str, datos: dict[str, Any]) -> tuple[bool, Any]:
     """Edita titular, resumen, importancia y «¿Por qué importa?» de un borrador (lo publicado se corrige con una
     actualización, así queda registro). Devuelve (ok, mensaje)."""
@@ -810,6 +830,9 @@ def _seccion_revision():
                 if preparada:
                     st.caption(f"🤖 Vino de la búsqueda automática de las {preparada[11:16]} del {preparada[8:10]}/{preparada[5:7]}. "
                                "Si no la publicás en 24 horas, se archiva sola.")
+                with st.popover("🕘 Cambiar la hora de la noticia"):
+                    from napo_actualidad import _editor_hora
+                    _editor_hora({"id": evento["id"], "sort_at": preparada or evento.get("creado_en")}, f"bor_{evento['id']}")
                 st.write(str(evento.get("resumen_actual") or ""))
                 propias = fuentes.get(str(evento["id"]), [])
                 if propias:

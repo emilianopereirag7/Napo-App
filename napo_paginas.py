@@ -2157,7 +2157,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     def noticias():
         st.markdown(titulo_app("📰 Lo más importante de la semana" if es_finde else "📰 Lo más importante de hoy"),
                     unsafe_allow_html=True)
-        render_ultimas_noticias(limite=3)
+        render_ultimas_noticias(limite=5)
 
     def apoyo():
         st.markdown(apoyo_html(), unsafe_allow_html=True)
