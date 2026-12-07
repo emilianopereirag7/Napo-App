@@ -748,6 +748,8 @@ def _seccion_revision():
     publicados = [e for e in eventos if e.get("publicable")]
     vinculos = activos_vinculados(tuple(str(e["id"]) for e in eventos[:40]))
     fuentes = fuentes_de_eventos(tuple(str(e["id"]) for e in borradores[:40]))
+    if len(borradores) > 1:
+        _acciones_en_lote(borradores, publicados)
     if borradores:
         st.markdown("**Pendientes de revisión / publicación**")
         for evento in borradores:
@@ -907,6 +909,79 @@ def _acciones_borrador(evento: dict):
                 st.caption("Se borra para siempre, con sus fuentes. No se puede deshacer.")
                 if st.button("Sí, eliminar", key=f"act_del_{eid}", type="primary", use_container_width=True):
                     _ejecutar(eliminar_borrador, eid, exito=f"Se eliminó «{str(evento.get('titular', ''))[:60]}».")
+
+
+def _norm_titular(t) -> str:
+    import re
+    import unicodedata
+    t = "".join(c for c in unicodedata.normalize("NFD", str(t or "").lower()) if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9 ]+", "", " ".join(t.split()))
+
+
+def ya_publicadas(borradores: list[dict], publicados: list[dict]) -> set[str]:
+    """Ids de borradores cuyo titular ya está publicado (las búsquedas a veces traen la misma noticia otra vez)."""
+    vistos = {_norm_titular(e.get("titular")) for e in publicados}
+    return {str(e["id"]) for e in borradores if _norm_titular(e.get("titular")) in vistos}
+
+
+def _acciones_en_lote(borradores: list[dict], publicados: list[dict]):
+    """«⚡ Varias de una»: publicar o descartar muchas noticias juntas (con su reporte en audio)."""
+    repetidas = ya_publicadas(borradores, publicados)
+    listas = [e for e in borradores if e.get("estado_editorial") != "en_verificacion" and str(e["id"]) not in repetidas]
+    etiqueta = {str(e["id"]): (("🔁 YA PUBLICADA · " if str(e["id"]) in repetidas else
+                               "🔎 En verificación · " if e.get("estado_editorial") == "en_verificacion" else "")
+                              + str(e.get("titular") or "Sin titular")[:110]) for e in borradores}
+    with st.expander(f"⚡ Varias de una: publicar o descartar en lote ({len(borradores)} pendientes)", expanded=True):
+        if repetidas:
+            st.warning(f"{len(repetidas)} {'borrador repite' if len(repetidas) == 1 else 'borradores repiten'} una noticia que ya "
+                       "está publicada (marcados con 🔁). Conviene descartarlos.")
+        c1, c2 = st.columns(2)
+        if c1.button("Marcar la lista para publicar" if len(listas) == 1 else f"Marcar las {len(listas)} listas para publicar", key="lote_todas", use_container_width=True,
+                     disabled=not listas):
+            st.session_state["lote_ids"] = [str(e["id"]) for e in listas]
+        if c2.button("Marcar la repetida" if len(repetidas) == 1 else f"Marcar las {len(repetidas)} repetidas", key="lote_rep", use_container_width=True, disabled=not repetidas):
+            st.session_state["lote_ids"] = sorted(repetidas)
+        if st.session_state.pop("_lote_limpiar", False):
+            st.session_state["lote_ids"] = []
+        st.session_state["lote_ids"] = [i for i in st.session_state.get("lote_ids", []) if i in etiqueta]
+        elegidos = st.multiselect("Noticias elegidas", list(etiqueta), key="lote_ids", format_func=lambda i: etiqueta[i],
+                                  placeholder="Elegí una o más (o usá los botones de arriba)")
+        publicables = [i for i in elegidos if i not in repetidas
+                       and next(e for e in borradores if str(e["id"]) == i).get("estado_editorial") != "en_verificacion"]
+        b1, b2 = st.columns(2)
+        if b1.button(f"🚀 Publicar {len(publicables)}", key="lote_pub", type="primary", use_container_width=True,
+                     disabled=not publicables,
+                     help="Las «En verificación» y las repetidas no se publican desde acá."):
+            ok_ids, errores = [], []
+            with st.spinner(f"Publicando {len(publicables)} noticias y creando sus reportes en audio..."):
+                for i in publicables:
+                    ok, res = publicar_evento(i)
+                    (ok_ids.append(i) if ok else errores.append(f"«{etiqueta[i][:50]}»: {str(res)[:120]}"))
+                creados, err_rep = _crear_reportes(ok_ids) if ok_ids else (0, [])
+            refrescar_sitio()
+            st.session_state["_lote_limpiar"] = True
+            if errores or err_rep:
+                _flash("warning", f"Se publicaron {len(ok_ids)} de {len(publicables)} ({creados} reportes en audio). "
+                       + " | ".join((errores + list(err_rep))[:4]))
+            else:
+                _flash("success", f"Listo: {len(ok_ids)} noticias publicadas, con {creados} reportes en audio.")
+            st.rerun()
+        with b2.popover(f"🗑️ Descartar {len(elegidos)}", use_container_width=True, disabled=not elegidos):
+            st.caption("Las que nunca se publicaron se borran para siempre; las que ya estuvieron publicadas se archivan.")
+            if st.button("Sí, descartar", key="lote_del", type="primary", use_container_width=True):
+                hechas, errores = 0, []
+                for i in elegidos:
+                    e = next(x for x in borradores if str(x["id"]) == i)
+                    ok, res = archivar_evento(i) if e.get("publicado_en") else eliminar_borrador(i)
+                    if ok:
+                        hechas += 1
+                    else:
+                        errores.append(str(res)[:120])
+                refrescar_sitio()
+                st.session_state["_lote_limpiar"] = True
+                _flash("success" if not errores else "warning",
+                       f"Se descartaron {hechas} de {len(elegidos)}." + (" " + " | ".join(errores[:3]) if errores else ""))
+                st.rerun()
 
 
 def publicadas_repetidas(publicados: list[dict]) -> list[list[dict]]:

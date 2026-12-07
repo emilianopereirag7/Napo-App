@@ -1615,3 +1615,10 @@ def test_preguntas_sin_repetir_y_reto():
     textos = [p for p, *_ in PREGUNTAS_DEL_DIA]
     assert len(textos) >= 60 and len(set(textos)) == len(textos)
     assert "utm_campaign%3Dpregunta" in compartir_racha_html({"racha": 4, "bien": 3})
+
+
+def test_borradores_ya_publicados():
+    from napo_actualidad_admin import ya_publicadas
+    borr = [{"id": 1, "titular": "El BCRA compró US$ 200 millones"}, {"id": 2, "titular": "YPF anunció inversiones"}]
+    pub = [{"id": 9, "titular": "El  BCRA compró US$ 200 millones."}]
+    assert ya_publicadas(borr, pub) == {"1"}
