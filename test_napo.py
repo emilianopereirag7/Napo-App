@@ -1788,3 +1788,14 @@ def test_estimar_cedear_con_nueva_york():
     # ratio = 20 × 1200 / 1000 = 24; 3/12: 22 × 1320 / 24 = 1210; 4/12 usa el CCL del 3/12
     assert list(r["Close"].round(2)) == [1000.0, 1000.0, 1210.0, 1210.0]
     assert estimar_con_nueva_york(local, ext.iloc[:2], ccl).equals(local)
+
+
+def test_reportes_ordenados_por_hora_de_la_noticia(monkeypatch):
+    import napo_paginas as P
+    monkeypatch.setattr(P, "_eventos_publicados", lambda: [
+        {"title": "Noticia de la mañana", "sort_at": "2026-12-07T09:41:00-03:00"},
+        {"title": "Noticia de la tarde", "sort_at": "2026-12-07T17:40:00-03:00"}])
+    reps = [{"titular": "Noticia de la mañana", "creado": "2026-12-07T21:00:00+00:00"},   # publicada tarde
+            {"titular": "Noticia de la tarde", "creado": "2026-12-07T20:45:00+00:00"},
+            {"titular": "Reporte suelto", "creado": "2026-12-07T15:00:00+00:00"}]
+    assert [r["titular"] for r in P.ordenar_reportes(reps)] == ["Noticia de la tarde", "Reporte suelto", "Noticia de la mañana"]

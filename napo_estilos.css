@@ -2604,3 +2604,6 @@ a.napo-reto { margin-top: 10px; }
 .napo-termo-l { display: flex; justify-content: space-between; margin-top: 6px; font-size: 13px; font-weight: 700; }
 .napo-termo-l .s { color: #16A34A; } .napo-termo-l .i { color: var(--text-2); } .napo-termo-l .b { color: #DC2626; }
 @media (prefers-reduced-motion: reduce) { .napo-termo-b i { animation: none !important; } }
+/* Inicio: noticias de abajo (después de la principal y las 2 de al lado), dic-2026 */
+html body .stApp .st-key-ini_notas_mas { margin-top: 14px; }
+html body .stApp .st-key-ini_notas_par .napo-nota.destacada .napo-nota-cover { max-height: 320px; }

@@ -271,6 +271,31 @@ def _aviso_estimados(tickers: list[str]):
                        f"porque Yahoo Finance no actualiza el CEDEAR desde el {desde:%d/%m}. Puede diferir un poco del precio en la bolsa.")
 
 
+def momento_reporte(r: dict, horas: dict | None = None):
+    """Cuándo pasó lo que cuenta el reporte: si es el de una noticia, la hora de esa noticia (publicarla tarde no lo
+    hace «el último»); si no, cuándo se creó."""
+    from datetime import datetime as _dt, timezone as _tz
+    if horas is None:
+        horas = _horas_de_noticias()
+    from napo_reporte_noticia import _clave
+    return horas.get(_clave(r.get("titular"))) or parse_iso(r.get("creado")) or _dt.min.replace(tzinfo=_tz.utc)
+
+
+def _horas_de_noticias() -> dict:
+    from napo_actualidad import momento
+    from napo_reporte_noticia import _clave
+    try:
+        return {_clave(e.get("title")): momento(e) for e in _eventos_publicados() if e.get("title") and not e.get("is_demo")}
+    except Exception:
+        return {}
+
+
+def ordenar_reportes(reportes: list[dict]) -> list[dict]:
+    """Del más nuevo al más viejo según cuándo pasó (ver momento_reporte)."""
+    horas = _horas_de_noticias()
+    return sorted(reportes, key=lambda r: momento_reporte(r, horas), reverse=True)
+
+
 def tab_explorador(precios, reportes, dolares=None):
     """Solapa 1: radar de activos con ficha técnica y gráfico."""
     _titulo_pagina("Explorador de activos", "Elegí una empresa o ETF para ver su cotización, su gráfico y los reportes publicados.")
@@ -1549,9 +1574,8 @@ def tab_reportes(reportes):
 
     # siempre del más nuevo al más viejo, y separados por día (como Actualidad)
     from datetime import datetime as _dt, timezone as _tz
-    def _creado(r):
-        return parse_iso(r.get("creado")) or _dt.min.replace(tzinfo=_tz.utc)
-    visibles = sorted(visibles, key=_creado, reverse=True)
+    visibles = ordenar_reportes(visibles)
+    _creado = momento_reporte
     hoy = _dt.now(TZ_ARG).date()
     de_hoy = [r for r in visibles if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == hoy]
     anteriores = [r for r in visibles if r not in de_hoy]
@@ -2192,7 +2216,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     def reporte():
         if reportes:
             st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
-            render_reportes(reportes[:1], "inicio")
+            render_reportes(ordenar_reportes(reportes)[:1], "inicio")
 
     def agenda():
         _bloque_agenda(tickers_seguidos)

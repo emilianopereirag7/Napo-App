@@ -1214,7 +1214,7 @@ def render_ultimas_noticias(limite: int = 3):
         return
     if not de_hoy:
         st.caption("Todavía no hay noticias de hoy: estas son las últimas publicadas (cada una dice de qué día es).")
-    resto = lista[1:]
+    resto, abajo = lista[1:3], lista[3:]  # al lado de la principal, 2 (más estiraba la tarjeta grande); el resto, abajo
     col_principal, col_resto = (st.container(key="ini_notas_par").columns([1.6, 1], gap="large")  # cajas del mismo alto
                                 if resto else (st.container(), None))
     with col_principal:  # la noticia principal, grande
@@ -1229,6 +1229,13 @@ def render_ultimas_noticias(limite: int = 3):
                 st.markdown(_nota_html(_en_portada(evento), "compacta"), unsafe_allow_html=True)
                 _audio_noticia(evento, "ini", compartir=True)
                 _botones_importancia(evento)
+    if abajo:  # las siguientes, en una fila de tarjetas chicas a todo el ancho
+        with st.container(key="ini_notas_mas"):
+            for col, evento in zip(st.columns(len(abajo), gap="medium"), abajo):
+                with col:
+                    st.markdown(_nota_html(_en_portada(evento), "compacta"), unsafe_allow_html=True)
+                    _audio_noticia(evento, "ini", compartir=True)
+                    _botones_importancia(evento)
     if not resto:
         st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
     faltan = len(de_hoy) - len(lista) if de_hoy and not semana else 0
