@@ -998,7 +998,10 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
                  if lista_corr else "")
     meta = " · ".join(x for x in (
         f"Hecho del {fecha_hecho}" if fecha_hecho else "",
-        f"Actualizado {_fecha_hora(evento.get('updated_at'))}",
+        f"🕘 {_fecha_hora(evento.get('sort_at') or evento.get('updated_at'))}",  # cuándo pasó (no cuándo se publicó)
+        f"Actualizado {_fecha_hora(evento.get('updated_at'))}"
+        if len(evento.get("updates") or []) > 1
+        and abs((_parse_fecha(evento.get("updated_at")) - momento(evento)).total_seconds()) > 1800 else "",
         fuente,
         corregida,
     ) if x)
