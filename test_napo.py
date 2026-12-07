@@ -1647,3 +1647,23 @@ def test_desde_tu_ultima_visita():
     assert len(f) == 3 and "1.490" in f[0] and "bajó 10 puntos" in f[2]
     assert frases_desde_ultima_visita(antes, {"mep": 1470}) == []
     assert leer_datos_previos("basura")["cuando"] == ""
+
+
+def test_traer_todas_las_tandas_del_dia(monkeypatch):
+    import json
+
+    import napo_actualidad_admin as A
+    tandas = {"bbb": {"preparado": "07/12/2026 13:40 (hora Argentina)", "noticias": [{"titular": "B"}, {"titular": "A"}]},
+              "aaa": {"preparado": "07/12/2026 09:41 (hora Argentina)", "noticias": [{"titular": "A"}, {"titular": "C"}]}}
+
+    class R:
+        def __init__(s, code, data): s.status_code, s._d, s.text = code, data, json.dumps(data)
+        def json(s): return s._d
+
+    def falso(url, **kw):
+        if "api.github.com" in url:
+            return R(200, [{"sha": "bbb"}, {"sha": "aaa"}])
+        return R(200, tandas[url.split("/")[-2]])
+    monkeypatch.setattr(A.requests, "get", falso)
+    ok, texto, cuando = A.traer_preparadas_del_dia()
+    assert ok and [n["titular"] for n in json.loads(texto)] == ["B", "A", "C"] and "13:40 · 07/12/2026 09:41" in cuando

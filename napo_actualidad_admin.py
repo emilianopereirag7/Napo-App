@@ -1181,6 +1181,55 @@ def _lista_fuentes_cocina():
 URL_PREPARADAS = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/noticias/noticias_preparadas.json"
 
 
+API_COMMITS_PREPARADAS = ("https://api.github.com/repos/emilianopereirag7/Napo-App/commits"
+                          "?sha=noticias&path=noticias_preparadas.json&since={desde}&per_page=10")
+RAW_PREPARADAS = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/{sha}/noticias_preparadas.json"
+
+
+def juntar_tandas(tandas: list[dict]) -> dict:
+    """Une varias tandas de noticias preparadas (la más nueva primero) sin repetir titulares."""
+    vistas, noticias, horas = set(), [], []
+    for t in tandas:
+        if not isinstance(t, dict):
+            continue
+        if t.get("preparado"):
+            horas.append(str(t["preparado"]).replace(" (hora Argentina)", ""))
+        for n in t.get("noticias") or []:
+            clave = str((n or {}).get("titular", "")).strip().casefold()
+            if clave and clave not in vistas:
+                vistas.add(clave)
+                noticias.append(n)
+    return {"preparado": " · ".join(horas[:6]) + (" (hora Argentina)" if horas else ""), "noticias": noticias}
+
+
+def traer_preparadas_del_dia(horas: int = 24) -> tuple[bool, str, str]:
+    """Todas las tandas de las últimas `horas` (cada búsqueda reemplaza el archivo: sin esto, la del mediodía pisaba
+    la de la mañana). Usa la API pública de GitHub; si falla, la última tanda sola."""
+    import json
+    from datetime import datetime, timedelta, timezone
+    desde = (datetime.now(timezone.utc) - timedelta(hours=horas)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    try:
+        resp = requests.get(API_COMMITS_PREPARADAS.format(desde=desde), timeout=15,
+                            headers={"Accept": "application/vnd.github+json"})
+        commits = resp.json() if resp.status_code == 200 else None
+        if not isinstance(commits, list) or not commits:
+            return traer_preparadas()
+        tandas = []
+        for c in commits:  # la API los da del más nuevo al más viejo
+            r = requests.get(RAW_PREPARADAS.format(sha=c.get("sha", "")), timeout=15)
+            if r.status_code == 200:
+                try:
+                    tandas.append(json.loads(r.text))
+                except ValueError:
+                    continue
+        if not tandas:
+            return traer_preparadas()
+        junto = juntar_tandas(tandas)
+        return True, json.dumps(junto["noticias"], ensure_ascii=False, indent=1), junto["preparado"]
+    except (requests.RequestException, ValueError):
+        return traer_preparadas()
+
+
 def traer_preparadas() -> tuple[bool, str, str]:
     """Baja la última tanda de noticias preparadas. Devuelve (ok, texto JSON o mensaje de error, cuándo se preparó)."""
     import json
@@ -1204,7 +1253,7 @@ def traer_preparadas() -> tuple[bool, str, str]:
 
 def _cb_traer_preparadas():
     ss = st.session_state
-    ok, texto, cuando = traer_preparadas()
+    ok, texto, cuando = traer_preparadas_del_dia()
     if ok:
         ss["carga_texto"] = texto
         ss.pop("carga_guardada", None)
@@ -1224,8 +1273,9 @@ def _seccion_carga_multiple():
     )
     _lista_fuentes_cocina()
     ss = st.session_state
-    st.button("📥 Traer las noticias preparadas", key="carga_traer", on_click=_cb_traer_preparadas,
-              help="Trae la última tanda que dejó lista la búsqueda automática (solo fuentes aprobadas).")
+    st.button("📥 Traer las noticias preparadas (todas las del día)", key="carga_traer", on_click=_cb_traer_preparadas,
+              help="Trae todas las tandas de las últimas 24 horas que dejó lista la búsqueda automática (solo fuentes aprobadas). "
+                   "Las que ya cargaste se saltean solas.")
     aviso = ss.pop("carga_traer_aviso", None)
     if aviso:
         getattr(st, aviso[0])(aviso[1])
