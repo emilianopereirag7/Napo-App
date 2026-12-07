@@ -322,6 +322,51 @@ def despublicar_evento(evento_id: str, titular: str, resumen: str = "") -> tuple
 _ULTIMA_REVISION = [0.0]
 
 
+HORAS_VIDA_PREPARADA = 24
+
+
+def importar_preparadas_auto() -> tuple[int, int]:
+    """Las noticias que deja la búsqueda automática entran solas como borradores (sin tocar «Traer»), y las que no se
+    publican en 24 horas se archivan (salen de pendientes; se pueden recuperar). Devuelve (cargadas, archivadas).
+    Entran como «Reportada»: vienen solo de fuentes aprobadas y con su link; el dueño las revisa antes de publicar."""
+    import json
+    from datetime import datetime, timedelta, timezone
+
+    if not _credenciales():
+        return 0, 0
+    cargadas = archivadas = 0
+    ok, texto, _ = traer_preparadas_del_dia()
+    if ok:
+        noticias, error = leer_carga_multiple(texto, "reportada")
+        if not error:
+            existentes = _titulares_existentes()
+            for n in noticias:
+                titular = str(n["datos"].get("titular", "")).strip().casefold()
+                if not titular or titular in existentes or n["errores"]:
+                    continue
+                ok_g, _ = guardar_borrador_macro(n["datos"])
+                if ok_g:
+                    cargadas += 1
+                    existentes.add(titular)
+    ok_l, eventos = listar_eventos_admin()
+    if ok_l:
+        from napo_actualidad_datos import extraer_preparada
+        limite = datetime.now(timezone.utc) - timedelta(hours=HORAS_VIDA_PREPARADA)
+        for e in eventos:
+            preparada = extraer_preparada(e.get("notas_editoriales_internas"))
+            if not preparada or e.get("publicable") or e.get("publicado_en") or e.get("vigencia") == "archivada":
+                continue
+            try:
+                cuando = datetime.fromisoformat(preparada)
+            except ValueError:
+                continue
+            if cuando < limite and archivar_evento(str(e["id"]))[0]:
+                archivadas += 1
+    if cargadas or archivadas:
+        listar_eventos_admin.clear()
+    return cargadas, archivadas
+
+
 def revisar_programadas_en_segundo_plano(cada_segundos: int = 300):
     """Mira si hay noticias programadas para publicar, como mucho cada 5 minutos, sin hacer esperar a nadie."""
     import threading
@@ -336,6 +381,10 @@ def revisar_programadas_en_segundo_plano(cada_segundos: int = 300):
             publicar_programadas()
         except Exception:
             pass  # si falla, se reintenta en la próxima revisión
+        try:
+            importar_preparadas_auto()
+        except Exception:
+            pass
 
     threading.Thread(target=_tarea, daemon=True).start()
 
@@ -756,6 +805,11 @@ def _seccion_revision():
             with st.container(border=True):
                 st.markdown(f"{_etiqueta_borrador(evento)} **{evento.get('titular', 'Sin titular')}**")
                 st.caption(f"{ALCANCES.get(evento.get('alcance'), evento.get('alcance'))} · {ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · Importancia {evento.get('importancia', 'media')}")
+                from napo_actualidad_datos import extraer_preparada
+                preparada = extraer_preparada(evento.get("notas_editoriales_internas"))
+                if preparada:
+                    st.caption(f"🤖 Vino de la búsqueda automática de las {preparada[11:16]} del {preparada[8:10]}/{preparada[5:7]}. "
+                               "Si no la publicás en 24 horas, se archiva sola.")
                 st.write(str(evento.get("resumen_actual") or ""))
                 propias = fuentes.get(str(evento["id"]), [])
                 if propias:
@@ -1128,7 +1182,7 @@ def _titulares_existentes() -> set[str]:
 
 CAMPOS_CARGA = ("titular", "resumen", "alcance", "paises", "sectores", "importancia", "fecha_hecho", "tipo_fuente",
                 "fuente_nombre", "fuente_titulo", "fuente_url", "nota_fuente", "nota_interna", "activos_tickers",
-                "activos_justificacion", "activos_tipo", "activos_relevancia", "por_que_importa")
+                "activos_justificacion", "activos_tipo", "activos_relevancia", "por_que_importa", "preparado_en")
 
 
 def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[list[dict], str | None]:
@@ -1186,19 +1240,34 @@ API_COMMITS_PREPARADAS = ("https://api.github.com/repos/emilianopereirag7/Napo-A
 RAW_PREPARADAS = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/{sha}/noticias_preparadas.json"
 
 
+def hora_preparada(texto: str) -> str:
+    """«07/12/2026 13:40 (hora Argentina)» → «2026-12-07T13:40:00-03:00» (vacío si no se entiende)."""
+    from datetime import datetime
+    m = re.search(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}):(\d{2})", str(texto or ""))
+    if not m:
+        return ""
+    d, mes, a, h, mi = (int(x) for x in m.groups())
+    try:
+        return datetime(a, mes, d, h, mi).strftime("%Y-%m-%dT%H:%M:00-03:00")
+    except ValueError:
+        return ""
+
+
 def juntar_tandas(tandas: list[dict]) -> dict:
-    """Une varias tandas de noticias preparadas (la más nueva primero) sin repetir titulares."""
+    """Une varias tandas de noticias preparadas (la más nueva primero) sin repetir titulares.
+    Cada noticia lleva `preparado_en` (la hora de su tanda) para ordenarla en el sitio por cuándo pasó."""
     vistas, noticias, horas = set(), [], []
     for t in tandas:
         if not isinstance(t, dict):
             continue
         if t.get("preparado"):
             horas.append(str(t["preparado"]).replace(" (hora Argentina)", ""))
+        cuando = hora_preparada(t.get("preparado"))
         for n in t.get("noticias") or []:
             clave = str((n or {}).get("titular", "")).strip().casefold()
             if clave and clave not in vistas:
                 vistas.add(clave)
-                noticias.append(n)
+                noticias.append({**n, "preparado_en": n.get("preparado_en") or cuando} if cuando else n)
     return {"preparado": " · ".join(horas[:6]) + (" (hora Argentina)" if horas else ""), "noticias": noticias}
 
 

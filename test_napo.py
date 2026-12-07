@@ -1667,3 +1667,52 @@ def test_traer_todas_las_tandas_del_dia(monkeypatch):
     monkeypatch.setattr(A.requests, "get", falso)
     ok, texto, cuando = A.traer_preparadas_del_dia()
     assert ok and [n["titular"] for n in json.loads(texto)] == ["B", "A", "C"] and "13:40 · 07/12/2026 09:41" in cuando
+
+
+def test_orden_por_hora_preparada_y_marca():
+    from napo_actualidad import ordenar_eventos
+    from napo_actualidad_admin import hora_preparada, juntar_tandas
+    from napo_actualidad_datos import extraer_preparada
+    assert hora_preparada("07/12/2026 09:41 (hora Argentina)") == "2026-12-07T09:41:00-03:00"
+    j = juntar_tandas([{"preparado": "07/12/2026 13:40 (hora Argentina)", "noticias": [{"titular": "B"}]}])
+    assert j["noticias"][0]["preparado_en"] == "2026-12-07T13:40:00-03:00"
+    assert extraer_preparada("[Por qué importa] x\n[Preparada] 2026-12-07T09:41:00-03:00") == "2026-12-07T09:41:00-03:00"
+    # la de la mañana se publicó a la tarde (updated_at más nuevo) pero queda abajo de la de la tarde
+    manana = {"title": "M", "sort_at": "2026-12-07T09:41:00-03:00", "updated_at": "2026-12-07T19:00:00-03:00"}
+    tarde = {"title": "T", "sort_at": "2026-12-07T17:40:00-03:00", "updated_at": "2026-12-07T18:00:00-03:00"}
+    assert [e["title"] for e in ordenar_eventos([manana, tarde])] == ["T", "M"]
+
+
+def test_payload_lleva_marca_preparada():
+    from napo_actualidad_integracion import armar_payload_macro
+    datos = {"titular": "El BCRA compró reservas en el mercado de cambios", "resumen": "El Banco Central compró US$ 100 millones. " * 2,
+             "alcance": "pais", "paises": "Argentina", "fuente_nombre": "Banco Central de la República Argentina", "fuente_titulo": "Informe",
+             "fuente_url": "https://www.bcra.gob.ar/x", "tipo_fuente": "primaria", "estado": "reportada",
+             "preparado_en": "2026-12-07T09:41:00-03:00"}
+    payload, errores = armar_payload_macro(datos)
+    assert not errores and "[Preparada] 2026-12-07T09:41:00-03:00" in payload["p_evento"]["notas_editoriales_internas"]
+
+
+def test_importar_preparadas_auto(monkeypatch):
+    import json
+
+    import napo_actualidad_admin as A
+    noticias = [{"titular": "Nueva noticia del día sobre el BCRA y las reservas", "preparado_en": "2026-12-07T09:41:00-03:00"},
+                {"titular": "Ya cargada"}]
+    guardadas, archivadas = [], []
+    monkeypatch.setattr(A, "_credenciales", lambda: ("u", "k"))
+    monkeypatch.setattr(A, "traer_preparadas_del_dia", lambda horas=24: (True, json.dumps(noticias), "x"))
+    monkeypatch.setattr(A, "leer_carga_multiple", lambda t, e: ([{"datos": n, "errores": []} for n in json.loads(t)], None))
+    monkeypatch.setattr(A, "_titulares_existentes", lambda: {"ya cargada"})
+    monkeypatch.setattr(A, "guardar_borrador_macro", lambda d: (guardadas.append(d["titular"]) or True, "ok"))
+    eventos = [{"id": "v", "publicable": False, "notas_editoriales_internas": "[Preparada] 2020-01-01T09:00:00-03:00"},
+               {"id": "p", "publicable": False, "publicado_en": "2026-12-01", "notas_editoriales_internas": "[Preparada] 2020-01-01T09:00:00-03:00"},
+               {"id": "m", "publicable": False, "notas_editoriales_internas": "sin marca"}]
+
+    class Lista:
+        def __call__(self): return True, eventos
+        def clear(self): pass
+    monkeypatch.setattr(A, "listar_eventos_admin", Lista())
+    monkeypatch.setattr(A, "archivar_evento", lambda i, a=True: (archivadas.append(i) or True, "ok"))
+    assert A.importar_preparadas_auto() == (1, 1)
+    assert guardadas == ["Nueva noticia del día sobre el BCRA y las reservas"] and archivadas == ["v"]

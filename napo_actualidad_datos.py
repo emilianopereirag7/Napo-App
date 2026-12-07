@@ -245,6 +245,7 @@ def normalizar_registros(
             "created_at": fila.get("publicado_en") or fila.get("creado_en"),
             "event_date": fila.get("fecha_acontecimiento"),
             "updated_at": fila.get("actualizado_en") or fila.get("creado_en"),
+            "sort_at": extraer_preparada(fila.get("notas_editoriales_internas")) or fila.get("creado_en"),
             "sources": fuentes_evento.get(evento_id, []),
             "updates": updates,
             "image_url": fila.get("imagen_url") or None,
@@ -280,6 +281,18 @@ def _por_que(nota) -> str:
         return extraer_por_que(nota)
     except Exception:
         return ""
+
+
+MARCA_PREPARADA = "[Preparada]"
+
+
+def extraer_preparada(nota: Any) -> str:
+    """Hora (ISO) en que la búsqueda automática preparó la noticia: ordena el sitio por cuándo pasó, no por cuándo
+    se publicó (si se publican tarde las de la mañana, quedan abajo de las de la tarde)."""
+    for linea in str(nota or "").splitlines():
+        if linea.startswith(MARCA_PREPARADA):
+            return linea[len(MARCA_PREPARADA):].strip()[:40]
+    return ""
 
 
 def extraer_titulo_portada(nota: Any) -> str:

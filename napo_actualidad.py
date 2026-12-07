@@ -229,9 +229,15 @@ def _parse_fecha(valor: str | None) -> datetime:
         return datetime.min.replace(tzinfo=timezone.utc)
 
 
+def momento(e: dict) -> datetime:
+    """Cuándo pasó la noticia (hora en que se preparó o se cargó), para ordenar: publicarla tarde no la sube arriba.
+    Si no hay ese dato, su última actualización."""
+    return _parse_fecha(e.get("sort_at") or e.get("updated_at"))
+
+
 def ordenar_eventos(eventos: list[dict]) -> list[dict]:
-    """Ordena acontecimientos por su última actualización, del más nuevo al más viejo."""
-    return sorted(eventos or [], key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
+    """Ordena acontecimientos por cuándo pasaron, del más nuevo al más viejo."""
+    return sorted(eventos or [], key=momento, reverse=True)
 
 
 def _norm(texto) -> str:
@@ -1243,7 +1249,7 @@ def noticias_para_noticiero(eventos: list[dict], maximo: int = 5, ahora: datetim
 
     Devuelve (lista, son_de_hoy)."""
     reales = [e for e in eventos if not e.get("is_demo") and e.get("title")]
-    ordenadas = sorted(reales, key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True)
+    ordenadas = sorted(reales, key=momento, reverse=True)
     dia, _, es_hoy = dia_vigente(reales, ahora)
     del_dia = [e for e in ordenadas if dia_de_la_noticia(e) == dia]
     return del_dia[:maximo], es_hoy
@@ -1339,7 +1345,7 @@ def noticias_de_la_semana(eventos: list[dict], maximo: int = 5, ahora: datetime 
     hoy = ahora.date()
     reales = [e for e in eventos if not e.get("is_demo") and e.get("title")]
     semana = [e for e in reales if dia_de_la_noticia(e) and 0 <= (hoy - dia_de_la_noticia(e)).days < 7]
-    return ordenar_por_importancia(sorted(semana, key=lambda e: _parse_fecha(e.get("updated_at")), reverse=True))[:maximo]
+    return ordenar_por_importancia(sorted(semana, key=momento, reverse=True))[:maximo]
 
 
 def texto_semana(noticias: list[dict]) -> str:
