@@ -1271,21 +1271,61 @@ def juntar_tandas(tandas: list[dict]) -> dict:
     return {"preparado": " · ".join(horas[:6]) + (" (hora Argentina)" if horas else ""), "noticias": noticias}
 
 
+ATOM_PREPARADAS = "https://github.com/emilianopereirag7/Napo-App/commits/noticias.atom"
+
+
+def shas_de_atom(xml: str, desde) -> list[str]:
+    """Commits «Noticias preparadas …» del feed Atom de la rama noticias, posteriores a `desde` (más nuevo primero)."""
+    from datetime import datetime
+    shas = []
+    for entrada in re.findall(r"<entry>(.*?)</entry>", xml or "", flags=re.S):
+        sha = re.search(r"Commit/([0-9a-f]{40})", entrada)
+        titulo = re.search(r"<title>\s*(.*?)\s*</title>", entrada, flags=re.S)
+        cuando = re.search(r"<updated>([^<]+)</updated>", entrada)
+        if not (sha and titulo and cuando) or not titulo.group(1).startswith("Noticias preparadas"):
+            continue
+        try:
+            if datetime.fromisoformat(cuando.group(1).replace("Z", "+00:00")) < desde:
+                continue
+        except ValueError:
+            continue
+        shas.append(sha.group(1))
+    return shas
+
+
+def _shas_del_dia(horas: int) -> list[str]:
+    """SHAs de las tandas de las últimas `horas`. Primero el feed Atom (no tiene el límite de la API, que en
+    Streamlit Cloud se agota porque muchas apps comparten la misma IP); si falla, la API."""
+    from datetime import datetime, timedelta, timezone
+    desde = datetime.now(timezone.utc) - timedelta(hours=horas)
+    try:
+        r = requests.get(ATOM_PREPARADAS, timeout=15, headers={"Accept": "application/atom+xml"})
+        if r.status_code == 200:
+            shas = shas_de_atom(r.text, desde)
+            if shas:
+                return shas
+    except requests.RequestException:
+        pass
+    try:
+        r = requests.get(API_COMMITS_PREPARADAS.format(desde=desde.strftime("%Y-%m-%dT%H:%M:%SZ")), timeout=15,
+                         headers={"Accept": "application/vnd.github+json"})
+        commits = r.json() if r.status_code == 200 else []
+        return [c.get("sha", "") for c in commits if isinstance(c, dict) and c.get("sha")]
+    except (requests.RequestException, ValueError):
+        return []
+
+
 def traer_preparadas_del_dia(horas: int = 24) -> tuple[bool, str, str]:
     """Todas las tandas de las últimas `horas` (cada búsqueda reemplaza el archivo: sin esto, la del mediodía pisaba
     la de la mañana). Usa la API pública de GitHub; si falla, la última tanda sola."""
     import json
-    from datetime import datetime, timedelta, timezone
-    desde = (datetime.now(timezone.utc) - timedelta(hours=horas)).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
-        resp = requests.get(API_COMMITS_PREPARADAS.format(desde=desde), timeout=15,
-                            headers={"Accept": "application/vnd.github+json"})
-        commits = resp.json() if resp.status_code == 200 else None
-        if not isinstance(commits, list) or not commits:
+        shas = _shas_del_dia(horas)
+        if not shas:
             return traer_preparadas()
         tandas = []
-        for c in commits:  # la API los da del más nuevo al más viejo
-            r = requests.get(RAW_PREPARADAS.format(sha=c.get("sha", "")), timeout=15)
+        for sha in shas[:10]:  # del más nuevo al más viejo
+            r = requests.get(RAW_PREPARADAS.format(sha=sha), timeout=15)
             if r.status_code == 200:
                 try:
                     tandas.append(json.loads(r.text))

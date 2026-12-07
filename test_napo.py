@@ -1661,6 +1661,8 @@ def test_traer_todas_las_tandas_del_dia(monkeypatch):
         def json(s): return s._d
 
     def falso(url, **kw):
+        if url.endswith(".atom"):
+            return R(404, {})
         if "api.github.com" in url:
             return R(200, [{"sha": "bbb"}, {"sha": "aaa"}])
         return R(200, tandas[url.split("/")[-2]])
@@ -1733,3 +1735,15 @@ def test_termometro():
     h = termometro_html(pd.DataFrame({"Variación (%)": [1, 2, 3, -1]}))
     assert "Mayoría de subas" in h and "Suben 3" in h and "Bajan 1" in h
     assert termometro_html(pd.DataFrame()) == ""
+
+
+def test_shas_de_atom():
+    from datetime import datetime, timezone
+
+    from napo_actualidad_admin import shas_de_atom
+    xml = ("<feed><entry><id>tag:github.com,2008:Grit::Commit/" + "a" * 40 + "</id><title>\n Noticias preparadas 07/12 17:40\n</title>"
+           "<updated>2026-12-07T20:41:12Z</updated></entry>"
+           "<entry><id>tag:github.com,2008:Grit::Commit/" + "b" * 40 + "</id><title>Merge main</title><updated>2026-12-07T20:00:00Z</updated></entry>"
+           "<entry><id>tag:github.com,2008:Grit::Commit/" + "c" * 40 + "</id><title>Noticias preparadas 04/12</title>"
+           "<updated>2026-12-04T20:00:00Z</updated></entry></feed>")
+    assert shas_de_atom(xml, datetime(2026, 12, 6, tzinfo=timezone.utc)) == ["a" * 40]
