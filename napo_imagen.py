@@ -155,6 +155,49 @@ def imagen_lista(titulo: str, filas: list, cuando: datetime, aclaracion: str = "
     return salida.getvalue()
 
 
+def imagen_ficha(ticker: str, nombre: str, precio: float, variaciones: list, serie: list, cuando: datetime,
+                 detalle: str = "") -> bytes:
+    """Ficha de un activo para historias: precio, variaciones [(«Hoy», %)…] y un gráfico de línea del período."""
+    titulo = nombre if nombre.upper() == ticker.upper() else f"{nombre}"
+    img, d, m, y = _lienzo(titulo, cuando)
+    d.text((m, y - 18), limpiar(f"{ticker}{' · ' + detalle if detalle else ''}"), font=_fuente("Inter-Bold.otf", 34),
+           fill=(220, 226, 255))
+    y += 50
+    precio_txt = f"$ {precio:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    d.text((m, y), precio_txt, font=_fuente("InterDisplay-ExtraBold.otf", 96), fill="white")
+    y += 130
+    # tarjetas de variación
+    ancho_t = (ANCHO - 2 * m - 24 * (len(variaciones) - 1)) // max(len(variaciones), 1)
+    for i, (etiqueta, v) in enumerate(variaciones):
+        x = m + i * (ancho_t + 24)
+        d.rounded_rectangle((x, y, x + ancho_t, y + 150), radius=28, fill=(255, 255, 255))
+        d.text((x + 28, y + 30), limpiar(etiqueta).upper(), font=_fuente("Inter-Bold.otf", 28), fill=AZUL)
+        color = (22, 163, 74) if v >= 0 else (220, 38, 38)
+        d.text((x + 28, y + 76), f"{'+' if v >= 0 else '−'}{abs(v):.1f}%".replace(".", ","),
+               font=_fuente("InterDisplay-ExtraBold.otf", 50), fill=color)
+    y += 190
+    # gráfico de línea
+    puntos = [float(v) for v in serie if v == v][-260:]
+    if len(puntos) >= 2:
+        x0, x1, y0, y1 = m, ANCHO - m, y, min(y + 560, ALTO - 330)
+        d.rounded_rectangle((x0, y0, x1, y1), radius=32, fill=(255, 255, 255, 230))
+        bajo, alto = min(puntos), max(puntos)
+        rango = (alto - bajo) or 1
+        px = [x0 + 30 + i * (x1 - x0 - 60) / (len(puntos) - 1) for i in range(len(puntos))]
+        py = [y1 - 40 - (p_ - bajo) / rango * (y1 - y0 - 80) for p_ in puntos]
+        color = (22, 163, 74) if puntos[-1] >= puntos[0] else (220, 38, 38)
+        capa = Image.new("RGBA", img.size, (0, 0, 0, 0))  # relleno suave en otra capa (dibujar directo lo deja opaco)
+        ImageDraw.Draw(capa).polygon(list(zip(px, py)) + [(px[-1], y1 - 30), (px[0], y1 - 30)], fill=(*color, 46))
+        img.alpha_composite(capa)
+        d = ImageDraw.Draw(img)
+        d.line(list(zip(px, py)), fill=color, width=6, joint="curve")
+        d.ellipse((px[-1] - 12, py[-1] - 12, px[-1] + 12, py[-1] + 12), fill=color)
+    _pie(d)
+    salida = io.BytesIO()
+    img.convert("RGB").save(salida, format="PNG", optimize=True)
+    return salida.getvalue()
+
+
 def _png_cacheado(titulo: str, frases: tuple, dia: str) -> bytes:
     import streamlit as st
 

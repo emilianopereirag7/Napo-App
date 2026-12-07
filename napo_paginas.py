@@ -338,6 +338,24 @@ def tab_explorador(precios, reportes, dolares=None):
                         pass
                 st.caption("Mandá la ficha con el precio y la historia del activo.")
                 st.markdown(compartir_html(texto, f"s=explorador&a={ticker_sel}"), unsafe_allow_html=True)
+                if resumen is not None:
+                    try:
+                        from datetime import datetime as _dt
+
+                        from napo_imagen import _cb_imagen, imagen_ficha
+                        cierres = df_activo["Close"].dropna()
+
+                        def _var_dias(dias):
+                            previo = cierres[cierres.index <= cierres.index.max() - pd.Timedelta(days=dias)]
+                            return (float(cierres.iloc[-1]) / float(previo.iloc[-1]) - 1) * 100 if len(previo) else None
+                        variaciones = [("Hoy" if not _es_finde() else "Últ. rueda", float(resumen["var"]))]
+                        variaciones += [(n, v) for n, v in (("Mes", _var_dias(30)), ("Año", _var_dias(365))) if v is not None]
+                        png = imagen_ficha(ticker_sel, info["nombre"], float(resumen["ultimo"]), variaciones,
+                                           list(cierres.iloc[-260:]), _dt.now(TZ_ARG), f"{info['tipo']} · {info['sector']}")
+                        st.download_button("📸 Imagen para historias", png, file_name=f"lepo-{ticker_sel}.png", mime="image/png",
+                                           key="img_ficha", on_click=_cb_imagen, args=("ficha",), use_container_width=True)
+                    except Exception:
+                        pass
     noticias = noticias_del_activo(ticker_sel)
     st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
     if noticias:
