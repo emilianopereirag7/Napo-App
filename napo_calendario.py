@@ -139,6 +139,13 @@ def feriados_proximos(dias: int = 60) -> list[dict]:
     return [f for f in (almacen["feriados"] or []) if desde <= f["fecha"] <= hasta]
 
 
+def es_feriado_nacional(dia: date) -> bool:
+    """True si ese día es feriado nacional (mercado cerrado). Los «puente» y «no laborable» no cuentan: suele haber
+    rueda (pasó el 7/12/2026). Sin datos todavía (se buscan en segundo plano), devuelve False."""
+    feriados_proximos(1)  # dispara la búsqueda si hace falta
+    return any(f["fecha"] == dia and f["tipo"] == "Feriado nacional" for f in (_almacen()["feriados"] or []))
+
+
 def resultados_proximos(tickers: list[str], dias: int = 60) -> dict[str, date]:
     """Próximas fechas de resultados de esos tickers. Lo que falta se busca en segundo plano."""
     almacen = _almacen()

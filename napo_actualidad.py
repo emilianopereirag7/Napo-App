@@ -431,15 +431,28 @@ def es_de_hoy(evento: dict) -> bool:
 DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
 
+def motivo_cierre(ahora: datetime | None = None) -> str:
+    """«Fin de semana» o «Feriado», para los avisos de mercado cerrado."""
+    return "Fin de semana" if (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG).weekday() >= 5 else "Feriado"
+
+
 def dia_vigente(eventos: list[dict], ahora: datetime | None = None) -> tuple:
     """El día cuyas noticias se muestran como «las del día»: (fecha, título, es_hoy).
 
-    De lunes a viernes, siempre hoy. Sábado y domingo (mercados cerrados), si no hay noticias de hoy, el último día
+    De lunes a viernes, siempre hoy. Sábado, domingo y feriados nacionales (mercados cerrados), si no hay noticias de hoy, el último día
     con noticias de los 3 anteriores (normalmente el viernes): así el sitio no queda vacío el fin de semana.
     """
     hoy = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG).date()
-    if hoy.weekday() < 5 or any(dia_de_la_noticia(e) == hoy for e in eventos):
+    if any(dia_de_la_noticia(e) == hoy for e in eventos):
         return hoy, "Hoy", True
+    if hoy.weekday() < 5:
+        try:  # un feriado nacional de semana se trata como el fin de semana (mercado cerrado)
+            from napo_calendario import es_feriado_nacional
+            feriado = es_feriado_nacional(hoy)
+        except Exception:
+            feriado = False
+        if not feriado:
+            return hoy, "Hoy", True
     dias = sorted({d for d in (dia_de_la_noticia(e) for e in eventos) if d and 0 < (hoy - d).days <= 3}, reverse=True)
     if not dias:
         return hoy, "Hoy", True
@@ -831,7 +844,7 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     hoy = [e for e in filtrados if dia_de_la_noticia(e) == dia] if not es_demo else filtrados
     anteriores = [e for e in filtrados if e not in hoy]
     if not es_hoy:
-        st.caption("🗓️ Fin de semana: los mercados están cerrados. Estas son las noticias del último día hábil.")
+        st.caption(f"🗓️ {motivo_cierre()}: los mercados están cerrados. Estas son las noticias del último día hábil.")
     if hoy:
         st.markdown(f'<div class="napo-dia-t">{titulo_dia} <span>{_plural(len(hoy), "noticia", "noticias")}</span></div>',
                     unsafe_allow_html=True)
@@ -1257,7 +1270,8 @@ def texto_noticiero(noticias: list[dict], de_hoy: bool) -> str:
     else:
         d = dia_de_la_noticia(noticias[0])
         cuando = f"del {DIAS_SEMANA[d.weekday()]}" if d else "del último día hábil"
-        intro = f"Hola. Es fin de semana y los mercados están cerrados. Estas son las noticias {cuando} en Lepo."
+        es = "fin de semana" if motivo_cierre() == "Fin de semana" else "feriado"
+        intro = f"Hola. Es {es} y los mercados están cerrados. Estas son las noticias {cuando} en Lepo."
     partes = [intro]
     for i, e in enumerate(noticias):
         resumen = _oraciones_hasta(e.get("summary", ""), 420)

@@ -1622,3 +1622,18 @@ def test_borradores_ya_publicados():
     borr = [{"id": 1, "titular": "El BCRA compró US$ 200 millones"}, {"id": 2, "titular": "YPF anunció inversiones"}]
     pub = [{"id": 9, "titular": "El  BCRA compró US$ 200 millones."}]
     assert ya_publicadas(borr, pub) == {"1"}
+
+
+def test_feriado_como_fin_de_semana(monkeypatch):
+    from datetime import date, datetime
+
+    import napo_calendario
+    from napo_actualidad import TZ_ARG, dia_vigente
+    monkeypatch.setattr(napo_calendario, "feriados_proximos", lambda dias=60: [])
+    napo_calendario._almacen()["feriados"] = [{"fecha": date(2026, 12, 8), "nombre": "Inmaculada Concepción", "tipo": "Feriado nacional"},
+                                              {"fecha": date(2026, 12, 7), "nombre": "Puente", "tipo": "Feriado puente"}]
+    ev = [{"title": "x", "event_date": "2026-12-07T15:00:00-03:00", "updated_at": "2026-12-07T15:00:00-03:00"}]
+    d, titulo, es_hoy = dia_vigente(ev, datetime(2026, 12, 8, 10, tzinfo=TZ_ARG))
+    assert d == date(2026, 12, 7) and not es_hoy and "lunes" in titulo.lower()
+    assert dia_vigente([], datetime(2026, 12, 7, 10, tzinfo=TZ_ARG))[2]  # el puente tuvo rueda: «Hoy»
+    napo_calendario._almacen()["feriados"] = None
