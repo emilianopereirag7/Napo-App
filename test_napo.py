@@ -1896,3 +1896,35 @@ def test_descarga_suma_nueva_york_de_cedears_incompletos(monkeypatch):
     monkeypatch.setattr(D, "_CEDEARS", {"AAPL.BA", "MA.BA"})
     r = D._sumar_nueva_york(base)
     assert vistos == [["MA"]] and "MA" in r.columns.get_level_values(0)
+
+
+def test_material_para_redes():
+    import re
+
+    from napo_paginas import pregunta_de_hoy
+    from napo_redes import guion_corto, texto_noticia, texto_posteo, texto_pregunta
+    frases = [("Dólar", "El MEP cerró en $1.510"), ("Bolsa", "El Merval subió 1,2%"), ("Riesgo", "Riesgo país 620 puntos"),
+              ("Noticia", "El BCRA bajó la tasa")]
+    g = guion_corto(frases)
+    assert g.startswith("El mercado hoy, en 20 segundos.") and "Merval" in g and "BCRA" not in g
+    assert "#dolar" in texto_posteo(frases, "instagram") and "utm_source=x" in texto_posteo(frases, "x")
+    assert guion_corto([]) == "" and texto_posteo([]) == ""
+    n = texto_noticia({"id": "e1", "title": "Titular", "summary": "Resumen.", "why": "Importa.",
+                       "sources": [{"name": "Reuters"}]}, "x")
+    assert "Fuente: Reuters" in n and "?n=e1" in n and "No constituye" in n
+    for t in (g, texto_posteo(frases), n):  # nunca recomienda
+        assert not re.search(r"\b(compr[aá]|vend[eé]|alcista|bajista)\b", t, re.I)
+    guion, resp = texto_pregunta(pregunta_de_hoy()[1])
+    assert guion.startswith("¿Sabías…?") and resp.startswith("Respuesta:")
+
+
+def test_cocina_para_redes_abre():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=90)
+    at.secrets["COCINA_CLAVE"] = "clave-de-test"
+    at.query_params["cocina"] = "1"
+    at.session_state["cocina_ok"] = True
+    at.session_state["cocina_seccion"] = "📣 Para redes"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Pasó hoy" in str(m.value) or "20 segundos" in str(m.value) for m in at.markdown)

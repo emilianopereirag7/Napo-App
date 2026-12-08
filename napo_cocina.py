@@ -44,7 +44,7 @@ CAMPOS_ACTUALIDAD = (
 CAMPOS_BORRADOR = CAMPOS_REPORTE + CAMPOS_ACTUALIDAD + (
     "rep_impacto", "rep_audio", "rep_crear_actualidad_al_publicar", "rep_ia_resultado",
 )
-SECCIONES = ["📝 Reportes", "🎬 Noticias en Shorts", "🗞️ Actualidad", "📊 Uso", "⚙️ Sistema"]
+SECCIONES = ["📝 Reportes", "🎬 Noticias en Shorts", "🗞️ Actualidad", "📣 Para redes", "📊 Uso", "⚙️ Sistema"]
 
 
 def clave_correcta(ingresada: str) -> bool:
@@ -1207,6 +1207,9 @@ def panel_operador():
         elif seccion == SECCIONES[2]:
             seccion_actualidad_admin()
         elif seccion == SECCIONES[3]:
+            from napo_redes import seccion_redes
+            seccion_redes()
+        elif seccion == SECCIONES[4]:
             _seccion_uso()
         else:
             _seccion_sistema()
