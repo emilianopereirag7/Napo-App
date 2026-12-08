@@ -1172,7 +1172,7 @@ def _seccion_sistema():
         st.warning("Sin configurar: faltan SUPABASE_URL y SUPABASE_KEY en los Secrets.")
     elif st.button("Probar conexión con las tablas", key="sis_probar"):
         for tabla in ("reportes", "eventos", "noticias_shorts"):
-            ok, resultado = basedatos.pedir(tabla, "GET", params={"select": "id", "limit": "1"})
+            ok, resultado = basedatos.pedir(tabla, "GET", params={"select": "id", "limit": "1"}, privada=True)
             if ok:
                 st.success(f"{tabla}: funciona")
             else:
