@@ -1812,6 +1812,7 @@ def test_meta_sin_nada_en_yahoo_y_con_data912(monkeypatch):
     assert list(r["Close"].round(2)) == [36000.0, 36600.0]  # 600 × 1440 / 24
     monkeypatch.setattr(D, "_ccl_diario", lambda: ccl)
     monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "META", "c": 37000, "v": 10})
+    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f: True)
     s = D._completar_estimado("META.BA", pd.DataFrame(), ext)
     assert float(s["Close"].iloc[-1]) == 37000.0 and D.FUENTE_HOY.get("META.BA") == "data912"
 
@@ -1823,3 +1824,19 @@ def test_prensa_datos_y_logo():
     from napo_imagen import logo_png
     png = logo_png(128)
     assert png[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_data912_solo_cuenta_como_de_hoy_con_rueda_abierta():
+    from datetime import datetime
+    from napo_config import TZ_ARG
+    from napo_datos import dato_de_hoy_data912
+    con_volumen, sin_volumen = {"c": 47420, "v": 1500}, {"c": 47420, "v": 0}
+    assert dato_de_hoy_data912(con_volumen, datetime(2026, 12, 9, 14, 0, tzinfo=TZ_ARG))      # miércoles, 14 h
+    assert not dato_de_hoy_data912(sin_volumen, datetime(2026, 12, 9, 14, 0, tzinfo=TZ_ARG))  # repite el cierre
+    assert not dato_de_hoy_data912(con_volumen, datetime(2026, 12, 9, 9, 30, tzinfo=TZ_ARG))  # antes de abrir
+    assert not dato_de_hoy_data912(con_volumen, datetime(2026, 12, 12, 14, 0, tzinfo=TZ_ARG))  # sábado
+
+
+def test_prensa_contacto_por_defecto():
+    import napo_paginas
+    assert napo_paginas.CONTACTO_PRENSA == "lepofinanzas@gmail.com"
