@@ -1878,3 +1878,21 @@ def test_por_que_no_pisa_otras_marcas():
     nueva = reemplazar_por_que(nota, "Mueve las tasas.")
     assert "[Preparada] 2026-12-08T10:00" in nueva and "[Título de portada] Corto" in nueva
     assert extraer_por_que(nueva) == "Mueve las tasas." and "Afecta al dólar" not in nueva
+
+
+def test_descarga_suma_nueva_york_de_cedears_incompletos(monkeypatch):
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    dias = pd.bdate_range(end=D.hoy_argentina(), periods=10)
+    base = pd.DataFrame([[1.0] * 4 + [1]] * 10, index=dias, columns=pd.MultiIndex.from_product([["AAPL.BA"], cols]))
+    vistos = []
+
+    def bajar(lote):
+        vistos.append(list(lote))
+        return pd.DataFrame([[500.0] * 4 + [1]] * 10, index=dias, columns=pd.MultiIndex.from_product([lote, cols]))
+    monkeypatch.setattr(D, "_bajar_lote", bajar)
+    monkeypatch.setattr(D, "_CEDEARS", {"AAPL.BA", "MA.BA"})
+    r = D._sumar_nueva_york(base)
+    assert vistos == [["MA"]] and "MA" in r.columns.get_level_values(0)

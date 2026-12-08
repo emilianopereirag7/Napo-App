@@ -215,7 +215,26 @@ def _descargar_precios():
         partes = [p for p in ejecutor.map(_bajar_lote, lotes) if p is not None]
     if not partes:
         raise ValueError("Yahoo Finance no devolvió datos")
-    return pd.concat(partes, axis=1) if len(partes) > 1 else partes[0]
+    datos = pd.concat(partes, axis=1) if len(partes) > 1 else partes[0]
+    return _sumar_nueva_york(datos)
+
+
+def _sumar_nueva_york(datos):
+    """CEDEARs que Yahoo trae incompletos: se baja también su acción en Nueva York (una descarga chica), así la tabla, el
+    mapa y la semana tienen el mes entero estimado y no solo el día de Data912."""
+    try:
+        pobres = [s_ for s_ in sorted(_CEDEARS) if serie_pobre(_serie_simple(datos, s_))]
+        faltan = [ny_de(s_) for s_ in pobres if _serie_simple(datos, ny_de(s_)).empty][:40]
+        if not faltan:
+            return datos
+        extra = _bajar_lote(faltan)
+        if extra is None or extra.empty:
+            return datos
+        if not isinstance(extra.columns, pd.MultiIndex):  # un solo símbolo: columnas simples
+            extra.columns = pd.MultiIndex.from_product([faltan[:1], extra.columns])
+        return pd.concat([datos, extra], axis=1)
+    except Exception:
+        return datos
 
 
 @st.cache_resource(show_spinner=False)
