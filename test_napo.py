@@ -1661,6 +1661,8 @@ def test_traer_todas_las_tandas_del_dia(monkeypatch):
         def json(s): return s._d
 
     def falso(url, **kw):
+        if url.endswith(".atom"):
+            return R(404, {})
         if "api.github.com" in url:
             return R(200, [{"sha": "bbb"}, {"sha": "aaa"}])
         return R(200, tandas[url.split("/")[-2]])
@@ -1733,3 +1735,91 @@ def test_termometro():
     h = termometro_html(pd.DataFrame({"Variación (%)": [1, 2, 3, -1]}))
     assert "Mayoría de subas" in h and "Suben 3" in h and "Bajan 1" in h
     assert termometro_html(pd.DataFrame()) == ""
+
+
+def test_shas_de_atom():
+    from datetime import datetime, timezone
+
+    from napo_actualidad_admin import shas_de_atom
+    xml = ("<feed><entry><id>tag:github.com,2008:Grit::Commit/" + "a" * 40 + "</id><title>\n Noticias preparadas 07/12 17:40\n</title>"
+           "<updated>2026-12-07T20:41:12Z</updated></entry>"
+           "<entry><id>tag:github.com,2008:Grit::Commit/" + "b" * 40 + "</id><title>Merge main</title><updated>2026-12-07T20:00:00Z</updated></entry>"
+           "<entry><id>tag:github.com,2008:Grit::Commit/" + "c" * 40 + "</id><title>Noticias preparadas 04/12</title>"
+           "<updated>2026-12-04T20:00:00Z</updated></entry></feed>")
+    assert shas_de_atom(xml, datetime(2026, 12, 6, tzinfo=timezone.utc)) == ["a" * 40]
+
+
+def test_simbolo_de_respaldo_meta():
+    import numpy as np
+    import pandas as pd
+
+    from napo_datos import serie_activo
+    idx_viejo = pd.date_range("2026-11-01", periods=10, freq="B")
+    idx_nuevo = pd.date_range("2026-11-10", periods=15, freq="B")
+    cols = {}
+    for sim, idx in (("META.BA", idx_viejo), ("FB.BA", idx_nuevo)):
+        for campo in ("Open", "High", "Low", "Close", "Volume"):
+            cols[(sim, campo)] = pd.Series(np.arange(len(idx), dtype=float) + 1, index=idx)
+    datos = pd.DataFrame(cols)
+    s = serie_activo(datos, "META.BA")
+    assert s.index.max() == idx_nuevo.max()  # META.BA quedó atrasado: usa FB.BA
+    assert serie_activo(datos, "FB.BA").index.max() == idx_nuevo.max()
+
+
+def test_poner_hora_reemplaza_la_marca():
+    from napo_actualidad_admin import poner_hora
+    from napo_actualidad_datos import extraer_preparada
+    nota = poner_hora("[Por qué importa] x\n[Preparada] 2026-12-07T09:41:00-03:00", "2026-12-07T18:05-03:00")
+    assert nota.count("[Preparada]") == 1 and extraer_preparada(nota) == "2026-12-07T18:05-03:00"
+    assert "[Por qué importa] x" in nota
+
+
+def test_estimar_cedear_con_nueva_york():
+    import pandas as pd
+
+    from napo_datos import estimar_con_nueva_york
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    dias_local = pd.to_datetime(["2026-12-01", "2026-12-02"])
+    dias_ext = pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"])
+    local = pd.DataFrame([[1000.0] * 4 + [5], [1000.0] * 4 + [5]], index=dias_local, columns=cols)
+    ext = pd.DataFrame([[20.0] * 4 + [9], [20.0] * 4 + [9], [22.0] * 4 + [9], [22.0] * 4 + [9]], index=dias_ext, columns=cols)
+    ccl = pd.Series([1200.0, 1200.0, 1320.0], index=pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-03"]))
+    r = estimar_con_nueva_york(local, ext, ccl)
+    # ratio = 20 × 1200 / 1000 = 24; 3/12: 22 × 1320 / 24 = 1210; 4/12 usa el CCL del 3/12
+    assert list(r["Close"].round(2)) == [1000.0, 1000.0, 1210.0, 1210.0]
+    assert estimar_con_nueva_york(local, ext.iloc[:2], ccl).equals(local)
+
+
+def test_reportes_ordenados_por_hora_de_la_noticia(monkeypatch):
+    import napo_paginas as P
+    monkeypatch.setattr(P, "_eventos_publicados", lambda: [
+        {"title": "Noticia de la mañana", "sort_at": "2026-12-07T09:41:00-03:00"},
+        {"title": "Noticia de la tarde", "sort_at": "2026-12-07T17:40:00-03:00"}])
+    reps = [{"titular": "Noticia de la mañana", "creado": "2026-12-07T21:00:00+00:00"},   # publicada tarde
+            {"titular": "Noticia de la tarde", "creado": "2026-12-07T20:45:00+00:00"},
+            {"titular": "Reporte suelto", "creado": "2026-12-07T15:00:00+00:00"}]
+    assert [r["titular"] for r in P.ordenar_reportes(reps)] == ["Noticia de la tarde", "Reporte suelto", "Noticia de la mañana"]
+
+
+def test_meta_sin_nada_en_yahoo_y_con_data912(monkeypatch):
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    ext = pd.DataFrame([[600.0] * 4 + [1], [610.0] * 4 + [1]], index=pd.to_datetime(["2026-12-03", "2026-12-04"]), columns=cols)
+    ccl = pd.Series([1440.0], index=pd.to_datetime(["2026-12-03"]))
+    r = D.estimar_con_nueva_york(pd.DataFrame(), ext, ccl, ratio_fijo=24.0)
+    assert list(r["Close"].round(2)) == [36000.0, 36600.0]  # 600 × 1440 / 24
+    monkeypatch.setattr(D, "_ccl_diario", lambda: ccl)
+    monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "META", "c": 37000, "v": 10})
+    s = D._completar_estimado("META.BA", pd.DataFrame(), ext)
+    assert float(s["Close"].iloc[-1]) == 37000.0 and D.FUENTE_HOY.get("META.BA") == "data912"
+
+
+def test_prensa_datos_y_logo():
+    from napo_paginas import prensa_datos
+    datos = dict((t, n) for n, t in prensa_datos())
+    assert datos["acciones argentinas"] == "36" and datos["CEDEARs"] == "63"
+    from napo_imagen import logo_png
+    png = logo_png(128)
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"

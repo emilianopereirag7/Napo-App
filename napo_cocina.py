@@ -1009,11 +1009,37 @@ def _grafico_visitas(por_dia):
     st.altair_chart(grafico, use_container_width=True)
 
 
+def _diagnostico_precios():
+    """🩺 Qué fuentes responden para los CEDEARs con problemas (para saber por qué un precio no aparece)."""
+    import pandas as pd
+    from napo_config import RATIOS_CEDEAR, SIMBOLOS_ALTERNATIVOS, SIMBOLOS_ESTIMABLES
+    from napo_datos import _ccl_diario, _serie_simple, cargar_precios, precio_data912
+    with st.expander("🩺 Diagnóstico de precios (CEDEARs con problemas en Yahoo)"):
+        precios = cargar_precios()
+        for sim, ext in SIMBOLOS_ESTIMABLES.items():
+            st.markdown(f"**{sim.split('.')[0]}**")
+            filas = []
+            for s_ in [sim] + SIMBOLOS_ALTERNATIVOS.get(sim, []) + [ext]:
+                serie = _serie_simple(precios, s_)
+                filas.append(f"- Yahoo `{s_}`: " + (f"último dato {serie.index.max():%d/%m/%Y} · {serie['Close'].iloc[-1]:,.2f}"
+                                                    if not serie.empty else "❌ sin datos"))
+            vivo = precio_data912(sim.split(".")[0])
+            filas.append("- Data912 (BYMA): " + (f"✅ {float(vivo['c']):,.2f}" if vivo else "❌ no respondió o no tiene el ticker"))
+            ccl = _ccl_diario()
+            filas.append("- Dólar CCL: " + (f"✅ {float(ccl.iloc[-1]):,.2f} ({pd.Timestamp(ccl.index[-1]):%d/%m})"
+                                            if ccl is not None and len(ccl) else "❌ sin dato"))
+            filas.append(f"- Ratio de respaldo: {RATIOS_CEDEAR.get(sim, '—')} a 1")
+            st.markdown("\n".join(filas))
+        st.caption("Si Yahoo no trae el CEDEAR, el sitio usa Data912 para el precio de hoy y estima los días faltantes con "
+                   "Nueva York × CCL ÷ ratio. Pasale una captura de esto a Claude si algo sigue sin andar.")
+
+
 def _seccion_uso():
     filas = leer_eventos(30) if reportes_configurados() else None
     if filas is None:
         st.warning("No pude leer las mediciones. ¿Ya corriste supabase/migracion_v8.sql en Supabase?")
         return
+    _diagnostico_precios()
     r = resumir(filas)
     pct = lambda v: "s/d" if v is None else f"{v:.0f}%".replace(".", ",")
     kpi_grid([

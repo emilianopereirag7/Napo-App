@@ -259,6 +259,51 @@ def _precio_nueva_york(ticker: str, info: dict, resumen: dict, ccl_venta) -> dic
     return datos
 
 
+def _aviso_estimados(tickers: list[str]):
+    """Si algún precio que se muestra es estimado o viene de otra fuente (Yahoo no actualiza el CEDEAR), se dice claro."""
+    import pandas as pd
+    from napo_config import SIMBOLOS_ESTIMABLES
+    from napo_datos import FUENTE_HOY, precio_estimado_desde
+    for t in tickers:
+        sim = ACTIVOS.get(t, {}).get("yahoo", "")
+        desde = precio_estimado_desde(sim)
+        vivo = FUENTE_HOY.get(sim) == "data912"
+        partes = []
+        if vivo:
+            partes.append("el precio de hoy es el de BYMA (vía Data912)")
+        if desde is not None:
+            cuando = f"desde el {desde:%d/%m}" if not pd.isna(desde) else "en este período"
+            partes.append(f"los días que Yahoo Finance no trae ({cuando}) están **estimados** con la acción en Nueva York "
+                          f"({SIMBOLOS_ESTIMABLES.get(sim, '')}) × dólar CCL ÷ ratio y pueden diferir un poco del precio en la bolsa")
+        if partes:
+            st.caption(f"≈ {t}: " + "; ".join(partes) + ".")
+
+
+def momento_reporte(r: dict, horas: dict | None = None):
+    """Cuándo pasó lo que cuenta el reporte: si es el de una noticia, la hora de esa noticia (publicarla tarde no lo
+    hace «el último»); si no, cuándo se creó."""
+    from datetime import datetime as _dt, timezone as _tz
+    if horas is None:
+        horas = _horas_de_noticias()
+    from napo_reporte_noticia import _clave
+    return horas.get(_clave(r.get("titular"))) or parse_iso(r.get("creado")) or _dt.min.replace(tzinfo=_tz.utc)
+
+
+def _horas_de_noticias() -> dict:
+    from napo_actualidad import momento
+    from napo_reporte_noticia import _clave
+    try:
+        return {_clave(e.get("title")): momento(e) for e in _eventos_publicados() if e.get("title") and not e.get("is_demo")}
+    except Exception:
+        return {}
+
+
+def ordenar_reportes(reportes: list[dict]) -> list[dict]:
+    """Del más nuevo al más viejo según cuándo pasó (ver momento_reporte)."""
+    horas = _horas_de_noticias()
+    return sorted(reportes, key=lambda r: momento_reporte(r, horas), reverse=True)
+
+
 def tab_explorador(precios, reportes, dolares=None):
     """Solapa 1: radar de activos con ficha técnica y gráfico."""
     _titulo_pagina("Explorador de activos", "Elegí una empresa o ETF para ver su cotización, su gráfico y los reportes publicados.")
@@ -298,6 +343,7 @@ def tab_explorador(precios, reportes, dolares=None):
         ccl = float(ccl_venta) if moneda == "USD CCL" and ccl_venta else None
         exterior = _precio_nueva_york(ticker_sel, info, resumen, ccl_venta)
         st.markdown(ficha_cabecera_html(ticker_sel, info, resumen, ccl, link_oficial, exterior), unsafe_allow_html=True)
+    _aviso_estimados([ticker_sel])
     fecha_res = resultados_proximos([ticker_sel], dias=120).get(ticker_sel)
     if fecha_res:
         st.markdown(f'<div class="napo-tip">📅 <b>Próxima presentación de resultados: {html.escape(dia_corto(fecha_res))}</b> '
@@ -1042,6 +1088,8 @@ def guardar_lista_en_link():
                                    "napo_ult": _dt.now(_tz.utc).isoformat(timespec="seconds")}
     if ss.get("_tip_app_visto"):
         ss["_guardar_en_navegador"]["napo_tip_app"] = "1"
+    if ss.get("_cookies_ok"):
+        ss["_guardar_en_navegador"]["napo_cookies"] = "1"
     if ss.get("_datos_ahora"):  # MEP, Merval y riesgo país de esta visita, para «Desde tu última visita»
         ss["_guardar_en_navegador"]["napo_datos"] = ss["_datos_ahora"]
     if ss.get("_juego", {}).get("fecha"):  # racha y aciertos de «La pregunta del día»
@@ -1433,6 +1481,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
                 '<div class="napo-activos-grid">' + "".join(tarjeta_activo_html(f) for f in filas) + "</div>",
                 unsafe_allow_html=True,
             )
+            _aviso_estimados(vista)
             st.caption(
                 "Precios locales en ARS: Yahoo Finance (último dato diario disponible, puede tener demora). "
                 "USD CCL est. = precio en ARS dividido por el dólar CCL vendedor informado por DolarApi; "
@@ -1535,9 +1584,8 @@ def tab_reportes(reportes):
 
     # siempre del más nuevo al más viejo, y separados por día (como Actualidad)
     from datetime import datetime as _dt, timezone as _tz
-    def _creado(r):
-        return parse_iso(r.get("creado")) or _dt.min.replace(tzinfo=_tz.utc)
-    visibles = sorted(visibles, key=_creado, reverse=True)
+    visibles = ordenar_reportes(visibles)
+    _creado = momento_reporte
     hoy = _dt.now(TZ_ARG).date()
     de_hoy = [r for r in visibles if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == hoy]
     anteriores = [r for r in visibles if r not in de_hoy]
@@ -2104,6 +2152,22 @@ def _editor_inicio(orden: list[str], ocultas: set[str]):
         st.button("↺ Volver al orden original", key="ini_reset", on_click=_cb_restablecer_inicio)
 
 
+def _cb_cookies_ok():
+    st.session_state["_cookies_ok"] = True
+
+
+def aviso_cookies():
+    """Aviso corto de cookies hasta que la persona toca «Entendido» (cookie `napo_cookies`)."""
+    if st.session_state.get("_cookies_ok") or _cookie("napo_cookies") or st.session_state.get("cocina_ok"):
+        return
+    with st.container(key="aviso_cookies"):
+        c1, c2 = st.columns([5, 1], vertical_alignment="center")
+        c1.markdown('<div class="napo-cookies">🍪 Lepo usa cookies propias y anónimas para recordar tus preferencias y medir '
+                    'el uso. No pedimos datos personales. <a href="?s=privacidad&ref=lepo" target="_self">Más info</a></div>',
+                    unsafe_allow_html=True)
+        c2.button("Entendido", key="cookies_ok", on_click=_cb_cookies_ok, use_container_width=True)
+
+
 def tip_app_html() -> str:
     """Cómo tener Lepo como una app en el celular (sin tienda ni descargas)."""
     return ('<div class="napo-tip-app"><div class="tt">📲 Tené Lepo a un toque, como una app</div>'
@@ -2157,7 +2221,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     def noticias():
         st.markdown(titulo_app("📰 Lo más importante de la semana" if es_finde else "📰 Lo más importante de hoy"),
                     unsafe_allow_html=True)
-        render_ultimas_noticias(limite=3)
+        render_ultimas_noticias(limite=5)
 
     def apoyo():
         st.markdown(apoyo_html(), unsafe_allow_html=True)
@@ -2178,7 +2242,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     def reporte():
         if reportes:
             st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
-            render_reportes(reportes[:1], "inicio")
+            render_reportes(ordenar_reportes(reportes)[:1], "inicio")
 
     def agenda():
         _bloque_agenda(tickers_seguidos)
@@ -2414,7 +2478,54 @@ def _glosario_completo():
         unsafe_allow_html=True)
 
 
-SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal"]
+SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal", "Privacidad", "Prensa"]
+
+
+def prensa_datos() -> list[tuple[str, str]]:
+    """Cifras para notas de prensa, contadas desde la configuración (no se desactualizan)."""
+    from collections import Counter
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    tipos = Counter(v.get("tipo") for v in ACTIVOS.values())
+    return [
+        (str(tipos.get("Acción", 0)), "acciones argentinas"),
+        (str(tipos.get("CEDEAR", 0)), "CEDEARs"),
+        ("Gratis", "sin registro ni datos personales"),
+        (str(len(PREGUNTAS_DEL_DIA)), "preguntas para aprender jugando"),
+    ]
+
+
+@st.cache_data(show_spinner=False)
+def _logo_prensa() -> bytes:
+    from napo_imagen import logo_png
+    return logo_png(1024)
+
+
+def _ayuda_prensa():
+    from napo_contenido import PRENSA_AUTOR, PRENSA_ORIGEN, PRENSA_RESUMEN
+    e = html.escape
+    datos = "".join(f'<div class="napo-prensa-dato" role="listitem"><b>{e(n)}</b><span>{e(t)}</span></div>' for n, t in prensa_datos())
+    st.markdown(
+        f'<div class="napo-prensa"><div class="napo-seccion-t">Prensa</div>'
+        f'<p class="napo-prensa-lead">{e(PRENSA_RESUMEN)}</p>'
+        f'<div class="napo-prensa-datos" role="list">{datos}</div>'
+        f'<p>{e(PRENSA_ORIGEN)}</p><p>{e(PRENSA_AUTOR)}</p></div>',
+        unsafe_allow_html=True,
+    )
+    c1, c2 = st.columns(2)
+    with c1:
+        st.download_button("⬇️ Descargar el logo (PNG)", data=_logo_prensa(), file_name="lepo_logo.png", mime="image/png",
+                           key="prensa_logo", use_container_width=True,
+                           on_click=registrar, args=("prensa_logo",))
+    with c2:
+        texto = f"{PRENSA_RESUMEN}\n\n{PRENSA_ORIGEN}\n\n{PRENSA_AUTOR}\n\nlepofinanzas.com.ar"
+        st.download_button("📄 Descargar el texto", data=texto.encode("utf-8"), file_name="lepo_prensa.txt",
+                           mime="text/plain", key="prensa_txt", use_container_width=True)
+    contacto = secreto("PRENSA_CONTACTO", "").strip()
+    if contacto:
+        href = contacto if contacto.startswith(("https://", "mailto:")) else (f"mailto:{contacto}" if "@" in contacto else "")
+        if href:
+            st.markdown(boton_link_html("✉️ Contacto de prensa ↗", href), unsafe_allow_html=True)
+    st.markdown(redes_html("tarjeta"), unsafe_allow_html=True)
 
 
 def _html_metodologia() -> str:
@@ -2478,5 +2589,12 @@ def tab_ayuda(url_feedback: str = ""):
         st.markdown(apoyo_html(), unsafe_allow_html=True)
         if url_feedback:
             st.markdown(boton_link_html("💬 Contanos qué mejorarías ↗", url_feedback), unsafe_allow_html=True)
+    elif solapa == "Privacidad":
+        from napo_contenido import PRIVACIDAD
+        bloques = "".join(f'<div class="napo-priv-b"><b>{html.escape(t)}</b><p>{html.escape(x)}</p></div>' for t, x in PRIVACIDAD)
+        st.markdown(f'<div class="napo-priv"><div class="napo-seccion-t">Privacidad y cookies</div>{bloques}</div>',
+                    unsafe_allow_html=True)
+    elif solapa == "Prensa":
+        _ayuda_prensa()
     else:
         st.markdown(aviso_legal_html(DISCLAIMER_LARGO), unsafe_allow_html=True)
