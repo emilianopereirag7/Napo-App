@@ -565,8 +565,9 @@ def acceso_cocina():
     Solo aparece si la dirección termina en ?cocina=1 y todavía no hay sesión abierta,
     así los visitantes no ven nada de esto.
     """
-    if _pidio_cocina():
-        _sesion_por_llave()
+    # La llave (cookie firmada, 12 h) abre la sesión en cualquier página: al recargar, el link ya no trae
+    # ?cocina=1 (se pierde al navegar) y antes La Cocina «desaparecía». El formulario sí pide ?cocina=1.
+    _sesion_por_llave()
     if st.session_state.get("cocina_ok", False) or not _pidio_cocina():
         return
     with st.expander("🔧 Acceso de operador", expanded=True):
