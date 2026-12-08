@@ -2481,6 +2481,9 @@ def _glosario_completo():
 SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal", "Privacidad", "Prensa"]
 
 
+CONTACTO_PRENSA = "lepofinanzas@gmail.com"  # mail público de Lepo (dic-2026); el Secret PRENSA_CONTACTO lo reemplaza
+
+
 def prensa_datos() -> list[tuple[str, str]]:
     """Cifras para notas de prensa, contadas desde la configuración (no se desactualizan)."""
     from collections import Counter
@@ -2520,11 +2523,11 @@ def _ayuda_prensa():
         texto = f"{PRENSA_RESUMEN}\n\n{PRENSA_ORIGEN}\n\n{PRENSA_AUTOR}\n\nlepofinanzas.com.ar"
         st.download_button("📄 Descargar el texto", data=texto.encode("utf-8"), file_name="lepo_prensa.txt",
                            mime="text/plain", key="prensa_txt", use_container_width=True)
-    contacto = secreto("PRENSA_CONTACTO", "").strip()
+    contacto = secreto("PRENSA_CONTACTO", CONTACTO_PRENSA).strip()
     if contacto:
         href = contacto if contacto.startswith(("https://", "mailto:")) else (f"mailto:{contacto}" if "@" in contacto else "")
         if href:
-            st.markdown(boton_link_html("✉️ Contacto de prensa ↗", href), unsafe_allow_html=True)
+            st.markdown(boton_link_html(f"✉️ Escribinos: {contacto.removeprefix('mailto:')}", href), unsafe_allow_html=True)
     st.markdown(redes_html("tarjeta"), unsafe_allow_html=True)
 
 
@@ -2585,6 +2588,9 @@ def tab_ayuda(url_feedback: str = ""):
             unsafe_allow_html=True,
         )
         st.markdown(redes_html("tarjeta"), unsafe_allow_html=True)
+        _mail = secreto("PRENSA_CONTACTO", CONTACTO_PRENSA).strip().removeprefix("mailto:")
+        if "@" in _mail:
+            st.markdown(boton_link_html(f"✉️ Escribinos: {_mail}", f"mailto:{_mail}"), unsafe_allow_html=True)
         st.markdown(canal_retorno_html(), unsafe_allow_html=True)
         st.markdown(apoyo_html(), unsafe_allow_html=True)
         if url_feedback:

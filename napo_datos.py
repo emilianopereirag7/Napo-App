@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 import yfinance as yf
 
-from napo_config import DOLARAPI_URL, HTTP_TIMEOUT, RANGOS, RIESGO_PAIS_URL, SIMBOLOS_ALTERNATIVOS, SIMBOLOS_ESTIMABLES, SIMBOLOS_TODOS, RATIOS_CEDEAR, DATA912_URL
+from napo_config import DOLARAPI_URL, HTTP_TIMEOUT, RANGOS, RIESGO_PAIS_URL, SIMBOLOS_ALTERNATIVOS, SIMBOLOS_ESTIMABLES, SIMBOLOS_TODOS, RATIOS_CEDEAR, DATA912_URL, TZ_ARG
 
 
 @st.cache_data(ttl=120, show_spinner=False)
@@ -428,6 +428,31 @@ def _ccl_diario() -> pd.Series | None:
     return None
 
 
+def hoy_argentina() -> pd.Timestamp:
+    """Fecha de hoy en Argentina, sin hora (el servidor de Streamlit está en UTC: después de las 21 ya es «mañana»)."""
+    from datetime import datetime
+    return pd.Timestamp(datetime.now(TZ_ARG).date())
+
+
+def dato_de_hoy_data912(fila: dict, ahora=None) -> bool:
+    """True si el precio de Data912 es de una rueda de HOY: día hábil, desde las 11 y con operaciones.
+    Antes de la apertura, el fin de semana o un feriado, Data912 repite el cierre anterior: no se anota como de hoy."""
+    from datetime import datetime
+    ahora = ahora or datetime.now(TZ_ARG)
+    if ahora.weekday() >= 5 or ahora.hour < 11:
+        return False
+    try:
+        from napo_calendario import es_feriado_nacional
+        if es_feriado_nacional(ahora.date()):
+            return False
+    except Exception:
+        pass
+    try:
+        return float(fila.get("v") or 0) > 0 or float(fila.get("q_op") or 0) > 0
+    except (TypeError, ValueError):
+        return False
+
+
 FUENTE_HOY: dict = {}  # símbolo -> «data912» si el último precio vino de BYMA vía Data912
 
 
@@ -455,8 +480,8 @@ def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFram
     else:
         ESTIMADOS.pop(simbolo, None)
     FUENTE_HOY.pop(simbolo, None)
-    if vivo is not None:
-        hoy = pd.Timestamp.now().normalize()
+    if vivo is not None and dato_de_hoy_data912(vivo):
+        hoy = hoy_argentina()
         c = float(vivo["c"])
         fila = pd.DataFrame([{"Open": c, "High": c, "Low": c, "Close": c, "Volume": float(vivo.get("v") or 0)}], index=[hoy])
         if not completa.empty:
