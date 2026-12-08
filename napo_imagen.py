@@ -233,3 +233,28 @@ def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: dat
                 st.download_button("📸 Compartí en Instagram, X o LinkedIn", png, file_name=f"lepo-{cuando:%Y-%m-%d}.png", mime="image/png",
                                    key=f"img_{clave}", use_container_width=True, on_click=_cb_imagen, args=(clave,),
                                    help="Descarga una imagen con el resumen, lista para subir a una historia o un posteo.")
+
+
+def logo_png(tam: int = 1024) -> bytes:
+    """El logo de Lepo (peón blanco sobre azul) en PNG, para prensa. Mismo dibujo que LOGO_SVG (viewBox 64)."""
+    s = tam / 64
+    img = Image.new("RGBA", (tam, tam), (0, 0, 0, 0))
+    fondo = Image.new("RGBA", (tam, tam))
+    fd = ImageDraw.Draw(fondo)
+    a, b = (59, 130, 246), (29, 78, 216)
+    for i in range(2 * tam):  # degradé en diagonal, como el SVG
+        t = i / (2 * tam - 1)
+        color = tuple(int(a[k] + (b[k] - a[k]) * t) for k in range(3)) + (255,)
+        fd.line([(i, 0), (0, i)], fill=color, width=2)
+    mascara = Image.new("L", (tam, tam), 0)
+    ImageDraw.Draw(mascara).rounded_rectangle([0, 0, tam - 1, tam - 1], radius=int(16 * s), fill=255)
+    img.paste(fondo, (0, 0), mascara)
+    d = ImageDraw.Draw(img)
+    blanco = (255, 255, 255, 255)
+    d.ellipse([(32 - 7.5) * s, (17 - 7.5) * s, (32 + 7.5) * s, (17 + 7.5) * s], fill=blanco)
+    d.rounded_rectangle([21.3 * s, 27.5 * s, 42.7 * s, 31.9 * s], radius=2.2 * s, fill=blanco)
+    d.polygon([(26.7 * s, 31.9 * s), (37.3 * s, 31.9 * s), (40.7 * s, 44.5 * s), (23.3 * s, 44.5 * s)], fill=blanco)
+    d.rounded_rectangle([17 * s, 45.5 * s, 47 * s, 52 * s], radius=3.2 * s, fill=blanco)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()

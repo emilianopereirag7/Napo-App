@@ -2478,7 +2478,54 @@ def _glosario_completo():
         unsafe_allow_html=True)
 
 
-SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal", "Privacidad"]
+SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal", "Privacidad", "Prensa"]
+
+
+def prensa_datos() -> list[tuple[str, str]]:
+    """Cifras para notas de prensa, contadas desde la configuración (no se desactualizan)."""
+    from collections import Counter
+    from napo_contenido import PREGUNTAS_DEL_DIA
+    tipos = Counter(v.get("tipo") for v in ACTIVOS.values())
+    return [
+        (str(tipos.get("Acción", 0)), "acciones argentinas"),
+        (str(tipos.get("CEDEAR", 0)), "CEDEARs"),
+        ("Gratis", "sin registro ni datos personales"),
+        (str(len(PREGUNTAS_DEL_DIA)), "preguntas para aprender jugando"),
+    ]
+
+
+@st.cache_data(show_spinner=False)
+def _logo_prensa() -> bytes:
+    from napo_imagen import logo_png
+    return logo_png(1024)
+
+
+def _ayuda_prensa():
+    from napo_contenido import PRENSA_AUTOR, PRENSA_ORIGEN, PRENSA_RESUMEN
+    e = html.escape
+    datos = "".join(f'<div class="napo-prensa-dato" role="listitem"><b>{e(n)}</b><span>{e(t)}</span></div>' for n, t in prensa_datos())
+    st.markdown(
+        f'<div class="napo-prensa"><div class="napo-seccion-t">Prensa</div>'
+        f'<p class="napo-prensa-lead">{e(PRENSA_RESUMEN)}</p>'
+        f'<div class="napo-prensa-datos" role="list">{datos}</div>'
+        f'<p>{e(PRENSA_ORIGEN)}</p><p>{e(PRENSA_AUTOR)}</p></div>',
+        unsafe_allow_html=True,
+    )
+    c1, c2 = st.columns(2)
+    with c1:
+        st.download_button("⬇️ Descargar el logo (PNG)", data=_logo_prensa(), file_name="lepo_logo.png", mime="image/png",
+                           key="prensa_logo", use_container_width=True,
+                           on_click=registrar, args=("prensa_logo",))
+    with c2:
+        texto = f"{PRENSA_RESUMEN}\n\n{PRENSA_ORIGEN}\n\n{PRENSA_AUTOR}\n\nlepofinanzas.com.ar"
+        st.download_button("📄 Descargar el texto", data=texto.encode("utf-8"), file_name="lepo_prensa.txt",
+                           mime="text/plain", key="prensa_txt", use_container_width=True)
+    contacto = secreto("PRENSA_CONTACTO", "").strip()
+    if contacto:
+        href = contacto if contacto.startswith(("https://", "mailto:")) else (f"mailto:{contacto}" if "@" in contacto else "")
+        if href:
+            st.markdown(boton_link_html("✉️ Contacto de prensa ↗", href), unsafe_allow_html=True)
+    st.markdown(redes_html("tarjeta"), unsafe_allow_html=True)
 
 
 def _html_metodologia() -> str:
@@ -2547,5 +2594,7 @@ def tab_ayuda(url_feedback: str = ""):
         bloques = "".join(f'<div class="napo-priv-b"><b>{html.escape(t)}</b><p>{html.escape(x)}</p></div>' for t, x in PRIVACIDAD)
         st.markdown(f'<div class="napo-priv"><div class="napo-seccion-t">Privacidad y cookies</div>{bloques}</div>',
                     unsafe_allow_html=True)
+    elif solapa == "Prensa":
+        _ayuda_prensa()
     else:
         st.markdown(aviso_legal_html(DISCLAIMER_LARGO), unsafe_allow_html=True)

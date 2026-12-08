@@ -434,3 +434,20 @@ PRIVACIDAD = [
      "Podés pedir acceso, corrección o eliminación de tus datos según la Ley 25.326 de Protección de Datos Personales, "
      "escribiéndonos por mensaje directo a @lepofinanzas. El órgano de control es la Agencia de Acceso a la Información Pública."),
 ]
+
+
+# ================================================================ Prensa (dic-2026)
+# Para periodistas, programas y brokers: qué es Lepo en dos líneas, datos clave y el logo para descargar.
+PRENSA_RESUMEN = (
+    "Lepo cuenta el mercado argentino en audio, en castellano rioplatense: el dólar, el riesgo país, las acciones "
+    "argentinas, los CEDEARs y las noticias que los mueven, cada una verificada y con su fuente. Es gratis, no pide "
+    "registrarse y todo lo que se escucha también está escrito."
+)
+PRENSA_ORIGEN = (
+    "Se llama Lepo por los abuelos de su creador, Leli y Pole. El logo es un peón, por las partidas de ajedrez con su "
+    "abuelo. Y pensando en su abuela, que tenía una discapacidad visual muy grande, todo lo importante se puede escuchar."
+)
+PRENSA_AUTOR = (
+    "Creado y editado por Emiliano Pereira García, periodista especializado en contenido digital y SEO, "
+    "con un posgrado en finanzas en curso."
+)

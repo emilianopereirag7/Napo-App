@@ -100,7 +100,7 @@ ENLACES = {
     "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "explorador": ("Explorador", None),
     "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
     "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "glosario": ("Ayuda", "Glosario"), "metodologia": ("Ayuda", "Cómo trabajamos"),
-    "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"), "privacidad": ("Ayuda", "Privacidad"),
+    "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"), "privacidad": ("Ayuda", "Privacidad"), "prensa": ("Ayuda", "Prensa"),
 }
 seccion_inicial = "Inicio"
 if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el menú

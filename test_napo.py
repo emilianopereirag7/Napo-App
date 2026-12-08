@@ -1814,3 +1814,12 @@ def test_meta_sin_nada_en_yahoo_y_con_data912(monkeypatch):
     monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "META", "c": 37000, "v": 10})
     s = D._completar_estimado("META.BA", pd.DataFrame(), ext)
     assert float(s["Close"].iloc[-1]) == 37000.0 and D.FUENTE_HOY.get("META.BA") == "data912"
+
+
+def test_prensa_datos_y_logo():
+    from napo_paginas import prensa_datos
+    datos = dict((t, n) for n, t in prensa_datos())
+    assert datos["acciones argentinas"] == "36" and datos["CEDEARs"] == "63"
+    from napo_imagen import logo_png
+    png = logo_png(128)
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"

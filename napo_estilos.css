@@ -2617,3 +2617,12 @@ html body .stApp .st-key-aviso_cookies { border: 1px solid var(--border); border
 .napo-cookies a { font-weight: 700; }
 html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-height: 38px; border-radius: 12px; }
 @media (max-width: 640px) { html body .stApp .st-key-aviso_cookies [data-testid="stHorizontalBlock"] { flex-direction: column !important; } }
+
+/* Prensa (Ayuda): resumen, cifras y descargas para periodistas */
+.napo-prensa p { font-size: 15px; line-height: 1.6; color: var(--text-2); margin: 10px 0 0; }
+.napo-prensa p.napo-prensa-lead { font-size: 17px; color: var(--text); }
+.napo-prensa-datos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 16px 0 6px; }
+.napo-prensa-dato { border: 1px solid var(--border); border-radius: 18px; background: var(--card); padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; }
+.napo-prensa-dato b { font-family: Manrope, Inter, sans-serif; font-size: 24px; color: var(--text); }
+.napo-prensa-dato span { font-size: 14px; color: var(--text-2); }
+.napo-prensa { margin-bottom: 14px; }
