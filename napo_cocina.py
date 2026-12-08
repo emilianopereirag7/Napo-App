@@ -1030,8 +1030,19 @@ def _diagnostico_precios():
                                             if ccl is not None and len(ccl) else "❌ sin dato"))
             filas.append(f"- Ratio de respaldo: {RATIOS_CEDEAR.get(sim, '—')} a 1")
             st.markdown("\n".join(filas))
-        st.caption("Si Yahoo no trae el CEDEAR, el sitio usa Data912 para el precio de hoy y estima los días faltantes con "
-                   "Nueva York × CCL ÷ ratio. Pasale una captura de esto a Claude si algo sigue sin andar.")
+        st.markdown("**Todos los CEDEARs que Yahoo trae incompletos**")
+        from napo_config import ACTIVOS
+        from napo_datos import resumen_serie, serie_activo, serie_pobre
+        filas = []
+        for t, a in ACTIVOS.items():
+            if a.get("tipo") != "CEDEAR" or not serie_pobre(_serie_simple(precios, a["yahoo"])):
+                continue
+            r = resumen_serie(serie_activo(precios, a["yahoo"]))
+            filas.append(f"- {t}: " + (f"✅ se muestra {r['ultimo']:,.2f} ({r['var']:+.2f}%) con el respaldo" if r
+                                       else "❌ sigue sin precio (Data912 tampoco lo trae)"))
+        st.markdown("\n".join(filas) if filas else "Ninguno: Yahoo trae todos bien.")
+        st.caption("Si Yahoo trae poco o nada de un CEDEAR, el sitio usa Data912 para el precio y la variación del día y, "
+                   "en la ficha, estima el año con Nueva York × CCL ÷ ratio. Pasale una captura de esto a Claude si algo sigue sin andar.")
 
 
 def _seccion_uso():

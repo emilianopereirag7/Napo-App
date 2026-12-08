@@ -1812,7 +1812,7 @@ def test_meta_sin_nada_en_yahoo_y_con_data912(monkeypatch):
     assert list(r["Close"].round(2)) == [36000.0, 36600.0]  # 600 × 1440 / 24
     monkeypatch.setattr(D, "_ccl_diario", lambda: ccl)
     monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "META", "c": 37000, "v": 10})
-    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f: True)
+    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
     s = D._completar_estimado("META.BA", pd.DataFrame(), ext)
     assert float(s["Close"].iloc[-1]) == 37000.0 and D.FUENTE_HOY.get("META.BA") == "data912"
 
@@ -1840,3 +1840,32 @@ def test_data912_solo_cuenta_como_de_hoy_con_rueda_abierta():
 def test_prensa_contacto_por_defecto():
     import napo_paginas
     assert napo_paginas.CONTACTO_PRENSA == "lepofinanzas@gmail.com"
+
+
+def test_cedear_con_un_solo_dia_en_yahoo_usa_data912(monkeypatch):
+    # Yahoo trae 1 sola rueda de varios CEDEARs (META, DIS, MA, PBR, VIST, AVGO): antes quedaban «Sin cotización»
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    precios = pd.DataFrame([[47000.0] * 4 + [5]], index=pd.to_datetime(["2026-11-20"]),
+                           columns=pd.MultiIndex.from_product([["MA.BA"], cols]))
+    monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "MA", "c": 30000.0, "pct_change": 2.0, "v": 100})
+    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
+    monkeypatch.setattr(D, "_ccl_diario", lambda: None)
+    s = D.serie_activo(precios, "MA.BA")
+    r = D.resumen_serie(s)
+    assert r is not None and r["ultimo"] == 30000.0 and round(r["var"], 2) == 2.0
+    assert D.FUENTE_HOY.get("MA.BA") == "data912"
+
+
+def test_cedear_al_dia_no_se_toca(monkeypatch):
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    dias = pd.bdate_range(end=D.hoy_argentina(), periods=10)
+    precios = pd.DataFrame([[100.0 + i] * 4 + [5] for i in range(10)], index=dias,
+                           columns=pd.MultiIndex.from_product([["AAPL.BA"], cols]))
+    monkeypatch.setattr(D, "precio_data912", lambda t: (_ for _ in ()).throw(AssertionError("no debería consultar")))
+    assert len(D.serie_activo(precios, "AAPL.BA")) == 10
