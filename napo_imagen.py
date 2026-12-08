@@ -258,3 +258,33 @@ def logo_png(tam: int = 1024) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
     return buf.getvalue()
+
+
+def imagen_vista_previa() -> bytes:
+    """Imagen 1200×630 para la vista previa del link (WhatsApp, LinkedIn, X). Se guarda como lepo_og.png en el repo
+    y la sirve el Worker de Cloudflare (ver CLOUDFLARE_VISTA_PREVIA.md)."""
+    w, h = 1200, 630
+    img = Image.new("RGB", (w, h), AZUL_OSC)
+    fondo = ImageDraw.Draw(img)
+    for x in range(w):
+        t = x / w
+        fondo.line([(x, 0), (x, h)], fill=tuple(int(AZUL[i] * (1 - t) + NOCHE[i] * t) for i in range(3)))
+    capa = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    dc = ImageDraw.Draw(capa)
+    dc.ellipse((820, -300, 1460, 340), fill=(*DURAZNO, 60))
+    dc.ellipse((-260, 380, 380, 1020), fill=(120, 150, 255, 80))
+    img = Image.alpha_composite(img.convert("RGBA"), capa.filter(ImageFilter.GaussianBlur(80)))
+    logo = Image.open(io.BytesIO(logo_png(220))).convert("RGBA")
+    img.alpha_composite(logo, (80, 92))
+    d = ImageDraw.Draw(img)
+    d.text((330, 112), "LEPO", font=_fuente("InterDisplay-ExtraBold.otf", 120), fill="white")
+    d.text((336, 252), "El mercado, para escuchar", font=_fuente("Inter-Bold.otf", 44), fill=(220, 226, 255))
+    y = 380
+    for linea in ("Dólar, acciones y CEDEARs en audio, en un minuto.",
+                  "Noticias verificadas, con su fuente. Gratis y sin registrarte."):
+        d.text((84, y), linea, font=_fuente("Inter-Regular.otf", 36), fill="white")
+        y += 54
+    d.text((84, 534), "lepofinanzas.com.ar", font=_fuente("Inter-Bold.otf", 34), fill=DURAZNO)
+    buf = io.BytesIO()
+    img.convert("RGB").save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
