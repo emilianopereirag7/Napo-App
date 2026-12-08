@@ -1869,3 +1869,12 @@ def test_cedear_al_dia_no_se_toca(monkeypatch):
                            columns=pd.MultiIndex.from_product([["AAPL.BA"], cols]))
     monkeypatch.setattr(D, "precio_data912", lambda t: (_ for _ in ()).throw(AssertionError("no debería consultar")))
     assert len(D.serie_activo(precios, "AAPL.BA")) == 10
+
+
+def test_por_que_no_pisa_otras_marcas():
+    from napo_reporte_noticia import extraer_por_que, reemplazar_por_que
+    nota = "[Título de portada] Corto\n\n[Por qué importa] Afecta al dólar.\n[Preparada] 2026-12-08T10:00"
+    assert extraer_por_que(nota) == "Afecta al dólar."
+    nueva = reemplazar_por_que(nota, "Mueve las tasas.")
+    assert "[Preparada] 2026-12-08T10:00" in nueva and "[Título de portada] Corto" in nueva
+    assert extraer_por_que(nueva) == "Mueve las tasas." and "Afecta al dólar" not in nueva
