@@ -1961,3 +1961,24 @@ def test_preguntas_de_la_semana_y_zip():
     assert semana[1][1] == pregunta_de_hoy(date(2026, 12, 11))[1]  # la misma que va a ver la gente ese día
     nombres = zipfile.ZipFile(io.BytesIO(zip_preguntas(semana))).namelist()
     assert "2026-12-10_1_desafio.png" in nombres and "2026-12-11_2_respuesta.png" in nombres and "textos.txt" in nombres
+
+
+def test_noticia_contada_hoy_es_de_hoy_aunque_el_hecho_sea_de_ayer():
+    from datetime import datetime, timedelta
+
+    from napo_actualidad import dia_de_la_noticia
+    from napo_config import TZ_ARG
+    ahora = datetime.now(TZ_ARG)
+    ayer = (ahora - timedelta(days=1)).date().isoformat()
+    e = {"event_date": ayer, "sort_at": ahora.replace(hour=9, minute=40).isoformat()}
+    assert dia_de_la_noticia(e) == ahora.date()
+    assert dia_de_la_noticia({"event_date": ayer}).isoformat() == ayer
+
+
+def test_noticias_de_afuera_sin_acciones_argentinas_por_las_dudas():
+    from napo_actualidad_admin import depurar_activos
+    n = {"titular": "Hoy decide la Fed", "resumen": "Wall Street cae.", "paises": ["Estados Unidos"], "alcance": "pais",
+         "activos_tickers": ["SPY", "QQQ", "GGAL", "YPF"]}
+    assert depurar_activos(n)["activos_tickers"] == ["SPY", "QQQ"]
+    assert depurar_activos(dict(n, resumen="Caen los ADR de Galicia."))["activos_tickers"] == ["SPY", "QQQ", "GGAL"]
+    assert depurar_activos(dict(n, paises=["Argentina"]))["activos_tickers"] == ["SPY", "QQQ", "GGAL", "YPF"]

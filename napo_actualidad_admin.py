@@ -1234,6 +1234,32 @@ CAMPOS_CARGA = ("titular", "resumen", "alcance", "paises", "sectores", "importan
                 "activos_justificacion", "activos_tipo", "activos_relevancia", "por_que_importa", "preparado_en")
 
 
+def depurar_activos(noticia: dict) -> dict:
+    """Saca las acciones argentinas «por las dudas» de las noticias que no son de Argentina (la búsqueda le ponía GGAL e
+    YPF a las noticias de la Fed): quedan solo si la noticia las nombra (ticker o nombre en el titular o el resumen)."""
+    from napo_actualidad_integracion import _sin_tildes_simple
+    tickers = noticia.get("activos_tickers")
+    if not tickers:
+        return noticia
+    lista = tickers if isinstance(tickers, list) else [t.strip() for t in str(tickers).split(",") if t.strip()]
+    paises = noticia.get("paises") or ""
+    paises = ", ".join(paises) if isinstance(paises, list) else str(paises)
+    if "argentin" in _sin_tildes_simple(paises) or noticia.get("alcance") == "empresa":
+        return noticia
+    texto = _sin_tildes_simple(f"{noticia.get('titular', '')} {noticia.get('resumen', '')}")
+    from napo_config import ACTIVOS
+
+    def nombrada(t: str) -> bool:
+        info = ACTIVOS.get(str(t).upper(), {})
+        nombre = _sin_tildes_simple(info.get("nombre", ""))
+        genericas = {"grupo", "financiero", "banco", "energia", "holding", "argentina", "sociedad", "compania", "inversiones"}
+        palabras = [w for w in re.findall(r"[a-z0-9]+", nombre) if len(w) >= 4 and w not in genericas]
+        return (bool(re.search(rf"\b{re.escape(str(t).lower())}\b", texto))
+                or any(re.search(rf"\b{re.escape(w)}\b", texto) for w in palabras))
+    quedan = [t for t in lista if ACTIVOS.get(str(t).upper(), {}).get("tipo") != "Acción" or nombrada(t)]
+    return dict(noticia, activos_tickers=quedan) if quedan != lista else noticia
+
+
 def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[list[dict], str | None]:
     """Lee el bloque pegado (una lista JSON de noticias) y valida cada una con las mismas reglas que «Noticia manual».
 
@@ -1267,6 +1293,7 @@ def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[li
         if isinstance(noticia.get("sectores"), list):
             noticia["sectores"] = ", ".join(noticia["sectores"])
         noticia["estado"] = estado
+        noticia = depurar_activos(noticia)
         _, errores = armar_payload_macro(noticia)
         salida.append({"datos": noticia, "errores": errores})
     return salida, None

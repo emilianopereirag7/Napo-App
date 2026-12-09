@@ -26,13 +26,17 @@ La Cocina crea sola el reporte en audio de cada noticia.
   va **siempre en una noticia nueva con la fecha de hoy**. Nunca se actualiza una noticia de un día anterior: esa queda
   como «Días anteriores» y la de hoy la reemplaza en Lepo.
 - El titular dice el día cuando ayuda a entender («Hoy, viernes 4/12: …» o «Wall Street abrió en baja este viernes»).
-- `fecha_hecho` = el día en que pasó el hecho (no el de publicación).
+- `fecha_hecho` = el día en que pasó el hecho (no el de publicación). Ojo: el sitio ubica cada noticia en el día en que
+  entró a Lepo (la hora de la búsqueda), así que algo dicho anoche y contado hoy a la mañana queda en «Hoy».
 
 ## Activos vinculados: todos los afectados
 - Vinculá **todas** las empresas que la noticia toca de lleno (`directo`) y las que toca de costado (`transversal`).
   Ejemplos: una medida para bancos → todos los bancos de Lepo (GGAL, BMA, BBAR, SUPV, BHIP…) y las billeteras o
   fintech alcanzadas (MELI por Mercado Pago, NU); un dato del petróleo → YPF, VIST, PAMP, CVX, XOM, PBR.
 - Usá `activos_tickers` con la lista completa y una `activos_justificacion` que explique el vínculo.
+- **No vincules acciones argentinas a noticias de afuera** (Fed, Wall Street, datos de EE. UU., China…) salvo que la
+  noticia las nombre o hable del mercado argentino. Una noticia de la Fed va con SPY/QQQ (y las empresas que nombre),
+  **no** con GGAL ni YPF «por las dudas». El sitio igual las saca si la noticia no es de Argentina y no las nombra.
 - Noticias de todo el mercado argentino (Merval, riesgo país, dólar, BCRA, medidas económicas): `alcance: "pais"`,
   `paises: ["Argentina"]`; así aparecen en el filtro «Argentina» aunque no nombren una empresa.
 
