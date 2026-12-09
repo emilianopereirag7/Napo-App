@@ -198,14 +198,17 @@ INDICES_EXTRA = [
 
 # Símbolos de respaldo en Yahoo por si el principal viene vacío o atrasado (dic-2026: META.BA dejó de actualizarse;
 # el CEDEAR de Meta cotizó como FB.BA hasta el cambio de nombre).
-SIMBOLOS_ALTERNATIVOS = {"META.BA": ["FB.BA"]}
+SIMBOLOS_ALTERNATIVOS = {"META.BA": ["FB.BA"], "DIS.BA": ["DISN.BA"]}
 # Si un CEDEAR deja de actualizarse en Yahoo, su precio se ESTIMA con la acción en Nueva York × dólar CCL ÷ ratio
 # (el ratio sale de la última rueda con precio real de los dos, así que no hay que cargarlo a mano).
 SIMBOLOS_ESTIMABLES = {"META.BA": "META"}
 # Ratio de respaldo (CEDEARs por acción) si Yahoo no trae NINGÚN precio local para calcularlo. Meta: 24 a 1 (BYMA).
 RATIOS_CEDEAR = {"META.BA": 24.0}
+# Ticker en BYMA (Data912) cuando no coincide con el nuestro: el CEDEAR de Disney cotiza como DISN
+TICKERS_BYMA = {"DIS": ["DISN"]}
 # Precio en vivo de BYMA vía Data912 (API pública y gratuita; ticker local sin «.BA»), para los CEDEARs con problemas.
 DATA912_URL = "https://data912.com/live/arg_cedears"
+DATA912_ACCIONES_URL = "https://data912.com/live/arg_stocks"  # mismo formato, acciones argentinas en BYMA
 SIMBOLOS_TODOS = ([a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
                   + [i[1] for i in INDICES_EXTRA] + [s for alts in SIMBOLOS_ALTERNATIVOS.values() for s in alts]
                   + list(SIMBOLOS_ESTIMABLES.values()))

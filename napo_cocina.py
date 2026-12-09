@@ -44,7 +44,7 @@ CAMPOS_ACTUALIDAD = (
 CAMPOS_BORRADOR = CAMPOS_REPORTE + CAMPOS_ACTUALIDAD + (
     "rep_impacto", "rep_audio", "rep_crear_actualidad_al_publicar", "rep_ia_resultado",
 )
-SECCIONES = ["📝 Reportes", "🎬 Noticias en Shorts", "🗞️ Actualidad", "📊 Uso", "⚙️ Sistema"]
+SECCIONES = ["📝 Reportes", "🎬 Noticias en Shorts", "🗞️ Actualidad", "📣 Para redes", "📊 Uso", "⚙️ Sistema"]
 
 
 def clave_correcta(ingresada: str) -> bool:
@@ -565,8 +565,9 @@ def acceso_cocina():
     Solo aparece si la dirección termina en ?cocina=1 y todavía no hay sesión abierta,
     así los visitantes no ven nada de esto.
     """
-    if _pidio_cocina():
-        _sesion_por_llave()
+    # La llave (cookie firmada, 12 h) abre la sesión en cualquier página: al recargar, el link ya no trae
+    # ?cocina=1 (se pierde al navegar) y antes La Cocina «desaparecía». El formulario sí pide ?cocina=1.
+    _sesion_por_llave()
     if st.session_state.get("cocina_ok", False) or not _pidio_cocina():
         return
     with st.expander("🔧 Acceso de operador", expanded=True):
@@ -1030,8 +1031,19 @@ def _diagnostico_precios():
                                             if ccl is not None and len(ccl) else "❌ sin dato"))
             filas.append(f"- Ratio de respaldo: {RATIOS_CEDEAR.get(sim, '—')} a 1")
             st.markdown("\n".join(filas))
-        st.caption("Si Yahoo no trae el CEDEAR, el sitio usa Data912 para el precio de hoy y estima los días faltantes con "
-                   "Nueva York × CCL ÷ ratio. Pasale una captura de esto a Claude si algo sigue sin andar.")
+        st.markdown("**Todos los CEDEARs y acciones que Yahoo trae incompletos**")
+        from napo_config import ACTIVOS
+        from napo_datos import resumen_serie, serie_activo, serie_pobre
+        filas = []
+        for t, a in ACTIVOS.items():
+            if a.get("tipo") not in ("CEDEAR", "Acción") or not serie_pobre(_serie_simple(precios, a["yahoo"])):
+                continue
+            r = resumen_serie(serie_activo(precios, a["yahoo"]))
+            filas.append(f"- {t}: " + (f"✅ se muestra {r['ultimo']:,.2f} ({r['var']:+.2f}%) con el respaldo" if r
+                                       else "❌ sigue sin precio (Data912 tampoco lo trae)"))
+        st.markdown("\n".join(filas) if filas else "Ninguno: Yahoo trae todos bien.")
+        st.caption("Si Yahoo trae poco o nada de un CEDEAR, el sitio usa Data912 para el precio y la variación del día y, "
+                   "en la ficha, estima el año con Nueva York × CCL ÷ ratio. Pasale una captura de esto a Claude si algo sigue sin andar.")
 
 
 def _seccion_uso():
@@ -1161,7 +1173,7 @@ def _seccion_sistema():
         st.warning("Sin configurar: faltan SUPABASE_URL y SUPABASE_KEY en los Secrets.")
     elif st.button("Probar conexión con las tablas", key="sis_probar"):
         for tabla in ("reportes", "eventos", "noticias_shorts"):
-            ok, resultado = basedatos.pedir(tabla, "GET", params={"select": "id", "limit": "1"})
+            ok, resultado = basedatos.pedir(tabla, "GET", params={"select": "id", "limit": "1"}, privada=True)
             if ok:
                 st.success(f"{tabla}: funciona")
             else:
@@ -1195,6 +1207,9 @@ def panel_operador():
         elif seccion == SECCIONES[2]:
             seccion_actualidad_admin()
         elif seccion == SECCIONES[3]:
+            from napo_redes import seccion_redes
+            seccion_redes()
+        elif seccion == SECCIONES[4]:
             _seccion_uso()
         else:
             _seccion_sistema()

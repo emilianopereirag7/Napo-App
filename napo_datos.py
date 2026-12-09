@@ -7,7 +7,7 @@ import requests
 import streamlit as st
 import yfinance as yf
 
-from napo_config import DOLARAPI_URL, HTTP_TIMEOUT, RANGOS, RIESGO_PAIS_URL, SIMBOLOS_ALTERNATIVOS, SIMBOLOS_ESTIMABLES, SIMBOLOS_TODOS, RATIOS_CEDEAR, DATA912_URL, TZ_ARG
+from napo_config import DOLARAPI_URL, HTTP_TIMEOUT, RANGOS, RIESGO_PAIS_URL, SIMBOLOS_ALTERNATIVOS, SIMBOLOS_ESTIMABLES, SIMBOLOS_TODOS, RATIOS_CEDEAR, DATA912_URL, TZ_ARG, ACTIVOS
 
 
 @st.cache_data(ttl=120, show_spinner=False)
@@ -215,7 +215,26 @@ def _descargar_precios():
         partes = [p for p in ejecutor.map(_bajar_lote, lotes) if p is not None]
     if not partes:
         raise ValueError("Yahoo Finance no devolvió datos")
-    return pd.concat(partes, axis=1) if len(partes) > 1 else partes[0]
+    datos = pd.concat(partes, axis=1) if len(partes) > 1 else partes[0]
+    return _sumar_nueva_york(datos)
+
+
+def _sumar_nueva_york(datos):
+    """CEDEARs que Yahoo trae incompletos: se baja también su acción en Nueva York (una descarga chica), así la tabla, el
+    mapa y la semana tienen el mes entero estimado y no solo el día de Data912."""
+    try:
+        pobres = [s_ for s_ in sorted(_CEDEARS | set(_ACCIONES)) if serie_pobre(_serie_simple(datos, s_))]
+        faltan = [ny_de(s_) for s_ in pobres if ny_de(s_) and _serie_simple(datos, ny_de(s_)).empty][:40]
+        if not faltan:
+            return datos
+        extra = _bajar_lote(faltan)
+        if extra is None or extra.empty:
+            return datos
+        if not isinstance(extra.columns, pd.MultiIndex):  # un solo símbolo: columnas simples
+            extra.columns = pd.MultiIndex.from_product([faltan[:1], extra.columns])
+        return pd.concat([datos, extra], axis=1)
+    except Exception:
+        return datos
 
 
 @st.cache_resource(show_spinner=False)
@@ -317,11 +336,14 @@ def _descargar_historial(simbolo: str):
 def cargar_historial(simbolo: str):
     """Historial de un año o None. Si el símbolo tiene respaldo (SIMBOLOS_ALTERNATIVOS), el más actualizado."""
     principal = _cargar_historial_simple(simbolo)
-    if simbolo in SIMBOLOS_ESTIMABLES:  # historial con respaldo + días estimados con Nueva York (si hacen falta)
+    if simbolo in SIMBOLOS_ESTIMABLES or es_cedear(simbolo):  # CEDEAR: si Yahoo trae poco, Data912 + Nueva York
         base = mas_fresca([_serie_simple(principal, simbolo)] + [_serie_simple(_cargar_historial_simple(a), a)
                                                                  for a in SIMBOLOS_ALTERNATIVOS.get(simbolo, [])])
-        ext = SIMBOLOS_ESTIMABLES[simbolo]
-        return _completar_estimado(simbolo, base, _serie_simple(_cargar_historial_simple(ext), ext))
+        if not serie_pobre(base) and simbolo not in SIMBOLOS_ESTIMABLES:
+            return base
+        ext = ny_de(simbolo)
+        exterior = _serie_simple(_cargar_historial_simple(ext), ext) if ext else pd.DataFrame()
+        return _completar_estimado(simbolo, base, exterior)
     alternativos = SIMBOLOS_ALTERNATIVOS.get(simbolo, [])
     if not alternativos:
         return principal
@@ -389,20 +411,25 @@ def estimar_con_nueva_york(local: pd.DataFrame, exterior: pd.DataFrame, ccl: pd.
     return extra if local.empty else pd.concat([local, extra])
 
 
-_DATA912 = {"ts": 0.0, "datos": None}
+_DATA912: dict = {}  # url -> {"ts", "datos"}
 
 
-def precio_data912(ticker: str) -> dict | None:
-    """Último precio del CEDEAR en BYMA según Data912 ({"c", "pct_change", ...}); None si no responde (se guarda 5 min)."""
-    if time.time() - _DATA912["ts"] > 300:
-        _DATA912["ts"] = time.time()
+def precio_data912(ticker: str, acciones: bool = False) -> dict | None:
+    """Último precio en BYMA según Data912 ({"c", "pct_change", "v"…}): CEDEARs o, con `acciones`, acciones argentinas.
+    None si no responde o no tiene el ticker (cada lista se guarda 5 min)."""
+    from napo_config import DATA912_ACCIONES_URL, TICKERS_BYMA
+    url = DATA912_ACCIONES_URL if acciones else DATA912_URL
+    cache = _DATA912.setdefault(url, {"ts": 0.0, "datos": None})
+    if time.time() - cache["ts"] > 300:
+        cache["ts"] = time.time()
         try:
-            r = requests.get(DATA912_URL, timeout=8)
-            _DATA912["datos"] = r.json() if r.status_code == 200 else None
+            r = requests.get(url, timeout=8)
+            cache["datos"] = r.json() if r.status_code == 200 else None
         except Exception:
-            _DATA912["datos"] = None
-    for fila in _DATA912["datos"] or []:
-        if isinstance(fila, dict) and str(fila.get("symbol", "")).upper() == ticker.upper():
+            cache["datos"] = None
+    buscados = {ticker.upper(), *[t.upper() for t in TICKERS_BYMA.get(ticker.upper(), [])]}
+    for fila in cache["datos"] or []:
+        if isinstance(fila, dict) and str(fila.get("symbol", "")).upper() in buscados:
             try:
                 if float(fila.get("c") or 0) > 0:
                     return fila
@@ -453,42 +480,131 @@ def dato_de_hoy_data912(fila: dict, ahora=None) -> bool:
         return False
 
 
-FUENTE_HOY: dict = {}  # símbolo -> «data912» si el último precio vino de BYMA vía Data912
+FUENTE_HOY: dict = {}
+_CEDEARS = {a["yahoo"] for a in ACTIVOS.values() if a.get("tipo") == "CEDEAR"}
+_ACCIONES = {a["yahoo"]: t for t, a in ACTIVOS.items() if a.get("tipo") == "Acción"}  # símbolo de Yahoo -> ticker  # símbolo -> «data912» si el último precio vino de BYMA vía Data912
+
+
+def es_cedear(simbolo: str) -> bool:
+    """True para los activos locales con respaldo (Data912 y Nueva York): CEDEARs y acciones argentinas."""
+    return simbolo in _CEDEARS or simbolo in _ACCIONES
+
+
+def ny_de(simbolo: str) -> str:
+    """Símbolo en Nueva York: la acción de un CEDEAR (META.BA → META) o el ADR de una acción (YPFD.BA → YPF; vacío si no tiene)."""
+    if simbolo in _ACCIONES:
+        from napo_config import ADR_NUEVA_YORK
+        return ADR_NUEVA_YORK.get(_ACCIONES[simbolo], "")
+    return SIMBOLOS_ESTIMABLES.get(simbolo) or simbolo.removesuffix(".BA")
+
+
+def serie_pobre(local: pd.DataFrame, hoy: pd.Timestamp | None = None) -> bool:
+    """Yahoo trae muy poco de varios CEDEARs (a veces 1 día en el mes, o nada): con menos de 5 ruedas o con el último
+    dato de hace más de 4 días, se completa con Data912 y Nueva York."""
+    if local is None or local.empty or not isinstance(local.index, pd.DatetimeIndex):
+        return True
+    hoy = hoy if hoy is not None else hoy_argentina()
+    return len(local) < 5 or (hoy - local.index.max().normalize()).days > 4
+
+
+def ultima_rueda(ahora=None, vivo: dict | None = None) -> pd.Timestamp:
+    """Fecha de la última rueda: hoy si el precio de Data912 es de hoy; si no, el último día hábil anterior."""
+    from datetime import datetime, timedelta
+    ahora = ahora or datetime.now(TZ_ARG)
+    if vivo is not None and dato_de_hoy_data912(vivo, ahora):
+        return pd.Timestamp(ahora.date())
+    dia = ahora.date() - timedelta(days=1)
+    for _ in range(10):
+        feriado = False
+        try:
+            from napo_calendario import es_feriado_nacional
+            feriado = es_feriado_nacional(dia)
+        except Exception:
+            pass
+        if dia.weekday() < 5 and not feriado:
+            break
+        dia -= timedelta(days=1)
+    return pd.Timestamp(dia)
+
+
+def _ratio_cedear(simbolo, local, exterior, ccl_en, vivo):
+    """Cuántos CEDEARs hacen una acción. 1) la última rueda con precio real en los dos mercados; 2) Data912 hoy contra
+    el último cierre de Nueva York; 3) el ratio fijo de RATIOS_CEDEAR."""
+    try:
+        if local is not None and not local.empty:
+            comunes = local.index.normalize().intersection(exterior.index.normalize())
+            if len(comunes):
+                d = comunes.max()
+                ext_c = float(exterior[exterior.index.normalize() == d]["Close"].iloc[-1])
+                loc_c = float(local[local.index.normalize() == d]["Close"].iloc[-1])
+                if loc_c > 0:
+                    return ext_c * ccl_en(d) / loc_c
+        if vivo is not None and float(vivo["c"]) > 0:
+            return float(exterior["Close"].dropna().iloc[-1]) * ccl_en(exterior.index.max()) / float(vivo["c"])
+    except (ValueError, ZeroDivisionError, IndexError, KeyError, TypeError):
+        pass
+    return RATIOS_CEDEAR.get(simbolo)
 
 
 def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFrame) -> pd.DataFrame:
-    """Para CEDEARs con problemas en Yahoo: 1) completa con Nueva York × CCL ÷ ratio los días que faltan (o todo, con el
-    ratio fijo, si Yahoo no trae nada); 2) si Data912 da el precio de hoy de BYMA, ese es el último precio."""
+    """Para CEDEARs que Yahoo trae incompletos: 1) los días que faltan salen de Nueva York × CCL ÷ ratio; 2) Data912 da
+    el precio de la última rueda en BYMA (y su variación, si no hay Nueva York)."""
     local = local if isinstance(local, pd.DataFrame) else pd.DataFrame()
+    exterior = exterior if isinstance(exterior, pd.DataFrame) else pd.DataFrame()
     if not local.empty and not isinstance(local.index, pd.DatetimeIndex):
         return local
+    FUENTE_HOY.pop(simbolo, None)
+    if not serie_pobre(local) and not (simbolo in SIMBOLOS_ESTIMABLES and not exterior.empty
+                                       and exterior.index.max() > local.index.max() + pd.Timedelta(days=2)):
+        ESTIMADOS.pop(simbolo, None)
+        return local  # Yahoo está bien: no se toca
+    vivo = precio_data912(simbolo.split(".")[0], acciones=simbolo in _ACCIONES)
     completa = local
-    vivo = precio_data912(simbolo.split(".")[0])
-    al_dia = (not local.empty and isinstance(exterior.index, pd.DatetimeIndex) and not exterior.empty
-              and exterior.index.max() <= local.index.max() + pd.Timedelta(days=2))
-    if not al_dia and isinstance(getattr(exterior, "index", None), pd.DatetimeIndex) and not exterior.empty:
+    if isinstance(exterior.index, pd.DatetimeIndex) and not exterior.empty:
         ccl = _ccl_diario()
-        ratio = RATIOS_CEDEAR.get(simbolo)
-        if vivo is not None and ccl is not None and len(ccl):  # ratio real: precio de hoy en BYMA vs. Nueva York × CCL
+        if ccl is not None and not ccl.dropna().empty:
+            cotiz = ccl.dropna().sort_index()
+            cotiz.index = pd.to_datetime(cotiz.index).normalize()
+
+            def ccl_en(dia):
+                previos = cotiz[cotiz.index <= pd.Timestamp(dia).normalize()]
+                return float(previos.iloc[-1]) if len(previos) else float(cotiz.iloc[0])
+            ratio = _ratio_cedear(simbolo, local, exterior, ccl_en, vivo)
+            if ratio and ratio > 0:
+                filas = {dia: {k: float(fila[k]) * ccl_en(dia) / ratio for k in ("Open", "High", "Low", "Close")}
+                         for dia, fila in exterior.dropna(subset=["Close"]).iterrows()}
+                est = pd.DataFrame.from_dict(filas, orient="index")
+                est["Volume"] = 0.0
+                if not local.empty:  # los días con precio real de Yahoo quedan como están
+                    est = est[~est.index.normalize().isin(local.index.normalize())]
+                    completa = pd.concat([local, est]).sort_index()
+                else:
+                    completa = est.sort_index()
+                completa.index.name = local.index.name if not local.empty else None
+    if vivo is not None:
+        rueda = ultima_rueda(vivo=vivo)
+        c = float(vivo["c"])
+        fila = pd.DataFrame([{"Open": c, "High": c, "Low": c, "Close": c, "Volume": float(vivo.get("v") or 0)}], index=[rueda])
+        previas = completa[completa.index.normalize() < rueda] if not completa.empty else completa
+        ant = ultima_rueda(ahora=pd.Timestamp(rueda).to_pydatetime().replace(hour=10, tzinfo=TZ_ARG))
+        if previas.empty or previas.index.max().normalize() < ant:
+            # falta la rueda anterior: su cierre sale de la variación del día de Data912 (si no, la variación del
+            # día se calcularía contra un precio de hace semanas)
             try:
-                ratio = float(exterior["Close"].dropna().iloc[-1]) * float(ccl.dropna().iloc[-1]) / float(vivo["c"])
-            except (ValueError, ZeroDivisionError, IndexError):
-                pass
-        completa = estimar_con_nueva_york(local, exterior, ccl, ratio)
-    if len(completa) > len(local):
+                pct = float(vivo.get("pct_change") or 0)
+            except (TypeError, ValueError):
+                pct = 0.0
+            p_ant = c / (1 + pct / 100) if pct > -100 else c
+            extra = pd.DataFrame([{"Open": p_ant, "High": p_ant, "Low": p_ant, "Close": p_ant, "Volume": 0.0}], index=[ant])
+            extra.index.name = previas.index.name if not previas.empty else None
+            previas = pd.concat([previas, extra]) if not previas.empty else extra
+        fila.index.name = previas.index.name
+        completa = pd.concat([previas, fila])
+        FUENTE_HOY[simbolo] = "data912"
+    if len(completa) and (local.empty or len(completa) > len(local) or completa.index.max() > local.index.max()):
         ESTIMADOS[simbolo] = local.index.max() if not local.empty else pd.NaT
     else:
         ESTIMADOS.pop(simbolo, None)
-    FUENTE_HOY.pop(simbolo, None)
-    if vivo is not None and dato_de_hoy_data912(vivo):
-        hoy = hoy_argentina()
-        c = float(vivo["c"])
-        fila = pd.DataFrame([{"Open": c, "High": c, "Low": c, "Close": c, "Volume": float(vivo.get("v") or 0)}], index=[hoy])
-        if not completa.empty:
-            completa = completa[completa.index.normalize() < hoy]
-            fila.index.name = completa.index.name
-        completa = pd.concat([completa, fila]) if not completa.empty else fila
-        FUENTE_HOY[simbolo] = "data912"
     return completa
 
 
@@ -516,8 +632,8 @@ def serie_activo(datos, simbolo) -> pd.DataFrame:
     alternativos = SIMBOLOS_ALTERNATIVOS.get(simbolo, [])
     if alternativos:
         principal = mas_fresca([principal] + [_serie_simple(datos, alt) for alt in alternativos])
-    if simbolo in SIMBOLOS_ESTIMABLES:
-        principal = _completar_estimado(simbolo, principal, _serie_simple(datos, SIMBOLOS_ESTIMABLES[simbolo]))
+    if simbolo in SIMBOLOS_ESTIMABLES or es_cedear(simbolo):
+        principal = _completar_estimado(simbolo, principal, _serie_simple(datos, ny_de(simbolo)))
     return principal
 
 

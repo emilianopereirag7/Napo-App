@@ -1811,8 +1811,8 @@ def test_meta_sin_nada_en_yahoo_y_con_data912(monkeypatch):
     r = D.estimar_con_nueva_york(pd.DataFrame(), ext, ccl, ratio_fijo=24.0)
     assert list(r["Close"].round(2)) == [36000.0, 36600.0]  # 600 × 1440 / 24
     monkeypatch.setattr(D, "_ccl_diario", lambda: ccl)
-    monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "META", "c": 37000, "v": 10})
-    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f: True)
+    monkeypatch.setattr(D, "precio_data912", lambda t, **k: {"symbol": "META", "c": 37000, "v": 10})
+    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
     s = D._completar_estimado("META.BA", pd.DataFrame(), ext)
     assert float(s["Close"].iloc[-1]) == 37000.0 and D.FUENTE_HOY.get("META.BA") == "data912"
 
@@ -1840,3 +1840,110 @@ def test_data912_solo_cuenta_como_de_hoy_con_rueda_abierta():
 def test_prensa_contacto_por_defecto():
     import napo_paginas
     assert napo_paginas.CONTACTO_PRENSA == "lepofinanzas@gmail.com"
+
+
+def test_cedear_con_un_solo_dia_en_yahoo_usa_data912(monkeypatch):
+    # Yahoo trae 1 sola rueda de varios CEDEARs (META, DIS, MA, PBR, VIST, AVGO): antes quedaban «Sin cotización»
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    precios = pd.DataFrame([[47000.0] * 4 + [5]], index=pd.to_datetime(["2026-11-20"]),
+                           columns=pd.MultiIndex.from_product([["MA.BA"], cols]))
+    monkeypatch.setattr(D, "precio_data912", lambda t, **k: {"symbol": "MA", "c": 30000.0, "pct_change": 2.0, "v": 100})
+    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
+    monkeypatch.setattr(D, "_ccl_diario", lambda: None)
+    s = D.serie_activo(precios, "MA.BA")
+    r = D.resumen_serie(s)
+    assert r is not None and r["ultimo"] == 30000.0 and round(r["var"], 2) == 2.0
+    assert D.FUENTE_HOY.get("MA.BA") == "data912"
+
+
+def test_cedear_al_dia_no_se_toca(monkeypatch):
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    dias = pd.bdate_range(end=D.hoy_argentina(), periods=10)
+    precios = pd.DataFrame([[100.0 + i] * 4 + [5] for i in range(10)], index=dias,
+                           columns=pd.MultiIndex.from_product([["AAPL.BA"], cols]))
+    monkeypatch.setattr(D, "precio_data912", lambda t, **k: (_ for _ in ()).throw(AssertionError("no debería consultar")))
+    assert len(D.serie_activo(precios, "AAPL.BA")) == 10
+
+
+def test_por_que_no_pisa_otras_marcas():
+    from napo_reporte_noticia import extraer_por_que, reemplazar_por_que
+    nota = "[Título de portada] Corto\n\n[Por qué importa] Afecta al dólar.\n[Preparada] 2026-12-08T10:00"
+    assert extraer_por_que(nota) == "Afecta al dólar."
+    nueva = reemplazar_por_que(nota, "Mueve las tasas.")
+    assert "[Preparada] 2026-12-08T10:00" in nueva and "[Título de portada] Corto" in nueva
+    assert extraer_por_que(nueva) == "Mueve las tasas." and "Afecta al dólar" not in nueva
+
+
+def test_descarga_suma_nueva_york_de_cedears_incompletos(monkeypatch):
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    dias = pd.bdate_range(end=D.hoy_argentina(), periods=10)
+    base = pd.DataFrame([[1.0] * 4 + [1]] * 10, index=dias, columns=pd.MultiIndex.from_product([["AAPL.BA"], cols]))
+    vistos = []
+
+    def bajar(lote):
+        vistos.append(list(lote))
+        return pd.DataFrame([[500.0] * 4 + [1]] * 10, index=dias, columns=pd.MultiIndex.from_product([lote, cols]))
+    monkeypatch.setattr(D, "_bajar_lote", bajar)
+    monkeypatch.setattr(D, "_CEDEARS", {"AAPL.BA", "MA.BA"})
+    monkeypatch.setattr(D, "_ACCIONES", {})
+    r = D._sumar_nueva_york(base)
+    assert vistos == [["MA"]] and "MA" in r.columns.get_level_values(0)
+
+
+def test_material_para_redes():
+    import re
+
+    from napo_paginas import pregunta_de_hoy
+    from napo_redes import guion_corto, texto_noticia, texto_posteo, texto_pregunta
+    frases = [("Dólar", "El MEP cerró en $1.510"), ("Bolsa", "El Merval subió 1,2%"), ("Riesgo", "Riesgo país 620 puntos"),
+              ("Noticia", "El BCRA bajó la tasa")]
+    g = guion_corto(frases)
+    assert g.startswith("El mercado hoy, en 20 segundos.") and "Merval" in g and "BCRA" not in g
+    assert "#dolar" in texto_posteo(frases, "instagram") and "utm_source=x" in texto_posteo(frases, "x")
+    assert guion_corto([]) == "" and texto_posteo([]) == ""
+    n = texto_noticia({"id": "e1", "title": "Titular", "summary": "Resumen.", "why": "Importa.",
+                       "sources": [{"name": "Reuters"}]}, "x")
+    assert "Fuente: Reuters" in n and "?n=e1" in n and "No constituye" in n
+    for t in (g, texto_posteo(frases), n):  # nunca recomienda
+        assert not re.search(r"\b(compr[aá]|vend[eé]|alcista|bajista)\b", t, re.I)
+    guion, resp = texto_pregunta(pregunta_de_hoy()[1])
+    assert guion.startswith("¿Sabías…?") and resp.startswith("Respuesta:")
+
+
+def test_cocina_para_redes_abre():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=90)
+    at.secrets["COCINA_CLAVE"] = "clave-de-test"
+    at.query_params["cocina"] = "1"
+    at.session_state["cocina_ok"] = True
+    at.session_state["cocina_seccion"] = "📣 Para redes"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Pasó hoy" in str(m.value) or "20 segundos" in str(m.value) for m in at.markdown)
+
+
+def test_accion_argentina_sin_yahoo_usa_data912_de_acciones(monkeypatch):
+    import pandas as pd
+
+    import napo_datos as D
+    pedidos = []
+
+    def vivo(t, acciones=False):
+        pedidos.append((t, acciones))
+        return {"symbol": t, "c": 50000.0, "pct_change": -1.0, "v": 10}
+    monkeypatch.setattr(D, "precio_data912", vivo)
+    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
+    monkeypatch.setattr(D, "_ccl_diario", lambda: None)
+    precios = pd.DataFrame(columns=pd.MultiIndex.from_product([["GGAL.BA"], ["Open", "High", "Low", "Close", "Volume"]]))
+    r = D.resumen_serie(D.serie_activo(precios, "YPFD.BA"))
+    assert r and r["ultimo"] == 50000.0 and round(r["var"], 2) == -1.0
+    assert pedidos == [("YPFD", True)] and D.ny_de("YPFD.BA") == "YPF" and D.ny_de("ALUA.BA") == ""

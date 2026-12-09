@@ -1260,6 +1260,70 @@ def _cerrar_destacada():
     st.session_state.pop("_noticia_destacada", None)
 
 
+def _cb_corregir_texto(eid: str):
+    from napo_actualidad_admin import editar_publicada
+    g = st.session_state.get
+    ok, msg = editar_publicada(eid, {"titular": g(f"cn_tit_{eid}"), "resumen": g(f"cn_res_{eid}"),
+                                     "por_que_importa": g(f"cn_pq_{eid}")})
+    st.session_state["_toast"] = ("✅ " if ok else "⚠️ ") + msg
+
+
+def _cb_actualizacion(eid: str):
+    from napo_actualidad_admin import agregar_actualizacion
+    g = st.session_state.get
+    ok, res = agregar_actualizacion(eid, {
+        "tipo_cambio": g(f"cn_tipo_{eid}"), "estado": g(f"cn_est_{eid}"), "vigencia": "activa",
+        "titulo": g(f"cn_ut_{eid}"), "detalle": g(f"cn_ud_{eid}"), "resumen_actual": g(f"cn_ur_{eid}") or "",
+        "tipo_fuente": "periodistica", "fuente_nombre": g(f"cn_fn_{eid}"), "fuente_titulo": g(f"cn_ft_{eid}"),
+        "fuente_url": g(f"cn_fu_{eid}"), "nota_fuente": "",
+    })
+    if ok:
+        from napo_actualidad_admin import refrescar_sitio
+        refrescar_sitio()
+    st.session_state["_toast"] = ("✅ Actualización publicada: queda en el registro de la noticia." if ok
+                                  else "⚠️ " + (res if isinstance(res, str) else "No se pudo guardar la actualización."))
+
+
+def _editor_cocina_noticia(evento: dict):
+    """Con la sesión de La Cocina: editar la noticia desde su propia página (pedido de Emiliano, dic-2026).
+    «Corregir el texto» = erratas y redacción, sin registro; un dato que cambió o estaba mal va como actualización."""
+    if not st.session_state.get("cocina_ok") or evento.get("is_demo") or not evento.get("id"):
+        return
+    from napo_actualidad_admin import ESTADOS, TIPOS_CAMBIO
+    eid = str(evento["id"])
+    with st.container(key=f"cocina_nota_{eid}", border=True):
+        st.markdown("**🛠️ La Cocina · editar esta noticia**")
+        c1, c2 = st.columns(2)
+        with c1, st.popover("✏️ Corregir el texto", use_container_width=True):
+            st.caption("Para erratas o mejorar la redacción. Se cambia directo, sin registro público. "
+                       "Si un DATO estaba mal o cambió, usá «Actualización o corrección».")
+            st.text_input("Titular", value=str(evento.get("title") or ""), max_chars=300, key=f"cn_tit_{eid}")
+            st.text_area("Resumen", value=str(evento.get("summary") or ""), height=170, key=f"cn_res_{eid}")
+            st.text_area("¿Por qué importa? (interpretación)", value=str(evento.get("why") or ""), height=90,
+                         key=f"cn_pq_{eid}", help="Sin «alcista/bajista», sin recomendar.")
+            st.button("💾 Guardar el texto", key=f"cn_ok_{eid}", type="primary", use_container_width=True,
+                      on_click=_cb_corregir_texto, args=(eid,))
+            st.caption("El reporte en audio de la noticia no cambia solo: si el cambio es grande, "
+                       "en Revisar y publicar usá «Corregir los reportes».")
+        with c2, st.popover("📝 Actualización o corrección", use_container_width=True):
+            st.caption("Queda en el historial de la noticia. «Corrección» además la marca como «Corregida» en público.")
+            tipos = ["contexto", "correccion", "confirmacion", "respuesta_oficial", "desmentida", "cierre", "otro"]
+            st.selectbox("Tipo", tipos, format_func=lambda x: TIPOS_CAMBIO[x].split(" (")[0], key=f"cn_tipo_{eid}")
+            estados = list(ESTADOS)
+            actual = evento.get("status") if evento.get("status") in estados else "reportada"
+            st.selectbox("Estado de la noticia después del cambio", estados, index=estados.index(actual),
+                         format_func=lambda x: ESTADOS[x], key=f"cn_est_{eid}")
+            st.text_input("Título de la actualización", key=f"cn_ut_{eid}", placeholder="Ej.: El BCRA confirmó la medida")
+            st.text_area("Qué cambió", height=90, key=f"cn_ud_{eid}")
+            st.text_area("Nuevo resumen (opcional: si lo dejás vacío queda el actual)", height=90, key=f"cn_ur_{eid}")
+            st.text_input("Fuente: medio u organismo", key=f"cn_fn_{eid}")
+            st.text_input("Fuente: título original", key=f"cn_ft_{eid}")
+            st.text_input("Fuente: link", key=f"cn_fu_{eid}")
+            st.button("Publicar la actualización", key=f"cn_up_{eid}", type="primary", use_container_width=True,
+                      on_click=_cb_actualizacion, args=(eid,))
+        _botones_importancia(evento)
+
+
 def _noticia_compartida(eventos: list[dict]) -> bool:
     """La página propia de una noticia (link ?n=<id>, o tocar un titular): la noticia entera, sola.
     Devuelve True si se mostró (entonces no va el resto de Actualidad)."""
@@ -1289,6 +1353,7 @@ def _noticia_compartida(eventos: list[dict]) -> bool:
             _render_fuentes(evento)
         _explicado_simple(evento)
         _render_detalle(evento)
+    _editor_cocina_noticia(evento)
     relacionadas = [e for e in ordenar_eventos(eventos) if e is not evento and
                     (set(e.get("related_tickers", [])) & set(evento.get("related_tickers", [])) or
                      set(e.get("sectors", [])) & set(evento.get("sectors", [])))][:2]

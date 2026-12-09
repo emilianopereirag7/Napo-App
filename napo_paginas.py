@@ -262,19 +262,18 @@ def _precio_nueva_york(ticker: str, info: dict, resumen: dict, ccl_venta) -> dic
 def _aviso_estimados(tickers: list[str]):
     """Si algún precio que se muestra es estimado o viene de otra fuente (Yahoo no actualiza el CEDEAR), se dice claro."""
     import pandas as pd
-    from napo_config import SIMBOLOS_ESTIMABLES
-    from napo_datos import FUENTE_HOY, precio_estimado_desde
+    from napo_datos import FUENTE_HOY, ny_de, precio_estimado_desde
     for t in tickers:
         sim = ACTIVOS.get(t, {}).get("yahoo", "")
         desde = precio_estimado_desde(sim)
         vivo = FUENTE_HOY.get(sim) == "data912"
         partes = []
         if vivo:
-            partes.append("el precio de hoy es el de BYMA (vía Data912)")
+            partes.append("el último precio es el de BYMA (vía Data912)")
         if desde is not None:
             cuando = f"desde el {desde:%d/%m}" if not pd.isna(desde) else "en este período"
             partes.append(f"los días que Yahoo Finance no trae ({cuando}) están **estimados** con la acción en Nueva York "
-                          f"({SIMBOLOS_ESTIMABLES.get(sim, '')}) × dólar CCL ÷ ratio y pueden diferir un poco del precio en la bolsa")
+                          f"({ny_de(sim)}) × dólar CCL ÷ ratio, y pueden diferir un poco del precio en la bolsa")
         if partes:
             st.caption(f"≈ {t}: " + "; ".join(partes) + ".")
 

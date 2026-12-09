@@ -38,9 +38,17 @@ def agregar_por_que(nota_interna: str, por_que: str) -> str:
 
 
 def extraer_por_que(nota_interna: str) -> str:
-    nota = str(nota_interna or "")
-    i = nota.find(MARCA_POR_QUE)
-    return nota[i + len(MARCA_POR_QUE):].strip() if i >= 0 else ""
+    """El «¿Por qué importa?» guardado (una línea: después pueden venir otras marcas, como `[Preparada]`)."""
+    for linea in str(nota_interna or "").splitlines():
+        if linea.startswith(MARCA_POR_QUE):
+            return linea[len(MARCA_POR_QUE):].strip()
+    return ""
+
+
+def reemplazar_por_que(nota_interna: str, por_que: str) -> str:
+    """La nota interna con el «¿Por qué importa?» nuevo, sin tocar las demás marcas (hora, título de portada)."""
+    resto = "\n".join(l for l in str(nota_interna or "").splitlines() if not l.startswith(MARCA_POR_QUE)).strip()
+    return agregar_por_que(resto, por_que)
 
 
 # Temas para noticias sin activo vinculado: (nombre en pantalla, cómo lo dice la voz)

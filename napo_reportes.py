@@ -40,7 +40,7 @@ def reportes_configurados() -> bool:
 
 def _pedir(metodo, params=None, cuerpo=None, prefer=None, timeout=15):
     """Pedido a la tabla de reportes. Devuelve (ok, datos_o_mensaje_de_error)."""
-    return basedatos.pedir(TABLA, metodo, params=params, cuerpo=cuerpo, prefer=prefer, timeout=timeout)
+    return basedatos.pedir(TABLA, metodo, params=params, cuerpo=cuerpo, prefer=prefer, timeout=timeout, privada=True)
 
 
 @st.cache_data(ttl=60, show_spinner=False)

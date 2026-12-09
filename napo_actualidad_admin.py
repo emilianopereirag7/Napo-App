@@ -509,7 +509,7 @@ def editar_borrador(evento_id: str, datos: dict[str, Any]) -> tuple[bool, Any]:
     """Edita titular, resumen, importancia y «¿Por qué importa?» de un borrador (lo publicado se corrige con una
     actualización, así queda registro). Devuelve (ok, mensaje)."""
     from napo_actualidad_integracion import MAX_RESUMEN_MACRO
-    from napo_reporte_noticia import MARCA_POR_QUE, agregar_por_que, error_por_que
+    from napo_reporte_noticia import error_por_que, reemplazar_por_que
     titular = " ".join(str(datos.get("titular") or "").split())
     resumen = str(datos.get("resumen") or "").strip()
     por_que = str(datos.get("por_que_importa") or "").strip()
@@ -526,10 +526,8 @@ def editar_borrador(evento_id: str, datos: dict[str, Any]) -> tuple[bool, Any]:
         return False, error_por_que(por_que)
     if importancia not in ("alta", "media", "baja"):
         return False, "Elegí una importancia válida."
-    nota = str(datos.get("nota_anterior") or "")
-    nota = nota.split(MARCA_POR_QUE)[0].strip()  # se reemplaza el «¿Por qué importa?» anterior
     cuerpo = {"titular": titular, "resumen_actual": resumen, "importancia": importancia,
-              "notas_editoriales_internas": agregar_por_que(nota, por_que)}
+              "notas_editoriales_internas": reemplazar_por_que(datos.get("nota_anterior"), por_que)}
     ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "publicable": "eq.false", "select": "id"}, cuerpo)
     if not ok:
         return False, res
@@ -537,6 +535,34 @@ def editar_borrador(evento_id: str, datos: dict[str, Any]) -> tuple[bool, Any]:
         return False, "No se encontró el borrador (puede que ya esté publicado: para cambiar algo publicado, volvelo a borrador)."
     refrescar_sitio()
     return True, "Cambios guardados."
+
+
+def editar_publicada(evento_id: str, datos: dict[str, Any]) -> tuple[bool, str]:
+    """Arregla el texto de una noticia YA publicada (erratas, redacción) sin volverla a borrador. Para un dato que
+    cambió o estaba mal, va una actualización o corrección (`agregar_actualizacion`): así queda registro."""
+    from napo_actualidad_integracion import MAX_RESUMEN_MACRO
+    from napo_reporte_noticia import error_por_que, reemplazar_por_que
+    titular = " ".join(str(datos.get("titular") or "").split())
+    resumen = str(datos.get("resumen") or "").strip()
+    por_que = str(datos.get("por_que_importa") or "").strip()
+    if not titular or not resumen:
+        return False, "El titular y el resumen no pueden quedar vacíos."
+    if len(titular) > 300:
+        return False, "El titular es muy largo (máximo 300 caracteres)."
+    if len(resumen) > MAX_RESUMEN_MACRO:
+        return False, f"El resumen tiene {len(resumen)} caracteres y el máximo es {MAX_RESUMEN_MACRO}."
+    if error_por_que(por_que):
+        return False, error_por_que(por_que)
+    ok, filas = _get("actualidad_eventos", {"select": "id,notas_editoriales_internas", "id": f"eq.{evento_id}"})
+    if not ok or not filas:
+        return False, "No se encontró la noticia."
+    cuerpo = {"titular": titular, "resumen_actual": resumen,
+              "notas_editoriales_internas": reemplazar_por_que(filas[0].get("notas_editoriales_internas"), por_que)}
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "select": "id"}, cuerpo)
+    if not ok or not res:
+        return False, f"No se pudo guardar ({str(res)[:120]})."
+    refrescar_sitio()
+    return True, "Texto corregido: ya se ve así en el sitio."
 
 
 def publicar_evento(evento_id: str) -> tuple[bool, Any]:
