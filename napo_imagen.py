@@ -288,3 +288,45 @@ def imagen_vista_previa() -> bytes:
     buf = io.BytesIO()
     img.convert("RGB").save(buf, format="PNG", optimize=True)
     return buf.getvalue()
+
+
+def imagen_pregunta(pregunta: tuple, cuando: datetime, respuesta: bool = False) -> bytes:
+    """Placa vertical de «La pregunta del día»: el desafío (3 opciones) o, con `respuesta`, la correcta marcada en verde y
+    la explicación. Para programar los «¿Sabías…?» de la semana."""
+    texto, opciones, correcta, explicacion = pregunta
+    img, d, m, y = _lienzo("La respuesta" if respuesta else "¿Sabías…?", cuando)
+    f_preg, f_op, f_exp = _fuente("InterDisplay-ExtraBold.otf", 50), _fuente("Inter-Bold.otf", 38), _fuente("Inter-Regular.otf", 34)
+    for linea in _cortar(d, limpiar(texto), f_preg, ANCHO - 2 * m):
+        d.text((m, y), linea, font=f_preg, fill="white")
+        y += 64
+    y += 30
+    verde, verde_txt = (225, 247, 232), (16, 120, 64)
+    for i, opcion in enumerate(opciones):
+        lineas = _cortar(d, limpiar(f"{'ABC'[i]})  {opcion}"), f_op, ANCHO - 2 * m - 76)
+        alto = 44 + 52 * len(lineas) + 20
+        es_ok = respuesta and i == correcta
+        fondo = verde if es_ok else ((255, 255, 255) if not respuesta else (150, 162, 215))
+        d.rounded_rectangle((m, y, ANCHO - m, y + alto), radius=34, fill=fondo,
+                            outline=verde_txt if es_ok else None, width=5 if es_ok else 0)
+        yy = y + 40
+        for linea in lineas:
+            d.text((m + 38, yy), linea, font=f_op, fill=verde_txt if es_ok else (NOCHE if not respuesta else (60, 70, 120)))
+            yy += 52
+        y += alto + 22
+    y += 16
+    if respuesta:
+        for linea in _cortar(d, limpiar(explicacion), f_exp, ANCHO - 2 * m)[:6]:
+            d.text((m, y), linea, font=f_exp, fill=(235, 239, 255))
+            y += 48
+    else:
+        d.text((m, y), "¿Cuál es? La respuesta, en la próxima placa.", font=f_exp, fill=DURAZNO)
+    d.rounded_rectangle((84, ALTO - 260, ANCHO - 84, ALTO - 140), radius=60, fill=NIEBLA)
+    f_pie = _fuente("Inter-Bold.otf", 40)
+    pie = "Jugá todos los días en lepofinanzas.com.ar"
+    d.text(((ANCHO - d.textlength(pie, font=f_pie)) / 2, ALTO - 222), pie, font=f_pie, fill=AZUL_OSC)
+    f_chico = _fuente("Inter-Regular.otf", 26)
+    aviso = "Contenido educativo. No es una recomendación de inversión."
+    d.text(((ANCHO - d.textlength(aviso, font=f_chico)) / 2, ALTO - 100), aviso, font=f_chico, fill=(205, 212, 250))
+    salida = io.BytesIO()
+    img.convert("RGB").save(salida, format="PNG", optimize=True)
+    return salida.getvalue()

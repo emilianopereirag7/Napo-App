@@ -1947,3 +1947,17 @@ def test_accion_argentina_sin_yahoo_usa_data912_de_acciones(monkeypatch):
     r = D.resumen_serie(D.serie_activo(precios, "YPFD.BA"))
     assert r and r["ultimo"] == 50000.0 and round(r["var"], 2) == -1.0
     assert pedidos == [("YPFD", True)] and D.ny_de("YPFD.BA") == "YPF" and D.ny_de("ALUA.BA") == ""
+
+
+def test_preguntas_de_la_semana_y_zip():
+    import io
+    import zipfile
+    from datetime import date
+
+    from napo_paginas import pregunta_de_hoy
+    from napo_redes import preguntas_de_la_semana, zip_preguntas
+    semana = preguntas_de_la_semana(date(2026, 12, 10), dias=2)
+    assert [f for f, _ in semana] == [date(2026, 12, 10), date(2026, 12, 11)]
+    assert semana[1][1] == pregunta_de_hoy(date(2026, 12, 11))[1]  # la misma que va a ver la gente ese día
+    nombres = zipfile.ZipFile(io.BytesIO(zip_preguntas(semana))).namelist()
+    assert "2026-12-10_1_desafio.png" in nombres and "2026-12-11_2_respuesta.png" in nombres and "textos.txt" in nombres
