@@ -432,8 +432,10 @@ def _fecha_hora(valor: str) -> str:
 
 
 def dia_de_la_noticia(evento: dict):
-    """Día al que corresponde la noticia (hora Argentina): la fecha del hecho; si no tiene, su última actualización."""
-    for campo in ("event_date", "updated_at"):
+    """Día al que corresponde la noticia (hora Argentina): el día en que entró a Lepo (hora de la búsqueda o de la carga,
+    `sort_at`, la misma que muestra la tarjeta). Algo dicho anoche y contado hoy a la mañana es noticia de hoy (pasó con
+    Milei y el riesgo país el 9/12: el hecho era del 8 y quedaba en «Días anteriores»). Sin eso, la fecha del hecho."""
+    for campo in ("sort_at", "event_date", "updated_at"):
         fecha = _parse_fecha(evento.get(campo))
         if fecha.year != datetime.min.year:
             try:

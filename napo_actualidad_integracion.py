@@ -504,3 +504,10 @@ def armar_payload_macro(datos: dict[str, Any]) -> tuple[dict[str, Any] | None, l
         },
         "p_activos": activos,
     }, []
+
+
+def _sin_tildes_simple(texto) -> str:
+    """minúsculas y sin tildes (para buscar nombres dentro de un texto)."""
+    import unicodedata
+    t = unicodedata.normalize("NFKD", str(texto or "").lower())
+    return "".join(c for c in t if not unicodedata.combining(c))

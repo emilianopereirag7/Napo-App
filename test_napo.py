@@ -1947,3 +1947,77 @@ def test_accion_argentina_sin_yahoo_usa_data912_de_acciones(monkeypatch):
     r = D.resumen_serie(D.serie_activo(precios, "YPFD.BA"))
     assert r and r["ultimo"] == 50000.0 and round(r["var"], 2) == -1.0
     assert pedidos == [("YPFD", True)] and D.ny_de("YPFD.BA") == "YPF" and D.ny_de("ALUA.BA") == ""
+
+
+def test_preguntas_de_la_semana_y_zip():
+    import io
+    import zipfile
+    from datetime import date
+
+    from napo_paginas import pregunta_de_hoy
+    from napo_redes import preguntas_de_la_semana, zip_preguntas
+    semana = preguntas_de_la_semana(date(2026, 12, 10), dias=2)
+    assert [f for f, _ in semana] == [date(2026, 12, 10), date(2026, 12, 11)]
+    assert semana[1][1] == pregunta_de_hoy(date(2026, 12, 11))[1]  # la misma que va a ver la gente ese día
+    nombres = zipfile.ZipFile(io.BytesIO(zip_preguntas(semana))).namelist()
+    assert "2026-12-10_1_desafio.png" in nombres and "2026-12-11_2_respuesta.png" in nombres and "textos.txt" in nombres
+
+
+def test_noticia_contada_hoy_es_de_hoy_aunque_el_hecho_sea_de_ayer():
+    from datetime import datetime, timedelta
+
+    from napo_actualidad import dia_de_la_noticia
+    from napo_config import TZ_ARG
+    ahora = datetime.now(TZ_ARG)
+    ayer = (ahora - timedelta(days=1)).date().isoformat()
+    e = {"event_date": ayer, "sort_at": ahora.replace(hour=9, minute=40).isoformat()}
+    assert dia_de_la_noticia(e) == ahora.date()
+    assert dia_de_la_noticia({"event_date": ayer}).isoformat() == ayer
+
+
+def test_noticias_de_afuera_sin_acciones_argentinas_por_las_dudas():
+    from napo_actualidad_admin import depurar_activos
+    n = {"titular": "Hoy decide la Fed", "resumen": "Wall Street cae.", "paises": ["Estados Unidos"], "alcance": "pais",
+         "activos_tickers": ["SPY", "QQQ", "GGAL", "YPF"]}
+    assert depurar_activos(n)["activos_tickers"] == ["SPY", "QQQ"]
+    assert depurar_activos(dict(n, resumen="Caen los ADR de Galicia."))["activos_tickers"] == ["SPY", "QQQ", "GGAL"]
+    assert depurar_activos(dict(n, paises=["Argentina"]))["activos_tickers"] == ["SPY", "QQQ", "GGAL", "YPF"]
+
+
+def test_cocina_publicadas_y_reportes(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad_admin
+    base = {"alcance": "pais", "estado_editorial": "reportada", "vigencia": "activa", "importancia": "alta",
+            "requiere_revision": False, "creado_en": "2026-12-09T12:40:00+00:00", "actualizado_en": "2026-12-09",
+            "imagen_url": None, "imagen_credito": ""}
+    publicada = dict(base, id="00000000-0000-0000-0000-0000000000aa", titular="Milei y el riesgo país", resumen_actual="R",
+                     publicable=True, publicado_en="2026-12-09", notas_editoriales_internas="[Preparada] 2026-12-09T09:40:00-03:00")
+    borrador = dict(base, id="00000000-0000-0000-0000-0000000000bb", titular="Un borrador", resumen_actual="R2",
+                    publicable=False, publicado_en=None, notas_editoriales_internas="")
+    monkeypatch.setattr(napo_actualidad_admin, "listar_eventos_admin", lambda limite=50: (True, [publicada, borrador]))
+    monkeypatch.setattr(napo_actualidad_admin, "_credenciales", lambda: ("https://x.supabase.co", "sb_secret_x"))
+    monkeypatch.setattr(napo_actualidad_admin, "activos_vinculados", lambda ids: {})
+    monkeypatch.setattr(napo_actualidad_admin, "fuentes_de_eventos", lambda ids: {})
+    for seccion in ("🗞️ Actualidad", "📝 Reportes"):
+        at = AppTest.from_file("app.py", default_timeout=90)
+        at.secrets["COCINA_CLAVE"] = "clave-de-test"
+        at.query_params["cocina"] = "1"
+        at.session_state["cocina_ok"] = True
+        at.session_state["cocina_seccion"] = seccion
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        if seccion == "🗞️ Actualidad":
+            assert any("Milei y el riesgo país" in e.label for e in at.expander)  # en «Publicadas», editable
+            assert any(t.value == "Milei y el riesgo país" for t in at.text_input)
+        else:
+            assert any("Crear un reporte a mano" in e.label for e in at.expander)
+
+
+def test_limpieza_de_activos_en_publicadas():
+    from napo_actualidad_admin import acciones_sin_nombrar
+    assert acciones_sin_nombrar("La Fed subió la tasa", "Wall Street cae", "Estados Unidos", "pais",
+                                ["SPY", "GGAL", "YPF"]) == ["GGAL", "YPF"]
+    assert acciones_sin_nombrar("La Fed subió la tasa", "Caen los ADR de YPF", ["Estados Unidos"], "pais",
+                                ["GGAL", "YPF"]) == ["GGAL"]
+    assert acciones_sin_nombrar("Riesgo país", "", ["Argentina"], "pais", ["GGAL"]) == []

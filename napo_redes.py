@@ -77,6 +77,34 @@ def texto_pregunta(pregunta: tuple) -> tuple[str, str]:
     return guion, respuesta
 
 
+def preguntas_de_la_semana(desde=None, dias: int = 7) -> list[tuple]:
+    """[(fecha, pregunta)] de los próximos días: rotan por fecha, así que se pueden programar por adelantado."""
+    from datetime import timedelta
+
+    from napo_paginas import pregunta_de_hoy
+    desde = desde or datetime.now(TZ_ARG).date()
+    return [(desde + timedelta(days=i), pregunta_de_hoy(desde + timedelta(days=i))[1]) for i in range(dias)]
+
+
+def zip_preguntas(semana: list[tuple]) -> bytes:
+    """ZIP con las placas (desafío y respuesta) y un texto con los guiones de cada día."""
+    import io
+    import zipfile
+
+    from napo_imagen import imagen_pregunta
+    buf = io.BytesIO()
+    guiones = []
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for fecha, preg in semana:
+            cuando = datetime(fecha.year, fecha.month, fecha.day, tzinfo=TZ_ARG)
+            z.writestr(f"{fecha:%Y-%m-%d}_1_desafio.png", imagen_pregunta(preg, cuando))
+            z.writestr(f"{fecha:%Y-%m-%d}_2_respuesta.png", imagen_pregunta(preg, cuando, respuesta=True))
+            guion, resp = texto_pregunta(preg)
+            guiones.append(f"=== {fecha:%d/%m/%Y} ===\n{guion}\n\n{resp}\n")
+        z.writestr("textos.txt", "\n".join(guiones) + f"\n{AVISO}\n")
+    return buf.getvalue()
+
+
 def seccion_redes():
     """Pantalla de La Cocina con el material del día."""
     import streamlit as st
@@ -142,3 +170,16 @@ def seccion_redes():
     with r2:
         st.text_area("Respuesta (al final)", respuesta, height=170, key="redes_resp")
     st.caption("Es la misma pregunta que ve la gente hoy en Inicio: el video la manda a jugar al sitio.")
+
+    st.markdown("#### 📅 Las preguntas de los próximos 7 días (para programar)")
+    st.caption("Las preguntas rotan por fecha: cada placa sale el mismo día que la pregunta aparece en Lepo. "
+               "Programá el desafío a la mañana y la respuesta a la tarde (en carrusel de 2 o en historias).")
+    semana = preguntas_de_la_semana()
+    st.markdown("\n".join(f"- **{fecha:%d/%m}** · {preg[0]}" for fecha, preg in semana))
+    if st.button("🗂️ Preparar las 14 placas de la semana (ZIP)", key="redes_zip_btn", use_container_width=True):
+        with st.spinner("Armando las placas…"):
+            st.session_state["_redes_zip"] = zip_preguntas(semana)
+    if st.session_state.get("_redes_zip"):
+        st.download_button("⬇️ Bajar el ZIP con las placas y los textos", st.session_state["_redes_zip"],
+                           file_name=f"lepo_preguntas_{semana[0][0]:%Y%m%d}.zip", mime="application/zip",
+                           key="redes_zip_dl", use_container_width=True)
