@@ -882,9 +882,44 @@ def _seccion_generador_ia():
             )
 
 
+def _lista_reportes_publicados():
+    st.markdown("**🎧 Reportes en audio publicados**")
+    st.caption("Cada noticia que publicás crea su reporte sola. Acá los podés corregir (✏️) o borrar (🗑).")
+    recientes = listar_reportes(15) if reportes_configurados() else None
+    if recientes:
+        for rep in recientes:
+            col_texto, col_editar, col_borrar = st.columns([6, 1, 1])
+            with col_texto:
+                st.caption(f"#{rep['id']} · {rep['ticker']} · {str(rep['titular'])[:80]}")
+            with col_editar:
+                st.button("✏️", key=f"edit_{rep['id']}", on_click=_cb_editar, args=(rep["id"],), help="Editar")
+            with col_borrar:
+                st.button("🗑", key=f"del_{rep['id']}", on_click=_cb_eliminar, args=(rep["id"],), help="Eliminar")
+    else:
+        st.caption("Todavía no hay reportes publicados.")
+
+
 def _seccion_reportes():
+    """Reportes en audio (dic-2026, pedido de Emiliano): arriba la lista de publicados para corregir; el alta a mano
+    (Prompt Maestro, plantilla, borradores de reportes) queda en un desplegable cerrado porque ya no se usa: cada
+    noticia publicada en Actualidad crea su reporte."""
+    import contextlib
     ss = st.session_state
     editando = ss.get("rep_editando")
+    if editando:
+        st.info(f"Estás editando el reporte #{editando}.")
+        st.button("Cancelar edición", key="rep_btn_cancelar", on_click=_cb_cancelar_edicion)
+        contenedor = contextlib.nullcontext()
+    else:
+        _lista_reportes_publicados()
+        st.divider()
+        contenedor = st.expander("✍️ Crear un reporte a mano (opcional: las noticias ya crean el suyo)")
+    with contenedor:
+        _formulario_reporte(editando)
+
+
+def _formulario_reporte(editando):
+    ss = st.session_state
     if not editando:
         _seccion_cola_borradores()
         if ss.get("rep_borrador_id"):
@@ -892,11 +927,6 @@ def _seccion_reportes():
                     "«💾 Guardar como borrador» lo actualiza; al publicar sale de la cola.")
         if st.toggle("Mostrar herramientas avanzadas (Prompt Maestro)", key="rep_avanzado", value=False):
             _seccion_generador_ia()
-    if editando:
-        st.info(f"Estás editando el reporte #{editando}.")
-        st.button("Cancelar edición", key="rep_btn_cancelar", on_click=_cb_cancelar_edicion)
-    else:
-        st.caption("También podés seguir usando el método manual pegando una respuesta del Prompt Maestro.")
         st.text_area(
             "Respuesta manual del Prompt Maestro (opcional)",
             key="rep_pegado", height=170,
@@ -947,21 +977,6 @@ def _seccion_reportes():
         if not editando and not ss.get("rep_reporte_id_pendiente"):
             st.button("💾 Guardar como borrador", key="rep_btn_borrador", on_click=_cb_guardar_borrador,
                       help="Guarda todo lo cargado (menos el audio) para seguir más tarde o desde otro dispositivo.")
-
-    st.divider()
-    st.markdown("**Últimos reportes publicados**")
-    recientes = listar_reportes(10) if reportes_configurados() else None
-    if recientes:
-        for rep in recientes:
-            col_texto, col_editar, col_borrar = st.columns([6, 1, 1])
-            with col_texto:
-                st.caption(f"#{rep['id']} · {rep['ticker']} · {str(rep['titular'])[:80]}")
-            with col_editar:
-                st.button("✏️", key=f"edit_{rep['id']}", on_click=_cb_editar, args=(rep["id"],), help="Editar")
-            with col_borrar:
-                st.button("🗑", key=f"del_{rep['id']}", on_click=_cb_eliminar, args=(rep["id"],), help="Eliminar")
-    else:
-        st.caption("Todavía no hay reportes publicados.")
 
 
 def _seccion_shorts():

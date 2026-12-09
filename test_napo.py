@@ -1982,3 +1982,33 @@ def test_noticias_de_afuera_sin_acciones_argentinas_por_las_dudas():
     assert depurar_activos(n)["activos_tickers"] == ["SPY", "QQQ"]
     assert depurar_activos(dict(n, resumen="Caen los ADR de Galicia."))["activos_tickers"] == ["SPY", "QQQ", "GGAL"]
     assert depurar_activos(dict(n, paises=["Argentina"]))["activos_tickers"] == ["SPY", "QQQ", "GGAL", "YPF"]
+
+
+def test_cocina_publicadas_y_reportes(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    import napo_actualidad_admin
+    base = {"alcance": "pais", "estado_editorial": "reportada", "vigencia": "activa", "importancia": "alta",
+            "requiere_revision": False, "creado_en": "2026-12-09T12:40:00+00:00", "actualizado_en": "2026-12-09",
+            "imagen_url": None, "imagen_credito": ""}
+    publicada = dict(base, id="00000000-0000-0000-0000-0000000000aa", titular="Milei y el riesgo país", resumen_actual="R",
+                     publicable=True, publicado_en="2026-12-09", notas_editoriales_internas="[Preparada] 2026-12-09T09:40:00-03:00")
+    borrador = dict(base, id="00000000-0000-0000-0000-0000000000bb", titular="Un borrador", resumen_actual="R2",
+                    publicable=False, publicado_en=None, notas_editoriales_internas="")
+    monkeypatch.setattr(napo_actualidad_admin, "listar_eventos_admin", lambda limite=50: (True, [publicada, borrador]))
+    monkeypatch.setattr(napo_actualidad_admin, "_credenciales", lambda: ("https://x.supabase.co", "sb_secret_x"))
+    monkeypatch.setattr(napo_actualidad_admin, "activos_vinculados", lambda ids: {})
+    monkeypatch.setattr(napo_actualidad_admin, "fuentes_de_eventos", lambda ids: {})
+    for seccion in ("🗞️ Actualidad", "📝 Reportes"):
+        at = AppTest.from_file("app.py", default_timeout=90)
+        at.secrets["COCINA_CLAVE"] = "clave-de-test"
+        at.query_params["cocina"] = "1"
+        at.session_state["cocina_ok"] = True
+        at.session_state["cocina_seccion"] = seccion
+        at.run()
+        assert not at.exception, [e.value for e in at.exception]
+        if seccion == "🗞️ Actualidad":
+            assert any("Milei y el riesgo país" in e.label for e in at.expander)  # en «Publicadas», editable
+            assert any(t.value == "Milei y el riesgo país" for t in at.text_input)
+        else:
+            assert any("Crear un reporte a mano" in e.label for e in at.expander)

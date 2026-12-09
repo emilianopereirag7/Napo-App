@@ -885,16 +885,120 @@ def _seccion_revision():
                     _ejecutar(archivar_evento, evento["id"], False, exito="Volvió a la lista de pendientes.")
 
     if publicados:
-        _bloque_reportes_faltantes()
-        _aviso_repetidas(publicados)
-        st.markdown("**Últimos acontecimientos publicados**")
-        for evento in publicados[:15]:
-            with st.container(border=True):
-                st.markdown(f"**{evento.get('titular', 'Sin titular')}**")
-                st.caption(f"{ESTADOS.get(evento.get('estado_editorial'), evento.get('estado_editorial'))} · {VIGENCIAS.get(evento.get('vigencia'), evento.get('vigencia'))} · {evento.get('actualizado_en', '')}")
-                _editor_imagen(evento)
-                _editor_activos(evento, vinculos.get(str(evento["id"]), []))
-                _accion_despublicar(evento)
+        st.caption(f"📰 Las {len(publicados)} noticias publicadas se ven y se editan en la solapa «Publicadas».")
+
+
+def _momento_admin(evento: dict) -> str:
+    """ISO de cuándo pasó la noticia (marca [Preparada] o creación), para ordenar y mostrar."""
+    from napo_actualidad_datos import extraer_preparada
+    return extraer_preparada(evento.get("notas_editoriales_internas")) or str(evento.get("creado_en") or "")
+
+
+def _cb_pub_texto(eid: str):
+    g = st.session_state.get
+    ok, msg = editar_publicada(eid, {"titular": g(f"pub_tit_{eid}"), "resumen": g(f"pub_res_{eid}"),
+                                     "por_que_importa": g(f"pub_pq_{eid}")})
+    _flash("success" if ok else "error", msg)
+
+
+def _cb_pub_importancia(eid: str):
+    ok, msg = cambiar_importancia(eid, st.session_state.get(f"pub_imp_{eid}", "media"))
+    _flash("success" if ok else "error", msg)
+
+
+def _cb_pub_portada(eid: str):
+    ok, msg = cambiar_titulo_portada(eid, st.session_state.get(f"pub_port_{eid}", ""))
+    _flash("success" if ok else "error", msg)
+
+
+def _cb_pub_actualizacion(eid: str):
+    g = st.session_state.get
+    ok, res = agregar_actualizacion(eid, {
+        "tipo_cambio": g(f"pub_tipo_{eid}"), "estado": g(f"pub_est_{eid}"), "vigencia": "activa",
+        "titulo": g(f"pub_ut_{eid}"), "detalle": g(f"pub_ud_{eid}"), "resumen_actual": g(f"pub_ur_{eid}") or "",
+        "tipo_fuente": "periodistica", "fuente_nombre": g(f"pub_fn_{eid}"), "fuente_titulo": g(f"pub_ft_{eid}"),
+        "fuente_url": g(f"pub_fu_{eid}"), "nota_fuente": ""})
+    if ok:
+        refrescar_sitio()
+    _flash("success" if ok else "error", "Actualización publicada: queda en el registro de la noticia." if ok
+           else (res if isinstance(res, str) else "No se pudo guardar la actualización."))
+
+
+def _editor_publicada(evento: dict, vinculos: list[str]):
+    """Todo lo editable de una noticia ya publicada, en un solo lugar (pedido de Emiliano, 9/12)."""
+    from napo_actualidad import _editor_hora
+    from napo_actualidad_datos import MAX_TITULO_PORTADA, extraer_titulo_portada
+    from napo_reporte_noticia import extraer_por_que
+    eid = str(evento["id"])
+    nota = evento.get("notas_editoriales_internas")
+    st.markdown(f"[👀 Ver en el sitio](?n={eid}&ref=lepo) · {ESTADOS.get(evento.get('estado_editorial'), '')} · "
+                f"importancia {evento.get('importancia', 'media')}")
+    st.markdown("**✏️ Texto** · para erratas y redacción (sin registro). Si un dato cambió, usá «Actualización o corrección».")
+    st.text_input("Titular", value=str(evento.get("titular") or ""), max_chars=300, key=f"pub_tit_{eid}")
+    st.text_area("Resumen", value=str(evento.get("resumen_actual") or ""), height=150, key=f"pub_res_{eid}")
+    st.text_area("¿Por qué importa? (interpretación, sin recomendar)", value=extraer_por_que(nota), height=80,
+                 key=f"pub_pq_{eid}")
+    st.button("💾 Guardar el texto", key=f"pub_ok_{eid}", type="primary", on_click=_cb_pub_texto, args=(eid,))
+    c1, c2 = st.columns(2)
+    with c1:
+        opciones = ["alta", "media", "baja"]
+        actual = evento.get("importancia") if evento.get("importancia") in opciones else "media"
+        st.selectbox("Importancia (ordena Inicio)", opciones, index=opciones.index(actual), key=f"pub_imp_{eid}",
+                     on_change=_cb_pub_importancia, args=(eid,))
+    with c2:
+        st.text_input("Título en Inicio (vacío = el titular)", value=extraer_titulo_portada(nota),
+                      max_chars=MAX_TITULO_PORTADA, key=f"pub_port_{eid}", on_change=_cb_pub_portada, args=(eid,))
+    b1, b2, b3, b4 = st.columns(4)
+    with b1, st.popover("🕘 Hora", use_container_width=True):
+        _editor_hora({"id": eid, "sort_at": _momento_admin(evento)}, f"pub_{eid}")
+    with b2:
+        _editor_activos(evento, vinculos)
+    with b3:
+        _editor_imagen(evento)
+    with b4:
+        _accion_despublicar(evento)
+    with st.popover("📝 Actualización o corrección (queda en el historial)", use_container_width=True):
+        st.caption("«Corrección» marca la noticia como «Corregida» en público.")
+        tipos = ["contexto", "correccion", "confirmacion", "respuesta_oficial", "desmentida", "cierre", "otro"]
+        st.selectbox("Tipo", tipos, format_func=lambda x: TIPOS_CAMBIO[x].split(" (")[0], key=f"pub_tipo_{eid}")
+        estados = list(ESTADOS)
+        est = evento.get("estado_editorial") if evento.get("estado_editorial") in estados else "reportada"
+        st.selectbox("Estado después del cambio", estados, index=estados.index(est), format_func=lambda x: ESTADOS[x],
+                     key=f"pub_est_{eid}")
+        st.text_input("Título de la actualización", key=f"pub_ut_{eid}")
+        st.text_area("Qué cambió", height=80, key=f"pub_ud_{eid}")
+        st.text_area("Nuevo resumen (opcional)", height=80, key=f"pub_ur_{eid}")
+        st.text_input("Fuente: medio u organismo", key=f"pub_fn_{eid}")
+        st.text_input("Fuente: título original", key=f"pub_ft_{eid}")
+        st.text_input("Fuente: link", key=f"pub_fu_{eid}")
+        st.button("Publicar la actualización", key=f"pub_up_{eid}", type="primary", on_click=_cb_pub_actualizacion,
+                  args=(eid,))
+
+
+def _seccion_publicadas():
+    """Solapa «📰 Publicadas»: lo que está en el sitio, de la más nueva a la más vieja, cada una editable por completo."""
+    from napo_actualidad_integracion import _sin_tildes_simple
+    ok, eventos = listar_eventos_admin(100)
+    if not ok:
+        _mostrar_error(eventos)
+        return
+    publicados = sorted([e for e in eventos or [] if e.get("publicable")], key=_momento_admin, reverse=True)
+    if not publicados:
+        st.info("Todavía no hay noticias publicadas.")
+        return
+    _bloque_reportes_faltantes()
+    _aviso_repetidas(publicados)
+    buscar = _sin_tildes_simple(st.text_input("🔎 Buscar en las publicadas", key="pub_buscar",
+                                              placeholder="Milei, Fed, YPF…"))
+    lista = [e for e in publicados if not buscar or buscar in _sin_tildes_simple(
+        f"{e.get('titular', '')} {e.get('resumen_actual', '')}")]
+    st.caption(f"{len(lista)} de {len(publicados)} publicadas · de la más nueva a la más vieja.")
+    vinculos = activos_vinculados(tuple(str(e["id"]) for e in lista[:40]))
+    for evento in lista[:40]:
+        cuando = _momento_admin(evento)
+        fecha = f"{cuando[8:10]}/{cuando[5:7]} {cuando[11:16]}" if len(cuando) >= 16 else ""
+        with st.expander(f"{fecha} · {str(evento.get('titular', 'Sin titular'))[:110]}"):
+            _editor_publicada(evento, vinculos.get(str(evento["id"]), []))
 
 
 def _fecha_programada(evento: dict):
@@ -1604,22 +1708,20 @@ def _seccion_macro():
 
 def seccion_actualidad_admin():
     """Revisión y seguimiento editorial; el alta nace desde el Prompt Maestro en Reportes."""
-    st.markdown("### 🗞️ Gestión editorial de Actualidad")
-    st.caption(
-        "Los acontecimientos de un activo se crean desde Reportes, reutilizando la respuesta del Prompt Maestro; "
-        "las noticias sin reporte se cargan en la pestaña «Noticia manual». Acá se revisan, publican y actualizan."
-    )
+    st.markdown("### 🗞️ Noticias")
+    st.caption("«Revisar y publicar»: los borradores (la búsqueda automática los trae solos). «Publicadas»: lo que ya está "
+               "en el sitio, para editar. «Noticia manual» y «Cargar varias»: para sumar noticias a mano.")
     mensaje = st.session_state.pop("actualidad_admin_flash", None)
     if mensaje:
         getattr(st, mensaje[0])(mensaje[1])
     if not _credenciales():
         st.error("No está disponible la clave privada de Actualidad. Revisá SUPABASE_URL y SUPABASE_API_KEY en Streamlit Secrets.")
         return
-    pestañas = st.tabs(["🛡️ Revisar y publicar", "🕒 Agregar actualización", "📝 Noticia manual", "📦 Cargar varias"])
+    pestañas = st.tabs(["🛡️ Revisar y publicar", "📰 Publicadas", "📝 Noticia manual", "📦 Cargar varias"])
     with pestañas[0]:
         _seccion_revision()
     with pestañas[1]:
-        _seccion_actualizaciones()
+        _seccion_publicadas()
     with pestañas[2]:
         _seccion_macro()
     with pestañas[3]:
