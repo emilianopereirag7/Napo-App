@@ -2626,3 +2626,14 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
 .napo-prensa-dato b { font-family: Manrope, Inter, sans-serif; font-size: 24px; color: var(--text); }
 .napo-prensa-dato span { font-size: 14px; color: var(--text-2); }
 .napo-prensa { margin-bottom: 14px; }
+
+/* Botón «↑» en celular (9/12): más chico y translúcido, pegado al borde. En las grabaciones de Emiliano tapaba precios y
+   variaciones del costado derecho. Con el dedo encima (o al tocarlo) vuelve a verse entero. */
+@media (max-width: 640px) {
+  html body .stApp .st-key-btn_arriba { right: 6px; bottom: 100px; opacity: .62; }
+  html body .stApp .st-key-btn_arriba button, html body .stApp .st-key-btn_arriba [data-testid^="stBaseButton"] {
+    width: 34px !important; height: 34px !important; min-height: 34px !important; padding: 0 !important;
+    background: rgba(11, 16, 48, .72) !important; box-shadow: 0 2px 8px rgba(11, 16, 48, .18) !important; }
+  html body .stApp .st-key-btn_arriba button p { font-size: 17px !important; }
+  html body .stApp .st-key-btn_arriba:active, html body .stApp .st-key-btn_arriba:focus-within { opacity: 1; }
+}
