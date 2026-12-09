@@ -2012,3 +2012,12 @@ def test_cocina_publicadas_y_reportes(monkeypatch):
             assert any(t.value == "Milei y el riesgo país" for t in at.text_input)
         else:
             assert any("Crear un reporte a mano" in e.label for e in at.expander)
+
+
+def test_limpieza_de_activos_en_publicadas():
+    from napo_actualidad_admin import acciones_sin_nombrar
+    assert acciones_sin_nombrar("La Fed subió la tasa", "Wall Street cae", "Estados Unidos", "pais",
+                                ["SPY", "GGAL", "YPF"]) == ["GGAL", "YPF"]
+    assert acciones_sin_nombrar("La Fed subió la tasa", "Caen los ADR de YPF", ["Estados Unidos"], "pais",
+                                ["GGAL", "YPF"]) == ["GGAL"]
+    assert acciones_sin_nombrar("Riesgo país", "", ["Argentina"], "pais", ["GGAL"]) == []

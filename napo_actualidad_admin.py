@@ -240,7 +240,7 @@ def guardar_borrador_y_vincular_reporte(
 @st.cache_data(ttl=15, show_spinner=False)
 def listar_eventos_admin(limite: int = 50) -> tuple[bool, Any]:
     columnas = ("id,titular,resumen_actual,alcance,estado_editorial,vigencia,importancia,publicable,requiere_revision,"
-                "creado_en,actualizado_en,notas_editoriales_internas,publicado_en")
+                "creado_en,actualizado_en,notas_editoriales_internas,publicado_en,paises")
     params = {"order": "actualizado_en.desc", "limit": str(max(1, min(int(limite), 100)))}
     ok, datos = _get("actualidad_eventos", {"select": columnas + ",imagen_url,imagen_credito,publicar_programado_en", **params})
     if not ok and _falta_columna(datos, "publicar_programado_en"):  # migración v13 sin correr
@@ -975,6 +975,33 @@ def _editor_publicada(evento: dict, vinculos: list[str]):
                   args=(eid,))
 
 
+def _limpieza_activos_de_afuera(publicados: list[dict], vinculos: dict):
+    """Noticias ya publicadas de afuera con acciones argentinas vinculadas sin nombrarlas (de antes del filtro del 9/12):
+    se muestran juntas para sacarlas con un botón."""
+    casos = []
+    for e in publicados:
+        sobran = acciones_sin_nombrar(e.get("titular"), e.get("resumen_actual"), e.get("paises"), e.get("alcance"),
+                                      vinculos.get(str(e["id"]), []))
+        if sobran and e.get("paises"):  # sin países cargados no se adivina
+            casos.append((e, sobran))
+    if not casos:
+        return
+    with st.expander(f"🧹 {len(casos)} noticia(s) de afuera con acciones argentinas vinculadas sin nombrarlas"):
+        st.caption("Vienen de antes del filtro: la búsqueda les ponía GGAL o YPF «por las dudas». Sacarlas no cambia el "
+                   "texto de la noticia, solo deja de aparecer en la ficha de esas empresas.")
+        for e, sobran in casos:
+            c_t, c_b = st.columns([4, 1], vertical_alignment="center")
+            c_t.markdown(f"**{str(e.get('titular', ''))[:90]}** · sobran: {', '.join(sobran)}")
+            if c_b.button("Sacar", key=f"limp_{e['id']}", use_container_width=True):
+                _ejecutar(quitar_activos, e["id"], sobran, exito=f"Listo: se sacaron {', '.join(sobran)}.")
+        if len(casos) > 1 and st.button(f"Sacar en las {len(casos)}", key="limp_todas", type="primary"):
+            for e, sobran in casos:
+                quitar_activos(e["id"], sobran)
+            refrescar_sitio()
+            _flash("success", f"Listo: se limpiaron {len(casos)} noticias.")
+            st.rerun()
+
+
 def _seccion_publicadas():
     """Solapa «📰 Publicadas»: lo que está en el sitio, de la más nueva a la más vieja, cada una editable por completo."""
     from napo_actualidad_integracion import _sin_tildes_simple
@@ -994,6 +1021,7 @@ def _seccion_publicadas():
         f"{e.get('titular', '')} {e.get('resumen_actual', '')}")]
     st.caption(f"{len(lista)} de {len(publicados)} publicadas · de la más nueva a la más vieja.")
     vinculos = activos_vinculados(tuple(str(e["id"]) for e in lista[:40]))
+    _limpieza_activos_de_afuera(lista[:40], vinculos)
     for evento in lista[:40]:
         cuando = _momento_admin(evento)
         fecha = f"{cuando[8:10]}/{cuando[5:7]} {cuando[11:16]}" if len(cuando) >= 16 else ""
@@ -1338,30 +1366,36 @@ CAMPOS_CARGA = ("titular", "resumen", "alcance", "paises", "sectores", "importan
                 "activos_justificacion", "activos_tipo", "activos_relevancia", "por_que_importa", "preparado_en")
 
 
+def acciones_sin_nombrar(titular, resumen, paises, alcance, tickers) -> list[str]:
+    """Acciones argentinas vinculadas «por las dudas» a una noticia que no es de Argentina: las que el titular o el
+    resumen no nombran (ni por ticker ni por una palabra propia del nombre). Vacío si la noticia es de Argentina o de
+    una empresa."""
+    from napo_actualidad_integracion import _sin_tildes_simple
+    from napo_config import ACTIVOS
+    paises = ", ".join(paises) if isinstance(paises, (list, tuple)) else str(paises or "")
+    if "argentin" in _sin_tildes_simple(paises) or alcance == "empresa":
+        return []
+    texto = _sin_tildes_simple(f"{titular or ''} {resumen or ''}")
+    genericas = {"grupo", "financiero", "banco", "energia", "holding", "argentina", "sociedad", "compania", "inversiones"}
+
+    def nombrada(t: str) -> bool:
+        nombre = _sin_tildes_simple(ACTIVOS.get(str(t).upper(), {}).get("nombre", ""))
+        palabras = [w for w in re.findall(r"[a-z0-9]+", nombre) if len(w) >= 4 and w not in genericas]
+        return (bool(re.search(rf"\b{re.escape(str(t).lower())}\b", texto))
+                or any(re.search(rf"\b{re.escape(w)}\b", texto) for w in palabras))
+    return [t for t in tickers if ACTIVOS.get(str(t).upper(), {}).get("tipo") == "Acción" and not nombrada(t)]
+
+
 def depurar_activos(noticia: dict) -> dict:
     """Saca las acciones argentinas «por las dudas» de las noticias que no son de Argentina (la búsqueda le ponía GGAL e
-    YPF a las noticias de la Fed): quedan solo si la noticia las nombra (ticker o nombre en el titular o el resumen)."""
-    from napo_actualidad_integracion import _sin_tildes_simple
+    YPF a las noticias de la Fed): quedan solo si la noticia las nombre."""
     tickers = noticia.get("activos_tickers")
     if not tickers:
         return noticia
     lista = tickers if isinstance(tickers, list) else [t.strip() for t in str(tickers).split(",") if t.strip()]
-    paises = noticia.get("paises") or ""
-    paises = ", ".join(paises) if isinstance(paises, list) else str(paises)
-    if "argentin" in _sin_tildes_simple(paises) or noticia.get("alcance") == "empresa":
-        return noticia
-    texto = _sin_tildes_simple(f"{noticia.get('titular', '')} {noticia.get('resumen', '')}")
-    from napo_config import ACTIVOS
-
-    def nombrada(t: str) -> bool:
-        info = ACTIVOS.get(str(t).upper(), {})
-        nombre = _sin_tildes_simple(info.get("nombre", ""))
-        genericas = {"grupo", "financiero", "banco", "energia", "holding", "argentina", "sociedad", "compania", "inversiones"}
-        palabras = [w for w in re.findall(r"[a-z0-9]+", nombre) if len(w) >= 4 and w not in genericas]
-        return (bool(re.search(rf"\b{re.escape(str(t).lower())}\b", texto))
-                or any(re.search(rf"\b{re.escape(w)}\b", texto) for w in palabras))
-    quedan = [t for t in lista if ACTIVOS.get(str(t).upper(), {}).get("tipo") != "Acción" or nombrada(t)]
-    return dict(noticia, activos_tickers=quedan) if quedan != lista else noticia
+    sobran = set(acciones_sin_nombrar(noticia.get("titular"), noticia.get("resumen"), noticia.get("paises"),
+                                      noticia.get("alcance"), lista))
+    return dict(noticia, activos_tickers=[t for t in lista if t not in sobran]) if sobran else noticia
 
 
 def leer_carga_multiple(texto: str, estado: str = "en_verificacion") -> tuple[list[dict], str | None]:
