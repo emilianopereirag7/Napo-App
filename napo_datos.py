@@ -223,8 +223,8 @@ def _sumar_nueva_york(datos):
     """CEDEARs que Yahoo trae incompletos: se baja también su acción en Nueva York (una descarga chica), así la tabla, el
     mapa y la semana tienen el mes entero estimado y no solo el día de Data912."""
     try:
-        pobres = [s_ for s_ in sorted(_CEDEARS) if serie_pobre(_serie_simple(datos, s_))]
-        faltan = [ny_de(s_) for s_ in pobres if _serie_simple(datos, ny_de(s_)).empty][:40]
+        pobres = [s_ for s_ in sorted(_CEDEARS | set(_ACCIONES)) if serie_pobre(_serie_simple(datos, s_))]
+        faltan = [ny_de(s_) for s_ in pobres if ny_de(s_) and _serie_simple(datos, ny_de(s_)).empty][:40]
         if not faltan:
             return datos
         extra = _bajar_lote(faltan)
@@ -342,7 +342,8 @@ def cargar_historial(simbolo: str):
         if not serie_pobre(base) and simbolo not in SIMBOLOS_ESTIMABLES:
             return base
         ext = ny_de(simbolo)
-        return _completar_estimado(simbolo, base, _serie_simple(_cargar_historial_simple(ext), ext))
+        exterior = _serie_simple(_cargar_historial_simple(ext), ext) if ext else pd.DataFrame()
+        return _completar_estimado(simbolo, base, exterior)
     alternativos = SIMBOLOS_ALTERNATIVOS.get(simbolo, [])
     if not alternativos:
         return principal
@@ -410,21 +411,24 @@ def estimar_con_nueva_york(local: pd.DataFrame, exterior: pd.DataFrame, ccl: pd.
     return extra if local.empty else pd.concat([local, extra])
 
 
-_DATA912 = {"ts": 0.0, "datos": None}
+_DATA912: dict = {}  # url -> {"ts", "datos"}
 
 
-def precio_data912(ticker: str) -> dict | None:
-    """Último precio del CEDEAR en BYMA según Data912 ({"c", "pct_change", ...}); None si no responde (se guarda 5 min)."""
-    if time.time() - _DATA912["ts"] > 300:
-        _DATA912["ts"] = time.time()
+def precio_data912(ticker: str, acciones: bool = False) -> dict | None:
+    """Último precio en BYMA según Data912 ({"c", "pct_change", "v"…}): CEDEARs o, con `acciones`, acciones argentinas.
+    None si no responde o no tiene el ticker (cada lista se guarda 5 min)."""
+    from napo_config import DATA912_ACCIONES_URL, TICKERS_BYMA
+    url = DATA912_ACCIONES_URL if acciones else DATA912_URL
+    cache = _DATA912.setdefault(url, {"ts": 0.0, "datos": None})
+    if time.time() - cache["ts"] > 300:
+        cache["ts"] = time.time()
         try:
-            r = requests.get(DATA912_URL, timeout=8)
-            _DATA912["datos"] = r.json() if r.status_code == 200 else None
+            r = requests.get(url, timeout=8)
+            cache["datos"] = r.json() if r.status_code == 200 else None
         except Exception:
-            _DATA912["datos"] = None
-    from napo_config import TICKERS_BYMA
+            cache["datos"] = None
     buscados = {ticker.upper(), *[t.upper() for t in TICKERS_BYMA.get(ticker.upper(), [])]}
-    for fila in _DATA912["datos"] or []:
+    for fila in cache["datos"] or []:
         if isinstance(fila, dict) and str(fila.get("symbol", "")).upper() in buscados:
             try:
                 if float(fila.get("c") or 0) > 0:
@@ -477,15 +481,20 @@ def dato_de_hoy_data912(fila: dict, ahora=None) -> bool:
 
 
 FUENTE_HOY: dict = {}
-_CEDEARS = {a["yahoo"] for a in ACTIVOS.values() if a.get("tipo") == "CEDEAR"}  # símbolo -> «data912» si el último precio vino de BYMA vía Data912
+_CEDEARS = {a["yahoo"] for a in ACTIVOS.values() if a.get("tipo") == "CEDEAR"}
+_ACCIONES = {a["yahoo"]: t for t, a in ACTIVOS.items() if a.get("tipo") == "Acción"}  # símbolo de Yahoo -> ticker  # símbolo -> «data912» si el último precio vino de BYMA vía Data912
 
 
 def es_cedear(simbolo: str) -> bool:
-    return simbolo in _CEDEARS
+    """True para los activos locales con respaldo (Data912 y Nueva York): CEDEARs y acciones argentinas."""
+    return simbolo in _CEDEARS or simbolo in _ACCIONES
 
 
 def ny_de(simbolo: str) -> str:
-    """Símbolo en Nueva York de un CEDEAR (META.BA → META)."""
+    """Símbolo en Nueva York: la acción de un CEDEAR (META.BA → META) o el ADR de una acción (YPFD.BA → YPF; vacío si no tiene)."""
+    if simbolo in _ACCIONES:
+        from napo_config import ADR_NUEVA_YORK
+        return ADR_NUEVA_YORK.get(_ACCIONES[simbolo], "")
     return SIMBOLOS_ESTIMABLES.get(simbolo) or simbolo.removesuffix(".BA")
 
 
@@ -549,7 +558,7 @@ def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFram
                                        and exterior.index.max() > local.index.max() + pd.Timedelta(days=2)):
         ESTIMADOS.pop(simbolo, None)
         return local  # Yahoo está bien: no se toca
-    vivo = precio_data912(simbolo.split(".")[0])
+    vivo = precio_data912(simbolo.split(".")[0], acciones=simbolo in _ACCIONES)
     completa = local
     if isinstance(exterior.index, pd.DatetimeIndex) and not exterior.empty:
         ccl = _ccl_diario()

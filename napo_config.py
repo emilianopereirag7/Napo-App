@@ -208,6 +208,7 @@ RATIOS_CEDEAR = {"META.BA": 24.0}
 TICKERS_BYMA = {"DIS": ["DISN"]}
 # Precio en vivo de BYMA vía Data912 (API pública y gratuita; ticker local sin «.BA»), para los CEDEARs con problemas.
 DATA912_URL = "https://data912.com/live/arg_cedears"
+DATA912_ACCIONES_URL = "https://data912.com/live/arg_stocks"  # mismo formato, acciones argentinas en BYMA
 SIMBOLOS_TODOS = ([a["yahoo"] for a in ACTIVOS.values()] + [i[1] for i in INDICES_MARQUESINA]
                   + [i[1] for i in INDICES_EXTRA] + [s for alts in SIMBOLOS_ALTERNATIVOS.values() for s in alts]
                   + list(SIMBOLOS_ESTIMABLES.values()))

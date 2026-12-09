@@ -1031,12 +1031,12 @@ def _diagnostico_precios():
                                             if ccl is not None and len(ccl) else "❌ sin dato"))
             filas.append(f"- Ratio de respaldo: {RATIOS_CEDEAR.get(sim, '—')} a 1")
             st.markdown("\n".join(filas))
-        st.markdown("**Todos los CEDEARs que Yahoo trae incompletos**")
+        st.markdown("**Todos los CEDEARs y acciones que Yahoo trae incompletos**")
         from napo_config import ACTIVOS
         from napo_datos import resumen_serie, serie_activo, serie_pobre
         filas = []
         for t, a in ACTIVOS.items():
-            if a.get("tipo") != "CEDEAR" or not serie_pobre(_serie_simple(precios, a["yahoo"])):
+            if a.get("tipo") not in ("CEDEAR", "Acción") or not serie_pobre(_serie_simple(precios, a["yahoo"])):
                 continue
             r = resumen_serie(serie_activo(precios, a["yahoo"]))
             filas.append(f"- {t}: " + (f"✅ se muestra {r['ultimo']:,.2f} ({r['var']:+.2f}%) con el respaldo" if r

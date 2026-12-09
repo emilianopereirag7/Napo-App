@@ -1811,7 +1811,7 @@ def test_meta_sin_nada_en_yahoo_y_con_data912(monkeypatch):
     r = D.estimar_con_nueva_york(pd.DataFrame(), ext, ccl, ratio_fijo=24.0)
     assert list(r["Close"].round(2)) == [36000.0, 36600.0]  # 600 × 1440 / 24
     monkeypatch.setattr(D, "_ccl_diario", lambda: ccl)
-    monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "META", "c": 37000, "v": 10})
+    monkeypatch.setattr(D, "precio_data912", lambda t, **k: {"symbol": "META", "c": 37000, "v": 10})
     monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
     s = D._completar_estimado("META.BA", pd.DataFrame(), ext)
     assert float(s["Close"].iloc[-1]) == 37000.0 and D.FUENTE_HOY.get("META.BA") == "data912"
@@ -1850,7 +1850,7 @@ def test_cedear_con_un_solo_dia_en_yahoo_usa_data912(monkeypatch):
     cols = ["Open", "High", "Low", "Close", "Volume"]
     precios = pd.DataFrame([[47000.0] * 4 + [5]], index=pd.to_datetime(["2026-11-20"]),
                            columns=pd.MultiIndex.from_product([["MA.BA"], cols]))
-    monkeypatch.setattr(D, "precio_data912", lambda t: {"symbol": "MA", "c": 30000.0, "pct_change": 2.0, "v": 100})
+    monkeypatch.setattr(D, "precio_data912", lambda t, **k: {"symbol": "MA", "c": 30000.0, "pct_change": 2.0, "v": 100})
     monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
     monkeypatch.setattr(D, "_ccl_diario", lambda: None)
     s = D.serie_activo(precios, "MA.BA")
@@ -1867,7 +1867,7 @@ def test_cedear_al_dia_no_se_toca(monkeypatch):
     dias = pd.bdate_range(end=D.hoy_argentina(), periods=10)
     precios = pd.DataFrame([[100.0 + i] * 4 + [5] for i in range(10)], index=dias,
                            columns=pd.MultiIndex.from_product([["AAPL.BA"], cols]))
-    monkeypatch.setattr(D, "precio_data912", lambda t: (_ for _ in ()).throw(AssertionError("no debería consultar")))
+    monkeypatch.setattr(D, "precio_data912", lambda t, **k: (_ for _ in ()).throw(AssertionError("no debería consultar")))
     assert len(D.serie_activo(precios, "AAPL.BA")) == 10
 
 
@@ -1894,6 +1894,7 @@ def test_descarga_suma_nueva_york_de_cedears_incompletos(monkeypatch):
         return pd.DataFrame([[500.0] * 4 + [1]] * 10, index=dias, columns=pd.MultiIndex.from_product([lote, cols]))
     monkeypatch.setattr(D, "_bajar_lote", bajar)
     monkeypatch.setattr(D, "_CEDEARS", {"AAPL.BA", "MA.BA"})
+    monkeypatch.setattr(D, "_ACCIONES", {})
     r = D._sumar_nueva_york(base)
     assert vistos == [["MA"]] and "MA" in r.columns.get_level_values(0)
 
@@ -1928,3 +1929,21 @@ def test_cocina_para_redes_abre():
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     assert any("Pasó hoy" in str(m.value) or "20 segundos" in str(m.value) for m in at.markdown)
+
+
+def test_accion_argentina_sin_yahoo_usa_data912_de_acciones(monkeypatch):
+    import pandas as pd
+
+    import napo_datos as D
+    pedidos = []
+
+    def vivo(t, acciones=False):
+        pedidos.append((t, acciones))
+        return {"symbol": t, "c": 50000.0, "pct_change": -1.0, "v": 10}
+    monkeypatch.setattr(D, "precio_data912", vivo)
+    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
+    monkeypatch.setattr(D, "_ccl_diario", lambda: None)
+    precios = pd.DataFrame(columns=pd.MultiIndex.from_product([["GGAL.BA"], ["Open", "High", "Low", "Close", "Volume"]]))
+    r = D.resumen_serie(D.serie_activo(precios, "YPFD.BA"))
+    assert r and r["ultimo"] == 50000.0 and round(r["var"], 2) == -1.0
+    assert pedidos == [("YPFD", True)] and D.ny_de("YPFD.BA") == "YPF" and D.ny_de("ALUA.BA") == ""
