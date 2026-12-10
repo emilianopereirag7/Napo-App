@@ -1061,11 +1061,33 @@ def _diagnostico_precios():
                    "en la ficha, estima el año con Nueva York × CCL ÷ ratio. Pasale una captura de esto a Claude si algo sigue sin andar.")
 
 
+def conectados_ahora() -> int | None:
+    """Cuántas personas tienen Lepo abierto ahora mismo (sesiones conectadas a este servidor, contándote a vos).
+    Usa el registro interno de Streamlit: si una versión futura lo cambia, devuelve None y el contador no aparece."""
+    try:
+        from streamlit.runtime import get_instance
+        return len(get_instance()._session_mgr.list_active_sessions())
+    except Exception:
+        return None
+
+
+def _conectados_ahora():
+    n = conectados_ahora()
+    if n is None:
+        return
+    c1, c2 = st.columns([3, 1], vertical_alignment="center")
+    c1.markdown(f"### 🟢 Conectados ahora: {n}")
+    c1.caption("Personas con Lepo abierto en este momento (te incluye a vos). Una pestaña que quedó abierta sin uso "
+               "cuenta hasta que se cierra. Para ver la evolución, tocá «Actualizar».")
+    c2.button("🔄 Actualizar", key="uso_actualizar", use_container_width=True)
+
+
 def _seccion_uso():
     filas = leer_eventos(30) if reportes_configurados() else None
     if filas is None:
         st.warning("No pude leer las mediciones. ¿Ya corriste supabase/migracion_v8.sql en Supabase?")
         return
+    _conectados_ahora()
     _diagnostico_precios()
     r = resumir(filas)
     pct = lambda v: "s/d" if v is None else f"{v:.0f}%".replace(".", ",")
