@@ -555,9 +555,10 @@ def hora_arg(ahora=None) -> str:
 def encabezado():
     """Cabecera tipo diario: logo y nombre a la izquierda; fecha y lema a la derecha."""
     st.markdown(
-        f'<div class="napo-header"><div class="napo-brand">{LOGO_SVG}'
+        f'<div class="napo-header"><a class="napo-brand napo-brand-link" href="{html.escape("?s=inicio&ref=lepo" + _extra_lista(), quote=True)}" '
+        f'target="_self" aria-label="Lepo: volver al inicio" title="Volver al inicio">{LOGO_SVG}'
         '<div class="napo-brand-text"><span class="napo-brand-mark">Lepo</span>'
-        '<span class="napo-brand-sub">El mercado, para escuchar</span></div></div>'
+        '<span class="napo-brand-sub">El mercado, para escuchar</span></div></a>'
         f'<div class="napo-header-der"><span class="napo-fecha">{fecha_larga_arg()}</span><span class="napo-hora">{hora_arg()}</span>'
         '<span class="napo-pill">Menos ruido, más decisión</span></div></div>',
         unsafe_allow_html=True,
@@ -656,7 +657,10 @@ def _extra_lista() -> str:
         listas = escribir_listas(st.session_state.get("listas", {}))
     except Exception:
         return ""
-    return (f"&mis={quote(mis, safe=',')}" if mis else "") + (f"&listas={quote(listas)}" if listas else "")
+    extra = (f"&mis={quote(mis, safe=',')}" if mis else "") + (f"&listas={quote(listas)}" if listas else "")
+    if st.session_state.get("_en_app"):  # dentro de lepofinanzas.com.ar/app: seguir en modo app (sin cookies en iPhone)
+        extra += "&embed=true&app=1" + ("&ck=1" if st.session_state.get("_cookies_ok") else "")
+    return extra
 
 
 def href_activo(ticker: str) -> str:

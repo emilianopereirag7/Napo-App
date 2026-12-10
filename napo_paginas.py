@@ -2175,7 +2175,18 @@ def instalar_app_html() -> str:
         f'<div class="napo-priv-b"><b>{e(disp)}</b><ol class="napo-inst">' + "".join(f"<li>{e(p)}</li>" for p in pasos)
         + "</ol></div>" for disp, pasos in INSTALAR_APP)
     return (f'<div class="napo-priv"><div class="napo-seccion-t">📲 Tené Lepo como una app</div>'
-            f'<p class="napo-inst-nota">{e(INSTALAR_APP_NOTA)}</p>{bloques}</div>')
+            f'<p class="napo-inst-nota">{e(INSTALAR_APP_NOTA)}</p>{boton_descargar_app_html("La forma más rápida:")}'
+            f'<p class="napo-inst-nota">O a mano, paso a paso:</p>{bloques}</div>')
+
+
+URL_APP = "https://lepofinanzas.com.ar/app?instalar=1"
+
+
+def boton_descargar_app_html(texto: str = "Tené Lepo en tu celular, con un toque") -> str:
+    """Franja con el botón «📲 Descargá la app»: abre lepofinanzas.com.ar/app, que en Android/compu muestra el «Instalar» del
+    navegador y en iPhone los dos pasos con una flecha al botón Compartir (Apple no deja instalar con un botón)."""
+    return (f'<div class="napo-dl"><span class="napo-dl-t">{html.escape(texto)}</span>'
+            f'<a class="napo-dl-btn" href="{URL_APP}" target="_top" rel="noopener">📲 Descargá la app</a></div>')
 
 
 def tip_app_html() -> str:
@@ -2275,11 +2286,13 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             st.markdown(videos_html(videos), unsafe_allow_html=True)
             st.caption("Videos de creadores de contenido, elegidos por Lepo. Se abren en YouTube.")
 
-    def tip_app():  # a quien vuelve: guardar Lepo como app (una sola vez; «Listo» no lo muestra más en este navegador)
-        if ss.get("_ultima_visita") and not _cookie("napo_tip_app") and not ss.get("_tip_app_visto"):
-            with st.container(key="tip_app"):
-                st.markdown(tip_app_html(), unsafe_allow_html=True)
-                st.button("Listo, no mostrar más", key="tip_app_listo", on_click=_cb_tip_app_listo)
+    def tip_app():  # «📲 Descargá la app» para todos (dic-2026: antes solo a quien volvía y no se encontraba)
+        if ss.get("_en_app") or _cookie("napo_tip_app") or ss.get("_tip_app_visto"):
+            return
+        with st.container(key="tip_app"):
+            c1, c2 = st.columns([5, 1], vertical_alignment="center")
+            c1.markdown(boton_descargar_app_html(), unsafe_allow_html=True)
+            c2.button("Ya la tengo", key="tip_app_listo", on_click=_cb_tip_app_listo, use_container_width=True)
 
     tip_app()
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
