@@ -2021,3 +2021,16 @@ def test_limpieza_de_activos_en_publicadas():
     assert acciones_sin_nombrar("La Fed subió la tasa", "Caen los ADR de YPF", ["Estados Unidos"], "pais",
                                 ["GGAL", "YPF"]) == ["GGAL"]
     assert acciones_sin_nombrar("Riesgo país", "", ["Argentina"], "pais", ["GGAL"]) == []
+
+
+def test_instalar_lepo_como_app():
+    import json
+
+    from napo_eventos import _JS_APP
+    from napo_paginas import SOLAPAS_AYUDA, instalar_app_html
+    assert "📲 Instalar" in SOLAPAS_AYUDA
+    h = instalar_app_html()
+    assert "Agregar a inicio" in h and "Agregar a la pantalla principal" in h
+    assert "apple-touch-icon" in _JS_APP and "lepo.webmanifest" in _JS_APP
+    m = json.load(open("lepo.webmanifest"))
+    assert m["short_name"] == "Lepo" and m["display"] == "standalone" and len(m["icons"]) == 2

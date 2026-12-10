@@ -1,0 +1,25 @@
+{
+ "name": "Lepo · El mercado, para escuchar",
+ "short_name": "Lepo",
+ "lang": "es-AR",
+ "description": "El mercado argentino en audio: dólar, riesgo país, acciones y CEDEARs en un minuto.",
+ "start_url": "https://lepofinanzas.streamlit.app/?utm_source=app",
+ "scope": "https://lepofinanzas.streamlit.app/",
+ "display": "standalone",
+ "background_color": "#EEF1FF",
+ "theme_color": "#4058F2",
+ "icons": [
+  {
+   "src": "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/main/lepo_icono_192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/main/lepo_icono_512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

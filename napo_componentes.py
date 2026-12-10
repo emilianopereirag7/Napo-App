@@ -603,7 +603,7 @@ def pie_de_pagina():
         f"""
         <div class="napo-footer">
             <div class="napo-footer-links"><a href="?s=metodologia{extra}" target="_self">Cómo trabajamos</a>
-            · <a href="?s=nosotros{extra}" target="_self">Quiénes somos</a> · <a href="?s=legal{extra}" target="_self">Aviso legal</a> · <a href="?s=privacidad{extra}" target="_self">Privacidad</a> · <a href="?s=prensa{extra}" target="_self">Prensa</a></div>
+            · <a href="?s=nosotros{extra}" target="_self">Quiénes somos</a> · <a href="?s=legal{extra}" target="_self">Aviso legal</a> · <a href="?s=privacidad{extra}" target="_self">Privacidad</a> · <a href="?s=prensa{extra}" target="_self">Prensa</a> · <a href="?s=app{extra}" target="_self">📲 Instalá Lepo</a></div>
             {redes_html()}
             Lepo — El mercado, para escuchar. Por Leli y Pole.<br>
             {TEXTO_PIE}

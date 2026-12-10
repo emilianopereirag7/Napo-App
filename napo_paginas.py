@@ -2167,12 +2167,24 @@ def aviso_cookies():
         c2.button("Entendido", key="cookies_ok", on_click=_cb_cookies_ok, use_container_width=True)
 
 
+def instalar_app_html() -> str:
+    """Ayuda › «📲 Instalar»: cómo tener Lepo como app en Android, iPhone y compu (link ?s=app)."""
+    from napo_contenido import INSTALAR_APP, INSTALAR_APP_NOTA
+    e = html.escape
+    bloques = "".join(
+        f'<div class="napo-priv-b"><b>{e(disp)}</b><ol class="napo-inst">' + "".join(f"<li>{e(p)}</li>" for p in pasos)
+        + "</ol></div>" for disp, pasos in INSTALAR_APP)
+    return (f'<div class="napo-priv"><div class="napo-seccion-t">📲 Tené Lepo como una app</div>'
+            f'<p class="napo-inst-nota">{e(INSTALAR_APP_NOTA)}</p>{bloques}</div>')
+
+
 def tip_app_html() -> str:
     """Cómo tener Lepo como una app en el celular (sin tienda ni descargas)."""
     return ('<div class="napo-tip-app"><div class="tt">📲 Tené Lepo a un toque, como una app</div>'
             '<div class="tx"><b>Android (Chrome):</b> menú ⋮ → «Agregar a la pantalla principal».<br>'
             '<b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio».<br>'
-            'Así abrís el resumen del día sin buscar el link. No se descarga nada.</div></div>')
+            'Así abrís el resumen del día sin buscar el link. No se descarga nada. '
+            '<a href="?s=app&ref=lepo" target="_self">Ver cómo, paso a paso →</a></div></div>')
 
 
 def _cb_tip_app_listo():
@@ -2477,7 +2489,7 @@ def _glosario_completo():
         unsafe_allow_html=True)
 
 
-SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal", "Privacidad", "Prensa"]
+SOLAPAS_AYUDA = ["Cómo trabajamos", "Glosario", "Preguntas frecuentes", "Quiénes somos", "Aviso legal", "Privacidad", "Prensa", "📲 Instalar"]
 
 
 CONTACTO_PRENSA = "lepofinanzas@gmail.com"  # mail público de Lepo (dic-2026); el Secret PRENSA_CONTACTO lo reemplaza
@@ -2601,5 +2613,7 @@ def tab_ayuda(url_feedback: str = ""):
                     unsafe_allow_html=True)
     elif solapa == "Prensa":
         _ayuda_prensa()
+    elif solapa == "📲 Instalar":
+        st.markdown(instalar_app_html(), unsafe_allow_html=True)
     else:
         st.markdown(aviso_legal_html(DISCLAIMER_LARGO), unsafe_allow_html=True)
