@@ -2030,7 +2030,7 @@ def test_instalar_lepo_como_app():
     from napo_paginas import SOLAPAS_AYUDA, instalar_app_html
     assert "📲 Instalar" in SOLAPAS_AYUDA
     h = instalar_app_html()
-    assert "Agregar a inicio" in h and "Agregar a la pantalla principal" in h
+    assert "Agregar a inicio" in h and "Agregar a la pantalla principal" in h and "lepofinanzas.com.ar/app" in h
     assert "apple-touch-icon" in _JS_APP and "lepo.webmanifest" in _JS_APP
     m = json.load(open("lepo.webmanifest"))
     assert m["short_name"] == "Lepo" and m["display"] == "standalone" and len(m["icons"]) == 2

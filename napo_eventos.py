@@ -142,6 +142,9 @@ def ajustes_del_navegador():
         for nombre, valor in (ss.get("_guardar_en_navegador") or {}).items():  # «Mis activos» se recuerda en este navegador
             cookie += (f"document.cookie='{nombre}='+encodeURIComponent({_json.dumps(str(valor))})"
                        "+'; max-age=31536000; path=/; SameSite=Lax';")
+        lista_app = {k: str(v) for k, v in (ss.get("_guardar_en_navegador") or {}).items() if k in ("napo_mis", "napo_listas", "napo_cookies")}
+        if lista_app:  # dentro de lepofinanzas.com.ar/app (iPhone no deja cookies adentro): la página de la app la guarda
+            cookie += f"try{{window.top.postMessage({{lepo:{_json.dumps(lista_app)}}},'*');}}catch(e){{}}"
         subir = ss.pop("_subir_arriba", 0)
         if subir:  # cambió la sección: arranca desde arriba (con el menú abajo en el celular, si no, quedaba a mitad de página)
             cookie += (f"/*{subir}*/const m=window.parent.document.querySelector('[data-testid=\"stMain\"]');"
