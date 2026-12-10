@@ -463,6 +463,7 @@ INSTALAR_APP = [
     ("🍎 iPhone (Safari)", ["Abrí lepofinanzas.com.ar/app en Safari (con el /app al final: así queda el ícono de Lepo).",
                            "Tocá el botón Compartir (el cuadrado con la flecha hacia arriba).",
                            "Bajá y elegí «Agregar a inicio».",
+                           "Si el nombre no dice «Lepo», tocalo y escribí Lepo.",
                            "Tocá «Agregar»: Lepo queda en tu pantalla de inicio."]),
     ("💻 Compu (Chrome o Edge)", ["Abrí lepofinanzas.com.ar/app.",
                                  "En la barra de direcciones, tocá el ícono de instalar (una pantallita con una flecha), si aparece.",
