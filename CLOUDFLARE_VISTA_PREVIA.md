@@ -26,3 +26,8 @@ redirección de ahora, con el mismo link (`?s=`, `?a=`, `?n=`, `utm_source`…).
 **Para volver atrás:** prendé de nuevo la regla de redirección y borrá la ruta del Worker.
 
 **Si cambia la imagen:** se regenera con `napo_imagen.imagen_vista_previa()` y se guarda como `lepo_og.png` en `main`.
+
+## Lepo como app (lepofinanzas.com.ar/app)
+El mismo Worker sirve `/app` (la app con el ícono de Lepo), `/manifest.webmanifest` y los íconos. Si actualizás el
+código del Worker, pegá el contenido completo de `cloudflare_worker.js` y tocá Deploy. No hace falta otra ruta: la de
+`lepofinanzas.com.ar/*` ya cubre `/app`.

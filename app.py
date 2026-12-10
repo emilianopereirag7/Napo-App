@@ -74,6 +74,14 @@ if napo_bienvenida.corresponde():
     ajustes_del_navegador()
     st.stop()
 
+# Modo app (lepofinanzas.com.ar/app) y lista de «Mis activos», antes de la cabecera: el link del logo a Inicio y los
+# demás links internos llevan la lista y el modo app (dentro de la app, el iPhone no guarda cookies).
+if str(st.query_params.get("app", "")) == "1":  # (Streamlit no deja leer ?embed: por eso la app manda ?app=1)
+    st.session_state["_en_app"] = True
+if str(st.query_params.get("ck", "")) == "1":  # ya aceptó el aviso de cookies dentro de la app
+    st.session_state["_cookies_ok"] = True
+inicializar_seguimiento()
+
 # Página
 st.markdown('<div class="napo-progreso" aria-hidden="true"></div>', unsafe_allow_html=True)  # barra de lectura
 marquesina(dolares, riesgo_pais, precios)
@@ -100,7 +108,7 @@ ENLACES = {
     "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "explorador": ("Explorador", None),
     "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
     "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "glosario": ("Ayuda", "Glosario"), "metodologia": ("Ayuda", "Cómo trabajamos"),
-    "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"), "privacidad": ("Ayuda", "Privacidad"), "prensa": ("Ayuda", "Prensa"),
+    "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"), "privacidad": ("Ayuda", "Privacidad"), "prensa": ("Ayuda", "Prensa"), "app": ("Ayuda", "📲 Instalar"), "instalar": ("Ayuda", "📲 Instalar"),
 }
 seccion_inicial = "Inicio"
 if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el menú
@@ -130,7 +138,7 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
         seccion_inicial = destino[0]
         if destino[1]:
             st.session_state["_ayuda_inicial"] = destino[1]
-    for clave in ("s", "n", "r", "a", "ref", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
+    for clave in ("s", "n", "r", "a", "ref", "ck", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
         if clave in st.query_params:
             del st.query_params[clave]
 

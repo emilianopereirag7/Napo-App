@@ -97,6 +97,31 @@ def _titulo_pestana(seccion) -> str:
     return f"{seccion} · Lepo"
 
 
+_RAW = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/main/"
+# Lepo «como una app» (dic-2026): ícono y nombre para «Agregar a la pantalla de inicio» (iPhone, Android y compu) y
+# manifiesto para que Chrome ofrezca «Instalar». Streamlit no deja tocar el <head>: se agregan desde este marco a la
+# página que lo contiene y a la de arriba de todo (Streamlit Cloud envuelve la app), si no estaban.
+_JS_APP = (
+    "function lepoHead(d){if(!d||d.getElementById('lepo-app'))return;const h=d.head;"
+    # el iPhone toma el ícono que ya trae Streamlit (el suyo): se sacan los íconos ajenos antes de poner el de Lepo
+    "d.querySelectorAll('link[rel~=\"icon\"],link[rel=\"apple-touch-icon\"],link[rel=\"apple-touch-icon-precomposed\"],"
+    "link[rel=\"shortcut icon\"],link[rel=\"manifest\"],meta[name=\"apple-mobile-web-app-title\"]').forEach(e=>e.remove());"
+    "const add=(t,a)=>{const e=d.createElement(t);"
+    "for(const k in a)e.setAttribute(k,a[k]);e.setAttribute('data-lepo','1');h.appendChild(e);return e;};"
+    f"add('link',{{id:'lepo-app',rel:'apple-touch-icon',sizes:'180x180',href:'{_RAW}lepo_icono_180.png'}});"
+    f"add('link',{{rel:'apple-touch-icon-precomposed',sizes:'180x180',href:'{_RAW}lepo_icono_180.png'}});"
+    f"add('link',{{rel:'icon',type:'image/png',sizes:'192x192',href:'{_RAW}lepo_icono_192.png'}});"
+    f"add('link',{{rel:'manifest',href:'{_RAW}lepo.webmanifest',crossorigin:'anonymous'}});"
+    "add('meta',{name:'apple-mobile-web-app-title',content:'Lepo'});add('meta',{name:'application-name',content:'Lepo'});"
+    "add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});add('meta',{name:'mobile-web-app-capable',content:'yes'});"
+    "add('meta',{name:'theme-color',content:'#4058F2'});"
+    # Streamlit vuelve a poner su favicon al cambiar de página: se vigila y se vuelve a sacar
+    "new MutationObserver(()=>{d.querySelectorAll('link[rel~=\"icon\"]:not([data-lepo]),link[rel=\"apple-touch-icon\"]:not([data-lepo])')"
+    ".forEach(e=>{if(!e.href.includes('lepo_icono'))e.remove();});}).observe(h,{childList:true});}"
+    "try{lepoHead(window.parent.document);}catch(e){}try{lepoHead(window.top.document);}catch(e){}"
+)
+
+
 def ajustes_del_navegador():
     """Marco oculto que, en cada carga, deja la página en castellano (lang="es-AR", para que los lectores de
     pantalla no lean con pronunciación inglesa) y, si es un visitante nuevo, guarda su cookie anónima."""
@@ -117,6 +142,9 @@ def ajustes_del_navegador():
         for nombre, valor in (ss.get("_guardar_en_navegador") or {}).items():  # «Mis activos» se recuerda en este navegador
             cookie += (f"document.cookie='{nombre}='+encodeURIComponent({_json.dumps(str(valor))})"
                        "+'; max-age=31536000; path=/; SameSite=Lax';")
+        lista_app = {k: str(v) for k, v in (ss.get("_guardar_en_navegador") or {}).items() if k in ("napo_mis", "napo_listas", "napo_cookies")}
+        if lista_app:  # dentro de lepofinanzas.com.ar/app (iPhone no deja cookies adentro): la página de la app la guarda
+            cookie += f"try{{window.top.postMessage({{lepo:{_json.dumps(lista_app)}}},'*');}}catch(e){{}}"
         subir = ss.pop("_subir_arriba", 0)
         if subir:  # cambió la sección: arranca desde arriba (con el menú abajo en el celular, si no, quedaba a mitad de página)
             cookie += (f"/*{subir}*/const m=window.parent.document.querySelector('[data-testid=\"stMain\"]');"
@@ -127,7 +155,7 @@ def ajustes_del_navegador():
                 + "const d=window.parent.document; d.documentElement.lang='es-AR';"
                 + f"d.title={_json.dumps(_titulo_pestana(ss.get('_ultima_seccion')))};"
                 + "window.frameElement.title='Ajustes de la página'; window.frameElement.setAttribute('aria-hidden','true');"
-                + "window.frameElement.tabIndex=-1;}catch(e){}" + _JS_RUEDA + "</script>",
+                + "window.frameElement.tabIndex=-1;}catch(e){}" + _JS_APP + _JS_RUEDA + "</script>",
                 height=0,
             )
     except Exception:

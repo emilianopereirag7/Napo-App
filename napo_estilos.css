@@ -2637,3 +2637,25 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
   html body .stApp .st-key-btn_arriba button p { font-size: 17px !important; }
   html body .stApp .st-key-btn_arriba:active, html body .stApp .st-key-btn_arriba:focus-within { opacity: 1; }
 }
+
+/* Ayuda › Instalar (dic-2026) */
+.napo-inst { margin: 8px 0 0; padding-left: 22px; font-size: 15px; line-height: 1.6; color: var(--text-2); }
+.napo-inst li { margin: 2px 0; }
+.napo-inst-nota { font-size: 15.5px; line-height: 1.55; color: var(--text); margin: 0 0 4px; }
+
+/* El logo de la cabecera lleva a Inicio (10/12, pedido de Emiliano) */
+.napo-brand-link, .napo-brand-link:hover, .napo-brand-link:visited { text-decoration: none !important; color: inherit !important; cursor: pointer; }
+.napo-brand-link:focus-visible { outline: 3px solid #4058F2; outline-offset: 4px; border-radius: 14px; }
+
+/* «📲 Descargá la app» (10/12, pedido de Emiliano: que se vea) */
+.napo-dl { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: linear-gradient(120deg, #4058F2, #1E2FB8); border-radius: 18px; padding: 12px 14px 12px 18px; }
+.napo-dl-t { color: #FFFFFF; font-weight: 700; font-size: 15.5px; }
+.napo-dl-btn { background: #FFFFFF; color: #1E2FB8 !important; font-weight: 800; font-size: 15px; text-decoration: none !important;
+  border-radius: 999px; padding: 10px 16px; white-space: nowrap; box-shadow: 0 4px 14px rgba(11,16,48,.18); }
+.napo-dl-btn:hover { background: #EEF1FF; }
+.st-key-tip_app button { min-height: 44px; }
+@media (max-width: 640px) { .napo-dl-t { font-size: 14.5px; } .napo-dl-btn { width: 100%; text-align: center; } }
+.st-key-tip_app_listo button, .st-key-tip_app [data-testid="stButton"] button { background: transparent !important; border: 0 !important;
+  box-shadow: none !important; min-height: 32px !important; }
+.st-key-tip_app [data-testid="stButton"] button p { font-size: 13.5px !important; color: var(--text-2) !important; text-decoration: underline; }

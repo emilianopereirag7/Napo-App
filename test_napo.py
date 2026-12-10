@@ -2021,3 +2021,46 @@ def test_limpieza_de_activos_en_publicadas():
     assert acciones_sin_nombrar("La Fed subió la tasa", "Caen los ADR de YPF", ["Estados Unidos"], "pais",
                                 ["GGAL", "YPF"]) == ["GGAL"]
     assert acciones_sin_nombrar("Riesgo país", "", ["Argentina"], "pais", ["GGAL"]) == []
+
+
+def test_instalar_lepo_como_app():
+    import json
+
+    from napo_eventos import _JS_APP
+    from napo_paginas import SOLAPAS_AYUDA, instalar_app_html
+    assert "📲 Instalar" in SOLAPAS_AYUDA
+    h = instalar_app_html()
+    assert "Agregar a inicio" in h and "Agregar a la pantalla principal" in h and "lepofinanzas.com.ar/app" in h
+    assert "apple-touch-icon" in _JS_APP and "lepo.webmanifest" in _JS_APP
+    m = json.load(open("lepo.webmanifest"))
+    assert m["short_name"] == "Lepo" and m["display"] == "standalone" and len(m["icons"]) == 2
+
+
+def test_logo_lleva_a_inicio_con_la_lista():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=90)
+    at.query_params["mis"] = "YPF,GGAL"
+    at.query_params["app"] = "1"
+    at.query_params["s"] = "mercado"
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    cab = next(m.value for m in at.markdown if "class=\"napo-header\"" in str(m.value))
+    assert "?s=inicio" in cab and "mis=YPF,GGAL" in cab and "app=1" in cab
+
+
+def test_disney_sin_saltos_falsos(monkeypatch):
+    # 10/12: Disney mostraba +86% por mezclar un precio suelto de Yahoo (otra escala) con Data912
+    import pandas as pd
+
+    import napo_datos as D
+    cols = ["Open", "High", "Low", "Close", "Volume"]
+    dias = pd.bdate_range(end=D.hoy_argentina(), periods=15)
+    ext = pd.DataFrame([[100.0] * 4 + [1]] * 15, index=dias, columns=cols)
+    local = pd.DataFrame([[6000.0] * 4 + [1], [6000.0] * 4 + [1]], index=dias[-6:-4], columns=cols)  # escala vieja (ratio 25)
+    monkeypatch.setattr(D, "_ccl_diario", lambda: pd.Series([1500.0], index=[dias[0]]))
+    monkeypatch.setattr(D, "precio_data912", lambda t, **k: {"c": 12625.0, "pct_change": 1.0, "v": 10})  # ratio 12
+    monkeypatch.setattr(D, "dato_de_hoy_data912", lambda f, a=None: True)
+    s = D._completar_estimado("DIS.BA", local, ext)
+    r = D.resumen_serie(s)
+    assert round(r["var"], 2) == 1.0
+    assert s["Close"].min() > 11000  # los precios sueltos con otra escala no quedan en la serie

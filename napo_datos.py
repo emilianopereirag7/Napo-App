@@ -528,9 +528,12 @@ def ultima_rueda(ahora=None, vivo: dict | None = None) -> pd.Timestamp:
 
 
 def _ratio_cedear(simbolo, local, exterior, ccl_en, vivo):
-    """Cuántos CEDEARs hacen una acción. 1) la última rueda con precio real en los dos mercados; 2) Data912 hoy contra
-    el último cierre de Nueva York; 3) el ratio fijo de RATIOS_CEDEAR."""
+    """Cuántos CEDEARs hacen una acción. 1) Data912 (precio de BYMA de la última rueda) contra el último cierre de Nueva
+    York: es lo más confiable; 2) la última rueda con precio real en los dos mercados (Yahoo trae a veces datos sueltos y
+    viejos: el 10/12 Disney mostraba +86% por calibrar con uno); 3) el ratio fijo de RATIOS_CEDEAR."""
     try:
+        if vivo is not None and float(vivo["c"]) > 0:
+            return float(exterior["Close"].dropna().iloc[-1]) * ccl_en(exterior.index.max()) / float(vivo["c"])
         if local is not None and not local.empty:
             comunes = local.index.normalize().intersection(exterior.index.normalize())
             if len(comunes):
@@ -539,11 +542,18 @@ def _ratio_cedear(simbolo, local, exterior, ccl_en, vivo):
                 loc_c = float(local[local.index.normalize() == d]["Close"].iloc[-1])
                 if loc_c > 0:
                     return ext_c * ccl_en(d) / loc_c
-        if vivo is not None and float(vivo["c"]) > 0:
-            return float(exterior["Close"].dropna().iloc[-1]) * ccl_en(exterior.index.max()) / float(vivo["c"])
     except (ValueError, ZeroDivisionError, IndexError, KeyError, TypeError):
         pass
     return RATIOS_CEDEAR.get(simbolo)
+
+
+def salto_sospechoso(serie: pd.DataFrame, limite: float = 0.2) -> bool:
+    """True si el último día se movió más de 20%: en un CEDEAR o una acción grande casi siempre es un dato mezclado."""
+    try:
+        c = serie["Close"].dropna()
+        return len(c) >= 2 and abs(float(c.iloc[-1]) / float(c.iloc[-2]) - 1) > limite
+    except (KeyError, ValueError, ZeroDivisionError, TypeError):
+        return False
 
 
 def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFrame) -> pd.DataFrame:
@@ -554,8 +564,9 @@ def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFram
     if not local.empty and not isinstance(local.index, pd.DatetimeIndex):
         return local
     FUENTE_HOY.pop(simbolo, None)
-    if not serie_pobre(local) and not (simbolo in SIMBOLOS_ESTIMABLES and not exterior.empty
-                                       and exterior.index.max() > local.index.max() + pd.Timedelta(days=2)):
+    if not serie_pobre(local) and not salto_sospechoso(local) and not (
+            simbolo in SIMBOLOS_ESTIMABLES and not exterior.empty
+            and exterior.index.max() > local.index.max() + pd.Timedelta(days=2)):
         ESTIMADOS.pop(simbolo, None)
         return local  # Yahoo está bien: no se toca
     vivo = precio_data912(simbolo.split(".")[0], acciones=simbolo in _ACCIONES)
@@ -575,9 +586,20 @@ def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFram
                          for dia, fila in exterior.dropna(subset=["Close"]).iterrows()}
                 est = pd.DataFrame.from_dict(filas, orient="index")
                 est["Volume"] = 0.0
-                if not local.empty:  # los días con precio real de Yahoo quedan como están
-                    est = est[~est.index.normalize().isin(local.index.normalize())]
-                    completa = pd.concat([local, est]).sort_index()
+                if not local.empty:
+                    # los días con precio real de Yahoo quedan, salvo los que se alejan más de 15% de la estimación de ese
+                    # mismo día (datos sueltos con otra escala: mezclarlos daba saltos falsos)
+                    ref = est["Close"].copy()
+                    ref.index = ref.index.normalize()
+                    ref = ref[~ref.index.duplicated(keep="last")]
+                    dias = local.index.normalize()
+                    esperado = ref.reindex(dias).to_numpy()
+                    real = local["Close"].to_numpy(dtype=float)
+                    import numpy as np
+                    lejos = (~np.isnan(esperado)) & (np.abs(real / np.where(esperado == 0, np.nan, esperado) - 1) > 0.15)
+                    buenos = local[~lejos]
+                    est = est[~est.index.normalize().isin(buenos.index.normalize())]
+                    completa = pd.concat([buenos, est]).sort_index()
                 else:
                     completa = est.sort_index()
                 completa.index.name = local.index.name if not local.empty else None
@@ -587,14 +609,17 @@ def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFram
         fila = pd.DataFrame([{"Open": c, "High": c, "Low": c, "Close": c, "Volume": float(vivo.get("v") or 0)}], index=[rueda])
         previas = completa[completa.index.normalize() < rueda] if not completa.empty else completa
         ant = ultima_rueda(ahora=pd.Timestamp(rueda).to_pydatetime().replace(hour=10, tzinfo=TZ_ARG))
+        try:
+            pct = float(vivo.get("pct_change"))
+        except (TypeError, ValueError):
+            pct = None
+        if pct is not None and abs(pct) < 40:
+            # la rueda anterior SIEMPRE sale de la variación del día que publica BYMA (vía Data912): así la variación que
+            # se muestra es la real, aunque la historia venga de otra fuente
+            previas = previas[previas.index.normalize() < ant] if not previas.empty else previas
         if previas.empty or previas.index.max().normalize() < ant:
-            # falta la rueda anterior: su cierre sale de la variación del día de Data912 (si no, la variación del
-            # día se calcularía contra un precio de hace semanas)
-            try:
-                pct = float(vivo.get("pct_change") or 0)
-            except (TypeError, ValueError):
-                pct = 0.0
-            p_ant = c / (1 + pct / 100) if pct > -100 else c
+            pct = pct if pct is not None and abs(pct) < 40 else 0.0
+            p_ant = c / (1 + pct / 100)
             extra = pd.DataFrame([{"Open": p_ant, "High": p_ant, "Low": p_ant, "Close": p_ant, "Volume": 0.0}], index=[ant])
             extra.index.name = previas.index.name if not previas.empty else None
             previas = pd.concat([previas, extra]) if not previas.empty else extra

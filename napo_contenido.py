@@ -451,3 +451,23 @@ PRENSA_AUTOR = (
     "Creado y editado por Emiliano Pereira García, periodista especializado en contenido digital y SEO, "
     "con un posgrado en finanzas en curso."
 )
+
+
+# ================================================================ Lepo como app (dic-2026)
+# No hay tienda ni descarga: el navegador crea un acceso directo con el ícono de Lepo. (dispositivo, [pasos])
+INSTALAR_APP = [
+    ("📱 Android (Chrome)", ["Abrí lepofinanzas.com.ar/app en Chrome.",
+                             "Tocá el menú ⋮ (arriba a la derecha).",
+                             "Elegí «Agregar a la pantalla principal» o «Instalar app».",
+                             "Listo: aparece el peón azul de Lepo entre tus apps."]),
+    ("🍎 iPhone (Safari)", ["Abrí lepofinanzas.com.ar/app en Safari (con el /app al final: así queda el ícono de Lepo).",
+                           "Tocá el botón Compartir (el cuadrado con la flecha hacia arriba).",
+                           "Bajá y elegí «Agregar a inicio».",
+                           "Tocá «Agregar»: Lepo queda en tu pantalla de inicio."]),
+    ("💻 Compu (Chrome o Edge)", ["Abrí lepofinanzas.com.ar/app.",
+                                 "En la barra de direcciones, tocá el ícono de instalar (una pantallita con una flecha), si aparece.",
+                                 "Si no aparece: menú ⋮ › «Transmitir, guardar y compartir» › «Crear acceso directo» y marcá «Abrir como ventana».",
+                                 "En Mac con Safari: menú Archivo › «Agregar al Dock»."]),
+]
+INSTALAR_APP_NOTA = ("No se descarga nada ni ocupa lugar: es un acceso directo que abre Lepo con un toque, a pantalla "
+                     "completa y siempre actualizado. Tu lista de «Mis activos» queda guardada en la app.")
