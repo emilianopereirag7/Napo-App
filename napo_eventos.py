@@ -41,7 +41,9 @@ def registrar(tipo: str, detalle: str = ""):
     """Registra un evento anónimo en un hilo aparte (no frena la página y falla en silencio)."""
     if _es_operador():
         return
-    con = basedatos.conexion(TABLA)
+    # clave privada: la tabla «eventos» tiene RLS sin reglas desde la v8; con la clave común Supabase rechazaba cada
+    # registro en silencio y La Cocina › Uso marcaba 0 (descubierto el 10/12, día del lanzamiento)
+    con = basedatos.conexion(TABLA, privada=True)
     if con is None:
         return
     ss = st.session_state
@@ -202,6 +204,7 @@ def leer_eventos(dias: int = 30):
             TABLA, "GET",
             params={"select": "creado,tipo,detalle,sesion", "creado": f"gte.{desde}",
                     "order": "creado.desc", "limit": "1000", "offset": str(pagina * 1000)},
+            privada=True,
         )
         if not ok or not isinstance(datos, list):
             return None if pagina == 0 else filas

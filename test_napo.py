@@ -1350,7 +1350,7 @@ def test_titulo_portada_en_la_nota_interna():
 def test_redes_de_lepo():
     from napo_componentes import redes_html
     h = redes_html()
-    for url in ("instagram.com/lepofinanzas", "tiktok.com/@lepofinanzas", "youtube.com/@lepofinanzas", "x.com/lepofinanzas",
+    for url in ("instagram.com/lepofinanzas", "tiktok.com/@lepo.finanzas", "youtube.com/@lepofinanzas", "x.com/lepofinanzas",
                 "linkedin.com/company/lepofinanzas"):
         assert url in h
     assert h.count('rel="noopener noreferrer"') == 5 and "@lepofinanzas" in h
@@ -2063,3 +2063,17 @@ def test_disney_sin_saltos_falsos(monkeypatch):
     r = D.resumen_serie(s)
     assert round(r["var"], 2) == 1.0
     assert s["Close"].min() > 11000  # los precios sueltos con otra escala no quedan en la serie
+
+
+def test_conectados_ahora_no_rompe():
+    from napo_cocina import conectados_ahora
+    n = conectados_ahora()
+    assert n is None or n >= 0
+
+
+def test_video_presentacion_short_vertical():
+    from napo_componentes import video_presentacion_html
+    h = video_presentacion_html("https://youtube.com/shorts/abcdefghijk?si=xyz")
+    assert "vertical" in h and "/embed/abcdefghijk" in h
+    assert "vertical" not in video_presentacion_html("https://www.youtube.com/watch?v=abcdefghijk")
+    assert video_presentacion_html("https://example.com") == ""
