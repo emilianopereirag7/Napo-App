@@ -658,8 +658,6 @@ def _extra_lista() -> str:
     except Exception:
         return ""
     extra = (f"&mis={quote(mis, safe=',')}" if mis else "") + (f"&listas={quote(listas)}" if listas else "")
-    if st.session_state.get("_en_app"):  # dentro de lepofinanzas.com.ar/app: seguir en modo app (sin cookies en iPhone)
-        extra += "&embed=true&app=1" + ("&ck=1" if st.session_state.get("_cookies_ok") else "")
     return extra
 
 

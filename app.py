@@ -76,7 +76,7 @@ if napo_bienvenida.corresponde():
 
 # Modo app (lepofinanzas.com.ar/app) y lista de «Mis activos», antes de la cabecera: el link del logo a Inicio y los
 # demás links internos llevan la lista y el modo app (dentro de la app, el iPhone no guarda cookies).
-if str(st.query_params.get("app", "")) == "1":  # (Streamlit no deja leer ?embed: por eso la app manda ?app=1)
+if str(st.query_params.get("utm_source", "")) == "app":  # abierto desde el ícono de Lepo (lepofinanzas.com.ar/app)
     st.session_state["_en_app"] = True
 if str(st.query_params.get("ck", "")) == "1":  # ya aceptó el aviso de cookies dentro de la app
     st.session_state["_cookies_ok"] = True

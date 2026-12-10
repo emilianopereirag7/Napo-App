@@ -17,10 +17,8 @@ function esc(t) {
 }
 
 // ---- Lepo como app (10/12/2026) ----
-// En iPhone, «Agregar a inicio» desde Streamlit pone el ícono de Streamlit (no deja cambiarlo). Por eso la app vive en
-// lepofinanzas.com.ar/app: una página propia con el ícono y el nombre de Lepo que muestra Lepo adentro a pantalla
-// completa. Como adentro el iPhone no deja guardar cookies, la lista de «Mis activos» la guarda esta página (Lepo se
-// la manda con postMessage) y se la devuelve en el link al abrir.
+// En iPhone, «Agregar a inicio» desde Streamlit pone el ícono de Streamlit (no deja cambiarlo). Por eso la app tiene su
+// puerta en lepofinanzas.com.ar/app: una página propia con el ícono y el nombre de Lepo que abre Lepo directo.
 const MANIFIESTO = {
   name: "Lepo · El mercado, para escuchar", short_name: "Lepo", lang: "es-AR",
   description: "El mercado argentino en audio: dólar, riesgo país, acciones y CEDEARs en un minuto.",
@@ -32,6 +30,9 @@ const MANIFIESTO = {
 };
 
 function paginaApp(url) {
+  // Puerta de entrada (sin iframe: Streamlit Cloud adentro de otra página entra en un bucle de redirecciones en Safari,
+  // pasó el 10/12). Tiene el ícono y el nombre de Lepo para «Agregar a inicio»: abierta desde el ícono (modo app) o
+  // como página común, lleva directo a Lepo; con ?instalar=1 (botón «Descargá la app») muestra cómo instalarla.
   return `<!doctype html><html lang="es-AR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lepo</title>
@@ -45,14 +46,13 @@ function paginaApp(url) {
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#EEF1FF">
 <style>
-html,body{margin:0;height:100%;background:#EEF1FF;overflow:hidden;font-family:-apple-system,system-ui,sans-serif}
-iframe{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0}
-#carga{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#1E2FB8;font-weight:800;font-size:22px;z-index:2;background:#EEF1FF}
-#carga img{width:84px;height:84px;border-radius:20px}
+html,body{margin:0;height:100%;background:#EEF1FF;font-family:-apple-system,system-ui,sans-serif;color:#0B1030}
+#carga{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#1E2FB8;font-weight:800;font-size:22px}
+#carga img{width:88px;height:88px;border-radius:22px;box-shadow:0 10px 30px rgba(30,47,184,.25)}
 #carga small{font-weight:500;font-size:14px;color:#5A628C}
-#inst{position:fixed;inset:0;z-index:5;background:rgba(11,16,48,.55);display:flex;align-items:flex-end;justify-content:center}
+#inst{position:fixed;inset:0;background:rgba(11,16,48,.55);display:flex;align-items:flex-end;justify-content:center}
 #inst[hidden],#inst [hidden],#flecha[hidden]{display:none!important}
-#inst .caja{background:#fff;border-radius:24px 24px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom,0px));width:100%;max-width:520px;text-align:center;color:#0B1030}
+#inst .caja{background:#fff;border-radius:24px 24px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom,0px));width:100%;max-width:520px;text-align:center}
 #inst img{width:64px;height:64px;border-radius:16px}
 #inst .t{font-weight:800;font-size:21px;margin:10px 0 4px;color:#1E2FB8}
 #inst .s{font-size:14.5px;color:#5A628C;line-height:1.45}
@@ -65,12 +65,11 @@ iframe{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;bottom:0;wid
 @media (prefers-reduced-motion:reduce){#flecha{animation:none}}
 </style></head><body>
 <div id="carga"><img src="/icono-180.png" alt=""><span>Lepo</span><small>El mercado, para escuchar</small></div>
-<iframe id="lepo" title="Lepo" allow="autoplay; clipboard-write; web-share; fullscreen"></iframe>
 <div id="inst" role="dialog" aria-labelledby="inst-t" hidden>
   <div class="caja">
     <img src="/icono-180.png" alt="">
     <div id="inst-t" class="t">Instalá Lepo en tu celular</div>
-    <div class="s">Queda en tu pantalla de inicio, con el peón azul. No ocupa lugar y se abre a pantalla completa.</div>
+    <div class="s">Queda en tu pantalla de inicio, con el peón azul. No ocupa lugar y lo abrís con un toque.</div>
     <button id="inst-ok" hidden>📲 Instalar Lepo</button>
     <ol id="inst-ios" hidden>
       <li>Tocá <b>Compartir</b> <span class="ic">⬆︎</span> en la barra de Safari (abajo de todo).</li>
@@ -80,58 +79,35 @@ iframe{position:fixed;top:env(safe-area-inset-top,0);left:0;right:0;bottom:0;wid
       <li>Tocá el menú <b>⋮</b> de Chrome (arriba a la derecha).</li>
       <li>Elegí <b>«Instalar app»</b> o <b>«Agregar a la pantalla principal»</b>.</li>
     </ol>
-    <button id="inst-no" class="no">Ahora no</button>
+    <button id="inst-no" class="no">Ir a Lepo</button>
   </div>
   <div id="flecha" hidden>⬇︎</div>
 </div>
 <script>
 const APP = ${JSON.stringify(APP)};
 const q = new URLSearchParams(location.search);
-q.set("embed", "true");
-q.set("app", "1");
+const instalar = q.get("instalar") === "1";
 q.delete("instalar");
 if (!q.has("s") && !q.has("n") && !q.has("a")) q.set("s", "inicio");
 if (!q.has("utm_source")) q.set("utm_source", "app");
-try {
-  const mis = localStorage.getItem("lepo_mis"), listas = localStorage.getItem("lepo_listas");
-  if (mis && !q.has("mis")) q.set("mis", mis);
-  if (listas && !q.has("listas")) q.set("listas", listas);
-  if (localStorage.getItem("lepo_cookies") === "1") q.set("ck", "1");  // ya tocó «Entendido» en el aviso de cookies
-} catch (e) {}
-const f = document.getElementById("lepo");
-f.src = APP + "/?" + q.toString();
-f.addEventListener("load", () => setTimeout(() => { document.getElementById("carga").style.display = "none"; }, 600));
-setTimeout(() => { document.getElementById("carga").style.display = "none"; }, 12000);
-// --- Instalar (botón «Descargá la app» del sitio → /app?instalar=1) ---
+const destino = APP + "/?" + q.toString();
 const yaApp = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-let aviso = null;
-const inst = document.getElementById("inst"), ok = document.getElementById("inst-ok");
-function mostrarInstalar() {
-  if (yaApp) return;
+function irALepo() { location.replace(destino); }
+if (yaApp || !instalar) { irALepo(); }
+else {
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const inst = document.getElementById("inst"), ok = document.getElementById("inst-ok");
+  let aviso = null;
   inst.hidden = false;
-  if (aviso) { ok.hidden = false; }
-  else if (esIOS) { document.getElementById("inst-ios").hidden = false; document.getElementById("flecha").hidden = false; }
+  if (esIOS) { document.getElementById("inst-ios").hidden = false; document.getElementById("flecha").hidden = false; }
   else { document.getElementById("inst-and").hidden = false; }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault(); aviso = e; ok.hidden = false; document.getElementById("inst-and").hidden = true;
+  });
+  ok.addEventListener("click", async () => { if (!aviso) return; aviso.prompt(); await aviso.userChoice; aviso = null; irALepo(); });
+  document.getElementById("inst-no").addEventListener("click", irALepo);
+  if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }
 }
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault(); aviso = e;
-  if (!inst.hidden) { ok.hidden = false; document.getElementById("inst-and").hidden = true; }
-});
-ok.addEventListener("click", async () => { if (!aviso) return; aviso.prompt(); await aviso.userChoice; aviso = null; inst.hidden = true; });
-document.getElementById("inst-no").addEventListener("click", () => { inst.hidden = true; });
-if (new URLSearchParams(location.search).get("instalar") === "1") setTimeout(mostrarInstalar, 900);
-if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }
-window.addEventListener("message", (ev) => {
-  if (ev.origin !== APP && ev.origin !== "null") return;
-  const d = ev.data && ev.data.lepo;
-  if (!d || typeof d !== "object") return;
-  for (const [k, dst] of [["napo_mis", "lepo_mis"], ["napo_listas", "lepo_listas"], ["napo_cookies", "lepo_cookies"]]) {
-    if (typeof d[k] === "string" && d[k].length < 1500) {
-      try { d[k] ? localStorage.setItem(dst, d[k]) : localStorage.removeItem(dst); } catch (e) {}
-    }
-  }
-});
 </script></body></html>`;
 }
 

@@ -2040,12 +2040,11 @@ def test_logo_lleva_a_inicio_con_la_lista():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file("app.py", default_timeout=90)
     at.query_params["mis"] = "YPF,GGAL"
-    at.query_params["app"] = "1"
     at.query_params["s"] = "mercado"
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     cab = next(m.value for m in at.markdown if "class=\"napo-header\"" in str(m.value))
-    assert "?s=inicio" in cab and "mis=YPF,GGAL" in cab and "app=1" in cab
+    assert "?s=inicio" in cab and "mis=YPF,GGAL" in cab
 
 
 def test_disney_sin_saltos_falsos(monkeypatch):

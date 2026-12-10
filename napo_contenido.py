@@ -469,5 +469,5 @@ INSTALAR_APP = [
                                  "Si no aparece: menú ⋮ › «Transmitir, guardar y compartir» › «Crear acceso directo» y marcá «Abrir como ventana».",
                                  "En Mac con Safari: menú Archivo › «Agregar al Dock»."]),
 ]
-INSTALAR_APP_NOTA = ("No se descarga nada ni ocupa lugar: es un acceso directo que abre Lepo con un toque, a pantalla "
-                     "completa y siempre actualizado. Tu lista de «Mis activos» queda guardada en la app.")
+INSTALAR_APP_NOTA = ("No se descarga nada ni ocupa lugar: es un acceso directo con el ícono de Lepo que lo abre con un "
+                     "toque, siempre actualizado. Tu lista de «Mis activos» queda guardada como siempre.")
