@@ -102,14 +102,22 @@ _RAW = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/main/"
 # manifiesto para que Chrome ofrezca «Instalar». Streamlit no deja tocar el <head>: se agregan desde este marco a la
 # página que lo contiene y a la de arriba de todo (Streamlit Cloud envuelve la app), si no estaban.
 _JS_APP = (
-    "function lepoHead(d){if(!d||d.getElementById('lepo-app'))return;const h=d.head;const add=(t,a)=>{const e=d.createElement(t);"
-    "for(const k in a)e.setAttribute(k,a[k]);h.appendChild(e);return e;};"
-    f"add('link',{{id:'lepo-app',rel:'apple-touch-icon',href:'{_RAW}lepo_icono_180.png'}});"
+    "function lepoHead(d){if(!d||d.getElementById('lepo-app'))return;const h=d.head;"
+    # el iPhone toma el ícono que ya trae Streamlit (el suyo): se sacan los íconos ajenos antes de poner el de Lepo
+    "d.querySelectorAll('link[rel~=\"icon\"],link[rel=\"apple-touch-icon\"],link[rel=\"apple-touch-icon-precomposed\"],"
+    "link[rel=\"shortcut icon\"],link[rel=\"manifest\"],meta[name=\"apple-mobile-web-app-title\"]').forEach(e=>e.remove());"
+    "const add=(t,a)=>{const e=d.createElement(t);"
+    "for(const k in a)e.setAttribute(k,a[k]);e.setAttribute('data-lepo','1');h.appendChild(e);return e;};"
+    f"add('link',{{id:'lepo-app',rel:'apple-touch-icon',sizes:'180x180',href:'{_RAW}lepo_icono_180.png'}});"
+    f"add('link',{{rel:'apple-touch-icon-precomposed',sizes:'180x180',href:'{_RAW}lepo_icono_180.png'}});"
     f"add('link',{{rel:'icon',type:'image/png',sizes:'192x192',href:'{_RAW}lepo_icono_192.png'}});"
     f"add('link',{{rel:'manifest',href:'{_RAW}lepo.webmanifest',crossorigin:'anonymous'}});"
     "add('meta',{name:'apple-mobile-web-app-title',content:'Lepo'});add('meta',{name:'application-name',content:'Lepo'});"
     "add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});add('meta',{name:'mobile-web-app-capable',content:'yes'});"
-    "add('meta',{name:'theme-color',content:'#4058F2'});}"
+    "add('meta',{name:'theme-color',content:'#4058F2'});"
+    # Streamlit vuelve a poner su favicon al cambiar de página: se vigila y se vuelve a sacar
+    "new MutationObserver(()=>{d.querySelectorAll('link[rel~=\"icon\"]:not([data-lepo]),link[rel=\"apple-touch-icon\"]:not([data-lepo])')"
+    ".forEach(e=>{if(!e.href.includes('lepo_icono'))e.remove();});}).observe(h,{childList:true});}"
     "try{lepoHead(window.parent.document);}catch(e){}try{lepoHead(window.top.document);}catch(e){}"
 )
 
