@@ -229,7 +229,7 @@ RANGOS = {"1M": 31, "3M": 92, "6M": 183, "1A": 366}
 USUARIO_REDES = "lepofinanzas"
 REDES = [
     ("Instagram", f"https://www.instagram.com/{USUARIO_REDES}"),
-    ("TikTok", f"https://www.tiktok.com/@{USUARIO_REDES}"),
+    ("TikTok", "https://www.tiktok.com/@lepo.finanzas"),  # en TikTok el usuario lleva punto
     ("YouTube", f"https://www.youtube.com/@{USUARIO_REDES}"),
     ("X", f"https://x.com/{USUARIO_REDES}"),
     ("LinkedIn", f"https://www.linkedin.com/company/{USUARIO_REDES}"),
