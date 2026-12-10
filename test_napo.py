@@ -2069,3 +2069,11 @@ def test_conectados_ahora_no_rompe():
     from napo_cocina import conectados_ahora
     n = conectados_ahora()
     assert n is None or n >= 0
+
+
+def test_video_presentacion_short_vertical():
+    from napo_componentes import video_presentacion_html
+    h = video_presentacion_html("https://youtube.com/shorts/abcdefghijk?si=xyz")
+    assert "vertical" in h and "/embed/abcdefghijk" in h
+    assert "vertical" not in video_presentacion_html("https://www.youtube.com/watch?v=abcdefghijk")
+    assert video_presentacion_html("https://example.com") == ""

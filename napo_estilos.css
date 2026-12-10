@@ -2659,3 +2659,8 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
 .st-key-tip_app_listo button, .st-key-tip_app [data-testid="stButton"] button { background: transparent !important; border: 0 !important;
   box-shadow: none !important; min-height: 32px !important; }
 .st-key-tip_app [data-testid="stButton"] button p { font-size: 13.5px !important; color: var(--text-2) !important; text-decoration: underline; }
+
+/* Video de presentación en Inicio (Secret VIDEO_URL); los Shorts, verticales (10/12) */
+.napo-video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden; background: #0B1030; }
+.napo-video.vertical { aspect-ratio: 9 / 16; max-width: 340px; margin: 0 auto; }
+.napo-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }

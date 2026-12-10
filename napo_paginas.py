@@ -2237,8 +2237,13 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     def video():
         url = secreto("VIDEO_URL")  # opcional: video de presentación cargado en los Secrets
         if url:
-            with st.expander("▶️ Mirá cómo funciona Lepo (1 minuto)", expanded=False):
-                st.video(url)
+            from napo_componentes import video_presentacion_html
+            html_video = video_presentacion_html(url)
+            with st.expander("▶️ Mirá cómo funciona Lepo (30 segundos)", expanded=False):
+                if html_video:
+                    st.markdown(html_video, unsafe_allow_html=True)
+                else:
+                    st.video(url)
 
     def noticias():
         st.markdown(titulo_app("📰 Lo más importante de la semana" if es_finde else "📰 Lo más importante de hoy"),

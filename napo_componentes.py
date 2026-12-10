@@ -776,6 +776,19 @@ def id_youtube(url: str) -> str:
     return m.group(1) if m else ""
 
 
+def video_presentacion_html(url: str) -> str:
+    """El video de presentación de Inicio (Secret VIDEO_URL). Los Shorts van verticales y centrados (con st.video
+    quedaban chiquitos, con barras negras, y el link /shorts/ a veces no cargaba); los demás, horizontales."""
+    vid = id_youtube(url)
+    if not vid:
+        return ""
+    vertical = "/shorts/" in str(url)
+    clase = "napo-video vertical" if vertical else "napo-video"
+    return (f'<div class="{clase}"><iframe src="https://www.youtube-nocookie.com/embed/{vid}?rel=0&playsinline=1" '
+            'title="Video: cómo funciona Lepo" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" '
+            'allowfullscreen></iframe></div>')
+
+
 def leer_videos(texto: str) -> list[tuple[str, str, str]]:
     """«Título | link | canal» por renglón → [(título, id, canal)]. Renglones sin link válido se ignoran."""
     salida = []
