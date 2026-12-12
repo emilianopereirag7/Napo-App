@@ -15,7 +15,7 @@ permissions:
 jobs:
   despertar:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - name: Instalar Playwright
         run: |
@@ -25,19 +25,22 @@ jobs:
         run: |
           cat > despertar.js <<'JS'
           const { chromium } = require('playwright');
+          setTimeout(() => { console.log('Se pasó de 4 minutos: corto igual'); process.exit(0); }, 240000);
           (async () => {
+            console.log('Abriendo el navegador…');
             const b = await chromium.launch();
             const p = await b.newPage();
-            await p.goto('https://lepofinanzas.streamlit.app/?s=inicio&ref=despertador', { timeout: 120000 });
-            await p.waitForTimeout(8000);
+            console.log('Entrando a Lepo…');
+            await p.goto('https://lepofinanzas.streamlit.app/?s=inicio&ref=despertador', { waitUntil: 'domcontentloaded', timeout: 90000 });
+            console.log('Página cargada:', await p.title());
+            await p.waitForTimeout(10000);
             // si la app estaba dormida, Streamlit muestra un botón para despertarla
-            for (const f of [p, ...p.frames()]) {
-              const btn = f.getByRole('button', { name: /get this app back up|wake/i });
-              if (await btn.count().catch(() => 0)) { await btn.first().click(); console.log('Estaba dormida: la desperté'); }
-            }
+            const btn = p.getByRole('button', { name: /get this app back up|wake/i });
+            if (await btn.count()) { await btn.first().click(); console.log('Estaba dormida: la desperté'); }
             await p.waitForTimeout(60000);
-            console.log('Lepo abierta:', await p.title());
+            console.log('Listo: Lepo quedó abierta un minuto');
             await b.close();
+            process.exit(0);
           })().catch(e => { console.error(e); process.exit(1); });
           JS
           node despertar.js
