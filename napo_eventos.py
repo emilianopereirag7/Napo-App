@@ -21,8 +21,26 @@ from napo_config import TZ_ARG
 TABLA = "eventos"
 
 
+def es_despertador() -> bool:
+    """La visita automática que mantiene a Lepo despierto (GitHub Actions, `?ref=despertador`, navegador sin pantalla).
+    No es una persona: no se mide. Se recuerda en la sesión porque el link se limpia después de la primera carga."""
+    ss = st.session_state
+    if "_despertador" not in ss:
+        robot = False
+        try:
+            robot = st.query_params.get("ref") == "despertador"
+        except Exception:
+            pass
+        try:
+            robot = robot or "HeadlessChrome" in str(st.context.headers.get("User-Agent", ""))
+        except Exception:
+            pass
+        ss["_despertador"] = robot
+    return ss["_despertador"]
+
+
 def _es_operador() -> bool:
-    if st.session_state.get("cocina_ok"):
+    if st.session_state.get("cocina_ok") or es_despertador():
         return True
     try:
         return bool(st.query_params.get("cocina"))

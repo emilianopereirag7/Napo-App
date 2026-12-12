@@ -1,0 +1,43 @@
+# Despertador de Lepo: abre la app cada 30 minutos (de 7 a 24, hora Argentina) para que Streamlit Cloud
+# no la duerma y para que los datos y audios del día ya estén preparados cuando entra la gente.
+# La visita lleva ?ref=despertador y usa un navegador sin pantalla: no cuenta en La Cocina › Uso.
+name: Despertador
+
+on:
+  schedule:
+    - cron: "7,37 10-23 * * *"
+    - cron: "7,37 0-2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Abrir Lepo
+        run: |
+          cat > despertar.js <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const b = await chromium.launch();
+            const p = await b.newPage();
+            await p.goto('https://lepofinanzas.streamlit.app/?s=inicio&ref=despertador', { timeout: 120000 });
+            await p.waitForTimeout(8000);
+            // si la app estaba dormida, Streamlit muestra un botón para despertarla
+            for (const f of [p, ...p.frames()]) {
+              const btn = f.getByRole('button', { name: /get this app back up|wake/i });
+              if (await btn.count().catch(() => 0)) { await btn.first().click(); console.log('Estaba dormida: la desperté'); }
+            }
+            await p.waitForTimeout(60000);
+            console.log('Lepo abierta:', await p.title());
+            await b.close();
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          node despertar.js
