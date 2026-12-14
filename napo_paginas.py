@@ -2256,6 +2256,26 @@ def _cb_tip_app_listo():
     st.session_state["_tip_app_visto"] = True
 
 
+def _boton_escuchar_portada(precios, dolares, riesgo_pais):
+    """El botón de verdad debajo de la portada (14/12: el ▶ del dibujo no hacía nada y casi nadie escuchaba audio):
+    un toque y suena el resumen del día ahí mismo."""
+    resumen = armar_resumen(precios, dolares, riesgo_pais, _eventos_publicados())
+    if not resumen["frases"]:
+        return
+    pedido = "portada_audio_pedido"
+    with st.container(key="hero_cta"):
+        if st.session_state.get(pedido):
+            with st.spinner("Preparando la voz…"):
+                audio = audio_resumen(resumen["voz"])
+            if audio:
+                reproductor_audio(audio, "HOY", "El mercado hoy, en un minuto", subtitulo="Resumen del día", autoplay=True)
+            else:
+                st.caption("No pudimos generar la voz ahora. El resumen está escrito más abajo.")
+        else:
+            st.button("Escuchá el mercado de hoy · 1 minuto", key="portada_escuchar", type="primary",
+                      on_click=_cb_pedir_audio, args=(pedido, "resumen del día (portada)"), use_container_width=True)
+
+
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     """Portada fija y, abajo, las secciones en el orden que eligió el operador (por defecto, SECCIONES_INICIO)."""
     ss = st.session_state
@@ -2265,6 +2285,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     mercado = _filas_mercado(precios)
 
     st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
+    _boton_escuchar_portada(precios, dolares, riesgo_pais)
     orden, ocultas = orden_inicio(_ajuste_inicio())
     if ss.get("cocina_ok"):
         _editor_inicio(orden, ocultas)

@@ -2672,3 +2672,9 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
     .st-key-ini_populares [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; flex-direction: row !important; gap: 6px !important; }
     .st-key-ini_populares [data-testid="stColumn"] { flex: 1 1 22% !important; min-width: 22% !important; width: auto !important; }
 }
+
+/* ===== Portada · botón de escuchar de verdad (14/12) ===== */
+.st-key-hero_cta { margin: -6px 0 10px; }
+.st-key-hero_cta button { min-height: 54px; border-radius: 999px !important; font-size: 16.5px !important; font-weight: 800; }
+.st-key-hero_cta button p { font-size: 16.5px !important; font-weight: 800; }
+.napo-hv-player { cursor: default; }
