@@ -22,7 +22,7 @@ from napo_contenido import (
     ESTADOS_EXPLICADOS, GLOSARIO_DOLARES, METODO_BLOQUES, METODO_PASOS, QUIENES_SOMOS, QUIENES_SOMOS_BETA,
 )
 from napo_contenido import APRENDE
-from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
+from napo_contenido import DISCLAIMER_LARGO, FAQ, PASOS_COMO_FUNCIONA, PASOS_MIS_ACTIVOS, DISCLAIMER_CARTERA, DISCLAIMER_REPORTES, GLOSARIO, LINKS_OFICIALES
 from napo_datos import tasas_billeteras, historial_riesgo_pais, historial_dolares, inflacion_mensual, tasas_plazo_fijo, cargar_historial, cargar_precios, estadisticas_activo, frescura_precios, recortar_rango, resumen_serie, serie_activo
 from napo_eventos import registrar, registrar_cambio, registrar_una_vez
 from napo_formatos import fmt_fecha_corta, fmt_numero, fmt_pct, fmt_pesos, fmt_var, parse_iso
@@ -1442,6 +1442,9 @@ def tab_seguimiento(precios, reportes, dolares=None):
             unsafe_allow_html=True,
         )
         _aviso_activos(ss.get("activos_seguidos", []))
+    if not ss.get("activos_seguidos"):  # lista vacía: primero, cómo se usa (en tres pasos)
+        st.markdown(titulo_app("¿Cómo funciona Mis activos?"), unsafe_allow_html=True)
+        st.markdown(como_funciona_html(PASOS_MIS_ACTIVOS), unsafe_allow_html=True)
     with st.container(key="mis_barra"):
         c_bus, c_dest = st.columns([3, 2], vertical_alignment="bottom")
         with c_bus:
@@ -1465,10 +1468,10 @@ def tab_seguimiento(precios, reportes, dolares=None):
     with zona_activos:
         if vigente.empty:
             estado_vacio(
-                "Todavía no seguís activos",
-                "Buscá una empresa arriba o tocá alguna de las más seguidas: vas a ver sus cotizaciones, noticias y "
-                "reportes en un solo lugar.",
-                "📌",
+                "Arrancá por una",
+                "Tocá «+ YPF» o cualquiera de las más seguidas de arriba: al toque vas a ver su cotización, sus noticias y "
+                "su audio acá.",
+                "👆",
             )
         else:
             registrar_una_vez("cartera", "", "_seguimiento_evento")
@@ -2233,6 +2236,13 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             with st.container(key="inicio_mis"):
                 _bloque_activos_inicio(precios, dolares, mercado, tickers_seguidos)
                 _aviso_activos(tickers_seguidos, dentro=True)
+        else:  # todavía no sigue nada: invitación con un toque (casi nadie descubría Mis activos)
+            with st.container(key="inicio_mis_invita"):
+                st.markdown(titulo_app("⭐ Seguí tus empresas, en un toque"), unsafe_allow_html=True)
+                st.markdown('<div class="napo-tip">Tocá «+» en las que te interesan y Lepo te cuenta, en audio, cómo les fue '
+                            'y qué noticias tuvieron. Sin registrarte ni cargar montos.</div>', unsafe_allow_html=True)
+                _accesos_rapidos("ini")
+                boton_ir("Ver cómo funciona Mis activos →", "Mis activos", key="ini_ir_mis")
 
     def video():
         url = secreto("VIDEO_URL")  # opcional: video de presentación cargado en los Secrets

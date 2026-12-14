@@ -52,6 +52,13 @@ PASOS_COMO_FUNCIONA = [
     ("3", "🎧", "Escuchá el resumen", "Los reportes tienen audio en castellano rioplatense, para entender el mercado en un minuto."),
 ]
 
+# Cómo se usa «Mis activos» (14/12: nadie lo había usado; pedido de Emiliano: «explicar cómo funciona»)
+PASOS_MIS_ACTIVOS = [
+    ("1", "⭐", "Elegí tus empresas", "Tocá «+» en las más seguidas o buscá cualquiera: YPF, Galicia, Nvidia, Apple…"),
+    ("2", "🎧", "Escuchá cómo les fue", "«Tus activos hoy» te cuenta en un audio cuánto se movió cada una y sus noticias."),
+    ("3", "📈", "Mirá tu lista en números", "Cuánto rindió en pesos o en dólares. Sin cargar montos ni registrarte: queda guardada en tu navegador."),
+]
+
 FAQ = [
     ("¿Qué es Lepo?",
      "Lepo es un panel informativo del mercado argentino: noticias con fuentes a la vista, cotizaciones, un mapa del mercado "

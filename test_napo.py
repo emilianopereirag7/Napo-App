@@ -776,7 +776,16 @@ def test_voz_de_noticia():
     from napo_actualidad import texto_voz_noticia
     t = texto_voz_noticia({"title": "Wall Street cerró mixto", "summary": "El S&P 500 subió 0,06%.",
                            "status": "reportada", "sources": [{"name": "Infobae"}]})
-    assert "esanpi quinientos" in t and "reportada" in t and "Fuente: Infobae" in t
+    assert "esanpi quinientos" in t and "reportada" not in t and "Fuente: Infobae" in t
+    t = texto_voz_noticia({"title": "Retiran el anuncio", "summary": "S.", "status": "desmentida", "sources": []})
+    assert "desmentida" in t
+
+
+def test_voz_nombres_como_se_dicen():
+    from napo_voz import preparar_para_voz
+    t = preparar_para_voz("Javier Milei y Donald Trump hablaron con Scott Bessent en Miami. Subió META.")
+    assert "Miléi" in t and "Tramp" in t and "Bésent" in t and "Maiámi" in t and "Platforms" not in t
+    assert preparar_para_voz("Pampa Energía S.A. y Apple Inc. ganaron") == "Pampa Energía y Ápel ganaron"
 
 
 def test_cocina_crea_reportes_que_faltan(app_sin_internet, monkeypatch):

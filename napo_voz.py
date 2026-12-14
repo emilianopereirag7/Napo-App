@@ -86,6 +86,25 @@ _PRONUNCIACION = [
     (r"\bq/q\b", "trimestral"), (r"\bi\.a\.", "interanual"), (r"\bvs\.?\b", "contra"),
 ]
 
+# Nombres que la voz leía «en español» o en inglés raro (pedido de Emiliano, 14/12): se escriben como se dicen acá.
+# Solo cambia el audio. Para sumar uno: (patrón, cómo suena). Lo más largo primero.
+_NOMBRES_PROPIOS = [
+    (r"\bMeta Platforms\b", "Meta"), (r"\bAlphabet\b", "Google"), (r"\bNu Holdings\b", "Nubank"),
+    (r"\bJavier Milei\b", "Javier Miléi"), (r"\bMilei\b", "Miléi"),
+    (r"\bDonald Trump\b", "Dónald Tramp"), (r"\bTrump\b", "Tramp"),
+    (r"\bScott (?:Bess?ent|Besant)\b", "Scot Bésent"), (r"\bBess?ent\b|\bBesant\b", "Bésent"),
+    (r"\bJerome Powell\b", "Yérom Páuel"), (r"\bPowell\b", "Páuel"),
+    (r"\bElon Musk\b", "Ílon Mask"), (r"\bMusk\b", "Mask"),
+    (r"\bMiami\b", "Maiámi"), (r"\bWall Street\b", "Uol Strit"), (r"\bDow Jones\b", "Dau Yóns"),
+    (r"\bNvidia\b|\bNVIDIA\b", "Envidia"), (r"\bGoogle\b", "Gúgol"), (r"\bMicrosoft\b", "Máicrosoft"),
+    (r"\bApple\b", "Ápel"), (r"\bWalmart\b", "Uólmart"), (r"\bBroadcom\b", "Bródcom"), (r"\bDisney\b", "Dísni"),
+    (r"\bJPMorgan(?: Chase)?\b", "Yei Pi Morgan"), (r"\bGoldman Sachs\b", "Góldman Saks"),
+    (r"\bMorgan Stanley\b", "Morgan Stánli"), (r"\bBloomberg\b", "Blúmberg"), (r"\bReuters\b", "Róiters"),
+    (r"\bBitcoin\b", "Bítcoin"),
+]
+# «Pampa Energía S.A.», «Apple Inc.»: en el audio va solo el nombre de la empresa
+_SOCIEDAD = re.compile(r",?\s+(?:S\.\s?A\.(?:\s?U\.)?|SAU?\b|Inc\b\.?|Corp\b\.?|Corporation\b|Ltd\b\.?)")
+
 # Tickers que también son palabras o siglas comunes: no se reemplazan por el nombre
 _TICKERS_AMBIGUOS = {"V", "MA", "BA", "GE", "PG", "NU", "YPF"}
 
@@ -109,6 +128,7 @@ def preparar_para_voz(texto: str, nombres_de_tickers: bool = True) -> str:
     t = re.sub(r"[*_`#>]+", "", t)
     t = re.sub(r"[\U0001F000-\U0001FAFF☀-➿️]", "", t)
     t = re.sub(r"\$(?=[A-Za-z])", "", t)  # $PAMP → PAMP
+    t = _SOCIEDAD.sub("", t)
     t = t.replace(" ", " ")
     t = _MONTO_USD.sub(lambda m: m.group(1) + (" millones de dólares" if m.group(2) else " dólares"), t)
     t = _MONTO_ARS.sub(lambda m: m.group(1) + (" millones de pesos" if m.group(2) else " pesos"), t)
@@ -117,7 +137,7 @@ def preparar_para_voz(texto: str, nombres_de_tickers: bool = True) -> str:
                    if 1 <= int(m.group(2)) <= 12 else m.group(0), t)
     if nombres_de_tickers:
         t = re.sub(r"\b[A-Z][A-Z0-9]{1,5}\b", _ticker_por_nombre, t)
-    for patron, dicho in _PRONUNCIACION:
+    for patron, dicho in _NOMBRES_PROPIOS + _PRONUNCIACION:
         t = re.sub(patron, dicho, t)
     t = re.sub(r"(?<=\d)\s*%", " por ciento", t)
     t = re.sub(r"(?<=\d)\s*x\b", " veces", t)
