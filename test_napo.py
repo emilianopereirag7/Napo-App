@@ -632,6 +632,11 @@ def test_bienvenida(app_sin_internet):
     assert at.session_state["_bienvenida"] is False and at.session_state["seccion"] == "Inicio"
     assert any("El mercado hoy, en un minuto" in str(m.value) for m in at.markdown)
 
+    escucha = AppTest.from_file("app.py", default_timeout=60)
+    escucha.run()  # el botón principal cierra la bienvenida y deja pedido el audio del resumen en Inicio
+    next(b for b in escucha.button if b.key == "bv_escuchar").click().run()
+    assert escucha.session_state["_bienvenida"] is False and escucha.session_state["portada_audio_pedido"] is True
+
     directo = AppTest.from_file("app.py", default_timeout=60)
     directo.query_params["s"] = "mercado"  # los links directos nunca muestran la bienvenida
     directo.run()

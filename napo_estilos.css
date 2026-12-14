@@ -2678,3 +2678,9 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
 .st-key-hero_cta button { min-height: 54px; border-radius: 999px !important; font-size: 16.5px !important; font-weight: 800; }
 .st-key-hero_cta button p { font-size: 16.5px !important; font-weight: 800; }
 .napo-hv-player { cursor: default; }
+
+/* ===== Bienvenida: «Escuchá…» es el botón principal; «Entrar sin escuchar», discreto (14/12) ===== */
+.st-key-bv_empezar button { background: transparent !important; border: none !important; box-shadow: none !important;
+    color: var(--text-2) !important; min-height: 40px; text-decoration: underline; }
+.st-key-bv_escuchar button { min-height: 56px; border-radius: 999px !important; }
+.st-key-bv_escuchar button p { font-size: 16.5px !important; font-weight: 800; }
