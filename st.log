@@ -1,16 +1,16 @@
 
 Collecting usage statistics. To deactivate, set browser.gatherUsageStats to false.
 
-2026-12-14 17:00:08.350 Could not bind IPv6 wildcard address :::8612; falling back to 0.0.0.0:8612.
-2026-12-14 17:00:08.376 Uvicorn server started on 0.0.0.0:8612
+2026-12-14 22:09:05.131 Could not bind IPv6 wildcard address :::8613; falling back to 0.0.0.0:8613.
+2026-12-14 22:09:05.164 Uvicorn server started on 0.0.0.0:8613
 
   You can now view your Streamlit app in your browser.
 
-  Local URL: http://localhost:8612
-  Network URL: http://192.0.2.2:8612
-  External URL: http://3.150.244.66:8612
+  Local URL: http://localhost:8613
+  Network URL: http://192.0.2.2:8613
+  External URL: http://16.59.105.37:8613
 
-2026-12-14 17:00:22.514 Please replace `st.components.v1.html` with `st.iframe`.
+2026-12-14 22:09:24.137 Please replace `st.components.v1.html` with `st.iframe`.
 
 `st.components.v1.html` will be removed after 2026-06-01.
 Cookie fetch from fc.yahoo.com failed (ConnectionError), continuing without it
@@ -22,10 +22,5 @@ Cookie/crumb fetch failed (ConnectionError), continuing without crumb
 Cookie/crumb fetch failed (ConnectionError), continuing without crumb
 Cookie/crumb fetch failed (ConnectionError), continuing without crumb
 Cookie/crumb fetch failed (ConnectionError), continuing without crumb
-2026-12-14 17:00:43.899 Please replace `st.components.v1.html` with `st.iframe`.
-
-`st.components.v1.html` will be removed after 2026-06-01.
-2026-12-14 17:01:22.434 Please replace `st.components.v1.html` with `st.iframe`.
-
-`st.components.v1.html` will be removed after 2026-06-01.
+  Stopping...
   Stopping...

@@ -183,3 +183,84 @@ def seccion_redes():
         st.download_button("⬇️ Bajar el ZIP con las placas y los textos", st.session_state["_redes_zip"],
                            file_name=f"lepo_preguntas_{semana[0][0]:%Y%m%d}.zip", mime="application/zip",
                            key="redes_zip_dl", use_container_width=True)
+
+
+    st.divider()
+    _seccion_carrusel()
+
+# Ejemplo que arranca cargado: el aguinaldo de diciembre (el operador lo cambia por lo que quiera)
+CARRUSEL_EJEMPLO = """¿Qué es el aguinaldo?
+Es el sueldo anual complementario (SAC): un sueldo extra por año que se paga en dos cuotas, en junio y en diciembre.
+
+¿Cuándo se cobra?
+La segunda cuota vence el 18 de diciembre. La ley da hasta 4 días hábiles más para pagarla.
+
+¿Cómo se calcula?
+Es la mitad del mejor sueldo bruto del semestre. Si trabajaste menos de 6 meses, se paga en proporción.
+
+Un ejemplo
+Con un mejor sueldo bruto de $1.000.000, el medio aguinaldo es de $500.000 brutos. En mano, unos $415.000 (se descuenta el 17% de aportes).
+
+Calculá el tuyo
+En Lepo tenés la calculadora: ponés tu sueldo y te dice cuánto te toca, también en dólares."""
+
+
+def placas_de_texto(texto: str) -> list[tuple[str, str]]:
+    """«Título\ntexto…» separados por una línea en blanco → [(título, texto)] (hasta 8 placas)."""
+    placas = []
+    for bloque in [b for b in str(texto or "").replace("\r", "").split("\n\n") if b.strip()]:
+        lineas = [l.strip() for l in bloque.strip().split("\n")]
+        placas.append((lineas[0], "\n".join(lineas[1:])))
+    return placas[:8]
+
+
+def armar_carrusel(portada: str, bajada: str, texto: str, cierre: bool = True) -> list[tuple[str, bytes]]:
+    """[(nombre de archivo, PNG)]: portada, una placa por bloque y, si se pide, el cierre con el link."""
+    from napo_imagen import imagen_carrusel
+    placas = placas_de_texto(texto)
+    total = len(placas) + 1 + int(cierre)
+    salida = [("01_portada.png", imagen_carrusel(portada, bajada, 1, total, "portada"))]
+    for i, (tit, cuerpo) in enumerate(placas, start=2):
+        salida.append((f"{i:02d}_placa.png", imagen_carrusel(tit, cuerpo, i, total)))
+    if cierre:
+        salida.append((f"{total:02d}_cierre.png", imagen_carrusel("Todo el mercado, para escuchar en un minuto", "", total,
+                                                              total, "cierre")))
+    return salida
+
+
+def _seccion_carrusel():
+    import io
+    import zipfile
+
+    import streamlit as st
+
+    st.markdown("#### 🧩 Armá un carrusel (Instagram, 1080×1350)")
+    st.caption("Escribí cada placa con el título en el primer renglón y el texto abajo; separá las placas con una línea "
+               "en blanco. Arranca con un ejemplo del aguinaldo: cambialo por lo que quieras. Revisá cada dato antes de "
+               "publicar: Lepo informa, no recomienda.")
+    c1, c2 = st.columns(2)
+    with c1:
+        portada = st.text_input("Título de la portada", "Aguinaldo: lo que tenés que saber", key="car_portada")
+    with c2:
+        bajada = st.text_input("Bajada de la portada (opcional)", "Cuándo se cobra y cómo se calcula", key="car_bajada")
+    texto = st.text_area("Placas", CARRUSEL_EJEMPLO, height=300, key="car_texto")
+    cierre = st.checkbox("Sumar la placa final con el link de Lepo", value=True, key="car_cierre")
+    placas = placas_de_texto(texto)
+    st.caption(f"Van a salir {len(placas) + 1 + int(cierre)} placas (máximo 8 del medio).")
+    if st.button("🎨 Armar las placas", key="car_btn", use_container_width=True, disabled=not portada.strip()):
+        with st.spinner("Dibujando…"):
+            st.session_state["_carrusel"] = armar_carrusel(portada, bajada, texto, cierre)
+    hechas = st.session_state.get("_carrusel")
+    if hechas:
+        cols = st.columns(4)
+        for i, (nombre, png) in enumerate(hechas):
+            with cols[i % 4]:
+                st.image(png, use_container_width=True)
+                st.download_button("⬇️ Bajar", png, file_name=nombre, mime="image/png", key=f"car_dl_{i}",
+                                   use_container_width=True)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for nombre, png in hechas:
+                z.writestr(nombre, png)
+        st.download_button("⬇️ Bajar todas (ZIP, para la compu)", buf.getvalue(), file_name="lepo_carrusel.zip",
+                           mime="application/zip", key="car_zip", use_container_width=True)

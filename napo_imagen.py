@@ -330,3 +330,90 @@ def imagen_pregunta(pregunta: tuple, cuando: datetime, respuesta: bool = False) 
     salida = io.BytesIO()
     img.convert("RGB").save(salida, format="PNG", optimize=True)
     return salida.getvalue()
+
+
+# ---------------------------------------------------------------- carruseles (La Cocina › Para redes)
+ANCHO_CAR, ALTO_CAR = 1080, 1350  # 4:5, el formato que Instagram muestra más grande en el feed
+
+
+def _degrade(img, arriba, abajo):
+    d = ImageDraw.Draw(img)
+    for y in range(img.height):
+        t = y / img.height
+        d.line([(0, y), (img.width, y)], fill=tuple(int(arriba[i] * (1 - t) + abajo[i] * t) for i in range(3)))
+
+
+def _marca_chica(img, d, x, y, color="white"):
+    try:
+        logo = Image.open(os.path.join(_AQUI, "favicon.png")).convert("RGBA").resize((64, 64))
+        img.alpha_composite(logo, (x, y))
+        x += 80
+    except Exception:
+        pass
+    d.text((x, y + 8), "LEPO", font=_fuente("InterDisplay-ExtraBold.otf", 40), fill=color)
+
+
+def imagen_carrusel(titulo: str, texto: str = "", n: int = 1, total: int = 1, tipo: str = "placa") -> bytes:
+    """Una placa de carrusel 1080×1350 con el estilo de Lepo. `tipo`: «portada» (azul, título grande y «Deslizá»),
+    «placa» (clara, número n/total, título y texto) o «cierre» (azul, link y aviso). Solo dibuja el texto que se le da."""
+    m = 90
+    if tipo in ("portada", "cierre"):
+        img = Image.new("RGB", (ANCHO_CAR, ALTO_CAR), AZUL)
+        _degrade(img, AZUL, NOCHE)
+        capa = Image.new("RGBA", (ANCHO_CAR, ALTO_CAR), (0, 0, 0, 0))
+        ImageDraw.Draw(capa).ellipse((560, -260, 1360, 520), fill=(*DURAZNO, 95))
+        img = Image.alpha_composite(img.convert("RGBA"), capa.filter(ImageFilter.GaussianBlur(90)))
+        d = ImageDraw.Draw(img)
+        _marca_chica(img, d, m, 90)
+        f_tit = _fuente("InterDisplay-ExtraBold.otf", 104 if tipo == "portada" else 80)
+        lineas = _cortar(d, limpiar(titulo), f_tit, ANCHO_CAR - 2 * m)[:6]
+        alto_linea = 120 if tipo == "portada" else 94
+        y = (ALTO_CAR - alto_linea * len(lineas)) // 2 - 60
+        for linea in lineas:
+            d.text((m, y), linea, font=f_tit, fill="white")
+            y += alto_linea
+        f_txt = _fuente("Inter-Regular.otf", 42)
+        y += 26
+        for linea in _cortar(d, limpiar(texto), f_txt, ANCHO_CAR - 2 * m)[:4]:
+            d.text((m, y), linea, font=f_txt, fill=(225, 230, 255))
+            y += 58
+        if tipo == "portada":
+            d.text((m, ALTO_CAR - 150), "Deslizá  →", font=_fuente("Inter-Bold.otf", 44), fill=DURAZNO)
+        else:
+            d.rounded_rectangle((m, ALTO_CAR - 300, ANCHO_CAR - m, ALTO_CAR - 180), radius=60, fill=NIEBLA)
+            f_pie = _fuente("Inter-Bold.otf", 46)
+            pie = "lepofinanzas.com.ar"
+            d.text(((ANCHO_CAR - d.textlength(pie, font=f_pie)) / 2, ALTO_CAR - 268), pie, font=f_pie, fill=AZUL_OSC)
+            aviso = "Lepo informa, no recomienda."
+            f_ch = _fuente("Inter-Regular.otf", 30)
+            d.text(((ANCHO_CAR - d.textlength(aviso, font=f_ch)) / 2, ALTO_CAR - 130), aviso, font=f_ch, fill=(205, 212, 250))
+    else:
+        img = Image.new("RGBA", (ANCHO_CAR, ALTO_CAR), NIEBLA)
+        d = ImageDraw.Draw(img)
+        d.rounded_rectangle((m - 30, 200, ANCHO_CAR - m + 30, ALTO_CAR - 170), radius=48, fill="white")
+        d.text((m, 96), f"{n}/{total}", font=_fuente("Inter-Bold.otf", 36), fill=AZUL)
+        ancho = ANCHO_CAR - 2 * m - 20
+        f_tit, f_txt = _fuente("InterDisplay-ExtraBold.otf", 84), _fuente("Inter-Regular.otf", 54)
+        tit = _cortar(d, limpiar(titulo), f_tit, ancho)[:4]
+        cuerpo = []
+        for parrafo in [p for p in str(texto).split("\n") if p.strip()]:
+            cuerpo += _cortar(d, limpiar(parrafo), f_txt, ancho) + [""]
+        cuerpo = cuerpo[:-1][:12]
+        alto = 100 * len(tit) + 70 + sum(76 if linea else 26 for linea in cuerpo)
+        y = max(250, 200 + (ALTO_CAR - 370 - alto) // 2)  # centrado en la tarjeta blanca
+        for linea in tit:
+            d.text((m + 10, y), linea, font=f_tit, fill=AZUL_OSC)
+            y += 100
+        d.rounded_rectangle((m + 10, y + 10, m + 140, y + 20), radius=5, fill=DURAZNO)
+        y += 70
+        for linea in cuerpo:
+            if linea:
+                d.text((m + 10, y), linea, font=f_txt, fill=NOCHE)
+            y += 76 if linea else 26
+        _marca_chica(img, d, m, ALTO_CAR - 120, color=AZUL_OSC)
+        f_web = _fuente("Inter-Bold.otf", 32)
+        web = "lepofinanzas.com.ar"
+        d.text((ANCHO_CAR - m - d.textlength(web, font=f_web), ALTO_CAR - 104), web, font=f_web, fill=AZUL_OSC)
+    salida = io.BytesIO()
+    img.convert("RGB").save(salida, format="PNG", optimize=True)
+    return salida.getvalue()

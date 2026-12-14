@@ -1919,6 +1919,56 @@ def _conversor_dolares(dolares):
                    "No es una recomendación.")
 
 
+APORTES_EMPLEADO = 0.17  # jubilación 11% + PAMI 3% + obra social 3% (relación de dependencia)
+
+
+def calcular_aguinaldo(mejor_sueldo: float, meses: int) -> dict:
+    """Medio aguinaldo (SAC): la mitad del mejor sueldo bruto del semestre, proporcional a los meses trabajados (máx. 6).
+    «En mano» descuenta solo los aportes del 17%: no incluye Ganancias ni otros descuentos."""
+    meses = max(0, min(int(meses or 0), 6))
+    bruto = max(float(mejor_sueldo or 0), 0.0) / 2 * meses / 6
+    return {"bruto": bruto, "neto": bruto * (1 - APORTES_EMPLEADO)}
+
+
+def temporada_aguinaldo(hoy=None) -> str | None:
+    """«diciembre» del 25/11 al 31/12 y «junio» del 15/6 al 15/7 (cuando la gente lo busca); si no, None."""
+    from datetime import datetime as _dt
+    hoy = hoy or _dt.now(TZ_ARG).date()
+    if (hoy.month == 11 and hoy.day >= 25) or hoy.month == 12:
+        return "diciembre"
+    if (hoy.month == 6 and hoy.day >= 15) or (hoy.month == 7 and hoy.day <= 15):
+        return "junio"
+    return None
+
+
+def _calculadora_aguinaldo(dolares):
+    """«💰 ¿Cuánto cobrás de aguinaldo?»: cuenta de referencia, solo en temporada (pedido de Emiliano, 14/12)."""
+    cuota = temporada_aguinaldo()
+    if not cuota:
+        return
+    with st.container(key="aguinaldo"):
+        st.markdown(titulo_app("💰 ¿Cuánto cobrás de aguinaldo?"), unsafe_allow_html=True)
+        c1, c2 = st.columns([1.4, 1], vertical_alignment="bottom")
+        with c1:
+            sueldo = st.number_input("Tu mejor sueldo bruto del semestre", min_value=0.0, value=1000000.0, step=50000.0,
+                                     format="%.0f", key="sac_sueldo")
+        with c2:
+            meses = st.selectbox("Meses trabajados en el semestre", [6, 5, 4, 3, 2, 1], key="sac_meses")
+        r = calcular_aguinaldo(sueldo, meses)
+        mep = next((p for n, p, _ in convertir(1, True, dolares) if n == "MEP"), None) if dolares else None
+        celdas = [("Aguinaldo bruto", "$ " + fmt_numero(r["bruto"], 0), "la mitad del mejor sueldo"),
+                  ("En mano, aprox.", "$ " + fmt_numero(r["neto"], 0), "descontando el 17% de aportes")]
+        if mep:
+            celdas.append(("En dólares MEP", "US$ " + fmt_numero(r["neto"] / mep, 0), f"a {fmt_pesos(mep)}"))
+        st.markdown('<div class="napo-conv" role="list" aria-label="Tu aguinaldo">' + "".join(
+            f'<div class="napo-conv-c" role="listitem"><small>{t}</small><b>{v}</b><span>{html.escape(n)}</span></div>'
+            for t, v, n in celdas) + "</div>", unsafe_allow_html=True)
+        cuando = ("La segunda cuota vence el 18 de diciembre (la ley da hasta 4 días hábiles más)." if cuota == "diciembre"
+                  else "La primera cuota vence el 30 de junio (la ley da hasta 4 días hábiles más).")
+        st.caption(f"{cuando} Para empleados en relación de dependencia. Cuenta de referencia: no incluye Ganancias ni "
+                   "otros descuentos de tu recibo. No es una recomendación.")
+
+
 def _cuando_rueda() -> str:
     return "en la última rueda" if _es_finde() else "hoy"
 
@@ -2077,6 +2127,7 @@ SECCIONES_INICIO = [
     ("apoyo", "💙 Bancá a Lepo"),
     ("mercado", "💵 Dólares y lo que más se movió"),
     ("conversor", "💱 Conversor de dólares"),
+    ("aguinaldo", "💰 Calculadora de aguinaldo (junio y diciembre)"),
     ("reporte", "🎧 El último reporte"),
     ("agenda", "🗓️ Próximos días y canal"),
     ("shorts", "Las noticias, en 1 minuto"),
@@ -2276,6 +2327,9 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     def conversor():
         _conversor_dolares(dolares)
 
+    def aguinaldo():
+        _calculadora_aguinaldo(dolares)
+
     def reporte():
         if reportes:
             st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
@@ -2311,7 +2365,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 
     tip_app()
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
-               "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
+               "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "aguinaldo": aguinaldo, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
                "aprende": aprende, "pregunta": _pregunta_del_dia, "videos": videos_bloque}
     for clave in orden:
         if clave not in ocultas:

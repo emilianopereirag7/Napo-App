@@ -2086,3 +2086,25 @@ def test_video_presentacion_short_vertical():
     assert "vertical" in h and "/embed/abcdefghijk" in h
     assert "vertical" not in video_presentacion_html("https://www.youtube.com/watch?v=abcdefghijk")
     assert video_presentacion_html("https://example.com") == ""
+
+
+def test_aguinaldo():
+    from datetime import date
+
+    from napo_paginas import calcular_aguinaldo, temporada_aguinaldo
+    r = calcular_aguinaldo(1_000_000, 6)
+    assert r["bruto"] == 500_000 and round(r["neto"]) == 415_000
+    assert calcular_aguinaldo(1_200_000, 3)["bruto"] == 300_000
+    assert calcular_aguinaldo(1_000_000, 9)["bruto"] == 500_000  # nunca más de 6 meses
+    assert temporada_aguinaldo(date(2026, 12, 14)) == "diciembre"
+    assert temporada_aguinaldo(date(2026, 7, 2)) == "junio"
+    assert temporada_aguinaldo(date(2026, 9, 1)) is None
+
+
+def test_carrusel():
+    from napo_redes import CARRUSEL_EJEMPLO, armar_carrusel, placas_de_texto
+    placas = placas_de_texto(CARRUSEL_EJEMPLO)
+    assert len(placas) == 5 and placas[0][0] == "¿Qué es el aguinaldo?"
+    hechas = armar_carrusel("Aguinaldo", "", CARRUSEL_EJEMPLO)
+    assert len(hechas) == 7 and all(png[:4] == b"\x89PNG" for _, png in hechas)
+    assert not any(p in CARRUSEL_EJEMPLO.lower() for p in ("comprá", "vendé", "recomendamos"))
