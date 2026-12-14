@@ -621,11 +621,12 @@ def _render_evento(evento: dict):
 
 
 def texto_voz_noticia(evento: dict) -> str:
-    """Lo que se lee en voz alta de una noticia: titular, resumen, estado y fuentes (lo mismo que está escrito)."""
+    """Lo que se lee en voz alta de una noticia: titular, resumen, fuentes y, solo si el público lo ve escrito
+    (desmentida, retirada, en desarrollo), el estado. «Estado: reportada» sobraba en el audio (Emiliano, 14/12)."""
     from napo_voz import preparar_para_voz
     titulo = str(evento.get("title", "")).strip().rstrip(".")
     resumen = str(evento.get("summary", "")).strip()
-    estado = ESTADOS.get(evento.get("status"), ("", ""))[0]
+    estado = ESTADOS.get(evento.get("status"), ("", ""))[0] if evento.get("status") in ESTADOS_VISIBLES_PUBLICO else ""
     fuentes = list(dict.fromkeys(str(f.get("name", "")).strip() for f in evento.get("sources", []) if f.get("name")))
     partes = [f"{titulo}.", resumen]
     if estado:
