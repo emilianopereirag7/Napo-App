@@ -2131,3 +2131,17 @@ def test_noticia_desde_link():
     assert "error" in datos_desde_link("ambito.com/sin-https", pagina)
     assert "Nvidia" not in str(activos_mencionados("La Fed mantuvo la tasa"))
     assert datos_desde_link("https://blog-cualquiera.xyz/nota", pagina)["aprobada"] is False
+
+
+def test_posteos_x():
+    from napo_actualidad import posteo_x_html
+    from napo_actualidad_datos import extraer_posteos, poner_posteos, posteo_valido
+    assert posteo_valido("https://twitter.com/BCRAoficial/status/1234567890?s=20") == "https://x.com/BCRAoficial/status/1234567890"
+    assert posteo_valido("https://x.com/BCRAoficial") == "" and posteo_valido("https://evil.com/x.com/a/status/1") == ""
+    nota = poner_posteos("[Preparada] 2026-12-15T10:00\n[Por qué importa] algo",
+                         ["https://x.com/a/status/1111111", "nada", "https://x.com/b/status/2222222"])
+    assert extraer_posteos(nota) == ["https://x.com/a/status/1111111", "https://x.com/b/status/2222222"]
+    assert "[Preparada]" in nota and "[Por qué importa] algo" in nota  # no toca las otras marcas
+    assert extraer_posteos(poner_posteos(nota, [])) == []
+    h = posteo_x_html("https://x.com/a/status/1111111")
+    assert "twitter-tweet" in h and "twitter.com/a/status/1111111" in h and "widgets.js" in h

@@ -485,6 +485,29 @@ def cambiar_titulo_portada(evento_id: str, titulo: str) -> tuple[bool, str]:
                   else "Listo: Inicio vuelve a mostrar el titular completo.")
 
 
+def cambiar_posteos(evento_id: str, texto: str) -> tuple[bool, str]:
+    """Guarda los posteos de X de una noticia (un link por renglón; vacío = los saca)."""
+    from napo_actualidad_datos import poner_posteos, posteo_valido
+    renglones = [l.strip() for l in str(texto or "").splitlines() if l.strip()]
+    malos = [l for l in renglones if not posteo_valido(l)]
+    if malos:
+        return False, f"Esto no es un link de un posteo de X: {malos[0][:80]} (tiene que ser x.com/usuario/status/…)."
+    ok, filas = _get("actualidad_eventos", {"select": "id,notas_editoriales_internas", "id": f"eq.{evento_id}"})
+    if not ok or not filas:
+        return False, "No se encontró la noticia."
+    nota = poner_posteos(filas[0].get("notas_editoriales_internas"), renglones)
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "select": "id"}, {"notas_editoriales_internas": nota})
+    if not ok or not res:
+        return False, f"No se pudieron guardar los posteos ({str(res)[:120]})."
+    refrescar_sitio()
+    return True, ("Posteos guardados: ya se ven en la página de la noticia." if renglones else "Listo: la noticia ya no muestra posteos.")
+
+
+def _cb_pub_posteos(eid: str):
+    ok, msg = cambiar_posteos(eid, st.session_state.get(f"pub_x_{eid}", ""))
+    _flash("success" if ok else "error", msg)
+
+
 def poner_hora(nota: Any, cuando_iso: str) -> str:
     """La nota interna con la marca `[Preparada] <hora>` nueva (reemplaza la anterior si había)."""
     from napo_actualidad_datos import MARCA_PREPARADA
@@ -948,6 +971,11 @@ def _editor_publicada(evento: dict, vinculos: list[str]):
     with c2:
         st.text_input("Título en Inicio (vacío = el titular)", value=extraer_titulo_portada(nota),
                       max_chars=MAX_TITULO_PORTADA, key=f"pub_port_{eid}", on_change=_cb_pub_portada, args=(eid,))
+    from napo_actualidad_datos import extraer_posteos
+    st.text_area("🐦 Posteos de X para mostrar en la noticia (un link por renglón, hasta 3)",
+                 value="\n".join(extraer_posteos(nota)), height=70, key=f"pub_x_{eid}",
+                 placeholder="https://x.com/BCRAoficial/status/…", on_change=_cb_pub_posteos, args=(eid,),
+                 help="Se guardan solos al salir del cuadro. Se ven en la página de la noticia, con link para abrirlos en X.")
     b1, b2, b3, b4 = st.columns(4)
     with b1, st.popover("🕘 Hora", use_container_width=True):
         _editor_hora({"id": eid, "sort_at": _momento_admin(evento)}, f"pub_{eid}")

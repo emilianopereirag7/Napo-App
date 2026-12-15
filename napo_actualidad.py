@@ -1287,6 +1287,12 @@ def _cb_actualizacion(eid: str):
                                   else "⚠️ " + (res if isinstance(res, str) else "No se pudo guardar la actualización."))
 
 
+def _cb_posteos(eid: str):
+    from napo_actualidad_admin import cambiar_posteos
+    ok, msg = cambiar_posteos(eid, st.session_state.get(f"cn_x_{eid}", ""))
+    st.session_state["_toast"] = ("✅ " if ok else "⚠️ ") + msg
+
+
 def _editor_cocina_noticia(evento: dict):
     """Con la sesión de La Cocina: editar la noticia desde su propia página (pedido de Emiliano, dic-2026).
     «Corregir el texto» = erratas y redacción, sin registro; un dato que cambió o estaba mal va como actualización."""
@@ -1324,7 +1330,39 @@ def _editor_cocina_noticia(evento: dict):
             st.text_input("Fuente: link", key=f"cn_fu_{eid}")
             st.button("Publicar la actualización", key=f"cn_up_{eid}", type="primary", use_container_width=True,
                       on_click=_cb_actualizacion, args=(eid,))
+        with st.popover("🐦 Posteos de X", use_container_width=True):
+            st.text_area("Links de posteos de X (uno por renglón, hasta 3)", value="\n".join(evento.get("posts") or []),
+                         height=90, key=f"cn_x_{eid}", placeholder="https://x.com/BCRAoficial/status/…")
+            st.button("💾 Guardar los posteos", key=f"cn_xok_{eid}", type="primary", use_container_width=True,
+                      on_click=_cb_posteos, args=(eid,))
         _botones_importancia(evento)
+
+
+def posteo_x_html(url: str, oscuro: bool = False) -> str:
+    """El posteo de X incrustado (widget oficial de X, dentro de su propio marco). Si X no carga, queda el link."""
+    seguro = html.escape(url.replace("://x.com/", "://twitter.com/"), quote=True)
+    tema = "dark" if oscuro else "light"
+    return (f'<blockquote class="twitter-tweet" data-lang="es" data-dnt="true" data-theme="{tema}">'
+            f'<a href="{seguro}">Ver el posteo en X</a></blockquote>'
+            '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>'
+            '<style>body{margin:0;font-family:Inter,sans-serif}a{color:#4058F2}</style>')
+
+
+def _posteos_x(urls: list[str]):
+    """Posteos de X que el operador sumó a la noticia (hasta 3), con link escrito para quien no ve el marco."""
+    if not urls:
+        return
+    import streamlit.components.v1 as components
+    try:
+        from napo_tema import tema
+        oscuro = tema() == "oscuro"
+    except Exception:
+        oscuro = False
+    st.markdown('<div class="napo-pag-t">En X</div>', unsafe_allow_html=True)
+    for url in urls[:3]:
+        components.html(posteo_x_html(url, oscuro), height=560, scrolling=True)
+        st.markdown(f'<a class="napo-x-link" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">'
+                    'Abrir el posteo en X ↗</a>', unsafe_allow_html=True)
 
 
 def _noticia_compartida(eventos: list[dict]) -> bool:
@@ -1350,6 +1388,7 @@ def _noticia_compartida(eventos: list[dict]) -> bool:
                             f'<span>{html.escape(ACTIVOS[t]["nombre"])}</span></a>' for t in tickers[:8])
             st.markdown(f'<div class="napo-pag-t">Empresas mencionadas</div><div class="napo-chips-activos">{chips}</div>',
                         unsafe_allow_html=True)
+        _posteos_x(evento.get("posts") or [])
         fuentes = evento.get("sources", [])
         if fuentes:
             st.markdown('<div class="napo-pag-t">Fuentes</div>', unsafe_allow_html=True)

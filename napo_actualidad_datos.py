@@ -241,7 +241,8 @@ def normalizar_registros(
             "validity": str(fila.get("vigencia") or "activa"),
             "importance": str(fila.get("importancia") or "media"),
             "home_title": extraer_titulo_portada(fila.get("notas_editoriales_internas")),  # de la nota interna solo salen
-            "why": _por_que(fila.get("notas_editoriales_internas")),  # el título de portada y «¿Por qué importa?» (ya público en el reporte)
+            "why": _por_que(fila.get("notas_editoriales_internas")),
+            "posts": extraer_posteos(fila.get("notas_editoriales_internas")),  # el título de portada y «¿Por qué importa?» (ya público en el reporte)
             "created_at": fila.get("publicado_en") or fila.get("creado_en"),
             "event_date": fila.get("fecha_acontecimiento"),
             "updated_at": fila.get("actualizado_en") or fila.get("creado_en"),
@@ -271,6 +272,27 @@ def sin_repetidas(eventos: list[dict]) -> list[dict]:
 
 # Título de portada (dic-2026): un titular más corto solo para Inicio. Se guarda en la nota interna, en la primera
 # línea, tras la marca (sin cambiar tablas). Adentro de la noticia, en Actualidad y en el audio queda el titular completo.
+MARCA_POSTEO = "[Posteo X]"  # 15/12: posteos de X (Twitter) incrustados en la página de la noticia
+_POSTEO_X = re.compile(r"^https?://(?:www\.|mobile\.)?(?:x|twitter)\.com/(\w{1,15})/status/(\d{5,25})", re.I)
+
+
+def posteo_valido(url: str) -> str:
+    """El link limpio de un posteo de X («https://x.com/usuario/status/123»), o vacío si no es un posteo."""
+    m = _POSTEO_X.match(str(url or "").strip())
+    return f"https://x.com/{m.group(1)}/status/{m.group(2)}" if m else ""
+
+
+def extraer_posteos(nota: Any) -> list[str]:
+    return [l[len(MARCA_POSTEO):].strip() for l in str(nota or "").splitlines() if l.startswith(MARCA_POSTEO)][:3]
+
+
+def poner_posteos(nota: Any, urls: list[str]) -> str:
+    """La nota interna con los posteos nuevos (reemplaza los anteriores; como mucho 3, solo links válidos)."""
+    resto = [l for l in str(nota or "").splitlines() if not l.startswith(MARCA_POSTEO)]
+    limpios = list(dict.fromkeys(u for u in (posteo_valido(x) for x in urls) if u))[:3]
+    return "\n".join(resto + [f"{MARCA_POSTEO} {u}" for u in limpios]).strip()
+
+
 MARCA_PORTADA = "[Título de portada]"
 MAX_TITULO_PORTADA = 120
 
