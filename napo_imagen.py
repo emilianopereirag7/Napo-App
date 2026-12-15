@@ -417,3 +417,41 @@ def imagen_carrusel(titulo: str, texto: str = "", n: int = 1, total: int = 1, ti
     salida = io.BytesIO()
     img.convert("RGB").save(salida, format="PNG", optimize=True)
     return salida.getvalue()
+
+
+def imagen_dato(etiqueta: str, numero: str, lineas: list[str], n: int, total: int, sube: bool | None = None) -> bytes:
+    """Placa de carrusel 1080×1350 con un número grande (Wrapped): etiqueta arriba, el número y renglones de detalle.
+    `sube` pinta el número de verde (True), rojo (False) o azul (None)."""
+    m = 90
+    img = Image.new("RGBA", (ANCHO_CAR, ALTO_CAR), NIEBLA)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((m - 30, 200, ANCHO_CAR - m + 30, ALTO_CAR - 170), radius=48, fill="white")
+    d.text((m, 96), f"{n}/{total}", font=_fuente("Inter-Bold.otf", 36), fill=AZUL)
+    ancho = ANCHO_CAR - 2 * m - 20
+    f_et, f_num, f_txt = _fuente("Inter-Bold.otf", 44), _fuente("InterDisplay-ExtraBold.otf", 150), _fuente("Inter-Regular.otf", 46)
+    et = _cortar(d, limpiar(etiqueta), f_et, ancho)[:3]
+    while d.textlength(numero, font=f_num) > ancho and f_num.size > 70:
+        f_num = _fuente("InterDisplay-ExtraBold.otf", f_num.size - 10)
+    cuerpo = []
+    for linea in lineas:
+        cuerpo += _cortar(d, limpiar(linea), f_txt, ancho)
+    cuerpo = cuerpo[:8]
+    alto = 58 * len(et) + 30 + f_num.size + 50 + 66 * len(cuerpo)
+    y = max(250, 200 + (ALTO_CAR - 370 - alto) // 2)
+    for linea in et:
+        d.text((m + 10, y), linea, font=f_et, fill=AZUL_OSC)
+        y += 58
+    y += 30
+    color = (16, 140, 70) if sube is True else ((200, 40, 50) if sube is False else AZUL)
+    d.text((m + 10, y), numero, font=f_num, fill=color)
+    y += f_num.size + 50
+    for linea in cuerpo:
+        d.text((m + 10, y), linea, font=f_txt, fill=NOCHE)
+        y += 66
+    _marca_chica(img, d, m, ALTO_CAR - 120, color=AZUL_OSC)
+    f_web = _fuente("Inter-Bold.otf", 32)
+    web = "lepofinanzas.com.ar"
+    d.text((ANCHO_CAR - m - d.textlength(web, font=f_web), ALTO_CAR - 104), web, font=f_web, fill=AZUL_OSC)
+    salida = io.BytesIO()
+    img.convert("RGB").save(salida, format="PNG", optimize=True)
+    return salida.getvalue()

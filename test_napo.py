@@ -2154,3 +2154,26 @@ def test_web_contenido_al_dia():
     assert slug("Dólar MEP") == "dolar-mep" and slug("S&P 500") == "s-p-500"
     with open("web_contenido.json", encoding="utf-8") as f:
         assert f.read() == texto_json()
+
+
+def test_wrapped():
+    import pandas as pd
+
+    import napo_wrapped as w
+    idx = pd.to_datetime(["2025-12-30", "2026-01-02", "2026-06-01", "2026-12-15"])
+    assert w.var_anual(pd.Series([90, 100, 120, 150], index=idx), 2026) == (100.0, 150.0, 50.0)
+    meses = pd.Series([2.0, 3.0], index=pd.to_datetime(["2026-01-31", "2026-02-28"]))
+    acum, desde, hasta = w.inflacion_acumulada(meses, 2026)
+    assert round(acum, 2) == 5.06 and desde == "enero" and hasta == "febrero"
+    suben, bajan = w.ranking({"YPF": 40.0, "GGAL": 10.0, "PAMP": -5.0, "BMA": 900.0, "ALUA": -20.0, "EDN": 2.0, "X": None})
+    assert [t for t, _ in suben] == ["YPF", "GGAL", "EDN"] and bajan[0] == ("ALUA", -20.0)  # BMA (dato roto) afuera
+    datos = {"anio": 2026, "hasta": "15/12", "dolares": {"Oficial": (1000.0, 1655.0, 65.5), "MEP": None},
+             "inflacion": (30.1, "enero", "noviembre"), "riesgo": (600.0, 590.0, -1.7), "indices": {"Merval": (1, 2, 100.0), "S&P 500": (1, 2, 15.0), "Oro": (1, 2, 20.0)},
+             "suben": suben, "bajan": bajan, "noticias": 42,
+             "ced_suben": [("NVDA", 80.0), ("AVGO", 60.0), ("META", 30.0)], "ced_bajan": [("PFE", -20.0)]}
+    hechas = w.placas(datos)
+    assert len(hechas) == 12
+    assert any("CEDEAR sube (US$, Nueva York): Nvidia" in f for f in w.resumen_texto(datos)) and all(p[:4] == b"\x89PNG" for _, p in hechas)
+    assert any("Inflación acumulada" in f for f in w.resumen_texto(datos))
+    sin = w.placas({"anio": 2026, "hasta": "15/12"})  # sin datos: solo portada y cierre, nada inventado
+    assert len(sin) == 2

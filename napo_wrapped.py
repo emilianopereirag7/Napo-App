@@ -1,0 +1,214 @@
+"""Wrapped del año (La Cocina › Para redes, pedido de Emiliano 14/12): el año del mercado en placas de carrusel.
+
+Todo sale de datos reales que se bajan al tocar el botón (ArgentinaDatos, Yahoo Finance) y de las noticias publicadas
+en Lepo. Si un dato no se consigue, esa placa no se arma (nunca se inventa). El operador revisa los números antes de
+publicar. Informativo: no califica ni recomienda.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+
+import pandas as pd
+
+from napo_config import ACTIVOS, TZ_ARG
+
+_MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+          "noviembre", "diciembre"]
+INDICES = [("Merval", "^MERV"), ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC"), ("Dow Jones", "^DJI"), ("Bovespa (Brasil)", "^BVSP")]
+MATERIAS = [("Oro", "GC=F"), ("Petróleo WTI", "CL=F"), ("Bitcoin", "BTC-USD")]
+LIMITE_PLAUSIBLE = 400.0  # % en el año: más que esto en una acción se toma como dato roto y se deja afuera
+
+
+def var_anual(serie: pd.Series, anio: int) -> tuple[float, float, float] | None:
+    """(primer valor del año, último valor, variación %) o None si no hay datos del año."""
+    s = pd.Series(serie).dropna()
+    if s.empty:
+        return None
+    s.index = pd.to_datetime(s.index)
+    if getattr(s.index, "tz", None) is not None:
+        s.index = s.index.tz_localize(None)
+    del_anio = s[s.index >= pd.Timestamp(anio, 1, 1)]
+    if len(del_anio) < 2:
+        return None
+    inicio, fin = float(del_anio.iloc[0]), float(del_anio.iloc[-1])
+    if inicio <= 0:
+        return None
+    return inicio, fin, (fin / inicio - 1) * 100
+
+
+def inflacion_acumulada(mensual: pd.Series, anio: int) -> tuple[float, str, str] | None:
+    """(inflación acumulada %, primer mes, último mes con dato) del año, encadenando los meses del INDEC."""
+    s = pd.Series(mensual).dropna()
+    if s.empty:
+        return None
+    s.index = pd.to_datetime(s.index)
+    meses = s[s.index.year == anio].sort_index()
+    if meses.empty:
+        return None
+    acumulado = 1.0
+    for v in meses:
+        acumulado *= 1 + float(v) / 100
+    return (acumulado - 1) * 100, _MESES[meses.index[0].month - 1], _MESES[meses.index[-1].month - 1]
+
+
+def ranking(variaciones: dict[str, float], n: int = 3) -> tuple[list, list]:
+    """(las n que más subieron, las n que más bajaron), sin datos rotos."""
+    validas = sorted(((t, v) for t, v in variaciones.items() if v is not None and abs(v) <= LIMITE_PLAUSIBLE),
+                     key=lambda x: x[1], reverse=True)
+    return validas[:n], list(reversed(validas[-n:])) if len(validas) > n else []
+
+
+def _pct(v: float) -> str:
+    signo = "+" if v > 0 else ""
+    return f"{signo}{v:,.1f}%".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _pesos(v: float) -> str:
+    return "$ " + f"{v:,.0f}".replace(",", ".")
+
+
+def calcular(anio: int | None = None, progreso=None) -> dict:
+    """Baja los datos del año. Cada parte queda en None si su fuente falla."""
+    from napo_actualidad_datos import cargar_actualidad_publicada
+    from napo_datos import _serie_simple, cargar_historial, historial_dolares, historial_riesgo_pais, inflacion_mensual, ny_de
+    hoy = datetime.now(TZ_ARG)
+    anio = anio or hoy.year
+    datos: dict = {"anio": anio, "hasta": hoy.strftime("%d/%m")}
+    try:
+        dol = historial_dolares(dias=420)
+        datos["dolares"] = {c: var_anual(dol[c], anio) for c in ("Oficial", "MEP", "CCL", "Blue") if c in dol}
+    except Exception:
+        datos["dolares"] = {}
+    try:
+        datos["inflacion"] = inflacion_acumulada(inflacion_mensual(), anio)
+    except Exception:
+        datos["inflacion"] = None
+    try:
+        datos["riesgo"] = var_anual(historial_riesgo_pais(dias=420), anio)
+    except Exception:
+        datos["riesgo"] = None
+
+    def cierre(simbolo):
+        h = cargar_historial(simbolo)
+        s = _serie_simple(h, simbolo) if h is not None and isinstance(h.columns, pd.MultiIndex) else h
+        return var_anual(s["Close"], anio) if s is not None and not s.empty and "Close" in s else None
+
+    datos["indices"] = {}
+    for nombre, simbolo in INDICES + MATERIAS:
+        try:
+            datos["indices"][nombre] = cierre(simbolo)
+        except Exception:
+            datos["indices"][nombre] = None
+    locales = {t: a["yahoo"] for t, a in ACTIVOS.items() if a.get("tipo") == "Acción"}
+    # CEDEARs (pedido de Emiliano): la acción en Nueva York, en dólares, sin ETF
+    cedears = {t: ny_de(a["yahoo"]) for t, a in ACTIVOS.items()
+               if a.get("tipo") == "CEDEAR" and not a.get("nombre", "").startswith("ETF")}
+    total = len(locales) + len(cedears)
+
+    def variaciones_de(grupo: dict, rotulo: str, desde: int) -> dict:
+        salida = {}
+        for i, (ticker, simbolo) in enumerate(grupo.items()):
+            if progreso:
+                progreso((desde + i) / max(total, 1), f"{rotulo}: {ticker}")
+            try:
+                r = cierre(simbolo) if simbolo else None
+                salida[ticker] = r[2] if r else None
+            except Exception:
+                salida[ticker] = None
+        return salida
+
+    datos["suben"], datos["bajan"] = ranking(variaciones_de(locales, "Acciones argentinas", 0))
+    datos["ced_suben"], datos["ced_bajan"] = ranking(variaciones_de(cedears, "CEDEARs en Nueva York", len(locales)))
+    try:
+        pub = cargar_actualidad_publicada(500)
+        datos["noticias"] = len(pub.get("events", [])) if pub.get("status") == "ok" else None
+    except Exception:
+        datos["noticias"] = None
+    return datos
+
+
+def resumen_texto(datos: dict) -> list[str]:
+    """Los números en renglones, para revisarlos antes de armar las placas."""
+    filas = []
+    for casa, r in (datos.get("dolares") or {}).items():
+        if r:
+            filas.append(f"Dólar {casa}: {_pesos(r[0])} → {_pesos(r[1])} ({_pct(r[2])})")
+    if datos.get("inflacion"):
+        v, desde, hasta = datos["inflacion"]
+        filas.append(f"Inflación acumulada {desde}–{hasta}: {_pct(v).lstrip('+')}")
+    if datos.get("riesgo"):
+        a, b, _ = datos["riesgo"]
+        filas.append(f"Riesgo país: {a:,.0f} → {b:,.0f} puntos".replace(",", "."))
+    for nombre, r in (datos.get("indices") or {}).items():
+        if r:
+            filas.append(f"{nombre}: {_pct(r[2])}")
+    filas += [f"Sube: {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("suben", [])]
+    filas += [f"Baja: {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("bajan", [])]
+    filas += [f"CEDEAR sube (US$, Nueva York): {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("ced_suben", [])]
+    filas += [f"CEDEAR baja (US$, Nueva York): {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("ced_bajan", [])]
+    if datos.get("noticias") is not None:
+        filas.append(f"Noticias publicadas en Lepo: {datos['noticias']}")
+    return filas
+
+
+def placas(datos: dict) -> list[tuple[str, bytes]]:
+    """[(archivo, PNG)]: portada, una placa por dato conseguido y cierre. Sin datos, sin placa."""
+    from napo_imagen import imagen_carrusel, imagen_dato
+    anio, hasta = datos["anio"], datos["hasta"]
+    piezas = []  # (etiqueta, número, renglones, sube)
+    dol = {k: v for k, v in (datos.get("dolares") or {}).items() if v}
+    if dol:
+        base = "Oficial" if "Oficial" in dol else next(iter(dol))
+        otros = [f"{c}: {_pesos(r[0])} → {_pesos(r[1])} ({_pct(r[2])})" for c, r in dol.items()]
+        piezas.append((f"Cuánto subió el dólar {base.lower()} en {anio}", _pct(dol[base][2]), otros, None))
+    if datos.get("inflacion"):
+        v, desde, hasta_mes = datos["inflacion"]
+        piezas.append((f"La inflación acumulada de {anio}", _pct(v).lstrip("+"),
+                       [f"De {desde} a {hasta_mes}, según el INDEC."], None))
+    if datos.get("riesgo"):
+        a, b, v = datos["riesgo"]
+        piezas.append((f"El riesgo país en {anio}", f"{b:,.0f}".replace(",", ".") + " pb",
+                       [f"Arrancó el año en {a:,.0f} puntos.".replace(",", "."), f"Variación: {_pct(v)}."], None))
+    todos = {k: v for k, v in (datos.get("indices") or {}).items() if v}
+    idx = {k: v for k, v in todos.items() if k in dict(INDICES)}
+    if idx:
+        base = "Merval" if "Merval" in idx else next(iter(idx))
+        piezas.append((f"Los índices en {anio}", f"{base} {_pct(idx[base][2])}",
+                       [f"{k}: {_pct(r[2])}" for k, r in idx.items() if k != base]
+                       + ["El Merval, en pesos; el resto, en su moneda."], idx[base][2] > 0))
+    mat = {k: v for k, v in todos.items() if k in dict(MATERIAS)}
+    if mat:
+        base = next(iter(mat))
+        piezas.append((f"Oro, petróleo y bitcoin en {anio}", f"{base} {_pct(mat[base][2])}",
+                       [f"{k}: {_pct(r[2])}" for k, r in mat.items() if k != base] + ["En dólares."], mat[base][2] > 0))
+    if datos.get("ced_suben"):
+        t, v = datos["ced_suben"][0]
+        piezas.append(("Los CEDEARs que más subieron", f"{ACTIVOS[t]['nombre']} {_pct(v)}",
+                       [f"{i}. {ACTIVOS[x]['nombre']}: {_pct(y)}" for i, (x, y) in enumerate(datos["ced_suben"], 1)]
+                       + ["La acción en Nueva York, en dólares."], True))
+    if datos.get("ced_bajan"):
+        t, v = datos["ced_bajan"][0]
+        piezas.append(("Los CEDEARs que más bajaron", f"{ACTIVOS[t]['nombre']} {_pct(v)}",
+                       [f"{i}. {ACTIVOS[x]['nombre']}: {_pct(y)}" for i, (x, y) in enumerate(datos["ced_bajan"], 1)]
+                       + ["La acción en Nueva York, en dólares."], False))
+    if datos.get("suben"):
+        t, v = datos["suben"][0]
+        piezas.append(("Las acciones argentinas que más subieron", f"{ACTIVOS[t]['nombre']} {_pct(v)}",
+                       [f"{i}. {ACTIVOS[x]['nombre']}: {_pct(y)}" for i, (x, y) in enumerate(datos["suben"], 1)]
+                       + ["En pesos, en lo que va del año."], True))
+    if datos.get("bajan"):
+        t, v = datos["bajan"][0]
+        piezas.append(("Las que más bajaron", f"{ACTIVOS[t]['nombre']} {_pct(v)}",
+                       [f"{i}. {ACTIVOS[x]['nombre']}: {_pct(y)}" for i, (x, y) in enumerate(datos["bajan"], 1)]
+                       + ["En pesos, en lo que va del año."], False))
+    if datos.get("noticias"):
+        piezas.append(("Y en diciembre nació Lepo", f"{datos['noticias']} noticias",
+                       ["Verificadas, con su fuente y para escuchar en audio."], None))
+    total = len(piezas) + 2
+    salida = [("01_portada.png", imagen_carrusel(f"El {anio} del mercado, en números",
+                                                f"Lo que pasó en el año (datos al {hasta})", 1, total, "portada"))]
+    for i, (et, num, lineas, sube) in enumerate(piezas, start=2):
+        salida.append((f"{i:02d}_dato.png", imagen_dato(et, num, lineas, i, total, sube)))
+    salida.append((f"{total:02d}_cierre.png", imagen_carrusel("Todo el mercado, para escuchar en un minuto", "", total,
+                                                          total, "cierre")))
+    return salida
