@@ -181,8 +181,9 @@ def _con_manuales(datos: dict) -> dict:
     d = dict(datos)
     if not d.get("inflacion") and d.get("inflacion_manual"):
         d["inflacion"] = d["inflacion_manual"]
-    if d.get("merval_manual") is not None and not (d.get("indices") or {}).get("Merval"):
-        d["indices"] = {"Merval": (None, None, float(d["merval_manual"])), **(d.get("indices") or {})}
+    if d.get("merval_manual") is not None:  # el dato a mano manda (por ejemplo, el YTD de TradingView)
+        resto = {k: v for k, v in (d.get("indices") or {}).items() if k != "Merval"}
+        d["indices"] = {"Merval": (None, None, float(d["merval_manual"])), **resto}
     return d
 
 
@@ -240,9 +241,9 @@ def placas(datos: dict) -> list[tuple[str, bytes]]:
     idx = {k: v for k, v in todos.items() if k in dict(INDICES)}
     if idx:
         base = "Merval" if "Merval" in idx else next(iter(idx))
+        nota = "El Merval, en pesos; el resto, en su moneda." if "Merval" in idx else "Cada índice, en su moneda."
         piezas.append((f"Los índices en {anio}", f"{base} {_pct(idx[base][2])}",
-                       [f"{k}: {_pct(r[2])}" for k, r in idx.items() if k != base]
-                       + ["El Merval, en pesos; el resto, en su moneda."], idx[base][2] > 0))
+                       [f"{k}: {_pct(r[2])}" for k, r in idx.items() if k != base] + [nota], idx[base][2] > 0))
     mat = {k: v for k, v in todos.items() if k in dict(MATERIAS)}
     if mat:
         base = next(iter(mat))

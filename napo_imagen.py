@@ -430,7 +430,7 @@ def imagen_dato(etiqueta: str, numero: str, lineas: list[str], n: int, total: in
     ancho = ANCHO_CAR - 2 * m - 20
     f_et, f_num, f_txt = _fuente("Inter-Bold.otf", 44), _fuente("InterDisplay-ExtraBold.otf", 150), _fuente("Inter-Regular.otf", 46)
     et = _cortar(d, limpiar(etiqueta), f_et, ancho)[:3]
-    while d.textlength(numero, font=f_num) > ancho and f_num.size > 70:
+    while d.textlength(numero, font=f_num) > ancho - 50 and f_num.size > 48:  # aire con el borde de la tarjeta
         f_num = _fuente("InterDisplay-ExtraBold.otf", f_num.size - 10)
     cuerpo = []
     for linea in lineas:
