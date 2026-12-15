@@ -41,7 +41,7 @@ La Cocina crea sola el reporte en audio de cada noticia.
   `paises: ["Argentina"]`; así aparecen en el filtro «Argentina» aunque no nombren una empresa.
 
 ## Qué buscar
-Las **5 noticias más importantes** de las últimas ~4 horas (pedido de Emiliano, 15/12: más movimiento en el sitio)
+Las **5 noticias más importantes** desde la tanda anterior, unas 2 horas (pedido de Emiliano, 15/12: más movimiento en el sitio; hay tandas a las 9:40, 11:40, 13:40, 15:40 y 17:40)
 para quien invierte desde Argentina, en este orden de
 prioridad: (1) mercado argentino (Merval, bonos, riesgo país, dólar, BCRA, medidas del Gobierno, empresas
 argentinas); (2) Wall Street, la Fed y datos de EE. UU.; (3) empresas de CEDEARs que sigue Lepo; (4) materias
