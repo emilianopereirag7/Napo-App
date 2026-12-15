@@ -276,6 +276,7 @@ def _seccion_wrapped():
     import streamlit as st
 
     import napo_wrapped
+    from napo_config import ACTIVOS
     st.markdown("#### 🎁 El año del mercado (Wrapped)")
     st.caption("Baja los datos reales del año (dólares, inflación, riesgo país, bolsas y las acciones argentinas y los CEDEARs "
                "—en dólares, en Nueva York— que más subieron y bajaron) y arma las placas. Tarda un minuto. **Revisá cada número antes de publicar.**")
@@ -287,7 +288,13 @@ def _seccion_wrapped():
     datos = st.session_state.get("_wrapped")
     if not datos:
         return
+    en_ranking = [t for grupo in ("suben", "bajan", "ced_suben", "ced_bajan") for t, _ in datos.get(grupo, [])]
+    sacar = st.multiselect("¿Algún dato no cierra? Sacalo del ranking (entra el siguiente)",
+                           sorted(set(en_ranking) | set(st.session_state.get("wr_sacar", []))), key="wr_sacar",
+                           format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}" if t in ACTIVOS else t)
+    napo_wrapped.rankear(datos, sacar)
     st.markdown("**Los números (revisalos):**\n" + "\n".join(f"- {f}" for f in napo_wrapped.resumen_texto(datos)))
+    st.caption("Para chequear: en TradingView, «Año hasta la fecha» (YTD). Lepo calcula igual: contra el cierre del 31/12.")
     if st.button("🎨 Armar las placas", key="wr_placas", type="primary", use_container_width=True):
         with st.spinner("Dibujando…"):
             st.session_state["_wrapped_png"] = napo_wrapped.placas(datos)

@@ -2161,7 +2161,8 @@ def test_wrapped():
 
     import napo_wrapped as w
     idx = pd.to_datetime(["2025-12-30", "2026-01-02", "2026-06-01", "2026-12-15"])
-    assert w.var_anual(pd.Series([90, 100, 120, 150], index=idx), 2026) == (100.0, 150.0, 50.0)
+    assert w.var_anual(pd.Series([90, 100, 120, 135], index=idx), 2026) == (90.0, 135.0, 50.0)  # base: cierre 30/12
+    assert w.var_anual(pd.Series([100, 120, 150], index=idx[1:]), 2026) == (100.0, 150.0, 50.0)  # sin año anterior
     meses = pd.Series([2.0, 3.0], index=pd.to_datetime(["2026-01-31", "2026-02-28"]))
     acum, desde, hasta = w.inflacion_acumulada(meses, 2026)
     assert round(acum, 2) == 5.06 and desde == "enero" and hasta == "febrero"
