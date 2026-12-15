@@ -2176,5 +2176,8 @@ def test_wrapped():
     assert len(hechas) == 12
     assert any("CEDEAR sube (US$, Nueva York): Nvidia" in f for f in w.resumen_texto(datos)) and all(p[:4] == b"\x89PNG" for _, p in hechas)
     assert any("Inflación acumulada" in f for f in w.resumen_texto(datos))
+    dias = pd.bdate_range("2025-12-30", periods=6)
+    assert w.serie_rota(pd.Series([100, 101, 102, 8, 8.2, 8.1], index=dias), 2026)  # cae 92% en un día: rota
+    assert not w.serie_rota(pd.Series([100, 98, 95, 93, 90, 88], index=dias), 2026)
     sin = w.placas({"anio": 2026, "hasta": "15/12"})  # sin datos: solo portada y cierre, nada inventado
     assert len(sin) == 2

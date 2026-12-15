@@ -16,7 +16,21 @@ _MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
           "noviembre", "diciembre"]
 INDICES = [("Merval", "^MERV"), ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC"), ("Dow Jones", "^DJI"), ("Bovespa (Brasil)", "^BVSP")]
 MATERIAS = [("Oro", "GC=F"), ("Petróleo WTI", "CL=F"), ("Bitcoin", "BTC-USD")]
-LIMITE_PLAUSIBLE = 400.0  # % en el año: más que esto en una acción se toma como dato roto y se deja afuera
+LIMITE_PLAUSIBLE = 400.0
+SALTO_ROTO = 45.0  # % en UN día: más que esto (sin ajustar un split o una consolidación) = serie rota, afuera del ranking  # % en el año: más que esto en una acción se toma como dato roto y se deja afuera
+
+
+def serie_rota(serie: pd.Series, anio: int) -> bool:
+    """True si en el año hay un salto de un día mayor a SALTO_ROTO (típico de un cambio de acciones que Yahoo no ajustó:
+    Mirgor daba −93,6% en el Wrapped del 15/12)."""
+    s = pd.Series(serie).dropna()
+    if s.empty:
+        return False
+    s.index = pd.to_datetime(s.index)
+    if getattr(s.index, "tz", None) is not None:
+        s.index = s.index.tz_localize(None)
+    cambios = s[s.index >= pd.Timestamp(anio - 1, 12, 15)].pct_change().abs().dropna() * 100
+    return bool((cambios > SALTO_ROTO).any())
 
 
 def var_anual(serie: pd.Series, anio: int) -> tuple[float, float, float] | None:
@@ -105,7 +119,9 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
 
     datos["fallas"] = []
 
-    def cierre(simbolo):
+    datos["rotos"] = []
+
+    def cierre(simbolo, revisar: bool = False):
         """Variación del año de un símbolo. Yahoo a veces corta si se le piden muchos seguidos: reintenta 2 veces."""
         import time
 
@@ -115,6 +131,9 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
                 h = _descargar_historial(simbolo) if intento else cargar_historial(simbolo)
                 s = _serie_simple(h, simbolo) if h is not None and isinstance(h.columns, pd.MultiIndex) else h
                 if s is not None and not s.empty and "Close" in s:
+                    if revisar and serie_rota(s["Close"], anio):
+                        datos["rotos"].append(simbolo)
+                        return None
                     return var_anual(s["Close"], anio)
             except Exception:
                 pass
@@ -140,7 +159,7 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
             if progreso:
                 progreso((desde + i) / max(total, 1), f"{rotulo}: {ticker}")
             try:
-                r = cierre(simbolo) if simbolo else None
+                r = cierre(simbolo, revisar=True) if simbolo else None
                 salida[ticker] = r[2] if r else None
             except Exception:
                 salida[ticker] = None
@@ -178,6 +197,8 @@ def resumen_texto(datos: dict) -> list[str]:
     filas += [f"CEDEAR baja (US$, Nueva York): {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("ced_bajan", [])]
     if datos.get("noticias") is not None:
         filas.append(f"Noticias publicadas en Lepo: {datos['noticias']}")
+    if datos.get("rotos"):
+        filas.append("🧹 Afuera por datos raros (un salto imposible de un día): " + ", ".join(datos["rotos"]))
     faltan = list(datos.get("faltan", [])) + list(datos.get("fallas", []))
     if faltan:
         filas.append("⚠️ No se pudo bajar (esa placa no sale o queda incompleta): " + ", ".join(faltan))
