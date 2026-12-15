@@ -2145,3 +2145,12 @@ def test_posteos_x():
     assert extraer_posteos(poner_posteos(nota, [])) == []
     h = posteo_x_html("https://x.com/a/status/1111111")
     assert "twitter-tweet" in h and "twitter.com/a/status/1111111" in h and "widgets.js" in h
+
+
+def test_web_contenido_al_dia():
+    """web_contenido.json (lo que leen las páginas SEO del Worker) tiene que estar al día con el glosario y las FAQ.
+    Si falla: correr «python web_seo.py» y commitear el JSON."""
+    from web_seo import slug, texto_json
+    assert slug("Dólar MEP") == "dolar-mep" and slug("S&P 500") == "s-p-500"
+    with open("web_contenido.json", encoding="utf-8") as f:
+        assert f.read() == texto_json()

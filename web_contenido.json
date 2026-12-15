@@ -1,0 +1,220 @@
+{
+ "terminos": [
+  {
+   "slug": "accion",
+   "termino": "Acción",
+   "definicion": "Una pequeña parte de una empresa. Si a la empresa le va mejor o peor, eso suele reflejarse en su precio."
+  },
+  {
+   "slug": "adr",
+   "termino": "ADR",
+   "definicion": "Un certificado que se opera en Nueva York y representa acciones de una empresa de otro país, como YPF o Galicia. Su precio en dólares se mueve junto con el de la acción en Buenos Aires."
+  },
+  {
+   "slug": "arbitraje-ccl",
+   "termino": "Arbitraje CCL",
+   "definicion": "Estrategia de comprar un activo en pesos y venderlo en dólares (o viceversa) aprovechando diferencias de precio entre mercados."
+  },
+  {
+   "slug": "bcra",
+   "termino": "BCRA",
+   "definicion": "El Banco Central de la República Argentina: emite los pesos, maneja las reservas en dólares y fija algunas tasas de interés."
+  },
+  {
+   "slug": "bonos",
+   "termino": "Bonos",
+   "definicion": "Un préstamo que se puede comprar y vender: el que lo emite (un país o una empresa) promete devolver la plata con intereses en fechas fijas."
+  },
+  {
+   "slug": "caida-maxima",
+   "termino": "Caída máxima",
+   "definicion": "La peor baja desde un máximo dentro del período. Da una idea de cuánto puede llegar a caer en una mala racha."
+  },
+  {
+   "slug": "cedear",
+   "termino": "CEDEAR",
+   "definicion": "Un certificado que se compra en pesos en la bolsa argentina y representa acciones de empresas de afuera, como Apple o Nvidia."
+  },
+  {
+   "slug": "dolar-blue",
+   "termino": "Dólar Blue",
+   "definicion": "El del mercado informal. Se informa como referencia; no es una operación regulada."
+  },
+  {
+   "slug": "dolar-ccl",
+   "termino": "Dólar CCL",
+   "definicion": "Como el MEP, pero los dólares terminan en una cuenta del exterior. Por eso suele cotizar un poco más caro."
+  },
+  {
+   "slug": "dolar-mep",
+   "termino": "Dólar MEP",
+   "definicion": "Comprás un bono en pesos y lo vendés en dólares, dentro del mercado argentino. Es legal y los dólares quedan en una cuenta en el país."
+  },
+  {
+   "slug": "dolar-oficial",
+   "termino": "Dólar Oficial",
+   "definicion": "El que se opera en los bancos y en el mercado de cambios regulado. Es la referencia para el comercio exterior."
+  },
+  {
+   "slug": "ebitda",
+   "termino": "EBITDA",
+   "definicion": "Ganancias antes de intereses, impuestos, depreciaciones y amortizaciones. Mide la rentabilidad operativa pura de una empresa."
+  },
+  {
+   "slug": "inflacion",
+   "termino": "Inflación",
+   "definicion": "Cuánto suben los precios en general en un período. En Argentina la mide el INDEC todos los meses con el Índice de Precios al Consumidor (IPC)."
+  },
+  {
+   "slug": "media-de-20-50-y-200-ruedas",
+   "termino": "Media de 20, 50 y 200 ruedas",
+   "definicion": "El precio promedio de las últimas 20, 50 o 200 jornadas. Si el precio está por encima de la media, en ese plazo viene más alto que su promedio; por debajo, más bajo."
+  },
+  {
+   "slug": "merval",
+   "termino": "Merval",
+   "definicion": "El índice de las acciones argentinas más importantes. Si sube, en promedio esas empresas valen más que el día anterior."
+  },
+  {
+   "slug": "monto-operado",
+   "termino": "Monto operado",
+   "definicion": "Plata que se movió con ese activo en el día (precio × volumen). Sirve para comparar qué tan operado es."
+  },
+  {
+   "slug": "nasdaq",
+   "termino": "Nasdaq",
+   "definicion": "La bolsa de Estados Unidos donde cotizan muchas tecnológicas, y también el índice que la resume."
+  },
+  {
+   "slug": "plazo-fijo",
+   "termino": "Plazo fijo",
+   "definicion": "Le prestás plata a un banco por un tiempo y te devuelve más. La tasa se conoce de antemano."
+  },
+  {
+   "slug": "rango-de-52-semanas",
+   "termino": "Rango de 52 semanas",
+   "definicion": "El precio más bajo y el más alto del último año, y dónde está hoy entre esos dos extremos."
+  },
+  {
+   "slug": "rendimiento",
+   "termino": "Rendimiento",
+   "definicion": "Cuánto subió o bajó el precio en cada período. Es historia: no dice nada de lo que va a pasar."
+  },
+  {
+   "slug": "renta-variable",
+   "termino": "Renta Variable",
+   "definicion": "Instrumentos financieros (como acciones) cuyo rendimiento no está garantizado y depende de la evolución del mercado."
+  },
+  {
+   "slug": "reservas",
+   "termino": "Reservas",
+   "definicion": "Los dólares y otros activos que guarda el Banco Central. Sirven, entre otras cosas, para pagar deudas y para intervenir en el mercado de cambios."
+  },
+  {
+   "slug": "riesgo-pais",
+   "termino": "Riesgo país",
+   "definicion": "Cuánto más interés que Estados Unidos le pide el mercado a la Argentina para prestarle. Se mide en puntos básicos: 100 puntos son un 1%."
+  },
+  {
+   "slug": "rigi",
+   "termino": "RIGI",
+   "definicion": "Régimen de Incentivo para Grandes Inversiones: otorga estabilidad fiscal, cambiaria y aduanera a 30 años para proyectos superiores a US$200 millones en Argentina."
+  },
+  {
+   "slug": "rsi",
+   "termino": "RSI (14)",
+   "definicion": "Índice de fuerza relativa, de 0 a 100: compara las subas y las bajas de las últimas 14 ruedas. Arriba de 70 suele leerse como que subió mucho y rápido; abajo de 30, que bajó mucho y rápido. No es una señal de compra o venta."
+  },
+  {
+   "slug": "ruedas-en-suba",
+   "termino": "Ruedas en suba",
+   "definicion": "De las últimas 30 jornadas, en cuántas cerró más alto que el día anterior."
+  },
+  {
+   "slug": "s-p-500",
+   "termino": "S&P 500",
+   "definicion": "Un índice con las 500 empresas más grandes de Estados Unidos. Se usa para medir cómo le va a la bolsa estadounidense en general."
+  },
+  {
+   "slug": "tasa-de-interes",
+   "termino": "Tasa de interés",
+   "definicion": "Lo que se paga por usar plata prestada (o lo que se cobra por prestarla), en porcentaje. Cuando suben, endeudarse sale más caro."
+  },
+  {
+   "slug": "volatilidad",
+   "termino": "Volatilidad",
+   "definicion": "Cuánto se mueve un precio para arriba y para abajo. Más volatilidad no es ni bueno ni malo: es más movimiento."
+  },
+  {
+   "slug": "volumen",
+   "termino": "Volumen",
+   "definicion": "Cuántos papeles (acciones o CEDEARs) cambiaron de mano en el día. Si está muy por encima de su promedio, ese día hubo más interés de lo habitual."
+  },
+  {
+   "slug": "wall-street",
+   "termino": "Wall Street",
+   "definicion": "Así se le dice a la bolsa de Nueva York y, en general, al mercado financiero de Estados Unidos."
+  }
+ ],
+ "faq": [
+  {
+   "pregunta": "¿Qué es Lepo?",
+   "respuesta": "Lepo es un panel informativo del mercado argentino: noticias con fuentes a la vista, cotizaciones, un mapa del mercado y reportes con audio. Separamos los hechos de la interpretación para que cada persona decida con información."
+  },
+  {
+   "pregunta": "¿Para qué sirve?",
+   "respuesta": "Para enterarte rápido de qué pasó con las empresas y activos que te importan, ver cómo se movió el mercado en el día y entender el contexto sin tener que recorrer muchos sitios."
+  },
+  {
+   "pregunta": "¿Lepo es un broker o me dice qué comprar?",
+   "respuesta": "No. Lepo no opera, no custodia dinero y no da recomendaciones de compra o venta. Es una herramienta de información y educación."
+  },
+  {
+   "pregunta": "¿De dónde salen los datos?",
+   "respuesta": "Las cotizaciones vienen de Yahoo Finance (pueden tener demora); los dólares, de DolarApi; el riesgo país, de ArgentinaDatos. Las noticias las cargamos y verificamos nosotros, y cada una indica sus fuentes."
+  },
+  {
+   "pregunta": "¿Qué significa Confirmada, Reportada o En verificación?",
+   "respuesta": "Confirmada: hay una fuente primaria u oficial. Reportada: la informan medios, pero aún sin confirmación oficial. En verificación: la estamos chequeando. Si una noticia cambia, el historial queda a la vista."
+  },
+  {
+   "pregunta": "¿Los precios están en tiempo real?",
+   "respuesta": "No siempre. Pueden tener demora respecto del mercado. Antes de operar, consultá siempre tu plataforma o broker."
+  },
+  {
+   "pregunta": "¿Tengo que registrarme o dar mis datos?",
+   "respuesta": "No. Tu lista de «Mis activos» no se guarda en nuestros servidores: queda en el link de la página, así que para conservarla alcanza con guardarlo en favoritos. Medimos el uso de la página de forma anónima: para saber si la gente vuelve, tu navegador guarda un código al azar que no te identifica (podés borrarlo cuando quieras borrando las cookies)."
+  },
+  {
+   "pregunta": "¿Cómo me comunico con ustedes?",
+   "respuesta": "Estamos en etapa beta y tu opinión nos ayuda mucho. Si ves un error o querés sugerir algo, usá la solapa «Tu opinión» cuando esté disponible."
+  }
+ ],
+ "lepo": {
+  "resumen": "Lepo cuenta el mercado argentino en audio, en castellano rioplatense: el dólar, el riesgo país, las acciones argentinas, los CEDEARs y las noticias que los mueven, cada una verificada y con su fuente. Es gratis, no pide registrarse y todo lo que se escucha también está escrito.",
+  "origen": "Se llama Lepo por los abuelos de su creador, Leli y Pole. El logo es un peón, por las partidas de ajedrez con su abuelo. Y pensando en su abuela, que tenía una discapacidad visual muy grande, todo lo importante se puede escuchar.",
+  "autor": "Creado y editado por Emiliano Pereira García, periodista especializado en contenido digital y SEO, con un posgrado en finanzas en curso."
+ },
+ "dolares": [
+  {
+   "nombre": "Dólar Oficial",
+   "explicacion": "El que se opera en los bancos y en el mercado de cambios regulado. Es la referencia para el comercio exterior."
+  },
+  {
+   "nombre": "Dólar MEP",
+   "explicacion": "Se obtiene comprando un bono en pesos y vendiéndolo en dólares en el mercado local. Es legal y los dólares quedan en una cuenta en Argentina."
+  },
+  {
+   "nombre": "Dólar CCL",
+   "explicacion": "Contado con liquidación: como el MEP, pero los dólares se reciben en una cuenta del exterior. Es la referencia de precio de los CEDEARs."
+  },
+  {
+   "nombre": "Dólar Blue",
+   "explicacion": "El del mercado informal. Se informa como referencia; no es una operación regulada."
+  },
+  {
+   "nombre": "Riesgo País",
+   "explicacion": "Cuánto más interés que Estados Unidos le piden a la Argentina para prestarle, medido en puntos básicos (100 pb = 1%). Más bajo = el mercado ve menos riesgo."
+  }
+ ]
+}
