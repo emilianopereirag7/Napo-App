@@ -187,6 +187,8 @@ def seccion_redes():
 
     st.divider()
     _seccion_carrusel()
+    st.divider()
+    _seccion_wrapped()
 
 # Ejemplo que arranca cargado: el aguinaldo de diciembre (el operador lo cambia por lo que quiera)
 CARRUSEL_EJEMPLO = """¿Qué es el aguinaldo?
@@ -264,3 +266,42 @@ def _seccion_carrusel():
                 z.writestr(nombre, png)
         st.download_button("⬇️ Bajar todas (ZIP, para la compu)", buf.getvalue(), file_name="lepo_carrusel.zip",
                            mime="application/zip", key="car_zip", use_container_width=True)
+
+
+def _seccion_wrapped():
+    """«🎁 El año del mercado (Wrapped)»: baja los datos reales del año y arma las placas para revisar y bajar."""
+    import io
+    import zipfile
+
+    import streamlit as st
+
+    import napo_wrapped
+    st.markdown("#### 🎁 El año del mercado (Wrapped)")
+    st.caption("Baja los datos reales del año (dólares, inflación, riesgo país, bolsas y las acciones argentinas que más "
+               "subieron y bajaron) y arma las placas. Tarda un minuto. **Revisá cada número antes de publicar.**")
+    if st.button("📊 Calcular el año con datos reales", key="wr_btn", use_container_width=True):
+        barra = st.progress(0.0, "Bajando datos…")
+        st.session_state["_wrapped"] = napo_wrapped.calcular(progreso=lambda p, t: barra.progress(min(p, 1.0), t))
+        barra.empty()
+        st.session_state.pop("_wrapped_png", None)
+    datos = st.session_state.get("_wrapped")
+    if not datos:
+        return
+    st.markdown("**Los números (revisalos):**\n" + "\n".join(f"- {f}" for f in napo_wrapped.resumen_texto(datos)))
+    if st.button("🎨 Armar las placas", key="wr_placas", type="primary", use_container_width=True):
+        with st.spinner("Dibujando…"):
+            st.session_state["_wrapped_png"] = napo_wrapped.placas(datos)
+    hechas = st.session_state.get("_wrapped_png")
+    if hechas:
+        cols = st.columns(4)
+        for i, (nombre, png) in enumerate(hechas):
+            with cols[i % 4]:
+                st.image(png, use_container_width=True)
+                st.download_button("⬇️ Bajar", png, file_name=f"wrapped_{nombre}", mime="image/png", key=f"wr_dl_{i}",
+                                   use_container_width=True)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            for nombre, png in hechas:
+                z.writestr(f"wrapped_{nombre}", png)
+        st.download_button("⬇️ Bajar todas (ZIP)", buf.getvalue(), file_name="lepo_wrapped.zip", mime="application/zip",
+                           key="wr_zip", use_container_width=True)
