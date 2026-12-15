@@ -176,8 +176,19 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
     return datos
 
 
+def _con_manuales(datos: dict) -> dict:
+    """Suma los datos que el operador cargó a mano (inflación, Merval) si no se pudieron bajar."""
+    d = dict(datos)
+    if not d.get("inflacion") and d.get("inflacion_manual"):
+        d["inflacion"] = d["inflacion_manual"]
+    if d.get("merval_manual") is not None and not (d.get("indices") or {}).get("Merval"):
+        d["indices"] = {"Merval": (None, None, float(d["merval_manual"])), **(d.get("indices") or {})}
+    return d
+
+
 def resumen_texto(datos: dict) -> list[str]:
     """Los números en renglones, para revisarlos antes de armar las placas."""
+    datos = _con_manuales(datos)
     filas = []
     for casa, r in (datos.get("dolares") or {}).items():
         if r:
@@ -199,7 +210,8 @@ def resumen_texto(datos: dict) -> list[str]:
         filas.append(f"Noticias publicadas en Lepo: {datos['noticias']}")
     if datos.get("rotos"):
         filas.append("🧹 Afuera por datos raros (un salto imposible de un día): " + ", ".join(datos["rotos"]))
-    faltan = list(datos.get("faltan", [])) + list(datos.get("fallas", []))
+    faltan = [f for f in datos.get("faltan", []) if not (f.startswith("inflación") and datos.get("inflacion"))]
+    faltan += list(datos.get("fallas", []))
     if faltan:
         filas.append("⚠️ No se pudo bajar (esa placa no sale o queda incompleta): " + ", ".join(faltan))
     return filas
@@ -208,6 +220,7 @@ def resumen_texto(datos: dict) -> list[str]:
 def placas(datos: dict) -> list[tuple[str, bytes]]:
     """[(archivo, PNG)]: portada, una placa por dato conseguido y cierre. Sin datos, sin placa."""
     from napo_imagen import imagen_carrusel, imagen_dato
+    datos = _con_manuales(datos)
     anio, hasta = datos["anio"], datos["hasta"]
     piezas = []  # (etiqueta, número, renglones, sube)
     dol = {k: v for k, v in (datos.get("dolares") or {}).items() if v}
