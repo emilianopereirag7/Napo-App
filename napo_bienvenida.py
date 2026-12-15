@@ -3,7 +3,7 @@
 - Se saltea si la persona ya la vio (cookie «napo_bienvenida»), si entra por un link directo (?s=, ?n=, ?r=, ?mis=)
   o si es el operador (La Cocina). Así nunca tapa un link compartido.
 - Muestra un dato real del día (dólar MEP o, si no hay, riesgo país); si no hay datos, no inventa: muestra la marca.
-- «Empezar» la cierra y lleva a Inicio.
+- «Escuchá el mercado de hoy» la cierra y hace sonar el resumen en Inicio; «Entrar sin escuchar» solo la cierra.
 """
 from __future__ import annotations
 
@@ -34,10 +34,22 @@ def corresponde() -> bool:
     return bool(ss["_bienvenida"])
 
 
-def _cb_empezar():
+def _cb_empezar(escuchar: bool = False):
     st.session_state["_bienvenida"] = False
     st.session_state["_bienvenida_vista"] = True  # para guardar la cookie en esta carga
     st.session_state["seccion"] = "Inicio"
+    try:
+        from napo_eventos import registrar
+        registrar("bienvenida", "escuchar" if escuchar else "entrar")
+    except Exception:
+        pass
+    if escuchar:  # 14/12: casi nadie llegaba al audio; desde la bienvenida, un toque y ya suena en Inicio
+        st.session_state["portada_audio_pedido"] = True
+        try:
+            from napo_eventos import registrar
+            registrar("audio", "resumen del día (bienvenida)")
+        except Exception:
+            pass
 
 
 def cookie_js() -> str:
@@ -80,6 +92,8 @@ def mostrar(dolares, riesgo_pais):
     """Dibuja la bienvenida. Quien la llama corta la página después (st.stop)."""
     with st.container(key="bienvenida"):
         st.markdown(bienvenida_html(dolares, riesgo_pais), unsafe_allow_html=True)
-        st.button("Empezar", key="bv_empezar", on_click=_cb_empezar, type="primary", use_container_width=True)
+        st.button("Escuchá el mercado de hoy · 1 minuto", key="bv_escuchar", on_click=_cb_empezar, args=(True,),
+                  type="primary", use_container_width=True)
+        st.button("Entrar sin escuchar", key="bv_empezar", on_click=_cb_empezar, use_container_width=True)
         st.markdown('<p class="napo-bv-legal">Contenido informativo. No es una recomendación de inversión.</p>',
                     unsafe_allow_html=True)
