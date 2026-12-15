@@ -100,7 +100,7 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
     from napo_datos import _serie_simple, cargar_historial, historial_dolares, historial_riesgo_pais, inflacion_mensual, ny_de
     hoy = datetime.now(TZ_ARG)
     anio = anio or hoy.year
-    datos: dict = {"anio": anio, "hasta": hoy.strftime("%d/%m")}
+    datos: dict = {"anio": anio, "hasta": hoy.strftime("%d/%m"), "base": f"cierre del 31/12/{anio - 1}"}
     try:
         dol = historial_dolares(dias=420)
         datos["dolares"] = {c: var_anual(dol[c], anio) for c in ("Oficial", "MEP", "CCL", "Blue") if c in dol}

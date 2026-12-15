@@ -294,7 +294,8 @@ def _seccion_wrapped():
                            format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}" if t in ACTIVOS else t)
     napo_wrapped.rankear(datos, sacar)
     st.markdown("**Los números (revisalos):**\n" + "\n".join(f"- {f}" for f in napo_wrapped.resumen_texto(datos)))
-    st.caption("Para chequear: en TradingView, «Año hasta la fecha» (YTD). Lepo calcula igual: contra el cierre del 31/12.")
+    st.caption("Para chequear: en TradingView, «Año hasta la fecha» (YTD). Lepo calcula igual: contra el cierre del 31/12. "
+               f"(Cálculo v3 · base {datos.get('base', '2 de enero, versión vieja: volvé a calcular')})")
     if st.button("🎨 Armar las placas", key="wr_placas", type="primary", use_container_width=True):
         with st.spinner("Dibujando…"):
             st.session_state["_wrapped_png"] = napo_wrapped.placas(datos)
