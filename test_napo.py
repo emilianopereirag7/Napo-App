@@ -2113,3 +2113,21 @@ def test_carrusel():
     hechas = armar_carrusel("Aguinaldo", "", CARRUSEL_EJEMPLO)
     assert len(hechas) == 7 and all(png[:4] == b"\x89PNG" for _, png in hechas)
     assert not any(p in CARRUSEL_EJEMPLO.lower() for p in ("comprá", "vendé", "recomendamos"))
+
+
+def test_noticia_desde_link():
+    from napo_link import activos_mencionados, datos_desde_link, fecha_corta, leer_metadatos
+    pagina = ('<html><head><title>x</title><meta property="og:title" content="YPF anunció una inversión récord en Vaca Muerta | Ámbito">'
+              '<meta property="og:description" content="La petrolera argentina confirmó un plan de US$ 5.000 millones.">'
+              '<meta property="og:site_name" content="Ámbito"><meta property="article:published_time" '
+              'content="2026-12-15T10:30:00-03:00"></head></html>')
+    m = leer_metadatos(pagina)
+    assert m["titulo"].startswith("YPF anunció") and "5.000" in m["bajada"]
+    assert fecha_corta("2026-12-15T10:30:00-03:00") == "15/12/2026"
+    d = datos_desde_link("https://www.ambito.com/economia/nota", pagina)
+    assert d["titulo"] == "YPF anunció una inversión récord en Vaca Muerta"  # sin «| Ámbito»
+    assert d["activos"] == ["YPF"] and d["alcance"] == "empresa" and d["fecha"] == "15/12/2026"
+    assert d["aprobada"] and d["fuente_nombre"]
+    assert "error" in datos_desde_link("ambito.com/sin-https", pagina)
+    assert "Nvidia" not in str(activos_mencionados("La Fed mantuvo la tasa"))
+    assert datos_desde_link("https://blog-cualquiera.xyz/nota", pagina)["aprobada"] is False

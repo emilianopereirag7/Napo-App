@@ -1658,6 +1658,53 @@ def _seccion_carga_multiple():
         st.rerun()
 
 
+def _cb_traer_link(n: int):
+    from napo_link import datos_desde_link
+    ss = st.session_state
+    with st.spinner("Leyendo la nota…"):
+        d = datos_desde_link(ss.get("link_url", ""))
+    if d.get("error"):
+        ss["_link_aviso"] = ("error", d["error"])
+        return
+    ss[f"macro_titular_{n}"] = d["titulo"][:300]
+    ss[f"macro_resumen_{n}"] = d["bajada"][:MAX_RESUMEN_MACRO]
+    ss[f"macro_ftitulo_{n}"] = d["titulo"][:300]
+    ss[f"macro_fnombre_{n}"] = d["fuente_nombre"]
+    ss[f"macro_furl_{n}"] = d["fuente_url"]
+    ss[f"macro_tipo_{n}"] = d["tipo_fuente"]
+    ss[f"macro_alcance_{n}"] = d["alcance"]
+    ss[f"macro_paises_{n}"] = d["paises"]
+    if d["fecha"]:
+        ss[f"macro_fecha_{n}"] = d["fecha"]
+    if d["activos"]:
+        ss[f"macro_activos_{n}"] = d["activos"]
+        ss[f"macro_activos_just_{n}"] = "La noticia trata sobre esta empresa"
+    aviso = ("✅ Listo: revisá el formulario de abajo. **Reescribí el resumen con tus palabras** (viene la bajada del "
+             "medio como punto de partida) y completá «¿Por qué importa?».")
+    if not d["aprobada"]:
+        aviso += " ⚠️ Ojo: esta fuente no está en la lista aprobada; no se va a poder guardar con este link."
+    ss["_link_aviso"] = ("ok" if d["aprobada"] else "warning", aviso)
+
+
+def _desde_un_link(n: int):
+    """«🔗 Cargar desde un link»: completa el formulario de abajo con los datos de la nota."""
+    with st.container(border=True):
+        st.markdown("**🔗 Cargar desde un link**")
+        c1, c2 = st.columns([4, 1.3], vertical_alignment="bottom")
+        with c1:
+            st.text_input("Link de la nota (de una fuente aprobada)", key="link_url",
+                          placeholder="https://www.ambito.com/…")
+        with c2:
+            st.button("Traer datos", key="link_traer", on_click=_cb_traer_link, args=(n,), use_container_width=True)
+        tipo, texto = st.session_state.pop("_link_aviso", (None, ""))
+        if tipo == "error":
+            st.error(texto)
+        elif tipo == "warning":
+            st.warning(texto)
+        elif tipo == "ok":
+            st.success(texto)
+
+
 def _seccion_macro():
     st.markdown("#### Noticia manual (sin reporte)")
     st.caption(
@@ -1667,6 +1714,7 @@ def _seccion_macro():
     )
     _lista_fuentes_cocina()
     n = st.session_state.get("actualidad_macro_n", 0)  # cambia tras guardar: así el formulario se limpia
+    _desde_un_link(n)
     with st.form(f"actualidad_macro_form_{n}", clear_on_submit=False):
         titular = st.text_input("Titular", key=f"macro_titular_{n}")
         resumen = st.text_area(
