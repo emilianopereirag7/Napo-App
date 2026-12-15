@@ -34,6 +34,7 @@ FUENTES: list[tuple[str, str, str]] = [
     ("BYMA", "byma.com.ar", "oficial_ar"),
     ("A3 Mercados", "a3mercados.com.ar", "oficial_ar"),
     # Oficiales y mercados — internacionales
+    ("Casa Blanca", "whitehouse.gov", "oficial_int"),
     ("Reserva Federal (Fed)", "federalreserve.gov", "oficial_int"),
     ("SEC", "sec.gov", "oficial_int"),
     ("Departamento del Tesoro de EE. UU.", "treasury.gov", "oficial_int"),
