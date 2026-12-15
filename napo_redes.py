@@ -293,26 +293,25 @@ def _seccion_wrapped():
                            sorted(set(en_ranking) | set(st.session_state.get("wr_sacar", []))), key="wr_sacar",
                            format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}" if t in ACTIVOS else t)
     napo_wrapped.rankear(datos, sacar)
-    # lo que no bajó, a mano (con el dato oficial que el operador chequeó, ej. TradingView o el INDEC)
-    if not datos.get("inflacion") or not (datos.get("indices") or {}).get("Merval"):
-        st.markdown("**Completá lo que no se pudo bajar** (dejalo en 0 si no lo querés en el carrusel):")
-        c1, c2, c3 = st.columns(3)
-        if not datos.get("inflacion"):
-            with c1:
-                inf = st.number_input("Inflación acumulada del año (%)", min_value=0.0, step=0.1, key="wr_inf")
-            with c2:
-                hasta = st.selectbox("Hasta el mes", napo_wrapped._MESES, index=10, key="wr_inf_mes")
-            if inf:
-                datos["inflacion_manual"] = (inf, "enero", hasta)
-            else:
-                datos.pop("inflacion_manual", None)
-        if not (datos.get("indices") or {}).get("Merval"):
-            with c3:
-                mer = st.number_input("Merval en el año, en pesos (%)", step=0.1, key="wr_merval")
-            if mer:
-                datos["merval_manual"] = mer
-            else:
-                datos.pop("merval_manual", None)
+    # inflación y Merval a mano (con el dato oficial que el operador chequeó: INDEC, TradingView). Siempre visibles:
+    # 15/12 Yahoo no trajo el Merval y la placa de índices salió sin él.
+    st.markdown("**Inflación y Merval** (cargalos con el dato oficial; en 0 no aparecen o queda el que bajó Lepo):")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        inf = st.number_input("Inflación acumulada del año (%)", min_value=0.0, step=0.1, key="wr_inf")
+    with c2:
+        hasta = st.selectbox("Hasta el mes", napo_wrapped._MESES, index=10, key="wr_inf_mes")
+    with c3:
+        mer = st.number_input("Merval en el año, en pesos (%) · TradingView, BCBA:IMV, YTD", step=0.1, key="wr_merval")
+    if inf:
+        datos["inflacion_manual"] = (inf, "enero", hasta)
+        datos["inflacion"] = None  # el dato a mano manda
+    else:
+        datos.pop("inflacion_manual", None)
+    if mer:
+        datos["merval_manual"] = mer
+    else:
+        datos.pop("merval_manual", None)
     firma = (datos.get("inflacion_manual"), datos.get("merval_manual"), tuple(sacar))
     if st.session_state.get("_wrapped_firma") != firma:  # cambió algo: las placas viejas ya no sirven, hay que rearmarlas
         st.session_state["_wrapped_firma"] = firma
