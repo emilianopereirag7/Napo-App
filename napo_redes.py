@@ -313,6 +313,10 @@ def _seccion_wrapped():
                 datos["merval_manual"] = mer
             else:
                 datos.pop("merval_manual", None)
+    firma = (datos.get("inflacion_manual"), datos.get("merval_manual"), tuple(sacar))
+    if st.session_state.get("_wrapped_firma") != firma:  # cambió algo: las placas viejas ya no sirven, hay que rearmarlas
+        st.session_state["_wrapped_firma"] = firma
+        st.session_state.pop("_wrapped_png", None)
     st.markdown("**Los números (revisalos):**\n" + "\n".join(f"- {f}" for f in napo_wrapped.resumen_texto(datos)))
     st.caption("Para chequear: en TradingView, «Año hasta la fecha» (YTD). Lepo calcula igual: contra el cierre del 31/12. "
                f"(Cálculo v3 · base {datos.get('base', '2 de enero, versión vieja: volvé a calcular')})")
