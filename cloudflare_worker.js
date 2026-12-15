@@ -330,6 +330,9 @@ async function rutasSeo(url) {
 export default {
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.hostname.startsWith("www.")) {  // una sola dirección para Google: www → sin www (15/12)
+      return Response.redirect(SITIO + url.pathname + url.search, 301);
+    }
     if (url.pathname === "/app" || url.pathname === "/app/") {
       return new Response(paginaApp(url), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     }
