@@ -2684,3 +2684,6 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
     color: var(--text-2) !important; min-height: 40px; text-decoration: underline; }
 .st-key-bv_escuchar button { min-height: 56px; border-radius: 999px !important; }
 .st-key-bv_escuchar button p { font-size: 16.5px !important; font-weight: 800; }
+
+/* ===== Posteos de X en la página de la noticia (15/12) ===== */
+.napo-x-link { display: inline-block; margin: -4px 0 14px; font-size: 13.5px; font-weight: 700; color: var(--klein, #4058F2); }

@@ -48,10 +48,12 @@ La Cocina crea sola el reporte en audio de cada noticia.
   `paises: ["Argentina"]`; así aparecen en el filtro «Argentina» aunque no nombren una empresa.
 
 ## Qué buscar
-Las **3 noticias más importantes** de las últimas ~4 horas para quien invierte desde Argentina, en este orden de
+Las **5 noticias más importantes** desde la tanda anterior, unas 2 horas (pedido de Emiliano, 15/12: más movimiento en el sitio; hay tandas a las 9:40, 11:40, 13:40, 15:40 y 17:40)
+para quien invierte desde Argentina, en este orden de
 prioridad: (1) mercado argentino (Merval, bonos, riesgo país, dólar, BCRA, medidas del Gobierno, empresas
 argentinas); (2) Wall Street, la Fed y datos de EE. UU.; (3) empresas de CEDEARs que sigue Lepo; (4) materias
-primas (petróleo, soja, oro). Mejor pocas y firmes que muchas.
+primas (petróleo, soja, oro). Apuntá a 5 por tanda; si no hay 5 verificables, subí las que haya: nunca
+rellenar con algo dudoso o repetido.
 
 No repitas noticias ya preparadas: leé la tanda anterior en la rama `noticias` (`git log -p noticias_preparadas.json`).
 

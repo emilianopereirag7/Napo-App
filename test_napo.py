@@ -2113,3 +2113,44 @@ def test_carrusel():
     hechas = armar_carrusel("Aguinaldo", "", CARRUSEL_EJEMPLO)
     assert len(hechas) == 7 and all(png[:4] == b"\x89PNG" for _, png in hechas)
     assert not any(p in CARRUSEL_EJEMPLO.lower() for p in ("comprá", "vendé", "recomendamos"))
+
+
+def test_noticia_desde_link():
+    from napo_link import activos_mencionados, datos_desde_link, fecha_corta, leer_metadatos
+    pagina = ('<html><head><title>x</title><meta property="og:title" content="YPF anunció una inversión récord en Vaca Muerta | Ámbito">'
+              '<meta property="og:description" content="La petrolera argentina confirmó un plan de US$ 5.000 millones.">'
+              '<meta property="og:site_name" content="Ámbito"><meta property="article:published_time" '
+              'content="2026-12-15T10:30:00-03:00"></head></html>')
+    m = leer_metadatos(pagina)
+    assert m["titulo"].startswith("YPF anunció") and "5.000" in m["bajada"]
+    assert fecha_corta("2026-12-15T10:30:00-03:00") == "15/12/2026"
+    d = datos_desde_link("https://www.ambito.com/economia/nota", pagina)
+    assert d["titulo"] == "YPF anunció una inversión récord en Vaca Muerta"  # sin «| Ámbito»
+    assert d["activos"] == ["YPF"] and d["alcance"] == "empresa" and d["fecha"] == "15/12/2026"
+    assert d["aprobada"] and d["fuente_nombre"]
+    assert "error" in datos_desde_link("ambito.com/sin-https", pagina)
+    assert "Nvidia" not in str(activos_mencionados("La Fed mantuvo la tasa"))
+    assert datos_desde_link("https://blog-cualquiera.xyz/nota", pagina)["aprobada"] is False
+
+
+def test_posteos_x():
+    from napo_actualidad import posteo_x_html
+    from napo_actualidad_datos import extraer_posteos, poner_posteos, posteo_valido
+    assert posteo_valido("https://twitter.com/BCRAoficial/status/1234567890?s=20") == "https://x.com/BCRAoficial/status/1234567890"
+    assert posteo_valido("https://x.com/BCRAoficial") == "" and posteo_valido("https://evil.com/x.com/a/status/1") == ""
+    nota = poner_posteos("[Preparada] 2026-12-15T10:00\n[Por qué importa] algo",
+                         ["https://x.com/a/status/1111111", "nada", "https://x.com/b/status/2222222"])
+    assert extraer_posteos(nota) == ["https://x.com/a/status/1111111", "https://x.com/b/status/2222222"]
+    assert "[Preparada]" in nota and "[Por qué importa] algo" in nota  # no toca las otras marcas
+    assert extraer_posteos(poner_posteos(nota, [])) == []
+    h = posteo_x_html("https://x.com/a/status/1111111")
+    assert "twitter-tweet" in h and "twitter.com/a/status/1111111" in h and "widgets.js" in h
+
+
+def test_web_contenido_al_dia():
+    """web_contenido.json (lo que leen las páginas SEO del Worker) tiene que estar al día con el glosario y las FAQ.
+    Si falla: correr «python web_seo.py» y commitear el JSON."""
+    from web_seo import slug, texto_json
+    assert slug("Dólar MEP") == "dolar-mep" and slug("S&P 500") == "s-p-500"
+    with open("web_contenido.json", encoding="utf-8") as f:
+        assert f.read() == texto_json()
