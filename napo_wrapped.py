@@ -16,11 +16,26 @@ _MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agost
           "noviembre", "diciembre"]
 INDICES = [("Merval", "^MERV"), ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC"), ("Dow Jones", "^DJI"), ("Bovespa (Brasil)", "^BVSP")]
 MATERIAS = [("Oro", "GC=F"), ("Petróleo WTI", "CL=F"), ("Bitcoin", "BTC-USD")]
-LIMITE_PLAUSIBLE = 400.0  # % en el año: más que esto en una acción se toma como dato roto y se deja afuera
+LIMITE_PLAUSIBLE = 400.0
+SALTO_ROTO = 45.0  # % en UN día: más que esto (sin ajustar un split o una consolidación) = serie rota, afuera del ranking  # % en el año: más que esto en una acción se toma como dato roto y se deja afuera
+
+
+def serie_rota(serie: pd.Series, anio: int) -> bool:
+    """True si en el año hay un salto de un día mayor a SALTO_ROTO (típico de un cambio de acciones que Yahoo no ajustó:
+    Mirgor daba −93,6% en el Wrapped del 15/12)."""
+    s = pd.Series(serie).dropna()
+    if s.empty:
+        return False
+    s.index = pd.to_datetime(s.index)
+    if getattr(s.index, "tz", None) is not None:
+        s.index = s.index.tz_localize(None)
+    cambios = s[s.index >= pd.Timestamp(anio - 1, 12, 15)].pct_change().abs().dropna() * 100
+    return bool((cambios > SALTO_ROTO).any())
 
 
 def var_anual(serie: pd.Series, anio: int) -> tuple[float, float, float] | None:
-    """(primer valor del año, último valor, variación %) o None si no hay datos del año."""
+    """(cierre del año anterior, último valor, variación %) o None si no hay datos del año. Base = último dato del
+    año anterior, como el «Año hasta la fecha» de TradingView (15/12: con el primer cierre del año daba distinto)."""
     s = pd.Series(serie).dropna()
     if s.empty:
         return None
@@ -30,7 +45,10 @@ def var_anual(serie: pd.Series, anio: int) -> tuple[float, float, float] | None:
     del_anio = s[s.index >= pd.Timestamp(anio, 1, 1)]
     if len(del_anio) < 2:
         return None
-    inicio, fin = float(del_anio.iloc[0]), float(del_anio.iloc[-1])
+    # como «Año hasta la fecha» de TradingView: contra el último cierre del año anterior (si no hay, el primero del año)
+    antes = s[s.index < pd.Timestamp(anio, 1, 1)]
+    inicio = float(antes.iloc[-1]) if not antes.empty else float(del_anio.iloc[0])
+    fin = float(del_anio.iloc[-1])
     if inicio <= 0:
         return None
     return inicio, fin, (fin / inicio - 1) * 100
@@ -58,6 +76,15 @@ def ranking(variaciones: dict[str, float], n: int = 3) -> tuple[list, list]:
     return validas[:n], list(reversed(validas[-n:])) if len(validas) > n else []
 
 
+def rankear(datos: dict, sacar: list[str] | None = None) -> dict:
+    """Arma los rankings sin los tickers que el operador sacó (por ejemplo, un dato que no cierra)."""
+    sacar = set(sacar or [])
+    sin = lambda d: {t: v for t, v in (d or {}).items() if t not in sacar}  # noqa: E731
+    datos["suben"], datos["bajan"] = ranking(sin(datos.get("var_acciones")))
+    datos["ced_suben"], datos["ced_bajan"] = ranking(sin(datos.get("var_cedears")))
+    return datos
+
+
 def _pct(v: float) -> str:
     signo = "+" if v > 0 else ""
     return f"{signo}{v:,.1f}%".replace(",", "X").replace(".", ",").replace("X", ".")
@@ -73,7 +100,7 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
     from napo_datos import _serie_simple, cargar_historial, historial_dolares, historial_riesgo_pais, inflacion_mensual, ny_de
     hoy = datetime.now(TZ_ARG)
     anio = anio or hoy.year
-    datos: dict = {"anio": anio, "hasta": hoy.strftime("%d/%m")}
+    datos: dict = {"anio": anio, "hasta": hoy.strftime("%d/%m"), "base": f"cierre del 31/12/{anio - 1}"}
     try:
         dol = historial_dolares(dias=420)
         datos["dolares"] = {c: var_anual(dol[c], anio) for c in ("Oficial", "MEP", "CCL", "Blue") if c in dol}
@@ -83,15 +110,36 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
         datos["inflacion"] = inflacion_acumulada(inflacion_mensual(), anio)
     except Exception:
         datos["inflacion"] = None
+    if not datos["inflacion"]:
+        datos.setdefault("faltan", []).append("inflación (INDEC)")
     try:
         datos["riesgo"] = var_anual(historial_riesgo_pais(dias=420), anio)
     except Exception:
         datos["riesgo"] = None
 
-    def cierre(simbolo):
-        h = cargar_historial(simbolo)
-        s = _serie_simple(h, simbolo) if h is not None and isinstance(h.columns, pd.MultiIndex) else h
-        return var_anual(s["Close"], anio) if s is not None and not s.empty and "Close" in s else None
+    datos["fallas"] = []
+
+    datos["rotos"] = []
+
+    def cierre(simbolo, revisar: bool = False):
+        """Variación del año de un símbolo. Yahoo a veces corta si se le piden muchos seguidos: reintenta 2 veces."""
+        import time
+
+        from napo_datos import _descargar_historial
+        for intento in range(3):
+            try:
+                h = _descargar_historial(simbolo) if intento else cargar_historial(simbolo)
+                s = _serie_simple(h, simbolo) if h is not None and isinstance(h.columns, pd.MultiIndex) else h
+                if s is not None and not s.empty and "Close" in s:
+                    if revisar and serie_rota(s["Close"], anio):
+                        datos["rotos"].append(simbolo)
+                        return None
+                    return var_anual(s["Close"], anio)
+            except Exception:
+                pass
+            time.sleep(1.5 * (intento + 1))
+        datos["fallas"].append(simbolo)
+        return None
 
     datos["indices"] = {}
     for nombre, simbolo in INDICES + MATERIAS:
@@ -111,14 +159,15 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
             if progreso:
                 progreso((desde + i) / max(total, 1), f"{rotulo}: {ticker}")
             try:
-                r = cierre(simbolo) if simbolo else None
+                r = cierre(simbolo, revisar=True) if simbolo else None
                 salida[ticker] = r[2] if r else None
             except Exception:
                 salida[ticker] = None
         return salida
 
-    datos["suben"], datos["bajan"] = ranking(variaciones_de(locales, "Acciones argentinas", 0))
-    datos["ced_suben"], datos["ced_bajan"] = ranking(variaciones_de(cedears, "CEDEARs en Nueva York", len(locales)))
+    datos["var_acciones"] = variaciones_de(locales, "Acciones argentinas", 0)
+    datos["var_cedears"] = variaciones_de(cedears, "CEDEARs en Nueva York", len(locales))
+    rankear(datos)
     try:
         pub = cargar_actualidad_publicada(500)
         datos["noticias"] = len(pub.get("events", [])) if pub.get("status") == "ok" else None
@@ -127,8 +176,19 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
     return datos
 
 
+def _con_manuales(datos: dict) -> dict:
+    """Suma los datos que el operador cargó a mano (inflación, Merval) si no se pudieron bajar."""
+    d = dict(datos)
+    if not d.get("inflacion") and d.get("inflacion_manual"):
+        d["inflacion"] = d["inflacion_manual"]
+    if d.get("merval_manual") is not None and not (d.get("indices") or {}).get("Merval"):
+        d["indices"] = {"Merval": (None, None, float(d["merval_manual"])), **(d.get("indices") or {})}
+    return d
+
+
 def resumen_texto(datos: dict) -> list[str]:
     """Los números en renglones, para revisarlos antes de armar las placas."""
+    datos = _con_manuales(datos)
     filas = []
     for casa, r in (datos.get("dolares") or {}).items():
         if r:
@@ -148,12 +208,19 @@ def resumen_texto(datos: dict) -> list[str]:
     filas += [f"CEDEAR baja (US$, Nueva York): {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("ced_bajan", [])]
     if datos.get("noticias") is not None:
         filas.append(f"Noticias publicadas en Lepo: {datos['noticias']}")
+    if datos.get("rotos"):
+        filas.append("🧹 Afuera por datos raros (un salto imposible de un día): " + ", ".join(datos["rotos"]))
+    faltan = [f for f in datos.get("faltan", []) if not (f.startswith("inflación") and datos.get("inflacion"))]
+    faltan += list(datos.get("fallas", []))
+    if faltan:
+        filas.append("⚠️ No se pudo bajar (esa placa no sale o queda incompleta): " + ", ".join(faltan))
     return filas
 
 
 def placas(datos: dict) -> list[tuple[str, bytes]]:
     """[(archivo, PNG)]: portada, una placa por dato conseguido y cierre. Sin datos, sin placa."""
     from napo_imagen import imagen_carrusel, imagen_dato
+    datos = _con_manuales(datos)
     anio, hasta = datos["anio"], datos["hasta"]
     piezas = []  # (etiqueta, número, renglones, sube)
     dol = {k: v for k, v in (datos.get("dolares") or {}).items() if v}

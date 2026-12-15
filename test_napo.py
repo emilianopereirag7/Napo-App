@@ -2161,7 +2161,8 @@ def test_wrapped():
 
     import napo_wrapped as w
     idx = pd.to_datetime(["2025-12-30", "2026-01-02", "2026-06-01", "2026-12-15"])
-    assert w.var_anual(pd.Series([90, 100, 120, 150], index=idx), 2026) == (100.0, 150.0, 50.0)
+    assert w.var_anual(pd.Series([90, 100, 120, 135], index=idx), 2026) == (90.0, 135.0, 50.0)  # base: cierre 30/12
+    assert w.var_anual(pd.Series([100, 120, 150], index=idx[1:]), 2026) == (100.0, 150.0, 50.0)  # sin año anterior
     meses = pd.Series([2.0, 3.0], index=pd.to_datetime(["2026-01-31", "2026-02-28"]))
     acum, desde, hasta = w.inflacion_acumulada(meses, 2026)
     assert round(acum, 2) == 5.06 and desde == "enero" and hasta == "febrero"
@@ -2175,5 +2176,11 @@ def test_wrapped():
     assert len(hechas) == 12
     assert any("CEDEAR sube (US$, Nueva York): Nvidia" in f for f in w.resumen_texto(datos)) and all(p[:4] == b"\x89PNG" for _, p in hechas)
     assert any("Inflación acumulada" in f for f in w.resumen_texto(datos))
+    dias = pd.bdate_range("2025-12-30", periods=6)
+    assert w.serie_rota(pd.Series([100, 101, 102, 8, 8.2, 8.1], index=dias), 2026)  # cae 92% en un día: rota
+    assert not w.serie_rota(pd.Series([100, 98, 95, 93, 90, 88], index=dias), 2026)
+    manual = {"anio": 2026, "hasta": "15/12", "inflacion_manual": (25.0, "enero", "noviembre"), "merval_manual": 12.5,
+              "indices": {"S&P 500": (1, 2, 1.3)}}
+    assert any("Merval: +12,5%" in f for f in w.resumen_texto(manual)) and len(w.placas(manual)) == 4
     sin = w.placas({"anio": 2026, "hasta": "15/12"})  # sin datos: solo portada y cierre, nada inventado
     assert len(sin) == 2

@@ -276,6 +276,7 @@ def _seccion_wrapped():
     import streamlit as st
 
     import napo_wrapped
+    from napo_config import ACTIVOS
     st.markdown("#### 🎁 El año del mercado (Wrapped)")
     st.caption("Baja los datos reales del año (dólares, inflación, riesgo país, bolsas y las acciones argentinas y los CEDEARs "
                "—en dólares, en Nueva York— que más subieron y bajaron) y arma las placas. Tarda un minuto. **Revisá cada número antes de publicar.**")
@@ -287,7 +288,34 @@ def _seccion_wrapped():
     datos = st.session_state.get("_wrapped")
     if not datos:
         return
+    en_ranking = [t for grupo in ("suben", "bajan", "ced_suben", "ced_bajan") for t, _ in datos.get(grupo, [])]
+    sacar = st.multiselect("¿Algún dato no cierra? Sacalo del ranking (entra el siguiente)",
+                           sorted(set(en_ranking) | set(st.session_state.get("wr_sacar", []))), key="wr_sacar",
+                           format_func=lambda t: f"{t} · {ACTIVOS[t]['nombre']}" if t in ACTIVOS else t)
+    napo_wrapped.rankear(datos, sacar)
+    # lo que no bajó, a mano (con el dato oficial que el operador chequeó, ej. TradingView o el INDEC)
+    if not datos.get("inflacion") or not (datos.get("indices") or {}).get("Merval"):
+        st.markdown("**Completá lo que no se pudo bajar** (dejalo en 0 si no lo querés en el carrusel):")
+        c1, c2, c3 = st.columns(3)
+        if not datos.get("inflacion"):
+            with c1:
+                inf = st.number_input("Inflación acumulada del año (%)", min_value=0.0, step=0.1, key="wr_inf")
+            with c2:
+                hasta = st.selectbox("Hasta el mes", napo_wrapped._MESES, index=10, key="wr_inf_mes")
+            if inf:
+                datos["inflacion_manual"] = (inf, "enero", hasta)
+            else:
+                datos.pop("inflacion_manual", None)
+        if not (datos.get("indices") or {}).get("Merval"):
+            with c3:
+                mer = st.number_input("Merval en el año, en pesos (%)", step=0.1, key="wr_merval")
+            if mer:
+                datos["merval_manual"] = mer
+            else:
+                datos.pop("merval_manual", None)
     st.markdown("**Los números (revisalos):**\n" + "\n".join(f"- {f}" for f in napo_wrapped.resumen_texto(datos)))
+    st.caption("Para chequear: en TradingView, «Año hasta la fecha» (YTD). Lepo calcula igual: contra el cierre del 31/12. "
+               f"(Cálculo v3 · base {datos.get('base', '2 de enero, versión vieja: volvé a calcular')})")
     if st.button("🎨 Armar las placas", key="wr_placas", type="primary", use_container_width=True):
         with st.spinner("Dibujando…"):
             st.session_state["_wrapped_png"] = napo_wrapped.placas(datos)
