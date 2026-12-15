@@ -2168,11 +2168,11 @@ def test_wrapped():
     suben, bajan = w.ranking({"YPF": 40.0, "GGAL": 10.0, "PAMP": -5.0, "BMA": 900.0, "ALUA": -20.0, "EDN": 2.0, "X": None})
     assert [t for t, _ in suben] == ["YPF", "GGAL", "EDN"] and bajan[0] == ("ALUA", -20.0)  # BMA (dato roto) afuera
     datos = {"anio": 2026, "hasta": "15/12", "dolares": {"Oficial": (1000.0, 1655.0, 65.5), "MEP": None},
-             "inflacion": (30.1, "enero", "noviembre"), "riesgo": (600.0, 590.0, -1.7), "indices": {"Merval": (1, 2, 100.0)},
+             "inflacion": (30.1, "enero", "noviembre"), "riesgo": (600.0, 590.0, -1.7), "indices": {"Merval": (1, 2, 100.0), "S&P 500": (1, 2, 15.0), "Oro": (1, 2, 20.0)},
              "suben": suben, "bajan": bajan, "noticias": 42,
              "ced_suben": [("NVDA", 80.0), ("AVGO", 60.0), ("META", 30.0)], "ced_bajan": [("PFE", -20.0)]}
     hechas = w.placas(datos)
-    assert len(hechas) == 11
+    assert len(hechas) == 12
     assert any("CEDEAR sube (US$, Nueva York): Nvidia" in f for f in w.resumen_texto(datos)) and all(p[:4] == b"\x89PNG" for _, p in hechas)
     assert any("Inflación acumulada" in f for f in w.resumen_texto(datos))
     sin = w.placas({"anio": 2026, "hasta": "15/12"})  # sin datos: solo portada y cierre, nada inventado

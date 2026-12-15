@@ -14,6 +14,8 @@ from napo_config import ACTIVOS, TZ_ARG
 
 _MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
           "noviembre", "diciembre"]
+INDICES = [("Merval", "^MERV"), ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC"), ("Dow Jones", "^DJI"), ("Bovespa (Brasil)", "^BVSP")]
+MATERIAS = [("Oro", "GC=F"), ("Petróleo WTI", "CL=F"), ("Bitcoin", "BTC-USD")]
 LIMITE_PLAUSIBLE = 400.0  # % en el año: más que esto en una acción se toma como dato roto y se deja afuera
 
 
@@ -92,7 +94,7 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
         return var_anual(s["Close"], anio) if s is not None and not s.empty and "Close" in s else None
 
     datos["indices"] = {}
-    for nombre, simbolo in (("Merval", "^MERV"), ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC")):
+    for nombre, simbolo in INDICES + MATERIAS:
         try:
             datos["indices"][nombre] = cierre(simbolo)
         except Exception:
@@ -167,12 +169,18 @@ def placas(datos: dict) -> list[tuple[str, bytes]]:
         a, b, v = datos["riesgo"]
         piezas.append((f"El riesgo país en {anio}", f"{b:,.0f}".replace(",", ".") + " pb",
                        [f"Arrancó el año en {a:,.0f} puntos.".replace(",", "."), f"Variación: {_pct(v)}."], None))
-    idx = {k: v for k, v in (datos.get("indices") or {}).items() if v}
+    todos = {k: v for k, v in (datos.get("indices") or {}).items() if v}
+    idx = {k: v for k, v in todos.items() if k in dict(INDICES)}
     if idx:
         base = "Merval" if "Merval" in idx else next(iter(idx))
-        piezas.append((f"Las bolsas en {anio}", f"{base} {_pct(idx[base][2])}",
-                       [f"{k}: {_pct(r[2])}" for k, r in idx.items() if k != base] + ["El Merval, medido en pesos."],
-                       idx[base][2] > 0))
+        piezas.append((f"Los índices en {anio}", f"{base} {_pct(idx[base][2])}",
+                       [f"{k}: {_pct(r[2])}" for k, r in idx.items() if k != base]
+                       + ["El Merval, en pesos; el resto, en su moneda."], idx[base][2] > 0))
+    mat = {k: v for k, v in todos.items() if k in dict(MATERIAS)}
+    if mat:
+        base = next(iter(mat))
+        piezas.append((f"Oro, petróleo y bitcoin en {anio}", f"{base} {_pct(mat[base][2])}",
+                       [f"{k}: {_pct(r[2])}" for k, r in mat.items() if k != base] + ["En dólares."], mat[base][2] > 0))
     if datos.get("ced_suben"):
         t, v = datos["ced_suben"][0]
         piezas.append(("Los CEDEARs que más subieron", f"{ACTIVOS[t]['nombre']} {_pct(v)}",
