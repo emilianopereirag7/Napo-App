@@ -277,8 +277,8 @@ def _seccion_wrapped():
 
     import napo_wrapped
     st.markdown("#### 🎁 El año del mercado (Wrapped)")
-    st.caption("Baja los datos reales del año (dólares, inflación, riesgo país, bolsas y las acciones argentinas que más "
-               "subieron y bajaron) y arma las placas. Tarda un minuto. **Revisá cada número antes de publicar.**")
+    st.caption("Baja los datos reales del año (dólares, inflación, riesgo país, bolsas y las acciones argentinas y los CEDEARs "
+               "—en dólares, en Nueva York— que más subieron y bajaron) y arma las placas. Tarda un minuto. **Revisá cada número antes de publicar.**")
     if st.button("📊 Calcular el año con datos reales", key="wr_btn", use_container_width=True):
         barra = st.progress(0.0, "Bajando datos…")
         st.session_state["_wrapped"] = napo_wrapped.calcular(progreso=lambda p, t: barra.progress(min(p, 1.0), t))

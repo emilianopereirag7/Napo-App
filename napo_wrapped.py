@@ -68,7 +68,7 @@ def _pesos(v: float) -> str:
 def calcular(anio: int | None = None, progreso=None) -> dict:
     """Baja los datos del año. Cada parte queda en None si su fuente falla."""
     from napo_actualidad_datos import cargar_actualidad_publicada
-    from napo_datos import _serie_simple, cargar_historial, historial_dolares, historial_riesgo_pais, inflacion_mensual
+    from napo_datos import _serie_simple, cargar_historial, historial_dolares, historial_riesgo_pais, inflacion_mensual, ny_de
     hoy = datetime.now(TZ_ARG)
     anio = anio or hoy.year
     datos: dict = {"anio": anio, "hasta": hoy.strftime("%d/%m")}
@@ -98,16 +98,25 @@ def calcular(anio: int | None = None, progreso=None) -> dict:
         except Exception:
             datos["indices"][nombre] = None
     locales = {t: a["yahoo"] for t, a in ACTIVOS.items() if a.get("tipo") == "Acción"}
-    variaciones = {}
-    for i, (ticker, simbolo) in enumerate(locales.items()):
-        if progreso:
-            progreso(i / max(len(locales), 1), f"Acciones argentinas: {ticker}")
-        try:
-            r = cierre(simbolo)
-            variaciones[ticker] = r[2] if r else None
-        except Exception:
-            variaciones[ticker] = None
-    datos["suben"], datos["bajan"] = ranking(variaciones)
+    # CEDEARs (pedido de Emiliano): la acción en Nueva York, en dólares, sin ETF
+    cedears = {t: ny_de(a["yahoo"]) for t, a in ACTIVOS.items()
+               if a.get("tipo") == "CEDEAR" and not a.get("nombre", "").startswith("ETF")}
+    total = len(locales) + len(cedears)
+
+    def variaciones_de(grupo: dict, rotulo: str, desde: int) -> dict:
+        salida = {}
+        for i, (ticker, simbolo) in enumerate(grupo.items()):
+            if progreso:
+                progreso((desde + i) / max(total, 1), f"{rotulo}: {ticker}")
+            try:
+                r = cierre(simbolo) if simbolo else None
+                salida[ticker] = r[2] if r else None
+            except Exception:
+                salida[ticker] = None
+        return salida
+
+    datos["suben"], datos["bajan"] = ranking(variaciones_de(locales, "Acciones argentinas", 0))
+    datos["ced_suben"], datos["ced_bajan"] = ranking(variaciones_de(cedears, "CEDEARs en Nueva York", len(locales)))
     try:
         pub = cargar_actualidad_publicada(500)
         datos["noticias"] = len(pub.get("events", [])) if pub.get("status") == "ok" else None
@@ -133,6 +142,8 @@ def resumen_texto(datos: dict) -> list[str]:
             filas.append(f"{nombre}: {_pct(r[2])}")
     filas += [f"Sube: {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("suben", [])]
     filas += [f"Baja: {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("bajan", [])]
+    filas += [f"CEDEAR sube (US$, Nueva York): {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("ced_suben", [])]
+    filas += [f"CEDEAR baja (US$, Nueva York): {ACTIVOS[t]['nombre']} {_pct(v)}" for t, v in datos.get("ced_bajan", [])]
     if datos.get("noticias") is not None:
         filas.append(f"Noticias publicadas en Lepo: {datos['noticias']}")
     return filas
@@ -162,6 +173,16 @@ def placas(datos: dict) -> list[tuple[str, bytes]]:
         piezas.append((f"Las bolsas en {anio}", f"{base} {_pct(idx[base][2])}",
                        [f"{k}: {_pct(r[2])}" for k, r in idx.items() if k != base] + ["El Merval, medido en pesos."],
                        idx[base][2] > 0))
+    if datos.get("ced_suben"):
+        t, v = datos["ced_suben"][0]
+        piezas.append(("Los CEDEARs que más subieron", f"{ACTIVOS[t]['nombre']} {_pct(v)}",
+                       [f"{i}. {ACTIVOS[x]['nombre']}: {_pct(y)}" for i, (x, y) in enumerate(datos["ced_suben"], 1)]
+                       + ["La acción en Nueva York, en dólares."], True))
+    if datos.get("ced_bajan"):
+        t, v = datos["ced_bajan"][0]
+        piezas.append(("Los CEDEARs que más bajaron", f"{ACTIVOS[t]['nombre']} {_pct(v)}",
+                       [f"{i}. {ACTIVOS[x]['nombre']}: {_pct(y)}" for i, (x, y) in enumerate(datos["ced_bajan"], 1)]
+                       + ["La acción en Nueva York, en dólares."], False))
     if datos.get("suben"):
         t, v = datos["suben"][0]
         piezas.append(("Las acciones argentinas que más subieron", f"{ACTIVOS[t]['nombre']} {_pct(v)}",
