@@ -1,13 +1,13 @@
-{"preparado": "16/12/2026 15:45 (hora Argentina)",
+{"preparado": "16/12/2026 17:45 (hora Argentina)",
  "noticias": [
-  {"titular": "Diputados sesiona para suspender las PASO de 2027 y tratar el nuevo régimen de biocombustibles",
-   "resumen": "La Cámara de Diputados abrió este miércoles una sesión especial con 129 legisladores presentes, el quórum necesario, según Perfil. El temario, en este orden, incluye la reforma política que suspende las PASO para 2027, la Ley Malvinas y el nuevo régimen de biocombustibles. El proyecto de biocombustibles llegó con media sanción del Senado y obtuvo dictamen sin cambios, con 61 firmas: si Diputados lo aprueba sin modificaciones, se convierte en ley. El PRO presentó un dictamen de minoría con cambios para las pymes. Se calcula que la sesión dure unas 18 horas, por lo que la última votación llegaría en la madrugada del jueves.",
-   "alcance": "sector", "paises": ["Argentina"], "sectores": ["Energía", "Agro e inmobiliario"], "importancia": "media",
-   "fecha_hecho": "16/12/2026", "tipo_fuente": "periodistica", "fuente_nombre": "Perfil",
-   "fuente_titulo": "El oficialismo tuvo quorum en Diputados: busca suspender las PASO y aprobar la Ley Malvinas en una sesión de 18 horas",
-   "fuente_url": "https://www.perfil.com/politica/segui-en-vivo-el-debate-en-diputados-sobre-las-paso-y-la-ley-malvinas-aDPoY6J7YWEc",
-   "nota_fuente": "Contraste: Infobae (en vivo) y La Nación («Diputados debate la suspensión de las PASO, la ley Malvinas y el nuevo régimen de biocombustibles»). Otra cobertura habla de 131 presentes. Lo del dictamen con 61 firmas y el de minoría del PRO sale de los extractos; verificalo. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (16/12/2026 15:45). Abrí la fuente antes de publicar. Las votaciones siguen: actualizá con los resultados (probablemente de madrugada).",
+  {"titular": "El Banco Central compró 175 millones de dólares, la mayor compra en dos meses",
+   "resumen": "El Banco Central compró 175 millones de dólares en el mercado este miércoles, la mayor compra en dos meses, según Infobae. Con esa operación, en diciembre lleva 470 millones comprados y en lo que va de 2026 suma casi 17.000 millones de dólares. El martes había comprado 101 millones, después de tres ruedas sin compras. La compra se da en una jornada de baja del riesgo país, tras la renovación del swap con el Tesoro de Estados Unidos.",
+   "alcance": "pais", "paises": ["Argentina"], "importancia": "media",
+   "fecha_hecho": "16/12/2026", "tipo_fuente": "periodistica", "fuente_nombre": "Infobae",
+   "fuente_titulo": "El Banco Central efectuó la mayor compra de dólares en dos meses y suma casi USD 17.000 millones en 2026",
+   "fuente_url": "https://www.infobae.com/economia/2026/12/16/el-banco-central-efectuo-la-mayor-compra-de-dolares-en-dos-meses-y-suma-casi-usd-17000-millones-en-2026/",
+   "nota_fuente": "El dato del martes (101 millones tras tres ruedas sin compras) es de Ámbito. El extracto de Infobae menciona reservas de 50.248 millones pero dice «este martes»: no lo incluí, verificalo en la nota. Fuente primaria posible: BCRA. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (16/12/2026 17:45). Abrí la fuente antes de publicar. Si la nota confirma el nivel de reservas de hoy, sumalo.",
    "activos_tickers": [], "activos_justificacion": "", "activos_tipo": "", "activos_relevancia": "",
-   "por_que_importa": "El régimen de biocombustibles define cuánto biodiésel y bioetanol se mezcla en los combustibles, algo que afecta a petroleras, productores agropecuarios y provincias como Córdoba y Santa Fe. La suspensión de las PASO cambia el calendario electoral de 2027."}
+   "por_que_importa": "Comprar dólares en el mercado es la forma en que el Banco Central suma reservas sin endeudarse. Es uno de los puntos que el FMI y los inversores miran para evaluar si el país podrá pagar los vencimientos de 2027."}
  ]}
