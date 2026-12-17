@@ -2184,3 +2184,19 @@ def test_wrapped():
     assert any("Merval: +12,5%" in f for f in w.resumen_texto(manual)) and len(w.placas(manual)) == 4
     sin = w.placas({"anio": 2026, "hasta": "15/12"})  # sin datos: solo portada y cierre, nada inventado
     assert len(sin) == 2
+
+
+def test_portada_y_ahora(app_sin_internet, monkeypatch):
+    """Después de escuchar el resumen de la portada aparecen los atajos «¿Y ahora?» y llevan a la sección."""
+    from streamlit.testing.v1 import AppTest
+
+    import napo_paginas
+    monkeypatch.setattr(napo_paginas, "audio_resumen", lambda *a, **k: b"ID3")
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.session_state["_bienvenida"] = False
+    at.session_state["portada_audio_pedido"] = True
+    at.run()
+    claves = [b.key for b in at.button]
+    assert "sigue_noticias" in claves, claves
+    next(b for b in at.button if b.key == "sigue_noticias").click().run()
+    assert at.session_state["seccion"] == "Actualidad"

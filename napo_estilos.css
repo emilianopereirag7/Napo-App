@@ -2687,3 +2687,9 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
 
 /* ===== Posteos de X en la página de la noticia (15/12) ===== */
 .napo-x-link { display: inline-block; margin: -4px 0 14px; font-size: 13.5px; font-weight: 700; color: var(--klein, #4058F2); }
+
+/* ===== Portada · «¿Y ahora?» después del resumen (17/12, retención) ===== */
+.st-key-hero_sigue button { border-radius: 999px !important; min-height: 44px; font-weight: 700; }
+@media (max-width: 640px) {
+    .st-key-hero_sigue [data-testid="stHorizontalBlock"] { flex-direction: column !important; gap: 6px !important; }
+}

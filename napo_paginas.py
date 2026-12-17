@@ -2269,6 +2269,16 @@ def _boton_escuchar_portada(precios, dolares, riesgo_pais):
                 audio = audio_resumen(resumen["voz"])
             if audio:
                 reproductor_audio(audio, "HOY", "El mercado hoy, en un minuto", subtitulo="Resumen del día", autoplay=True)
+                # 17/12, retención: después del resumen, a dónde seguir (sin recargar la página)
+                st.markdown('<div class="napo-etiqueta">¿Y ahora?</div>', unsafe_allow_html=True)
+                with st.container(key="hero_sigue"):
+                    c1, c2, c3 = st.columns(3)
+                    with c1:
+                        boton_ir("📰 Las noticias de hoy", "Actualidad", "sigue_noticias", ancho=True)
+                    with c2:
+                        boton_ir("⭐ Seguí tus empresas", "Mis activos", "sigue_mis", ancho=True)
+                    with c3:
+                        boton_ir("💵 Dólar y acciones", "Mercado", "sigue_mercado", ancho=True)
             else:
                 st.caption("No pudimos generar la voz ahora. El resumen está escrito más abajo.")
         else:
