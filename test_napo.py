@@ -2245,3 +2245,14 @@ def test_imagen_al_tocar():
     llamadas = []
     datos = al_tocar(lambda: llamadas.append(1) or b"png")
     assert (callable(datos) and not llamadas) or (datos == b"png" and llamadas)
+
+
+def test_voz_fed_sin_articulo_doble():
+    """Voz (18/12): «a la Fed» decía «a la la Reserva Federal». Y nombres de las búsquedas reales."""
+    from napo_voz import preparar_para_voz as v
+    assert "la la" not in v("Warsh, candidato a la Fed").lower()
+    assert v("La Fed recortó") .startswith("La Reserva Federal")
+    assert "la Reserva Federal recorta" in v("Fed recorta tasas")
+    assert "Yei Pi Morgan" in v("J.P. Morgan sube") and "Yei Pi Morgan" in v("JPMorgan")
+    assert "Reserva" not in v("FedWatch") and "Bolsa de Nueva York" in v("en la NYSE")
+    assert "SECUENCIA" in v("SECUENCIA")  # la sigla SEC solo como palabra suelta
