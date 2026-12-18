@@ -69,7 +69,8 @@ def colores() -> dict:
 def aplicar():
     """Suma la capa clara (si corresponde). Va después de cargar_estilos()."""
     if tema() == "claro" and _CSS_CLARO.exists():
-        st.markdown(f"<style>\n{_CSS_CLARO.read_text(encoding='utf-8')}\n</style>", unsafe_allow_html=True)
+        from napo_estilos import css_de
+        st.markdown(f"<style>{css_de(_CSS_CLARO)}</style>", unsafe_allow_html=True)
     if letra_grande():
         st.markdown(f"<style>{_CSS_LETRA}</style>", unsafe_allow_html=True)
 

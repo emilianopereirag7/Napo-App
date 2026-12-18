@@ -1,5 +1,7 @@
 """Carga de los estilos globales (napo_estilos.css) con los colores de config.py."""
 
+import re
+from functools import lru_cache
 from pathlib import Path
 
 import streamlit as st
@@ -7,6 +9,22 @@ import streamlit as st
 from napo_config import PALETA_CSS
 
 _CSS_PATH = Path(__file__).with_name("napo_estilos.css")
+
+
+def compactar_css(css: str) -> str:
+    """Saca comentarios y espacios de más (el CSS viaja en cada toque: ~25 KB menos). Deja /*VARIABLES*/."""
+    css = re.sub(r"/\*(?!VARIABLES\*/).*?\*/", "", css, flags=re.S)
+    return re.sub(r"\s+", " ", css).strip()
+
+
+@lru_cache(maxsize=8)
+def _leer_compacto(ruta: str, _cambio: float) -> str:
+    return compactar_css(Path(ruta).read_text(encoding="utf-8"))
+
+
+def css_de(ruta: Path) -> str:
+    """El archivo CSS compactado, leído una sola vez (se vuelve a leer si el archivo cambia)."""
+    return _leer_compacto(str(ruta), ruta.stat().st_mtime)
 
 
 # En celular, el menú principal pasa a una barra fija abajo, como en una app (ícono arriba, nombre abajo).
@@ -55,8 +73,8 @@ CSS_NAV_INFERIOR = """
 
 def cargar_estilos(nav_inferior: bool = True):
     """Inyecta el CSS de Lepo. Las variables de color salen de PALETA_CSS."""
-    css = _CSS_PATH.read_text(encoding="utf-8")
+    css = css_de(_CSS_PATH)
     if nav_inferior:
-        css += CSS_NAV_INFERIOR
+        css += compactar_css(CSS_NAV_INFERIOR)
     variables = ":root {" + " ".join(f"{k}: {v};" for k, v in PALETA_CSS.items()) + "}"
-    st.markdown(f"<style>\n{css.replace('/*VARIABLES*/', variables)}\n</style>", unsafe_allow_html=True)
+    st.markdown(f"<style>{css.replace('/*VARIABLES*/', variables)}</style>", unsafe_allow_html=True)

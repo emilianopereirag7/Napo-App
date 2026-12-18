@@ -601,11 +601,14 @@ def test_modo_claro_y_oscuro(app_sin_internet):
     at.session_state["_bienvenida"] = False  # ya vio la bienvenida
     at.run()
     estilos = lambda: " ".join(str(m.value) for m in at.markdown if "<style>" in str(m.value))
-    assert at.session_state["tema"] == "claro" and "MODO CLARO" in estilos()  # el claro es el de arranque
+    from pathlib import Path
+    from napo_estilos import css_de
+    MODO_CLARO = css_de(Path("napo_estilos_claro.css"))[:300]  # el CSS va compactado: sin el comentario «MODO CLARO»
+    assert at.session_state["tema"] == "claro" and MODO_CLARO in estilos()  # el claro es el de arranque
     boton = next(b for b in at.button if b.key == "btn_tema")
     assert boton.label == "🌙" and "oscuro" in boton.help
     boton.click().run()
-    assert at.session_state["tema"] == "oscuro" and "MODO CLARO" not in estilos()
+    assert at.session_state["tema"] == "oscuro" and MODO_CLARO not in estilos()
     assert next(b for b in at.button if b.key == "btn_tema").label == "☀️"
 
 
@@ -2211,3 +2214,14 @@ def test_links_a_otra_pestana_avisan():
             tramo = texto[m.start():m.start() + 700]
             fin = tramo.find("</a>")
             assert "otra pestaña" in tramo[:fin], f"{archivo}: link sin aviso cerca de {texto[m.start()-80:m.start()][-80:]!r}"
+
+
+def test_css_compactado():
+    """Velocidad (18/12): el CSS viaja compactado (sin comentarios ni espacios de más) y conserva /*VARIABLES*/."""
+    from pathlib import Path
+    from napo_estilos import compactar_css, css_de
+    assert compactar_css("a {\n  color: red; /* nota */\n}\n/*VARIABLES*/") == "a { color: red; } /*VARIABLES*/"
+    original = Path("napo_estilos.css").read_text(encoding="utf-8")
+    compacto = css_de(Path("napo_estilos.css"))
+    assert "/*VARIABLES*/" in compacto and len(compacto) < len(original) * 0.95
+    assert compacto.count("{") == original.count("{") - sum(c.count("{") for c in __import__("re").findall(r"/\*.*?\*/", original, flags=__import__("re").S))
