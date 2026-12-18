@@ -428,7 +428,9 @@ def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str = ""
     import base64
 
     contenido = base64.b64encode(audio).decode("ascii")
-    st.components.v1.html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo, autoplay), height=ALTO_REPRODUCTOR)
+    from napo_marco import marco_html
+    marco_html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo, autoplay), ALTO_REPRODUCTOR,
+               titulo="Reproductor de audio")
 
 
 def simbolo_tradingview(yahoo: str) -> str:
@@ -468,7 +470,8 @@ def tradingview_html(simbolo: str, altura: int = 640) -> str:
 
 
 def grafico_tradingview(yahoo: str, altura: int = 640):
-    st.components.v1.html(tradingview_html(simbolo_tradingview(yahoo), altura), height=altura)
+    from napo_marco import marco_html
+    marco_html(tradingview_html(simbolo_tradingview(yahoo), altura), altura, titulo="Gráfico de TradingView")
 
 
 def cassette(titulo: str, lado: str, tiempo: str, sello: str):
@@ -875,7 +878,10 @@ def selector_pildoras(etiqueta: str, opciones: list, key: str, default=None, for
     st.markdown(f'<div class="napo-etiqueta">{html.escape(etiqueta)}</div>', unsafe_allow_html=True)
     kwargs = {"format_func": format_func} if format_func else {}
     if hasattr(st, "pills"):
-        valor = st.pills(etiqueta, opciones, default=default, key=key, label_visibility="collapsed", **kwargs)
+        # si el valor ya está en la sesión (se eligió antes o lo puso el código), no se pasa `default`: Streamlit avisa
+        # «created with a default value but also had its value set via the Session State API»
+        inicial = None if key in st.session_state else default
+        valor = st.pills(etiqueta, opciones, default=inicial, key=key, label_visibility="collapsed", **kwargs)
     else:
         valor = st.radio(etiqueta, opciones, horizontal=True, key=key, label_visibility="collapsed", **kwargs)
     return valor if valor is not None else default

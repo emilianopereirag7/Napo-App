@@ -155,7 +155,7 @@ def ajustes_del_navegador():
     if ss.pop("_visitante_nuevo", False):
         cookie = f"document.cookie = '{COOKIE_VISITANTE}={ss['_visitante']}; max-age=31536000; path=/; SameSite=Lax';"
     try:
-        import streamlit.components.v1 as components
+        from napo_marco import marco_html
 
         import napo_tema
 
@@ -175,13 +175,13 @@ def ajustes_del_navegador():
             cookie += (f"/*{subir}*/const m=window.parent.document.querySelector('[data-testid=\"stMain\"]');"
                        "if(m){m.scrollTo({top:0});} window.parent.scrollTo({top:0});")
         with st.container(key="napo_cookie"):
-            components.html(
+            marco_html(
                 "<script>try{" + cookie
                 + "const d=window.parent.document; d.documentElement.lang='es-AR';"
                 + f"d.title={_json.dumps(_titulo_pestana(ss.get('_ultima_seccion'), ss.get('_titulo_sub', '')))};"
                 + "window.frameElement.title='Ajustes de la página'; window.frameElement.setAttribute('aria-hidden','true');"
                 + "window.frameElement.tabIndex=-1;}catch(e){}" + _JS_APP + _JS_RUEDA + "</script>",
-                height=0,
+                0, titulo="Ajustes de la página",
             )
     except Exception:
         pass

@@ -7,7 +7,6 @@ import pandas as pd
 import streamlit as st
 
 from napo_secretos import secreto
-from streamlit import components
 
 from napo_seguimiento import (
     MAX_LISTAS, a_csv, desde_csv, distribucion, escribir_listas, leer_listas, limpiar_lista, nombre_lista,

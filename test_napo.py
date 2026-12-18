@@ -2413,3 +2413,22 @@ def test_titulo_pestana_con_pagina():
     assert _titulo_pestana("Ayuda", "Glosario") == "Glosario · Ayuda · Lepo"
     largo = _titulo_pestana("Actualidad", "x" * 200)
     assert largo.endswith("… · Actualidad · Lepo") and len(largo) < 100
+
+
+def test_marcos_por_un_solo_lugar(monkeypatch):
+    """Streamlit va a sacar components.html: todo marco pasa por napo_marco.marco_html, que cae en st.iframe."""
+    import glob
+    import re
+    for ruta in glob.glob("napo_*.py") + ["app.py"]:
+        if ruta == "napo_marco.py":
+            continue
+        texto = open(ruta, encoding="utf-8").read()
+        assert not re.search(r"components\.(v1\.)?html\(|from streamlit import components|streamlit\.components", texto), ruta
+    import streamlit as st
+
+    import napo_marco
+    llamadas = []
+    monkeypatch.setenv("LEPO_MARCO_IFRAME", "1")
+    monkeypatch.setattr(st, "iframe", lambda src, **kw: llamadas.append(kw), raising=False)
+    napo_marco.marco_html("<p>hola</p>", 0, titulo="Prueba")
+    assert llamadas == [{"height": 1, "alt": "Prueba"}]

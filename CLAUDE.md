@@ -148,10 +148,12 @@ Principios innegociables:
 - **No usar `use_container_width`** (Streamlit lo va a eliminar y `requirements.txt` instala la última versión): usar `width="stretch"` (ancho completo) o `width="content"`. Se migraron las 98 llamadas el 18/12 (mismos anchos, verificado en el navegador); `streamlit>=1.50`.
 - Las versiones de Streamlit cambian el HTML interno: **evitar selectores `data-baseweb`**; preferir `st.container(key=...)` (clase `.st-key-<key>`), `role=`, y `[data-testid="stButtonGroup"]`.
 - `st.markdown(unsafe_allow_html=True)` sanea HTML: sin JS ni eventos. Los iframes (`components.html`) no pueden hacer clic en el resto de la página.
+- **Marcos HTML (18/12):** Streamlit avisa que `st.components.v1.html` se elimina. Todo marco propio (reproductor, ajustes del navegador, TradingView, posteos de X) pasa por `marco_html` (`napo_marco.py`): usa `components.html` mientras exista y, si una versión nueva lo saca, `st.iframe` (acepta HTML, mismo origen; no acepta alto 0 → 1 px). Verificado en el navegador forzando `st.iframe` con `LEPO_MARCO_IFRAME=1`: reproductor (botones y velocidad), TradingView, título de pestaña y `lang` iguales. No importar `streamlit.components` en otro lado (un test lo controla; `napo_paginas` lo importaba sin usarlo y habría tirado abajo la app).
 - TradingView: usar el iframe `widgetembed` de tamaño fijo (el script autosize se rompía).
 - El sandbox de pruebas puede no tener red ni Streamlit: se probó con stubs (`FakeSt`) y mockups HTML + Playwright. Si tenés entorno con Streamlit, **corré la app de verdad** antes de dar algo por hecho.
 - El menú fijo (`sticky`) va en el `[data-testid="stLayoutWrapper"]` que envuelve a `.st-key-navprincipal`: Streamlit agrega ese envoltorio y sin eso el menú se va con el scroll.
 - `st.pills` deja desmarcar la opción activa: `app.py` la vuelve a marcar con `on_change`.
+- `selector_pildoras` no pasa `default` si la clave ya está en la sesión (18/12): Streamlit avisaba en el registro «created with a default value but also had its value set via the Session State API» con `lista_activa` de Mis activos (el código la pone antes de dibujarla). Revisado el registro recorriendo las secciones: ya no queda ningún aviso salvo el de `components.html`, que está cubierto por `napo_marco`.
 - Subir archivos a GitHub por la web: mismo nombre = reemplaza. Con Claude Code esto ya no hace falta: se commitea y Streamlit Cloud redeploya.
 
 ## Backlog priorizado (salió de un análisis desde marketing, CEO y usuario final)
