@@ -91,6 +91,7 @@ _PRONUNCIACION = [
 _NOMBRES_PROPIOS = [
     # 18/12: nombres que aparecieron en las búsquedas reales de noticias
     (r"\bJ\.\s?P\.\s?Morgan\b|\bJP\s?Morgan\b", "Yei Pi Morgan"), (r"\bFedWatch\b", "Féd Uách"),
+    (r"\bG-?\s?20\b", "Ge veinte"), (r"\bG-?\s?7\b", "Ge siete"),
     (r"\bSoftBank\b", "Soft Bank"), (r"\bNYSE\b", "Bolsa de Nueva York"),
     (r"\bSEC\b", "Comisión de Valores de Estados Unidos"),
     (r"\bMeta Platforms\b", "Meta"), (r"\bAlphabet\b", "Google"), (r"\bNu Holdings\b", "Nubank"),

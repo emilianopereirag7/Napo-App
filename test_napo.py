@@ -2256,3 +2256,10 @@ def test_voz_fed_sin_articulo_doble():
     assert "Yei Pi Morgan" in v("J.P. Morgan sube") and "Yei Pi Morgan" in v("JPMorgan")
     assert "Reserva" not in v("FedWatch") and "Bolsa de Nueva York" in v("en la NYSE")
     assert "SECUENCIA" in v("SECUENCIA")  # la sigla SEC solo como palabra suelta
+
+
+def test_voz_g20():
+    """Voz (18/12): «G20» quedaba sin leer (aparece seguido en las búsquedas reales)."""
+    from napo_voz import preparar_para_voz as v
+    assert "Ge veinte" in v("la cumbre del G20") and "Ge siete" in v("líderes del G7")
+    assert "veinte por ciento" in v("el 20% del G20")
