@@ -2295,4 +2295,4 @@ def test_voz_noticia_sin_fuente_repetida():
     import napo_actualidad as na
     e = {"title": "Wall Street sube", "summary": "Subió 1%, según CNBC.", "sources": [{"name": "CNBC"}, {"name": "Reuters"}]}
     t = na.texto_voz_noticia(e)
-    assert t.count("CNBC") == 1 and "Fuente: Reuters" in t
+    assert t.count("CNBC") == 1 and "Fuente: Róiters" in t  # la voz dice «Róiters»
