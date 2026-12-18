@@ -2693,3 +2693,9 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
 @media (max-width: 640px) {
     .st-key-hero_sigue [data-testid="stHorizontalBlock"] { flex-direction: column !important; gap: 6px !important; }
 }
+
+/* Objetivos táctiles (18/12, accesibilidad WCAG 2.5.8): los links del pie medían 14 px de alto, «Más info» del aviso
+   de cookies 16 px y los logos-link 23 px. Mínimo 24 × 24 px para tocarlos con el dedo sin errarle. */
+.napo-footer-links a { display: inline-block; padding: 6px 3px; min-height: 26px; }
+.napo-cookies a { display: inline-block; padding: 5px 2px; min-height: 26px; }
+a.napo-logo-link { min-width: 24px; min-height: 24px; align-items: center; justify-content: center; }
