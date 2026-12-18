@@ -171,11 +171,11 @@
   },
   {
    "pregunta": "¿De dónde salen los datos?",
-   "respuesta": "Las cotizaciones vienen de Yahoo Finance (pueden tener demora); los dólares, de DolarApi; el riesgo país, de ArgentinaDatos. Las noticias las cargamos y verificamos nosotros, y cada una indica sus fuentes."
+   "respuesta": "Las cotizaciones vienen de Yahoo Finance y de Data912, que toma los precios de BYMA (pueden tener demora; si a un CEDEAR le falta un dato, lo estimamos con su precio en Nueva York y el dólar contado con liquidación, y lo avisamos). Los dólares vienen de DolarApi; el riesgo país, la inflación (INDEC), las tasas de plazo fijo (BCRA) y los fondos de las billeteras (CNV), de ArgentinaDatos. Las noticias las cargamos y verificamos nosotros, y cada una indica sus fuentes."
   },
   {
-   "pregunta": "¿Qué significa Confirmada, Reportada o En verificación?",
-   "respuesta": "Confirmada: hay una fuente primaria u oficial. Reportada: la informan medios, pero aún sin confirmación oficial. En verificación: la estamos chequeando. Si una noticia cambia, el historial queda a la vista."
+   "pregunta": "¿Cómo sé si una noticia está confirmada?",
+   "respuesta": "Cada noticia tiene su fuente con link, para que puedas ir al original. Internamente le damos un estado (confirmada, reportada por medios, en verificación) y nada «En verificación» se publica. En la página marcamos los casos que cambian cómo leerla: «En desarrollo», «Desmentida» o «Retirada». Si corregimos una noticia, lo dice: «Corregida», con la fecha."
   },
   {
    "pregunta": "¿Los precios están en tiempo real?",
@@ -183,11 +183,11 @@
   },
   {
    "pregunta": "¿Tengo que registrarme o dar mis datos?",
-   "respuesta": "No. Tu lista de «Mis activos» no se guarda en nuestros servidores: queda en el link de la página, así que para conservarla alcanza con guardarlo en favoritos. Medimos el uso de la página de forma anónima: para saber si la gente vuelve, tu navegador guarda un código al azar que no te identifica (podés borrarlo cuando quieras borrando las cookies)."
+   "respuesta": "No. Tu lista de «Mis activos» no se guarda en nuestros servidores: queda en tu navegador y en el link de la página (si cambiás de celular o de compu, abrí ese link y la recuperás). Medimos el uso de la página de forma anónima: para saber si la gente vuelve, tu navegador guarda un código al azar que no te identifica (podés borrarlo cuando quieras borrando las cookies)."
   },
   {
    "pregunta": "¿Cómo me comunico con ustedes?",
-   "respuesta": "Estamos en etapa beta y tu opinión nos ayuda mucho. Si ves un error o querés sugerir algo, usá la solapa «Tu opinión» cuando esté disponible."
+   "respuesta": "Estamos en etapa beta y tu opinión nos ayuda mucho. Si ves un error o querés sugerir algo, escribinos a lepofinanzas@gmail.com o por nuestras redes (@lepofinanzas)."
   }
  ],
  "lepo": {

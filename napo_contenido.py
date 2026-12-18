@@ -69,19 +69,23 @@ FAQ = [
     ("¿Lepo es un broker o me dice qué comprar?",
      "No. Lepo no opera, no custodia dinero y no da recomendaciones de compra o venta. Es una herramienta de información y educación."),
     ("¿De dónde salen los datos?",
-     "Las cotizaciones vienen de Yahoo Finance (pueden tener demora); los dólares, de DolarApi; el riesgo país, de ArgentinaDatos. "
-     "Las noticias las cargamos y verificamos nosotros, y cada una indica sus fuentes."),
-    ("¿Qué significa Confirmada, Reportada o En verificación?",
-     "Confirmada: hay una fuente primaria u oficial. Reportada: la informan medios, pero aún sin confirmación oficial. "
-     "En verificación: la estamos chequeando. Si una noticia cambia, el historial queda a la vista."),
+     "Las cotizaciones vienen de Yahoo Finance y de Data912, que toma los precios de BYMA (pueden tener demora; si a un CEDEAR "
+     "le falta un dato, lo estimamos con su precio en Nueva York y el dólar contado con liquidación, y lo avisamos). Los dólares "
+     "vienen de DolarApi; el riesgo país, la inflación (INDEC), las tasas de plazo fijo (BCRA) y los fondos de las billeteras (CNV), "
+     "de ArgentinaDatos. Las noticias las cargamos y verificamos nosotros, y cada una indica sus fuentes."),
+    ("¿Cómo sé si una noticia está confirmada?",
+     "Cada noticia tiene su fuente con link, para que puedas ir al original. Internamente le damos un estado (confirmada, "
+     "reportada por medios, en verificación) y nada «En verificación» se publica. En la página marcamos los casos que cambian "
+     "cómo leerla: «En desarrollo», «Desmentida» o «Retirada». Si corregimos una noticia, lo dice: «Corregida», con la fecha."),
     ("¿Los precios están en tiempo real?",
      "No siempre. Pueden tener demora respecto del mercado. Antes de operar, consultá siempre tu plataforma o broker."),
     ("¿Tengo que registrarme o dar mis datos?",
-     "No. Tu lista de «Mis activos» no se guarda en nuestros servidores: queda en el link de la página, así que para "
-     "conservarla alcanza con guardarlo en favoritos. Medimos el uso de la página de forma anónima: para saber si la gente "
+     "No. Tu lista de «Mis activos» no se guarda en nuestros servidores: queda en tu navegador y en el link de la página "
+     "(si cambiás de celular o de compu, abrí ese link y la recuperás). Medimos el uso de la página de forma anónima: para saber si la gente "
      "vuelve, tu navegador guarda un código al azar que no te identifica (podés borrarlo cuando quieras borrando las cookies)."),
     ("¿Cómo me comunico con ustedes?",
-     "Estamos en etapa beta y tu opinión nos ayuda mucho. Si ves un error o querés sugerir algo, usá la solapa «Tu opinión» cuando esté disponible."),
+     "Estamos en etapa beta y tu opinión nos ayuda mucho. Si ves un error o querés sugerir algo, escribinos a "
+     "lepofinanzas@gmail.com o por nuestras redes (@lepofinanzas)."),
 ]
 
 DISCLAIMER_LARGO = (
@@ -101,11 +105,13 @@ METODO_PASOS = [
      "Comunicados oficiales, presentaciones de las empresas, organismos y medios especializados. "
      "Una noticia no se puede cargar sin una fuente con nombre, título original y link a la publicación."),
     ("2", "Le damos un estado",
-     "Cada noticia dice qué tan confirmada está (ver abajo). El estado se ve siempre, arriba de la noticia."),
+     "Cada noticia tiene un estado según qué tan confirmada está (ver abajo). En la página mostramos los que cambian "
+     "cómo leerla: «En desarrollo», «Desmentida» o «Retirada»."),
     ("3", "La revisa una persona",
      "Nada se publica solo. Una noticia «En verificación» no se puede publicar hasta que se corrobora con otra fuente."),
     ("4", "Seguimos el hecho",
-     "Si aparece información nueva, se suma al historial con su propia fuente y fecha. Lo anterior no se reescribe."),
+     "Si aparece información nueva, se suma con su propia fuente y fecha. Lo anterior no se reescribe: si corregimos, la "
+     "noticia lo dice."),
 ]
 
 ESTADOS_EXPLICADOS = [
@@ -113,7 +119,7 @@ ESTADOS_EXPLICADOS = [
     ("info", "Reportada", "La publican medios, pero todavía no hay confirmación oficial."),
     ("warn", "En verificación", "La estamos chequeando. Mientras tanto no se publica."),
     ("info", "En desarrollo", "El hecho sigue abierto y puede cambiar en las próximas horas."),
-    ("ok", "Actualizada", "Se sumó información nueva; el historial muestra qué cambió."),
+    ("ok", "Actualizada", "Se sumó información nueva, con su fuente y su fecha."),
     ("bad", "Desmentida", "Una fuente oficial la negó. La dejamos a la vista con la desmentida, para que se entienda qué pasó."),
     ("bad", "Retirada", "Dejó de sostenerse. Queda registrada, pero ya no se presenta como un hecho."),
 ]
@@ -128,10 +134,11 @@ METODO_BLOQUES = [
      "Guardamos el registro de cada cambio. Si una fuente deja de ser confiable, la retiramos."),
     ("🤖", "Uso de inteligencia artificial",
      "Usamos asistentes de IA para ordenar la investigación y escribir borradores. Todo lo que sale de una IA entra como "
-     "«En verificación» y una persona lo revisa, abriendo las fuentes originales, antes de publicarlo. "
+     "borrador y una persona lo revisa, abriendo las fuentes originales, antes de publicarlo. "
      "El audio de los reportes se genera con una voz sintética en castellano rioplatense."),
     ("📈", "Datos de mercado",
-     "Cotizaciones: Yahoo Finance (pueden tener demora). Dólares: DolarApi. Riesgo país: ArgentinaDatos. "
+     "Cotizaciones: Yahoo Finance y Data912 (precios de BYMA; pueden tener demora). Dólares: DolarApi. Riesgo país, "
+     "inflación (INDEC), plazos fijos (BCRA) y fondos de las billeteras (CNV): ArgentinaDatos. "
      "Los indicadores del Explorador (medias, RSI, volatilidad, caída máxima) los calculamos sobre precios de cierre "
      "diarios: describen lo que ya pasó, no lo que va a pasar."),
     ("♿", "Para todas las personas",
@@ -140,7 +147,7 @@ METODO_BLOQUES = [
      "pueda recorrer con lectores de pantalla. Si algo no te resulta accesible, avisanos."),
     ("🚫", "Lo que no hacemos",
      "No recomendamos comprar ni vender. No operamos ni custodiamos dinero. No pedimos registrarte ni datos personales, "
-     "y tu lista de «Mis activos» no se guarda en nuestros servidores: vive en el link de tu página."),
+     "y tu lista de «Mis activos» no se guarda en nuestros servidores: vive en tu navegador y en el link de tu página."),
 ]
 
 QUIENES_SOMOS = (
