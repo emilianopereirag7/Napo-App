@@ -136,7 +136,7 @@ Principios innegociables:
 - **Tono del sitio:** formal pero cercano, rioplatense y con voseo («¿Tantos dólares? Tranqui, acá te lo explicamos», «Lo básico, sin vueltas»). Nunca consejos ni calificaciones.
 - **Ideas para más adelante:** lanzar Lepo como podcast/video (Spotify, YouTube) con los audios diarios. Logos en alta calidad requieren un servicio de logos con clave (los favicons de algunas empresas se ven pixelados).
 - **Logo de Lepo: un peón** (por las partidas de ajedrez con el abuelo Pole), `LOGO_SVG` en `napo_componentes.py` y `favicon.png`. Bajada: «El mercado, para escuchar». Se probó el peón con auriculares (dic-2026) y no convenció: queda el peón solo; quizás se revisa más adelante.
-- **Accesibilidad:** `ajustes_del_navegador()` (napo_eventos) pone `lang="es-AR"` en cada carga; cada iframe propio se titula con `window.frameElement.title`; la cinta tiene `aria-hidden` y un texto `.napo-sr` para lectores; zonas que se deslizan con `tabindex="0"` y `role="region"`. Auditar con axe-core (0 fallas en dic-2026).
+- **Accesibilidad:** `ajustes_del_navegador()` (napo_eventos) pone `lang="es-AR"` en cada carga; cada iframe propio se titula con `window.frameElement.title`; la cinta tiene `aria-hidden` y un texto `.napo-sr` para lectores; zonas que se deslizan con `tabindex="0"` y `role="region"`. Auditar con axe-core (0 fallas en dic-2026). Todo link con `target="_blank"` avisa «(se abre en otra pestaña)» al lector de pantalla (`<span class="napo-sr">` o en el `aria-label`; en marcos propios sin nuestros estilos, solo `aria-label`); un test lo controla (18/12).
 - Logos por CSS `background-image` desde el servicio de favicons con whitelist `DOMINIOS` en `napo_logos.py`; si falla, círculo con iniciales.
 
 ## Trampas conocidas

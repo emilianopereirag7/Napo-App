@@ -162,7 +162,7 @@ def reporte_html(rep: dict, parte: str = "cabeza", precio: dict | None = None) -
         if not rep.get("fuente"):
             return ""
         nombre, url = _fuente_corta(rep["fuente"])
-        enlace = (f' · <a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">Ver publicación ↗</a>'
+        enlace = (f' · <a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">Ver publicación ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>'
                   if url else "")
         return f'<div class="napo-rep-fuente2">Fuente: {html.escape(nombre)}{enlace}</div>'
     return ""
@@ -181,7 +181,7 @@ def _tarjeta_short(s: dict) -> str:
         f'<a class="napo-short" href="{url_short(video_id)}" target="_blank" rel="noopener noreferrer">'
         f'<div class="napo-short-thumb"><img src="{url_miniatura(video_id)}" alt="" loading="lazy">'
         f'<span class="napo-short-play">▶</span></div>'
-        f'<div class="napo-short-titulo">{html.escape(str(s.get("titulo", "")))}</div>'
+        f'<div class="napo-short-titulo">{html.escape(str(s.get("titulo", "")))}<span class="napo-sr"> (se abre en otra pestaña)</span></div>'
         f'<div class="napo-short-canal">{detalle}</div>{nota}</a>'
     )
 
@@ -218,7 +218,7 @@ def canal_retorno_html(variante: str = "normal") -> str:
         return ""
     botones = "".join(
         f'<a class="napo-canal-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
-        f'<span>{icono}</span>{html.escape(nombre)}</a>'
+        f'<span>{icono}</span>{html.escape(nombre)}<span class="napo-sr"> (se abre en otra pestaña)</span></a>'
         for nombre, icono, url in canales
     )
     return (
@@ -250,7 +250,7 @@ def apoyo_html(variante: str = "normal", url: str | None = None) -> str:
         '<p>Lepo es gratis y sin publicidad. Si te sirve, podés colaborar con lo que quieras: ayuda a pagar los servidores, '
         'la voz y el tiempo para seguir sumando noticias verificadas.</p></div>'
         f'<a class="napo-apoyo-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
-        'Colaborar con Lepo ↗</a></div>'
+        'Colaborar con Lepo ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a></div>'
     )
 
 
@@ -294,7 +294,7 @@ def compartir_html(texto: str, parametro: str) -> str:
     ]
     botones = "".join(
         f'<a class="napo-share-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
-        f'aria-label="Compartir por {nombre}"><span>{icono}</span>{nombre}</a>'
+        f'aria-label="Compartir por {nombre} (se abre en otra pestaña)"><span>{icono}</span>{nombre}</a>'
         for nombre, icono, url in redes
     )
     return f'<div class="napo-share"><span class="napo-share-t">Compartir</span>{botones}</div>'
@@ -313,7 +313,7 @@ def compartir_resumen_html(titulo: str, frases: list, consulta: str = "s=inicio"
     enlace = f"{url_app()}/?{consulta}&utm_source=whatsapp&utm_campaign=resumen"
     texto = texto_para_compartir(titulo, frases, enlace)
     return (f'<a class="napo-wa-resumen" href="https://wa.me/?text={html.escape(quote(texto), quote=True)}" target="_blank" '
-            f'rel="noopener noreferrer" aria-label="Mandar el resumen por WhatsApp"><span>{ICONO_WHATSAPP}</span>'
+            f'rel="noopener noreferrer" aria-label="Mandar el resumen por WhatsApp (se abre en otra pestaña)"><span>{ICONO_WHATSAPP}</span>'
             'Mandalo por WhatsApp</a>')
 
 
@@ -328,7 +328,7 @@ def boton_link_html(texto: str, url: str) -> str:
         return ""
     return (
         f'<a class="napo-btn" href="{html.escape(url, quote=True)}" target="_blank" '
-        f'rel="noopener noreferrer">{html.escape(texto)}</a>'
+        f'rel="noopener noreferrer">{html.escape(texto)}<span class="napo-sr"> (se abre en otra pestaña)</span></a>'
     )
 
 
@@ -461,7 +461,7 @@ def tradingview_html(simbolo: str, altura: int = 640) -> str:
         f'<iframe id="napo_tv" title="Gráfico de {seguro}" src="https://s.tradingview.com/widgetembed/?{params}" '
         f'style="width:100%;height:{altura - 30}px;border:0;border-radius:12px;display:block" allowfullscreen></iframe>'
         '<div style="font:12px sans-serif;text-align:right;padding-top:6px">'
-        f'<a href="{enlace}" rel="noopener nofollow" target="_blank" style="color:#60A5FA">Ver en TradingView</a></div>'
+        f'<a href="{enlace}" rel="noopener nofollow" target="_blank" style="color:#60A5FA" aria-label="Ver en TradingView (se abre en otra pestaña)">Ver en TradingView</a></div>'
     )
 
 
@@ -584,7 +584,7 @@ def redes_html(variante: str = "pie") -> str:
     from napo_config import REDES, USUARIO_REDES
     botones = "".join(
         f'<a class="napo-red" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
-        f'aria-label="Lepo en {html.escape(nombre)}" title="{html.escape(nombre)}">'
+        f'aria-label="Lepo en {html.escape(nombre)} (se abre en otra pestaña)" title="{html.escape(nombre)}">'
         f'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">{_ICONOS_REDES.get(nombre, "")}</svg></a>'
         for nombre, url in REDES)
     return (f'<div class="napo-redes {html.escape(variante)}"><span class="napo-redes-t">Seguinos en @{USUARIO_REDES}</span>'
@@ -803,7 +803,7 @@ def videos_html(videos: list[tuple[str, str, str]]) -> str:
     """Carrusel de videos: miniatura de YouTube + título; abre el video en YouTube (pestaña nueva)."""
     tarjetas = "".join(
         f'<a class="napo-vid" href="https://www.youtube.com/watch?v={vid}" target="_blank" rel="noopener noreferrer" '
-        f'aria-label="Ver en YouTube: {html.escape(t, quote=True)}">'
+        f'aria-label="Ver en YouTube: {html.escape(t, quote=True)} (se abre en otra pestaña)">'
         f'<span class="napo-vid-img" style="background-image:url(\'https://i.ytimg.com/vi/{vid}/hqdefault.jpg\')">'
         f'<i aria-hidden="true">▶</i></span><b>{html.escape(t)}</b>'
         + (f'<small>{html.escape(c)}</small>' if c else "") + '</a>'
@@ -1176,7 +1176,7 @@ def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_o
         url, etiqueta = link_oficial
         if str(url).startswith(("https://", "http://")):
             enlace = (f'<a class="napo-ir-link" href="{html.escape(url, quote=True)}" target="_blank" '
-                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗</a>')
+                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>')
     fecha = resumen.get("fecha")
     cuando = f"Último dato · {fecha.strftime('%d/%m/%Y')}" if fecha is not None else "Último dato"
     moneda = " · equivalente en dólar CCL" if ccl else ""
@@ -1248,7 +1248,7 @@ def ficha_activo_html(ticker: str, info: dict, resumen: dict, rango_largo: bool,
         url, etiqueta = link_oficial
         if str(url).startswith(("https://", "http://")):
             enlace = (f'<a class="napo-ir-link" href="{html.escape(url, quote=True)}" target="_blank" '
-                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗</a>')
+                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>')
     fecha = resumen.get("fecha")
     dato = f" · último dato {fecha.strftime('%d/%m/%Y')}" if fecha is not None else ""
     return (

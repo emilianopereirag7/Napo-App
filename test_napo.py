@@ -2200,3 +2200,14 @@ def test_portada_y_ahora(app_sin_internet, monkeypatch):
     assert "sigue_noticias" in claves, claves
     next(b for b in at.button if b.key == "sigue_noticias").click().run()
     assert at.session_state["seccion"] == "Actualidad"
+
+
+def test_links_a_otra_pestana_avisan():
+    """Accesibilidad (18/12): todo link que se abre en otra pestaña lo avisa al lector de pantalla."""
+    import re
+    for archivo in ["napo_componentes.py", "napo_actualidad.py", "napo_paginas.py"]:
+        texto = open(archivo, encoding="utf-8").read()
+        for m in re.finditer(r'target="_blank"', texto):
+            tramo = texto[m.start():m.start() + 700]
+            fin = tramo.find("</a>")
+            assert "otra pestaña" in tramo[:fin], f"{archivo}: link sin aviso cerca de {texto[m.start()-80:m.start()][-80:]!r}"

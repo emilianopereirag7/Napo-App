@@ -2512,7 +2512,7 @@ def compartir_racha_html(j: dict) -> str:
              f"({j.get('bien', 0)} aciertos). ¿Te animás? 🧠 {enlace}") if racha > 1 else \
             f"Respondí la pregunta del día de Lepo 🧠 Son preguntas cortas de finanzas, una por día. ¿Te animás? {enlace}"
     return (f'<a class="napo-wa-resumen napo-reto" href="https://wa.me/?text={html.escape(quote(texto), quote=True)}" '
-            f'target="_blank" rel="noopener noreferrer"><span>{ICONO_WHATSAPP}</span>Desafiá a alguien por WhatsApp</a>')
+            f'target="_blank" rel="noopener noreferrer"><span>{ICONO_WHATSAPP}</span>Desafiá a alguien por WhatsApp<span class="napo-sr"> (se abre en otra pestaña)</span></a>')
 
 
 def _marcador_html(j: dict) -> str:

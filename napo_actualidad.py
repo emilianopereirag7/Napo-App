@@ -1005,7 +1005,7 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     nombre_fuente = html.escape(str(fuentes[0].get("name", "")).strip()) if fuentes else ""
     url_fuente = _url_segura(fuentes[0].get("url")) if fuentes else ""
     if nombre_fuente and url_fuente:
-        fuente = f'Fuente: <a href="{html.escape(url_fuente, quote=True)}" target="_blank" rel="noopener noreferrer">{nombre_fuente}</a>'
+        fuente = f'Fuente: <a href="{html.escape(url_fuente, quote=True)}" target="_blank" rel="noopener noreferrer">{nombre_fuente}<span class="napo-sr"> (se abre en otra pestaña)</span></a>'
     elif nombre_fuente:
         fuente = f"Fuente: {nombre_fuente}"
     else:
@@ -1362,7 +1362,7 @@ def _posteos_x(urls: list[str]):
     for url in urls[:3]:
         components.html(posteo_x_html(url, oscuro), height=560, scrolling=True)
         st.markdown(f'<a class="napo-x-link" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">'
-                    'Abrir el posteo en X ↗</a>', unsafe_allow_html=True)
+                    'Abrir el posteo en X ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>', unsafe_allow_html=True)
 
 
 def _noticia_compartida(eventos: list[dict]) -> bool:
