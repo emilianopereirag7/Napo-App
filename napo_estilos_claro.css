@@ -178,3 +178,6 @@ hr { border-color: var(--border) !important; }
 a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible,
 input:focus-visible, textarea:focus-visible, [role="slider"]:focus-visible {
     outline: 3px solid #1E2FB8 !important; outline-offset: 2px; }
+
+/* Etiquetas de la cabecera de la ficha: el modo oscuro usa #60A5FA (18/12); en claro sigue el azul de siempre. */
+.napo-fc-chips span { color: var(--klein-light); }

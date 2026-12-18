@@ -2699,3 +2699,7 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
 .napo-footer-links a { display: inline-block; padding: 6px 3px; min-height: 26px; }
 .napo-cookies a { display: inline-block; padding: 5px 2px; min-height: 26px; }
 a.napo-logo-link { min-width: 24px; min-height: 24px; align-items: center; justify-content: center; }
+
+/* Etiquetas de la cabecera de la ficha en modo oscuro (18/12, axe): #3B82F6 sobre #17203F daba 4,34:1 (pide 4,5:1 en
+   letra de 12 px). #60A5FA da 6,3:1. El modo claro vuelve a su azul en napo_estilos_claro.css. */
+.napo-fc-chips span { color: #60A5FA; }
