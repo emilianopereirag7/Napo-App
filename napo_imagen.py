@@ -6,6 +6,7 @@ Solo usa el texto que ya está en pantalla: no agrega datos ni opiniones.
 from __future__ import annotations
 
 import io
+from functools import lru_cache
 import os
 import re
 from datetime import datetime
@@ -130,7 +131,15 @@ def imagen_resumen(titulo: str, frases: list, cuando: datetime, sitio: str = "le
 
 
 def imagen_lista(titulo: str, filas: list, cuando: datetime, aclaracion: str = "") -> bytes:
-    """Imagen vertical con el rendimiento de cada activo de una lista: [(ticker, variación %)], de mayor a menor."""
+    """Imagen vertical con el rendimiento de cada activo de una lista: [(ticker, variación %)], de mayor a menor.
+    Se recuerda por datos y minuto (18/12): se dibujaba de nuevo en cada toque de Mis activos (~0,4 s)."""
+    return _imagen_lista(titulo, tuple((str(t), round(float(v), 4)) for t, v in filas),
+                         cuando.replace(second=0, microsecond=0), aclaracion)
+
+
+@lru_cache(maxsize=32)
+def _imagen_lista(titulo: str, filas: tuple, cuando: datetime, aclaracion: str = "") -> bytes:
+    filas = list(filas)
     img, d, m, y = _lienzo(titulo, cuando)
     if aclaracion:
         d.text((m, y - 18), limpiar(aclaracion), font=_fuente("Inter-Regular.otf", 30), fill=(220, 226, 255))
