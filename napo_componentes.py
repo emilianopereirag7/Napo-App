@@ -1262,3 +1262,12 @@ def ficha_activo_html(ticker: str, info: dict, resumen: dict, rango_largo: bool,
         f'<div class="napo-ficha-sub">Variación diaria vs. cierre anterior{dato}</div>'
         '</div>'
     )
+
+
+def al_tocar(armar):
+    """Datos para st.download_button que se arman recién cuando la persona toca el botón (18/12, velocidad: las
+    imágenes para compartir se dibujaban en cada carga aunque casi nadie las baja). Si la versión de Streamlit no
+    acepta datos diferidos, se arman en el momento, como antes."""
+    if "callable" in (st.download_button.__doc__ or ""):
+        return armar
+    return armar()

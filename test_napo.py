@@ -2237,3 +2237,11 @@ def test_serie_activo_recordada():
     otra = datos.copy() * 2
     c = napo_datos.serie_activo(otra, "YPFD.BA")
     assert float(c["Close"].iloc[-1]) == 2 * float(a["Close"].iloc[-1])
+
+
+def test_imagen_al_tocar():
+    """Velocidad (18/12): con datos diferidos, la imagen se arma recién al tocar el botón."""
+    from napo_componentes import al_tocar
+    llamadas = []
+    datos = al_tocar(lambda: llamadas.append(1) or b"png")
+    assert (callable(datos) and not llamadas) or (datos == b"png" and llamadas)

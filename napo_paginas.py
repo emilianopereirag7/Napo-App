@@ -395,8 +395,11 @@ def tab_explorador(precios, reportes, dolares=None):
                             return (float(cierres.iloc[-1]) / float(previo.iloc[-1]) - 1) * 100 if len(previo) else None
                         variaciones = [("Hoy" if not _es_finde() else "Últ. rueda", float(resumen["var"]))]
                         variaciones += [(n, v) for n, v in (("Mes", _var_dias(30)), ("Año", _var_dias(365))) if v is not None]
-                        png = imagen_ficha(ticker_sel, info["nombre"], float(resumen["ultimo"]), variaciones,
-                                           list(cierres.iloc[-260:]), _dt.now(TZ_ARG), f"{info['tipo']} · {info['sector']}")
+                        from napo_componentes import al_tocar
+                        nombre_img, precio_img, serie_img = info["nombre"], float(resumen["ultimo"]), list(cierres.iloc[-260:])
+                        detalle_img, ticker_img = f"{info['tipo']} · {info['sector']}", ticker_sel
+                        png = al_tocar(lambda: imagen_ficha(ticker_img, nombre_img, precio_img, variaciones, serie_img,
+                                                            _dt.now(TZ_ARG), detalle_img))
                         st.download_button("📸 Imagen para historias", png, file_name=f"lepo-{ticker_sel}.png", mime="image/png",
                                            key="img_ficha", on_click=_cb_imagen, args=("ficha",), width="stretch")
                     except Exception:
@@ -1310,8 +1313,10 @@ def _bloque_lista_en_numeros(tickers: list[str]):
 
         from napo_imagen import _cb_imagen, imagen_lista
         nombres_periodo = {"1M": "Último mes", "3M": "Últimos 3 meses", "YTD": "En lo que va del año", "12M": "Últimos 12 meses"}
-        png = imagen_lista("Así le fue a mi lista", [(t, float(v)) for t, v in activos.items()], _dt.now(TZ_ARG),
-                           f"{nombres_periodo.get(periodo, '')} · {'en dólares CCL' if moneda == 'En dólares CCL' else 'en pesos'}")
+        from napo_componentes import al_tocar
+        filas_img = [(t, float(v)) for t, v in activos.items()]
+        aclaracion_img = f"{nombres_periodo.get(periodo, '')} · {'en dólares CCL' if moneda == 'En dólares CCL' else 'en pesos'}"
+        png = al_tocar(lambda: imagen_lista("Así le fue a mi lista", filas_img, _dt.now(TZ_ARG), aclaracion_img))
         st.download_button("📸 Compartí cómo le fue a tu lista", png, file_name="lepo-mi-lista.png", mime="image/png",
                            key="img_lista", on_click=_cb_imagen, args=("lista",),
                            help="Imagen para historias con el rendimiento de cada activo. No muestra montos ni cantidades.")
