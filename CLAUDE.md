@@ -153,6 +153,7 @@ Principios innegociables:
 - El sandbox de pruebas puede no tener red ni Streamlit: se probó con stubs (`FakeSt`) y mockups HTML + Playwright. Si tenés entorno con Streamlit, **corré la app de verdad** antes de dar algo por hecho.
 - El menú fijo (`sticky`) va en el `[data-testid="stLayoutWrapper"]` que envuelve a `.st-key-navprincipal`: Streamlit agrega ese envoltorio y sin eso el menú se va con el scroll.
 - `st.pills` deja desmarcar la opción activa: `app.py` la vuelve a marcar con `on_change`.
+- `selector_pildoras` no pasa `default` si la clave ya está en la sesión (18/12): Streamlit avisaba en el registro «created with a default value but also had its value set via the Session State API» con `lista_activa` de Mis activos (el código la pone antes de dibujarla). Revisado el registro recorriendo las secciones: ya no queda ningún aviso salvo el de `components.html`, que está cubierto por `napo_marco`.
 - Subir archivos a GitHub por la web: mismo nombre = reemplaza. Con Claude Code esto ya no hace falta: se commitea y Streamlit Cloud redeploya.
 
 ## Backlog priorizado (salió de un análisis desde marketing, CEO y usuario final)
