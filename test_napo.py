@@ -2263,3 +2263,16 @@ def test_voz_g20():
     from napo_voz import preparar_para_voz as v
     assert "Ge veinte" in v("la cumbre del G20") and "Ge siete" in v("líderes del G7")
     assert "veinte por ciento" in v("el 20% del G20")
+
+
+def test_para_seguir_leyendo():
+    """Retención (18/12): la página de una noticia siempre ofrece 2 para seguir; primero las relacionadas."""
+    from napo_actualidad import para_seguir_leyendo
+    base = {"id": "a", "related_tickers": ["YPF"], "sectors": ["Energía"], "sort_at": "2026-12-18T10:00:00-03:00"}
+    rel = {"id": "b", "related_tickers": ["YPF"], "sectors": [], "sort_at": "2026-12-18T09:00:00-03:00"}
+    otra = {"id": "c", "related_tickers": ["NVDA"], "sectors": ["Tecnología"], "sort_at": "2026-12-18T11:00:00-03:00"}
+    titulo, lista = para_seguir_leyendo(base, [base, rel, otra])
+    assert titulo == "Seguí leyendo" and [e["id"] for e in lista] == ["b", "c"]
+    titulo, lista = para_seguir_leyendo(base, [base, otra])
+    assert titulo == "Lo último en Lepo" and [e["id"] for e in lista] == ["c"]
+    assert para_seguir_leyendo(base, [base]) == ("Lo último en Lepo", [])

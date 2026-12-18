@@ -1396,14 +1396,22 @@ def _noticia_compartida(eventos: list[dict]) -> bool:
         _explicado_simple(evento)
         _render_detalle(evento)
     _editor_cocina_noticia(evento)
-    relacionadas = [e for e in ordenar_eventos(eventos) if e is not evento and
-                    (set(e.get("related_tickers", [])) & set(evento.get("related_tickers", [])) or
-                     set(e.get("sectors", [])) & set(evento.get("sectors", [])))][:2]
+    titulo_seguir, relacionadas = para_seguir_leyendo(evento, eventos)
     if relacionadas:
-        st.markdown('<div class="napo-pag-t">Seguí leyendo</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="napo-pag-t">{titulo_seguir}</div>', unsafe_allow_html=True)
         for e in relacionadas:
             st.markdown(_nota_html(e, "compacta"), unsafe_allow_html=True)
     return True
+
+
+def para_seguir_leyendo(evento: dict, eventos: list[dict], cuantas: int = 2) -> tuple[str, list[dict]]:
+    """Abajo de la página de una noticia: primero las del mismo activo o sector; si no alcanzan, se completa con las
+    últimas publicadas (18/12: sin relacionadas, la página terminaba sin nada para seguir)."""
+    otras = [e for e in ordenar_eventos(eventos) if e is not evento and e.get("id") != evento.get("id")]
+    mismas = [e for e in otras if set(e.get("related_tickers", [])) & set(evento.get("related_tickers", [])) or
+              set(e.get("sectors", [])) & set(evento.get("sectors", []))][:cuantas]
+    lista = mismas + [e for e in otras if e not in mismas][:cuantas - len(mismas)]
+    return ("Seguí leyendo" if mismas else "Lo último en Lepo"), lista
 
 
 ORDINALES = ("Primera", "Segunda", "Tercera", "Cuarta", "Quinta")
