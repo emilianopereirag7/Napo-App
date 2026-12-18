@@ -1378,6 +1378,7 @@ def _noticia_compartida(eventos: list[dict]) -> bool:
     if not evento:
         st.caption("Esa noticia ya no está disponible (puede que se haya retirado).")
         return True
+    st.session_state["_titulo_sub"] = evento.get("title") or ""  # pestaña del navegador: el titular
     with st.container(key="pagina_noticia"):
         st.markdown(_nota_html(evento, "pagina"), unsafe_allow_html=True)
         _audio_noticia(evento, "comp", compartir=True)

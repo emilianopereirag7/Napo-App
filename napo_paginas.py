@@ -2727,6 +2727,7 @@ def tab_ayuda(url_feedback: str = ""):
     """Metodología, preguntas frecuentes, quiénes somos y aviso legal."""
     _titulo_pagina("Ayuda", "Cómo trabajamos, qué es Lepo y qué tener en cuenta antes de usar la información.")
     solapa = selector_pildoras("Ver", SOLAPAS_AYUDA, "ayuda_solapa", st.session_state.pop("_ayuda_inicial", SOLAPAS_AYUDA[0]))
+    st.session_state["_titulo_sub"] = str(solapa or "").replace("📲", "").strip()  # pestaña: «Glosario · Ayuda · Lepo»
     if solapa == "Cómo trabajamos":
         st.markdown(_html_metodologia(), unsafe_allow_html=True)
     elif solapa == "Glosario":

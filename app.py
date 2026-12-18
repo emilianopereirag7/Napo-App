@@ -171,6 +171,7 @@ if st.session_state.get("_ultima_seccion") not in (None, seccion):  # cambió de
     st.session_state["_subir_arriba"] = st.session_state.get("_subir_n", 0) + 1
     st.session_state["_subir_n"] = st.session_state["_subir_arriba"]
 st.session_state["_ultima_seccion"] = seccion
+st.session_state["_titulo_sub"] = ""  # la página puntual (noticia, solapa de Ayuda) la pone cada sección al dibujarse
 registrar_cambio("seccion", seccion, "_seccion_medida")  # cuenta los cambios de sección, no la de entrada
 
 inicializar_seguimiento()

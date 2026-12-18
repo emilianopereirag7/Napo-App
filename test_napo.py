@@ -2404,3 +2404,12 @@ def test_privacidad_nombra_lo_que_se_guarda():
     for cosa in ("mis activos", "modo claro", "letra", "racha", "última visita", "bienvenida", "aviso de cookies",
                  "instalar la", "velocidad", "código al azar"):
         assert cosa in texto, cosa
+
+
+def test_titulo_pestana_con_pagina():
+    from napo_eventos import _titulo_pestana
+    assert _titulo_pestana("Mercado") == "Mercado · Lepo"
+    assert _titulo_pestana("Inicio") == "Lepo · El mercado, para escuchar"
+    assert _titulo_pestana("Ayuda", "Glosario") == "Glosario · Ayuda · Lepo"
+    largo = _titulo_pestana("Actualidad", "x" * 200)
+    assert largo.endswith("… · Actualidad · Lepo") and len(largo) < 100
