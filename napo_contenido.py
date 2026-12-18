@@ -432,8 +432,9 @@ PRIVACIDAD = [
     ("Cookies propias, anónimas",
      "Para que el sitio se acuerde de vos sin pedirte nada, tu navegador guarda pequeñas cookies propias: tu lista de «Mis "
      "activos», el modo claro u oscuro, el tamaño de letra, tu racha de «La pregunta del día», los datos públicos del mercado de "
-     "tu última visita (para contarte qué cambió) y un código al azar que sirve para saber si volvés. Ninguna tiene tu nombre ni "
-     "datos de contacto, y duran hasta un año."),
+     "tu última visita (para contarte qué cambió), si ya viste la bienvenida, el aviso de cookies o el consejo para instalar la "
+     "app (para no repetírtelos) y un código al azar que sirve para saber si volvés. El reproductor también recuerda la "
+     "velocidad de audio que elegiste. Ninguna tiene tu nombre ni datos de contacto, y duran hasta un año."),
     ("Medición de uso",
      "Contamos cosas como cuántas visitas hubo, qué secciones se usan o cuántos audios se escuchan, para saber qué mejorar. "
      "Se guarda sin datos que te identifiquen y sin tu dirección IP."),

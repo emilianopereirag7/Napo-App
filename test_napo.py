@@ -2394,3 +2394,12 @@ def test_aviso_si_falla_la_voz(app_sin_internet, monkeypatch):
     at.run()
     avisos = " ".join(str(c.value) for c in at.caption)
     assert "No pudimos generar la voz ahora" in avisos and "probá el audio en unos minutos" in avisos
+
+
+def test_privacidad_nombra_lo_que_se_guarda():
+    """Privacidad (18/12): el texto cubre lo que el sitio guarda en el navegador (CLAUDE.md: si se agregan cookies, actualizarlo)."""
+    from napo_contenido import PRIVACIDAD
+    texto = " ".join(t for _, t in PRIVACIDAD).lower()
+    for cosa in ("mis activos", "modo claro", "letra", "racha", "última visita", "bienvenida", "aviso de cookies",
+                 "instalar la", "velocidad", "código al azar"):
+        assert cosa in texto, cosa
