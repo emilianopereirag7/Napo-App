@@ -2296,3 +2296,12 @@ def test_voz_noticia_sin_fuente_repetida():
     e = {"title": "Wall Street sube", "summary": "Subió 1%, según CNBC.", "sources": [{"name": "CNBC"}, {"name": "Reuters"}]}
     t = na.texto_voz_noticia(e)
     assert t.count("CNBC") == 1 and "Fuente: Róiters" in t  # la voz dice «Róiters»
+
+
+def test_tus_activos_semana_contexto_semanal(app_sin_internet):
+    """Audio (18/12): el fin de semana el contexto de índices es de la semana y «en la semana» no se repite en cada activo."""
+    import napo_datos, napo_resumen
+    precios = napo_datos.cargar_precios()
+    r = napo_resumen.armar_resumen_activos(["YPF", "GGAL", "NVDA"], precios, [], semanal=True)
+    assert r["voz"].count("en la semana") <= 2 and "contexto, en la semana" in r["voz"]
+    assert any(k == "Contexto de la semana" for k, _ in r["frases"])
