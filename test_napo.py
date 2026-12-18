@@ -2276,3 +2276,23 @@ def test_para_seguir_leyendo():
     titulo, lista = para_seguir_leyendo(base, [base, otra])
     assert titulo == "Lo último en Lepo" and [e["id"] for e in lista] == ["c"]
     assert para_seguir_leyendo(base, [base]) == ("Lo último en Lepo", [])
+
+
+def test_voz_signos_y_fuente_del_noticiero():
+    """Audio (18/12): los signos +/− se dicen y el noticiero no repite la fuente si el resumen ya la nombra."""
+    from napo_voz import preparar_para_voz as v
+    assert "más dos coma cuatro por ciento" in v("Galicia (+2,4%)")
+    assert "menos uno coma cinco por ciento" in v("Edenor (-1,5%)") and "menos" in v("cayó −0,8%")
+    assert "menos" not in v("entre 10-20 días")
+    import napo_actualidad as na
+    ev = [{"title": "Wall Street sube", "summary": "El S&P 500 subió 1%, según CNBC.", "sources": [{"name": "CNBC"}]},
+          {"title": "El dólar baja", "summary": "El MEP cerró en baja.", "sources": [{"name": "Ámbito"}]}]
+    t = na.texto_noticiero(ev, True)
+    assert "Fuente: CNBC" not in t and "Fuente: Ámbito" in t
+
+
+def test_voz_noticia_sin_fuente_repetida():
+    import napo_actualidad as na
+    e = {"title": "Wall Street sube", "summary": "Subió 1%, según CNBC.", "sources": [{"name": "CNBC"}, {"name": "Reuters"}]}
+    t = na.texto_voz_noticia(e)
+    assert t.count("CNBC") == 1 and "Fuente: Reuters" in t

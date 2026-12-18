@@ -144,6 +144,10 @@ def preparar_para_voz(texto: str, nombres_de_tickers: bool = True) -> str:
         t = re.sub(r"\b[A-Z][A-Z0-9]{1,5}\b", _ticker_por_nombre, t)
     for patron, dicho in _NOMBRES_PROPIOS + _PRONUNCIACION:
         t = re.sub(patron, dicho, t)
+    # signos delante de un número: «(+2,4%)» → «más dos coma cuatro»; «(-1,5%)» o «−1,5%» → «menos…» (18/12: la voz no
+    # los decía). Solo al empezar o después de espacio/paréntesis: «10-20» o «2026-12-18» no se tocan.
+    t = re.sub(r"(?:(?<=^)|(?<=[\s(\[]))\+(?=\d)", "más ", t)
+    t = re.sub(r"(?:(?<=^)|(?<=[\s(\[]))[-−–](?=\d)", "menos ", t)
     t = re.sub(r"(?<=\d)\s*%", " por ciento", t)
     t = re.sub(r"(?<=\d)\s*x\b", " veces", t)
     t = re.sub(r"(?<=\d)\s*M\b", " millones", t)

@@ -631,6 +631,7 @@ def texto_voz_noticia(evento: dict) -> str:
     partes = [f"{titulo}.", resumen]
     if estado:
         partes.append(f"Estado de la noticia: {estado.lower()}.")
+    fuentes = [f for f in fuentes if _norm(f) not in _norm(f"{titulo} {resumen}")]  # 18/12: si ya dijo «según CNBC», no repetir
     if fuentes:
         partes.append(("Fuente: " if len(fuentes) == 1 else "Fuentes: ") + ", ".join(fuentes[:3]) + ".")
     return preparar_para_voz(" ".join(p for p in partes if p))
@@ -1455,8 +1456,10 @@ def texto_noticiero(noticias: list[dict], de_hoy: bool) -> str:
     for i, e in enumerate(noticias):
         resumen = _oraciones_hasta(e.get("summary", ""), 420)
         fuentes = [str(f.get("name", "")).strip() for f in e.get("sources", []) if f.get("name")]
+        # 18/12: si el resumen ya dice «según CNBC», no repetir «Fuente: CNBC» al final
+        ya_dicha = bool(fuentes) and _norm(fuentes[0]) in _norm(f"{e.get('title', '')} {resumen}")
         partes.append(f"{ORDINALES[i] if i < len(ORDINALES) else 'Otra'} noticia. {str(e['title']).strip().rstrip('.')}. "
-                      f"{resumen}" + (f" Fuente: {fuentes[0]}." if fuentes else ""))
+                      f"{resumen}" + (f" Fuente: {fuentes[0]}." if fuentes and not ya_dicha else ""))
     partes.append("Cada noticia tiene su fuente y su estado de verificación en la sección Actualidad. "
                   "Esto es información, no una recomendación de inversión. Esto fue Lepo.")
     return preparar_para_voz(" ".join(partes))
