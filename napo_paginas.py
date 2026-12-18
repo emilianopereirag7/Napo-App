@@ -1825,7 +1825,9 @@ def _bloque_resumen_dia(precios, dolares, riesgo_pais):
 
     import napo_resumenes
     resumen = armar_resumen(precios, dolares, riesgo_pais, _eventos_publicados())
-    titulo = "🎧 El mercado hoy, en un minuto"
+    from napo_resumen import mercado_cerrado_hoy
+    # 18/12: sábado, domingo o feriado los datos son de la última rueda: el título no dice «hoy»
+    titulo = "🎧 Así cerró el mercado, en un minuto" if mercado_cerrado_hoy() else "🎧 El mercado hoy, en un minuto"
     _tarjeta_resumen(resumen, "resumen_dia", titulo, "Escuchar el resumen · 1 minuto",
                      "Escuchá el resumen del día", "Resumen del día")
     ahora = _dt.now(TZ_ARG)

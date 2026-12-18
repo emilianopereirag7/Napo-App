@@ -40,17 +40,22 @@ def _nombre(ticker: str) -> str:
     return nombre_hablado(ACTIVOS.get(ticker, {}).get("nombre", ticker))
 
 
+def mercado_cerrado_hoy(ahora: datetime | None = None) -> bool:
+    """Sábado, domingo o feriado nacional (hora Argentina)."""
+    ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
+    if ahora.weekday() >= 5:
+        return True
+    try:
+        from napo_calendario import es_feriado_nacional
+        return es_feriado_nacional(ahora.date())
+    except Exception:
+        return False
+
+
 def _saludo_resumen(ahora: datetime | None = None) -> str:
     """18/12: un sábado, domingo o feriado el audio decía «el mercado de hoy» con datos del último día hábil."""
     ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
-    cerrado = ahora.weekday() >= 5
-    if not cerrado:
-        try:
-            from napo_calendario import es_feriado_nacional
-            cerrado = es_feriado_nacional(ahora.date())
-        except Exception:
-            cerrado = False
-    if not cerrado:
+    if not mercado_cerrado_hoy(ahora):
         return "Hola. Este es el mercado de hoy, en un minuto. "
     motivo = "fin de semana" if ahora.weekday() >= 5 else "feriado"
     return f"Hola. Es {motivo} y los mercados están cerrados. Así quedó todo en la última rueda, en un minuto. "

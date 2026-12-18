@@ -2326,3 +2326,11 @@ def test_saludo_resumen_fin_de_semana():
     mar = datetime(2026, 12, 15, 11, 0, tzinfo=TZ_ARG)
     assert "fin de semana" in _saludo_resumen(sab) and "de hoy" not in _saludo_resumen(sab)
     assert "mercado de hoy" in _saludo_resumen(mar)
+
+
+def test_mercado_cerrado_hoy():
+    from datetime import datetime
+    from napo_config import TZ_ARG
+    from napo_resumen import mercado_cerrado_hoy
+    assert mercado_cerrado_hoy(datetime(2026, 12, 20, 10, 0, tzinfo=TZ_ARG))  # domingo
+    assert not mercado_cerrado_hoy(datetime(2026, 12, 16, 10, 0, tzinfo=TZ_ARG))  # miércoles
