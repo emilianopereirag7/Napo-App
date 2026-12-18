@@ -576,6 +576,9 @@ def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
     if rend.empty or rend.shape[1] < 2:
         st.caption("No hay datos suficientes para comparar en este período. Probá con otro período o con otra referencia.")
         return
+    from napo_componentes import descripcion_grafico
+    descripcion_grafico(f"rendimiento acumulado de {', '.join(map(str, rend.columns))} en el período elegido. "
+                        "Los números están en la tabla de abajo.")
     st.plotly_chart(grafico_comparacion(rend), width="stretch", theme=None,  # colores propios (claro/oscuro)
                     config={"displayModeBar": False, "scrollZoom": False})
     st.markdown(_tabla_comparacion_html(metricas_comparacion(rend), periodo), unsafe_allow_html=True)
@@ -796,6 +799,9 @@ def _bloque_historial_dolar():
         dias = PERIODOS_DOLAR.get(periodo, 92)
         import pandas as pd
         tramo = df[df.index >= df.index.max() - pd.Timedelta(days=dias)]
+        from napo_componentes import descripcion_grafico
+        descripcion_grafico(f"precio de venta del dólar oficial, MEP, contado con liquidación y blue en el período elegido ({periodo}). "
+                            "La variación de cada uno está en las tarjetas de abajo.")
         st.plotly_chart(grafico_dolares(tramo), width="stretch", theme=None, config={"displayModeBar": False})
         filas = variacion_dolares(df, dias)
         if filas:
@@ -979,6 +985,9 @@ def _bloque_riesgo_pais():
                     f'<span>{tramo.idxmin():%d/%m/%Y}</span></div>'
                     f'<div class="napo-conv-c" role="listitem"><small>Máximo del período</small><b>{fmt_numero(float(tramo.max()), 0)} pb</b>'
                     f'<span>{tramo.idxmax():%d/%m/%Y}</span></div></div>', unsafe_allow_html=True)
+        from napo_componentes import descripcion_grafico
+        descripcion_grafico(f"riesgo país en el período elegido ({periodo}). El valor de hoy, el del comienzo, el mínimo "
+                            "y el máximo están en las tarjetas de arriba.")
         st.plotly_chart(grafico_riesgo_pais(tramo), width="stretch", theme=None, config={"displayModeBar": False})
         st.caption("Puntos básicos: 100 puntos = 1% de tasa extra que el mercado le pide a la Argentina frente a los bonos de EE.UU. "
                    "Cuando baja, el mercado ve menos riesgo. Fuente: ArgentinaDatos.")
@@ -1304,6 +1313,9 @@ def _bloque_lista_en_numeros(tickers: list[str]):
             '</div>', unsafe_allow_html=True)
     with col_graf:
         serie = base[list(activos.index)] - 100  # una línea por activo, de la que mejor le fue a la que peor
+        from napo_componentes import descripcion_grafico
+        descripcion_grafico("una línea por cada activo de tu lista con cuánto subió o bajó en el período. "
+                            "Los porcentajes están en la lista de al lado.")
         st.plotly_chart(grafico_comparacion(serie), width="stretch", theme=None,
                         config={"displayModeBar": False, "scrollZoom": False}, key="graf_lista")
     st.caption(("Rendimiento de cada activo medido en dólares CCL (precio en pesos dividido por el dólar CCL de cada día)"

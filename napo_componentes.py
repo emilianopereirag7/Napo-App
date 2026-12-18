@@ -1271,3 +1271,9 @@ def al_tocar(armar):
     if "callable" in (st.download_button.__doc__ or ""):
         return armar
     return armar()
+
+
+def descripcion_grafico(texto: str):
+    """Texto solo para lectores de pantalla antes de un gráfico (18/12): Plotly no tiene descripción propia y el lector
+    leía números sueltos de los ejes. Dice qué muestra y dónde están los mismos datos escritos."""
+    st.markdown(f'<p class="napo-sr napo-sr-graf">Gráfico: {html.escape(texto)}</p>', unsafe_allow_html=True)

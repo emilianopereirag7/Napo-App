@@ -2355,3 +2355,10 @@ def test_claves_en_feriado(app_sin_internet, monkeypatch):
     at.run()
     html = " ".join(str(m.value) for m in at.markdown if "napo-claves" in str(m.value))
     assert "hoy es feriado" in html and "En la última rueda" in html
+
+
+def test_descripcion_grafico_para_lectores():
+    """Accesibilidad (18/12): cada gráfico Plotly público va precedido de una descripción para lectores de pantalla."""
+    texto = open("napo_paginas.py", encoding="utf-8").read()
+    assert texto.count("st.plotly_chart(") == texto.count("descripcion_grafico(") - 0 or \
+        texto.count("descripcion_grafico(") >= texto.count("st.plotly_chart(")

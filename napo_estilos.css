@@ -2709,3 +2709,7 @@ a.napo-logo-link { min-width: 24px; min-height: 24px; align-items: center; justi
    Mis activos) quedaban fuera de la pantalla, peor con A+. Ahora bajan de renglón. El menú principal no se toca. */
 [data-testid="stButtonGroup"]:not(.st-key-navprincipal [data-testid="stButtonGroup"]) > div {
     flex-wrap: wrap !important; overflow-x: visible !important; row-gap: 8px; }
+
+/* Descripción de gráficos para lectores de pantalla (18/12): el bloque de Streamlit que la contiene sale del flujo
+   (sigue leyéndose, pero no suma el espacio entre elementos). */
+[data-testid="stElementContainer"]:has(.napo-sr-graf) { position: absolute !important; width: 1px; height: 1px; overflow: hidden; margin: 0; }
