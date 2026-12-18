@@ -2372,3 +2372,10 @@ def test_marcos_propios_en_castellano():
     assert 'lang="es-AR"' in a.posteo_x_html("https://x.com/a/status/1")
     texto = open("napo_componentes.py", encoding="utf-8").read()
     assert texto.count('<html lang="es-AR">') >= 3 and "<html><head>" not in texto
+
+
+def test_reproductor_dice_su_estado():
+    """Accesibilidad (18/12): el botón de play dice si reproduce o pausa y el de velocidad dice cuál está puesta."""
+    import napo_componentes as c
+    h = c._html_reproductor("AAAA", "HOY", "Título", "", "Sub", False)
+    assert "Pausar el audio" in h and "Reproducir el audio" in h and "Velocidad normal" in h and "velTxt" in h

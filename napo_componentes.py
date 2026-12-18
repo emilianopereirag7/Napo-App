@@ -388,10 +388,10 @@ font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
   <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">Lepo · {html.escape(subtitulo)} · voz argentina<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
  </div>
  <div class="mid">
-  <button class="play" id="pp" aria-label="Reproducir o pausar">&#9654;</button>
+  <button class="play" id="pp" aria-label="Reproducir el audio">&#9654;</button>
   <div class="prog"><div class="bar" id="bar" role="slider" tabindex="0" aria-label="Avance del audio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div>
    <div class="times"><span id="cur">0:00</span><span id="dur">--:--</span></div></div>
-  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button class="fw" id="fw" aria-label="Adelantar 15 segundos">+15</button><button id="sp" aria-label="Velocidad">1x</button></div>
+  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button class="fw" id="fw" aria-label="Adelantar 15 segundos">+15</button><button id="sp" aria-label="Velocidad normal. Tocá para cambiarla">1x</button></div>
  </div>
 </div>
 <audio id="a" preload="metadata" src="data:audio/mpeg;base64,{audio_b64}"></audio>
@@ -399,18 +399,19 @@ font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
 const a=document.getElementById('a'),pp=document.getElementById('pp'),fill=document.getElementById('fill'),dot=document.getElementById('dot'),
 cur=document.getElementById('cur'),dur=document.getElementById('dur'),bar=document.getElementById('bar'),sp=document.getElementById('sp');
 const fmt=s=>{{if(!isFinite(s))return'--:--';s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}};
-const vel=[1,1.25,1.5,0.75];let vi=0;try{{const g=parseFloat(localStorage.getItem('lepo_vel'));if(vel.includes(g)){{vi=vel.indexOf(g);a.playbackRate=g;a.defaultPlaybackRate=g;sp.textContent=g+'x'}}}}catch(e){{}}
+const vel=[1,1.25,1.5,0.75];let vi=0;try{{const g=parseFloat(localStorage.getItem('lepo_vel'));if(vel.includes(g)){{vi=vel.indexOf(g);a.playbackRate=g;a.defaultPlaybackRate=g;sp.textContent=g+'x';try{{velTxt(g)}}catch(e){{}}}}}}catch(e){{}}
 function upd(){{const d=a.duration,c=a.currentTime;cur.textContent=fmt(c);dur.textContent=fmt(d);
 const p=isFinite(d)&&d>0?c/d*100:0;fill.style.width=p+'%';dot.style.left=p+'%';bar.setAttribute('aria-valuenow',Math.round(p));bar.setAttribute('aria-valuetext',fmt(c)+' de '+fmt(d))}}
 a.addEventListener('timeupdate',upd);a.addEventListener('loadedmetadata',upd);a.addEventListener('durationchange',upd);
 const pl=document.getElementById('pl');
-a.addEventListener('play',()=>{{pp.innerHTML='&#10074;&#10074;';pl.classList.add('on');a.playbackRate=vel[vi]}});
-a.addEventListener('pause',()=>{{pp.innerHTML='&#9654;';pl.classList.remove('on')}});
-a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;';pl.classList.remove('on')}});
+a.addEventListener('play',()=>{{pp.innerHTML='&#10074;&#10074;';pp.setAttribute('aria-label','Pausar el audio');pl.classList.add('on');a.playbackRate=vel[vi]}});
+a.addEventListener('pause',()=>{{pp.innerHTML='&#9654;';pp.setAttribute('aria-label','Reproducir el audio');pl.classList.remove('on')}});
+a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;';pp.setAttribute('aria-label','Volver a escuchar el audio');pl.classList.remove('on')}});
+function velTxt(v){{sp.setAttribute('aria-label',(v===1?'Velocidad normal':'Velocidad '+String(v).replace('.',',')+' veces')+'. Tocá para cambiarla')}}
 pp.onclick=()=>{{a.paused?a.play().catch(()=>{{}}):a.pause()}};
 const salto=n=>{{if(isFinite(a.duration))a.currentTime=Math.min(a.duration,Math.max(0,a.currentTime+n))}};
 document.getElementById('bk').onclick=()=>salto(-15);document.getElementById('fw').onclick=()=>salto(15);
-sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x';try{{localStorage.setItem('lepo_vel',vel[vi])}}catch(e){{}}}};
+sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x';velTxt(vel[vi]);try{{localStorage.setItem('lepo_vel',vel[vi])}}catch(e){{}}}};
 document.addEventListener('keydown',e=>{{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
 if(e.key===' '||e.key==='k'){{e.preventDefault();pp.click()}}else if(e.key==='ArrowRight'){{e.preventDefault();salto(5)}}else if(e.key==='ArrowLeft'){{e.preventDefault();salto(-5)}}}});
 function seek(e){{const r=bar.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
