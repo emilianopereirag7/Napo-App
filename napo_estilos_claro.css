@@ -181,3 +181,7 @@ input:focus-visible, textarea:focus-visible, [role="slider"]:focus-visible {
 
 /* Etiquetas de la cabecera de la ficha: el modo oscuro usa #60A5FA (18/12); en claro sigue el azul de siempre. */
 .napo-fc-chips span { color: var(--klein-light); }
+
+/* La pregunta del día, respuesta correcta en el modo claro (18/12, axe): #16A34A sobre blanco daba 3,3:1 (pide 4,5:1
+   en 16 px). Verde #15803D: 5,0:1. En oscuro el verde de siempre ya pasa. */
+.napo-preg-r.ok > b { color: #15803D; }
