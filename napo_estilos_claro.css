@@ -185,3 +185,7 @@ input:focus-visible, textarea:focus-visible, [role="slider"]:focus-visible {
 /* La pregunta del día, respuesta correcta en el modo claro (18/12, axe): #16A34A sobre blanco daba 3,3:1 (pide 4,5:1
    en 16 px). Verde #15803D: 5,0:1. En oscuro el verde de siempre ya pasa. */
 .napo-preg-r.ok > b { color: #15803D; }
+
+/* Título de los avisos legales en el modo claro (18/12, axe): el amarillo #FBBF24 del oscuro daba 1,7:1 sobre blanco.
+   Ámbar #B45309: 5,0:1. */
+.napo-legal b { color: #B45309 !important; }
