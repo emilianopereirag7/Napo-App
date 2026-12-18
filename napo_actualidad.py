@@ -1415,7 +1415,7 @@ def para_seguir_leyendo(evento: dict, eventos: list[dict], cuantas: int = 2) -> 
     return ("Seguí leyendo" if mismas else "Lo último en Lepo"), lista
 
 
-ORDINALES = ("Primera", "Segunda", "Tercera", "Cuarta", "Quinta")
+ORDINALES = ("Primera", "Segunda", "Tercera", "Cuarta", "Quinta", "Sexta", "Séptima", "Octava", "Novena", "Décima")
 
 
 def noticias_para_noticiero(eventos: list[dict], maximo: int = 5, ahora: datetime | None = None) -> tuple[list[dict], bool]:
@@ -1536,8 +1536,9 @@ def texto_semana(noticias: list[dict]) -> str:
         cuando = f"El {DIAS_SEMANA[d.weekday()]}: " if d else ""
         resumen = _oraciones_hasta(e.get("summary", ""), 300)
         fuentes = [str(f.get("name", "")).strip() for f in e.get("sources", []) if f.get("name")]
+        ya_dicha = bool(fuentes) and _norm(fuentes[0]) in _norm(f"{e.get('title', '')} {resumen}")  # 18/12: no repetir
         partes.append(f"{ORDINALES[i] if i < len(ORDINALES) else 'Otra'} noticia. {cuando}{str(e['title']).strip().rstrip('.')}. "
-                      f"{resumen}" + (f" Fuente: {fuentes[0]}." if fuentes else ""))
+                      f"{resumen}" + (f" Fuente: {fuentes[0]}." if fuentes and not ya_dicha else ""))
     partes.append("El lunes seguimos con las noticias del día. Esto es información, no una recomendación de inversión. Esto fue Lepo.")
     return preparar_para_voz(" ".join(partes))
 

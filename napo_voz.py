@@ -80,7 +80,7 @@ _PRONUNCIACION = [
     (r"S&P\s*500", "esanpi quinientos"), (r"S&P", "esanpi"), (r"\bNASDAQ\b|\bNasdaq\b", "násdac"),
     (r"\bCEDEARs\b", "cedears"), (r"\bCEDEAR\b", "cedear"), (r"\bCCL\b", "contado con liquidación"),
     (r"\bMEP\b", "mep"), (r"\bETFs?\b", "e te efe"), (r"\bBCRA\b", "Banco Central"), (r"\bCNV\b", "ce ene ve"),
-    (r"\bBYMA\b|\bByMA\b", "baima"), (r"\bYPF\b", "i pe efe"), (r"\bEEUU\b|\bEE\.UU\.", "Estados Unidos"),
+    (r"\bBYMA\b|\bByMA\b", "baima"), (r"\bYPF\b", "i pe efe"), (r"\bEEUU\b|\bEE\.\s?UU\.?", "Estados Unidos"),
     (r"\bPBI\b", "pe be i"), (r"\bIPC\b", "i pe ce"), (r"\b([Ll]a)\s+(?:Fed|FED)\b", r"\1 Reserva Federal"), (r"\bFed\b|\bFED\b", "la Reserva Federal"),
     (r"US\$", "dólares"), (r"\bpb\b", "puntos básicos"),
     (r"\bq/q\b", "trimestral"), (r"\bi\.a\.", "interanual"), (r"\bvs\.?\b", "contra"),

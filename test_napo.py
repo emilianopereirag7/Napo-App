@@ -2305,3 +2305,13 @@ def test_tus_activos_semana_contexto_semanal(app_sin_internet):
     r = napo_resumen.armar_resumen_activos(["YPF", "GGAL", "NVDA"], precios, [], semanal=True)
     assert r["voz"].count("en la semana") <= 2 and "contexto, en la semana" in r["voz"]
     assert any(k == "Contexto de la semana" for k, _ in r["frases"])
+
+
+def test_semana_ordinales_y_eeuu():
+    """Audio (18/12): la sexta y séptima noticia de la semana ya no son «Otra noticia»; «EE. UU.» con espacio."""
+    import napo_actualidad as na
+    from napo_voz import preparar_para_voz as v
+    ev = [{"title": f"Noticia {i}", "summary": "Texto, según CNBC.", "sources": [{"name": "CNBC"}]} for i in range(7)]
+    t = na.texto_semana(ev)
+    assert "Otra noticia" not in t and "Séptima noticia" in t and "Fuente: CNBC" not in t
+    assert "Estados Unidos" in v("el swap con EE. UU. es")
