@@ -93,7 +93,7 @@ def mostrar(dolares, riesgo_pais):
     with st.container(key="bienvenida"):
         st.markdown(bienvenida_html(dolares, riesgo_pais), unsafe_allow_html=True)
         st.button("Escuchá el mercado de hoy · 1 minuto", key="bv_escuchar", on_click=_cb_empezar, args=(True,),
-                  type="primary", use_container_width=True)
-        st.button("Entrar sin escuchar", key="bv_empezar", on_click=_cb_empezar, use_container_width=True)
+                  type="primary", width="stretch")
+        st.button("Entrar sin escuchar", key="bv_empezar", on_click=_cb_empezar, width="stretch")
         st.markdown('<p class="napo-bv-legal">Contenido informativo. No es una recomendación de inversión.</p>',
                     unsafe_allow_html=True)

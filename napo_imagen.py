@@ -231,7 +231,7 @@ def botones_compartir_resumen(titulo: str, frases: list, clave: str, cuando: dat
                 png = None
             if png:
                 st.download_button("📸 Compartí en Instagram, X o LinkedIn", png, file_name=f"lepo-{cuando:%Y-%m-%d}.png", mime="image/png",
-                                   key=f"img_{clave}", use_container_width=True, on_click=_cb_imagen, args=(clave,),
+                                   key=f"img_{clave}", width="stretch", on_click=_cb_imagen, args=(clave,),
                                    help="Descarga una imagen con el resumen, lista para subir a una historia o un posteo.")
 
 

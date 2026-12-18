@@ -60,7 +60,7 @@ def _ir_a(seccion: str, extra: dict | None = None):
 
 def boton_ir(texto: str, seccion: str, key: str, extra: dict | None = None, ancho: bool = False):
     """Botón que lleva a otra sección (por ejemplo, de un estado vacío a donde sí hay contenido)."""
-    st.button(texto, key=key, on_click=_ir_a, args=(seccion, extra), use_container_width=ancho)
+    st.button(texto, key=key, on_click=_ir_a, args=(seccion, extra), width="stretch" if ancho else "content")
 
 
 def section_title(text: str, icon: str = ""):

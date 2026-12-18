@@ -893,7 +893,7 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
             _grilla_notas(notas, f"ant{dia:%m%d}" if dia else "ant")
         if len(grupos) > visibles:
             st.button(f"Ver noticias más viejas ({sum(len(n) for _, n in grupos[visibles:])})", key=f"mas_dias_{sufijo}",
-                      on_click=lambda: st.session_state.__setitem__(clave_mas, visibles + 3), use_container_width=True)
+                      on_click=lambda: st.session_state.__setitem__(clave_mas, visibles + 3), width="stretch")
 
     st.caption(
         "Cada noticia lleva su fuente con el link a la publicación original. "
@@ -1180,15 +1180,15 @@ def _botones_importancia(evento: dict):
         c1, c2 = st.columns(2)
         with c1:
             subir = {"baja": "media", "media": "alta"}.get(actual)
-            st.button("⬆️ Más importante", key=f"imp_up_{eid}", disabled=not subir, use_container_width=True,
+            st.button("⬆️ Más importante", key=f"imp_up_{eid}", disabled=not subir, width="stretch",
                       on_click=_cb_importancia, args=(eid, subir or actual), help=f"Ahora: importancia {actual}")
         with c2:
             bajar = {"alta": "media", "media": "baja"}.get(actual)
-            st.button("⬇️ Menos importante", key=f"imp_dn_{eid}", disabled=not bajar, use_container_width=True,
+            st.button("⬇️ Menos importante", key=f"imp_dn_{eid}", disabled=not bajar, width="stretch",
                       on_click=_cb_importancia, args=(eid, bajar or actual), help=f"Ahora: importancia {actual}")
-        with st.popover("🕘 Hora", use_container_width=True):
+        with st.popover("🕘 Hora", width="stretch"):
             _editor_hora(evento, f"ini_{eid}")
-        with st.popover("✏️ Título en Inicio", use_container_width=True):
+        with st.popover("✏️ Título en Inicio", width="stretch"):
             st.caption("Arranca con el título que se ve hoy: cambialo como quieras. Es solo para la portada; adentro de la "
                        "noticia y en el audio queda el titular completo. Dejalo vacío para volver al completo.")
             st.text_input("Título de portada", value=str(evento.get("home_title") or evento.get("title") or "")[:120],
@@ -1303,18 +1303,18 @@ def _editor_cocina_noticia(evento: dict):
     with st.container(key=f"cocina_nota_{eid}", border=True):
         st.markdown("**🛠️ La Cocina · editar esta noticia**")
         c1, c2 = st.columns(2)
-        with c1, st.popover("✏️ Corregir el texto", use_container_width=True):
+        with c1, st.popover("✏️ Corregir el texto", width="stretch"):
             st.caption("Para erratas o mejorar la redacción. Se cambia directo, sin registro público. "
                        "Si un DATO estaba mal o cambió, usá «Actualización o corrección».")
             st.text_input("Titular", value=str(evento.get("title") or ""), max_chars=300, key=f"cn_tit_{eid}")
             st.text_area("Resumen", value=str(evento.get("summary") or ""), height=170, key=f"cn_res_{eid}")
             st.text_area("¿Por qué importa? (interpretación)", value=str(evento.get("why") or ""), height=90,
                          key=f"cn_pq_{eid}", help="Sin «alcista/bajista», sin recomendar.")
-            st.button("💾 Guardar el texto", key=f"cn_ok_{eid}", type="primary", use_container_width=True,
+            st.button("💾 Guardar el texto", key=f"cn_ok_{eid}", type="primary", width="stretch",
                       on_click=_cb_corregir_texto, args=(eid,))
             st.caption("El reporte en audio de la noticia no cambia solo: si el cambio es grande, "
                        "en Revisar y publicar usá «Corregir los reportes».")
-        with c2, st.popover("📝 Actualización o corrección", use_container_width=True):
+        with c2, st.popover("📝 Actualización o corrección", width="stretch"):
             st.caption("Queda en el historial de la noticia. «Corrección» además la marca como «Corregida» en público.")
             tipos = ["contexto", "correccion", "confirmacion", "respuesta_oficial", "desmentida", "cierre", "otro"]
             st.selectbox("Tipo", tipos, format_func=lambda x: TIPOS_CAMBIO[x].split(" (")[0], key=f"cn_tipo_{eid}")
@@ -1328,12 +1328,12 @@ def _editor_cocina_noticia(evento: dict):
             st.text_input("Fuente: medio u organismo", key=f"cn_fn_{eid}")
             st.text_input("Fuente: título original", key=f"cn_ft_{eid}")
             st.text_input("Fuente: link", key=f"cn_fu_{eid}")
-            st.button("Publicar la actualización", key=f"cn_up_{eid}", type="primary", use_container_width=True,
+            st.button("Publicar la actualización", key=f"cn_up_{eid}", type="primary", width="stretch",
                       on_click=_cb_actualizacion, args=(eid,))
-        with st.popover("🐦 Posteos de X", use_container_width=True):
+        with st.popover("🐦 Posteos de X", width="stretch"):
             st.text_area("Links de posteos de X (uno por renglón, hasta 3)", value="\n".join(evento.get("posts") or []),
                          height=90, key=f"cn_x_{eid}", placeholder="https://x.com/BCRAoficial/status/…")
-            st.button("💾 Guardar los posteos", key=f"cn_xok_{eid}", type="primary", use_container_width=True,
+            st.button("💾 Guardar los posteos", key=f"cn_xok_{eid}", type="primary", width="stretch",
                       on_click=_cb_posteos, args=(eid,))
         _botones_importancia(evento)
 
@@ -1497,7 +1497,7 @@ def _noticiero(eventos: list[dict]):
         else:
             cuantas = "la noticia" if len(noticias) == 1 else f"las {len(noticias)} noticias"
             st.button(f"Escuchar {cuantas} · {minutos} min aprox.", key="noticiero_btn", on_click=_cb_noticiero,
-                      args=(clave,), type="primary", use_container_width=True)
+                      args=(clave,), type="primary", width="stretch")
         # abajo, los titulares escritos (para leer)
         st.markdown(f'<div class="napo-noticiero"><ol class="napo-sem-lista">{lista}</ol></div>', unsafe_allow_html=True)
 
@@ -1566,7 +1566,7 @@ def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compa
                 st.caption("No pudimos generar la voz ahora. Las noticias están escritas arriba; probá el audio en unos minutos.")
         else:
             st.button(f"Escuchar la semana · {minutos} min aprox.", key=f"semana_escuchar_{lugar}", on_click=_cb_noticiero,
-                      args=(clave,), type="primary", use_container_width=True)
+                      args=(clave,), type="primary", width="stretch")
         # abajo, las mismas noticias escritas (para leer)
         st.markdown(f'<div class="napo-noticiero semana"><ol class="napo-sem-lista">{"".join(item(e) for e in noticias)}</ol></div>',
                     unsafe_allow_html=True)

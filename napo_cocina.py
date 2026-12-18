@@ -492,10 +492,10 @@ def _seccion_cola_borradores():
                 st.caption(f"Última edición: {fecha} (UTC){marca}")
             with col_retomar:
                 st.button("Retomar", key=f"bor_ret_{bid}", on_click=_cb_retomar_borrador, args=(bid,),
-                          disabled=bid == actual, use_container_width=True)
+                          disabled=bid == actual, width="stretch")
             with col_descartar:
                 st.button("Descartar", key=f"bor_del_{bid}", on_click=_cb_descartar_borrador, args=(bid,),
-                          use_container_width=True)
+                          width="stretch")
 
 
 def _lista_de_control():
@@ -573,7 +573,7 @@ def acceso_cocina():
     with st.expander("🔧 Acceso de operador", expanded=True):
         with st.form("cocina_form"):
             clave = st.text_input("Clave de acceso", type="password", key="cocina_clave")
-            entrar = st.form_submit_button("🔓 Entrar a La Cocina", type="primary", use_container_width=True)
+            entrar = st.form_submit_button("🔓 Entrar a La Cocina", type="primary", width="stretch")
         st.caption("Queda abierta 12 horas en este navegador, aunque la app se reinicie al publicar.")
         if entrar:
             if clave_correcta(clave):
@@ -793,7 +793,7 @@ def _seccion_generador_ia():
             preparar = st.form_submit_button(
                 "📋 Preparar investigación gratuita",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
             )
 
         if preparar:
@@ -834,7 +834,7 @@ def _seccion_generador_ia():
                 procesar = st.form_submit_button(
                     "✅ Validar respuesta y completar reporte",
                     type="primary",
-                    use_container_width=True,
+                    width="stretch",
                 )
             if procesar:
                 if ss.get("rep_reporte_id_pendiente"):
@@ -1022,7 +1022,7 @@ def _grafico_visitas(por_dia):
         y=alt.Y("Visitas:Q", axis=alt.Axis(title=None, tickMinStep=1)),
         tooltip=["Día", "Visitas"],
     ).properties(height=220)
-    st.altair_chart(grafico, use_container_width=True)
+    st.altair_chart(grafico, width="stretch")
 
 
 def _diagnostico_precios():
@@ -1079,7 +1079,7 @@ def _conectados_ahora():
     c1.markdown(f"### 🟢 Conectados ahora: {n}")
     c1.caption("Personas con Lepo abierto en este momento (te incluye a vos). Una pestaña que quedó abierta sin uso "
                "cuenta hasta que se cierra. Para ver la evolución, tocá «Actualizar».")
-    c2.button("🔄 Actualizar", key="uso_actualizar", use_container_width=True)
+    c2.button("🔄 Actualizar", key="uso_actualizar", width="stretch")
 
 
 def _seccion_uso():
