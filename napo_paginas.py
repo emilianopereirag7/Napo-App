@@ -2112,12 +2112,16 @@ def _claves_del_dia(precios, dolares, riesgo_pais):
                 partes.append(f"{nombre} {'subió' if v >= 0 else 'bajó'} {fmt_var(abs(v)).lstrip('+')}")
         if partes:
             bolsa = "En la semana, " + (partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]) + "."
+    from napo_resumen import mercado_cerrado_hoy
+    feriado = not _es_finde() and mercado_cerrado_hoy()  # 18/12: feriado de semana, datos de la última rueda
     if bolsa:
-        bolsa = re.sub(r"^En la última rueda(?: \([^)]*\))?, ", "", bolsa)
+        if not feriado:  # el feriado se deja «En la última rueda (fecha)»: no son datos de hoy
+            bolsa = re.sub(r"^En la última rueda(?: \([^)]*\))?, ", "", bolsa)
         claves.append(("📈", "La bolsa", html.escape(bolsa[:1].upper() + bolsa[1:])))
     if len(claves) < 2:
         return
-    titulo = "⚡ Lo que tenés que saber de la semana" if _es_finde() else "⚡ Lo que tenés que saber hoy"
+    titulo = ("⚡ Lo que tenés que saber de la semana" if _es_finde()
+              else "⚡ Lo que tenés que saber · hoy es feriado" if feriado else "⚡ Lo que tenés que saber hoy")
     items = "".join(f'<div class="napo-clave"><span class="napo-clave-ic">{ic}</span><div><small>{html.escape(et)}</small>'
                     f'<p>{tx}</p></div></div>' for ic, et, tx in claves)
     st.markdown(f'<div class="napo-claves" role="region" aria-label="{titulo[2:]}"><div class="napo-claves-t">{titulo}</div>'

@@ -2342,3 +2342,16 @@ def test_boton_escuchar_sin_rueda():
     from napo_resumen import texto_boton_escuchar
     assert "cerró" in texto_boton_escuchar(datetime(2026, 12, 19, 10, 0, tzinfo=TZ_ARG))  # sábado
     assert "de hoy" in texto_boton_escuchar(datetime(2026, 12, 18, 10, 0, tzinfo=TZ_ARG))  # viernes
+
+
+def test_claves_en_feriado(app_sin_internet, monkeypatch):
+    """Inicio (18/12): un feriado de semana, «Lo que tenés que saber» lo dice y la bolsa aclara «En la última rueda»."""
+    from streamlit.testing.v1 import AppTest
+    import napo_paginas, napo_resumen
+    monkeypatch.setattr(napo_paginas, "_es_finde", lambda: False)
+    monkeypatch.setattr(napo_resumen, "mercado_cerrado_hoy", lambda ahora=None: True)
+    at = AppTest.from_file("app.py", default_timeout=120)
+    at.session_state["_bienvenida"] = False
+    at.run()
+    html = " ".join(str(m.value) for m in at.markdown if "napo-claves" in str(m.value))
+    assert "hoy es feriado" in html and "En la última rueda" in html
