@@ -2362,3 +2362,13 @@ def test_descripcion_grafico_para_lectores():
     texto = open("napo_paginas.py", encoding="utf-8").read()
     assert texto.count("st.plotly_chart(") == texto.count("descripcion_grafico(") - 0 or \
         texto.count("descripcion_grafico(") >= texto.count("st.plotly_chart(")
+
+
+def test_marcos_propios_en_castellano():
+    """Accesibilidad (18/12): el reproductor, los accesos, TradingView y los posteos de X declaran lang="es-AR"."""
+    import napo_componentes as c
+    import napo_actualidad as a
+    assert 'lang="es-AR"' in c.tradingview_html("BCBA:YPFD")
+    assert 'lang="es-AR"' in a.posteo_x_html("https://x.com/a/status/1")
+    texto = open("napo_componentes.py", encoding="utf-8").read()
+    assert texto.count('<html lang="es-AR">') >= 3 and "<html><head>" not in texto

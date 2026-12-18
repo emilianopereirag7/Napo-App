@@ -1343,7 +1343,8 @@ def posteo_x_html(url: str, oscuro: bool = False) -> str:
     """El posteo de X incrustado (widget oficial de X, dentro de su propio marco). Si X no carga, queda el link."""
     seguro = html.escape(url.replace("://x.com/", "://twitter.com/"), quote=True)
     tema = "dark" if oscuro else "light"
-    return (f'<blockquote class="twitter-tweet" data-lang="es" data-dnt="true" data-theme="{tema}">'
+    return ('<!doctype html><html lang="es-AR">'  # 18/12: el marco declara el idioma
+            f'<blockquote class="twitter-tweet" data-lang="es" data-dnt="true" data-theme="{tema}">'
             f'<a href="{seguro}">Ver el posteo en X</a></blockquote>'
             '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>'
             '<style>body{margin:0;font-family:Inter,sans-serif}a{color:#4058F2}</style>')

@@ -350,7 +350,7 @@ def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = 
         texto_portada = ""
     else:
         portada, texto_portada = "", html.escape(ticker)[:5]
-    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return f"""<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}}
 html,body{{background:transparent;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:{c["texto"]};overflow:hidden}}
@@ -456,6 +456,7 @@ def tradingview_html(simbolo: str, altura: int = 640) -> str:
     )
     enlace = f"https://www.tradingview.com/symbols/{seguro.replace(':', '-')}/"
     return (
+        '<!doctype html><html lang="es-AR">'  # 18/12: el marco declara el idioma (lectores de pantalla en castellano)
         f"<style>html,body{{margin:0;padding:0;background:#{c['barra_tv']}}}</style>"
         f"<script>try{{window.frameElement.title='Gráfico interactivo de {seguro} (TradingView)'}}catch(e){{}}</script>"
         f'<iframe id="napo_tv" title="Gráfico de {seguro}" src="https://s.tradingview.com/widgetembed/?{params}" '
@@ -1001,7 +1002,7 @@ def acciones_rapidas_html() -> str:
         f'<button onclick="ir(\'{buscar}\')" aria-label="Ir a {etiqueta}"><i>{icono}</i>{etiqueta}</button>'
         for icono, etiqueta, buscar in accesos
     )
-    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+    return f"""<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><style>
 body{{margin:0;font-family:Inter,-apple-system,Segoe UI,Roboto,sans-serif;background:transparent}}
 .f{{display:flex;gap:10px;flex-wrap:nowrap;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:none}}.f::-webkit-scrollbar{{display:none}}
 button{{display:inline-flex;align-items:center;gap:8px;background:{BG_CARD};border:1px solid {BORDER_SUBTLE};cursor:pointer;color:{TEXT_PRIMARY};font-size:13.5px;font-weight:700;font-family:inherit;padding:11px 18px;border-radius:999px;transition:all .15s ease;white-space:nowrap;flex:none}}
