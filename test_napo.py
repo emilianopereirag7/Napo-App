@@ -2315,3 +2315,14 @@ def test_semana_ordinales_y_eeuu():
     t = na.texto_semana(ev)
     assert "Otra noticia" not in t and "Séptima noticia" in t and "Fuente: CNBC" not in t
     assert "Estados Unidos" in v("el swap con EE. UU. es")
+
+
+def test_saludo_resumen_fin_de_semana():
+    """Audio (18/12): el sábado el resumen no dice «el mercado de hoy»."""
+    from datetime import datetime
+    from napo_config import TZ_ARG
+    from napo_resumen import _saludo_resumen
+    sab = datetime(2026, 12, 19, 11, 0, tzinfo=TZ_ARG)
+    mar = datetime(2026, 12, 15, 11, 0, tzinfo=TZ_ARG)
+    assert "fin de semana" in _saludo_resumen(sab) and "de hoy" not in _saludo_resumen(sab)
+    assert "mercado de hoy" in _saludo_resumen(mar)

@@ -40,6 +40,22 @@ def _nombre(ticker: str) -> str:
     return nombre_hablado(ACTIVOS.get(ticker, {}).get("nombre", ticker))
 
 
+def _saludo_resumen(ahora: datetime | None = None) -> str:
+    """18/12: un sábado, domingo o feriado el audio decía «el mercado de hoy» con datos del último día hábil."""
+    ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
+    cerrado = ahora.weekday() >= 5
+    if not cerrado:
+        try:
+            from napo_calendario import es_feriado_nacional
+            cerrado = es_feriado_nacional(ahora.date())
+        except Exception:
+            cerrado = False
+    if not cerrado:
+        return "Hola. Este es el mercado de hoy, en un minuto. "
+    motivo = "fin de semana" if ahora.weekday() >= 5 else "feriado"
+    return f"Hola. Es {motivo} y los mercados están cerrados. Así quedó todo en la última rueda, en un minuto. "
+
+
 def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> dict:
     """Devuelve {"frases": [(titulo, texto)], "voz": str}. Lista vacía si no hay ningún dato.
 
@@ -116,7 +132,7 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     texto_voz = ""
     if frases:
         texto_voz = preparar_para_voz(
-            "Hola. Este es el mercado de hoy, en un minuto. " + " ".join(voz)
+            _saludo_resumen() + " ".join(voz)
             + " Esto fue Lepo."  # la aclaración de demora y de que no es recomendación queda escrita en la tarjeta
         )
     return {"frases": frases, "voz": texto_voz}
