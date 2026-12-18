@@ -2308,7 +2308,7 @@ def _boton_escuchar_portada(precios, dolares, riesgo_pais):
                     with c3:
                         boton_ir("💵 Dólar y acciones", "Mercado", "sigue_mercado", ancho=True)
             else:
-                st.caption("No pudimos generar la voz ahora. El resumen está escrito más abajo.")
+                st.caption("No pudimos generar la voz ahora. El resumen está escrito más abajo; probá el audio en unos minutos.")
         else:
             from napo_resumen import texto_boton_escuchar
             st.button(texto_boton_escuchar(), key="portada_escuchar", type="primary",

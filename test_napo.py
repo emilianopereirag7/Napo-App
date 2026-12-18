@@ -2379,3 +2379,18 @@ def test_reproductor_dice_su_estado():
     import napo_componentes as c
     h = c._html_reproductor("AAAA", "HOY", "Título", "", "Sub", False)
     assert "Pausar el audio" in h and "Reproducir el audio" in h and "Velocidad normal" in h and "velTxt" in h
+
+
+def test_aviso_si_falla_la_voz(app_sin_internet, monkeypatch):
+    """Errores (18/12): si la voz falla al tocar «Escuchá…» en la portada, se avisa y se invita a probar después."""
+    from streamlit.testing.v1 import AppTest
+    import napo_resumen
+    monkeypatch.setattr(napo_resumen, "audio_resumen", lambda texto, *a, **k: None)
+    import napo_paginas
+    monkeypatch.setattr(napo_paginas, "audio_resumen", lambda texto, *a, **k: None, raising=False)
+    at = AppTest.from_file("app.py", default_timeout=120)
+    at.session_state["_bienvenida"] = False
+    at.session_state["portada_audio_pedido"] = True
+    at.run()
+    avisos = " ".join(str(c.value) for c in at.caption)
+    assert "No pudimos generar la voz ahora" in avisos and "probá el audio en unos minutos" in avisos
