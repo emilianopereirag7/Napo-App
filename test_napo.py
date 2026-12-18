@@ -2334,3 +2334,11 @@ def test_mercado_cerrado_hoy():
     from napo_resumen import mercado_cerrado_hoy
     assert mercado_cerrado_hoy(datetime(2026, 12, 20, 10, 0, tzinfo=TZ_ARG))  # domingo
     assert not mercado_cerrado_hoy(datetime(2026, 12, 16, 10, 0, tzinfo=TZ_ARG))  # miércoles
+
+
+def test_boton_escuchar_sin_rueda():
+    from datetime import datetime
+    from napo_config import TZ_ARG
+    from napo_resumen import texto_boton_escuchar
+    assert "cerró" in texto_boton_escuchar(datetime(2026, 12, 19, 10, 0, tzinfo=TZ_ARG))  # sábado
+    assert "de hoy" in texto_boton_escuchar(datetime(2026, 12, 18, 10, 0, tzinfo=TZ_ARG))  # viernes

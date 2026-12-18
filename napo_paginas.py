@@ -2276,7 +2276,11 @@ def _boton_escuchar_portada(precios, dolares, riesgo_pais):
             with st.spinner("Preparando la voz…"):
                 audio = audio_resumen(resumen["voz"])
             if audio:
-                reproductor_audio(audio, "HOY", "El mercado hoy, en un minuto", subtitulo="Resumen del día", autoplay=True)
+                from napo_resumen import mercado_cerrado_hoy
+                cerrado = mercado_cerrado_hoy()  # 18/12: sin rueda hoy, no decir «hoy»
+                reproductor_audio(audio, "CIERRE" if cerrado else "HOY",
+                                  "Así cerró el mercado, en un minuto" if cerrado else "El mercado hoy, en un minuto",
+                                  subtitulo="Última rueda" if cerrado else "Resumen del día", autoplay=True)
                 # 17/12, retención: después del resumen, a dónde seguir (sin recargar la página)
                 st.markdown('<div class="napo-etiqueta">¿Y ahora?</div>', unsafe_allow_html=True)
                 with st.container(key="hero_sigue"):
@@ -2290,7 +2294,8 @@ def _boton_escuchar_portada(precios, dolares, riesgo_pais):
             else:
                 st.caption("No pudimos generar la voz ahora. El resumen está escrito más abajo.")
         else:
-            st.button("Escuchá el mercado de hoy · 1 minuto", key="portada_escuchar", type="primary",
+            from napo_resumen import texto_boton_escuchar
+            st.button(texto_boton_escuchar(), key="portada_escuchar", type="primary",
                       on_click=_cb_pedir_audio, args=(pedido, "resumen del día (portada)"), width="stretch")
 
 

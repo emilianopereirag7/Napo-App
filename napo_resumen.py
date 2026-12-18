@@ -52,6 +52,12 @@ def mercado_cerrado_hoy(ahora: datetime | None = None) -> bool:
         return False
 
 
+def texto_boton_escuchar(ahora: datetime | None = None) -> str:
+    """Botón de la portada y de la bienvenida: los días sin rueda no promete «el mercado de hoy» (18/12)."""
+    return ("Escuchá cómo cerró el mercado · 1 minuto" if mercado_cerrado_hoy(ahora)
+            else "Escuchá el mercado de hoy · 1 minuto")
+
+
 def _saludo_resumen(ahora: datetime | None = None) -> str:
     """18/12: un sábado, domingo o feriado el audio decía «el mercado de hoy» con datos del último día hábil."""
     ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
