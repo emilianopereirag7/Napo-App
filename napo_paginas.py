@@ -901,7 +901,7 @@ def tab_ranking(precios):
             tabla = df_rend[df_rend.apply(lambda r: q in normalizar(f"{r['Ticker']} {r.get('Activo', '')} "
                                                                        f"{ACTIVOS.get(r['Ticker'], {}).get('sector', '')}"), axis=1)]
         if tabla.empty:
-            st.caption("No hay activos que coincidan con esa búsqueda.")
+            st.caption("No hay activos que coincidan con esa búsqueda. Probá con el ticker (YPF), el nombre (Galicia) o un sector (Energía).")
         else:
             st.caption(f"{len(tabla)} {'activo' if len(tabla) == 1 else 'activos'} · tocá uno para ver su ficha.")
             st.markdown(tabla_mercado_html(tabla), unsafe_allow_html=True)
@@ -1275,7 +1275,8 @@ def _bloque_lista_en_numeros(tickers: list[str]):
             series = {t: s_ for t, s_ in series.items() if len(s_) >= 2}
     base = rendimiento_lista(series)
     if base.empty:
-        st.caption("No hay precios suficientes para este período.")
+        st.caption("No hay precios suficientes para este período. Probá con otro período"
+                   + (" o pasá a «En pesos»." if moneda == "En dólares CCL" else "."))
         return
     activos = (base.drop(columns="Tu lista").iloc[-1] - 100).sort_values(ascending=False)
     textos_periodo = {"1M": "en el último mes", "3M": "en los últimos 3 meses", "YTD": "en lo que va del año",
@@ -1506,7 +1507,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
                 st.markdown(titulo_app("Reportes de tus activos, para escuchar"), unsafe_allow_html=True)
                 render_reportes(propios[:5], "seg")
             else:
-                st.caption("Todavía no hay reportes publicados para los activos que seguís.")
+                st.caption("Todavía no hay reportes publicados para los activos que seguís. Mientras tanto, en «🎧 Reportes» están todos los del día.")
         st.caption(DISCLAIMER_CARTERA)
 
 
@@ -1911,7 +1912,7 @@ def _conversor_dolares(dolares):
                                     format="%.0f", key=f"conv_monto_{int(a_dolares)}")
         filas = convertir(float(monto or 0), a_dolares, dolares)
         if not filas:
-            st.caption("No tenemos cotizaciones en este momento.")
+            st.caption("No tenemos cotizaciones en este momento. Probá de nuevo en unos minutos: las fuentes se actualizan solas.")
             return
         celdas = "".join(
             f'<div class="napo-conv-c" role="listitem"><small>Dólar {html.escape(n)}</small>'
