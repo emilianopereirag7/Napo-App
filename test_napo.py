@@ -2225,3 +2225,15 @@ def test_css_compactado():
     compacto = css_de(Path("napo_estilos.css"))
     assert "/*VARIABLES*/" in compacto and len(compacto) < len(original) * 0.95
     assert compacto.count("{") == original.count("{") - sum(c.count("{") for c in __import__("re").findall(r"/\*.*?\*/", original, flags=__import__("re").S))
+
+
+def test_serie_activo_recordada():
+    """Velocidad (18/12): la misma serie de la misma tabla no se recalcula; otra tabla no usa lo recordado."""
+    import napo_datos
+    datos = _precios_falsos(["YPFD.BA", "GGAL.BA"], ruedas=22)
+    a = napo_datos.serie_activo(datos, "YPFD.BA")
+    b = napo_datos.serie_activo(datos, "YPFD.BA")
+    assert a.equals(b) and a is not b  # copia: quien la toque no cambia lo recordado
+    otra = datos.copy() * 2
+    c = napo_datos.serie_activo(otra, "YPFD.BA")
+    assert float(c["Close"].iloc[-1]) == 2 * float(a["Close"].iloc[-1])
