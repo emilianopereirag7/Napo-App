@@ -2270,8 +2270,9 @@ def boton_descargar_app_html(texto: str = "Tené Lepo en tu celular, con un toqu
 def tip_app_html() -> str:
     """Cómo tener Lepo como una app en el celular (sin tienda ni descargas)."""
     return ('<div class="napo-tip-app"><div class="tt">📲 Tené Lepo a un toque, como una app</div>'
-            '<div class="tx"><b>Android (Chrome):</b> menú ⋮ → «Agregar a la pantalla principal».<br>'
-            '<b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio».<br>'
+            f'<div class="tx">Abrí <a href="{URL_APP}" target="_top" rel="noopener">lepofinanzas.com.ar/app</a> y después:<br>'
+            '<b>Android (Chrome):</b> «Instalar» o menú ⋮ → «Agregar a la pantalla principal».<br>'
+            '<b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio» (así queda el ícono de Lepo).<br>'
             'Así abrís el resumen del día sin buscar el link. No se descarga nada. '
             '<a href="?s=app&ref=lepo" target="_self">Ver cómo, paso a paso →</a></div></div>')
 

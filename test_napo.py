@@ -1478,6 +1478,7 @@ def test_tip_app_texto():
     from napo_paginas import tip_app_html
     h = tip_app_html()
     assert "pantalla principal" in h and "Agregar a inicio" in h
+    assert "lepofinanzas.com.ar/app" in h  # desde streamlit.app, iPhone deja el ícono de Streamlit
 
 
 def test_imagen_para_historias():
