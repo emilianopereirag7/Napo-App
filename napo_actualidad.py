@@ -1354,7 +1354,7 @@ def _posteos_x(urls: list[str]):
     """Posteos de X que el operador sumó a la noticia (hasta 3), con link escrito para quien no ve el marco."""
     if not urls:
         return
-    import streamlit.components.v1 as components
+    from napo_marco import marco_html
     try:
         from napo_tema import tema
         oscuro = tema() == "oscuro"
@@ -1362,7 +1362,7 @@ def _posteos_x(urls: list[str]):
         oscuro = False
     st.markdown('<div class="napo-pag-t">En X</div>', unsafe_allow_html=True)
     for url in urls[:3]:
-        components.html(posteo_x_html(url, oscuro), height=560, scrolling=True)
+        marco_html(posteo_x_html(url, oscuro), 560, desplazar=True, titulo="Posteo de X")
         st.markdown(f'<a class="napo-x-link" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">'
                     'Abrir el posteo en X ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>', unsafe_allow_html=True)
 

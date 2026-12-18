@@ -428,7 +428,9 @@ def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str = ""
     import base64
 
     contenido = base64.b64encode(audio).decode("ascii")
-    st.components.v1.html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo, autoplay), height=ALTO_REPRODUCTOR)
+    from napo_marco import marco_html
+    marco_html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo, autoplay), ALTO_REPRODUCTOR,
+               titulo="Reproductor de audio")
 
 
 def simbolo_tradingview(yahoo: str) -> str:
@@ -468,7 +470,8 @@ def tradingview_html(simbolo: str, altura: int = 640) -> str:
 
 
 def grafico_tradingview(yahoo: str, altura: int = 640):
-    st.components.v1.html(tradingview_html(simbolo_tradingview(yahoo), altura), height=altura)
+    from napo_marco import marco_html
+    marco_html(tradingview_html(simbolo_tradingview(yahoo), altura), altura, titulo="Gráfico de TradingView")
 
 
 def cassette(titulo: str, lado: str, tiempo: str, sello: str):
