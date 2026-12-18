@@ -42,6 +42,7 @@ COOKIE_LETRA = "napo_letra"
 _CSS_LETRA = """
 [data-testid="stMainBlockContainer"] { zoom: 1.2; }
 .st-key-navprincipal { zoom: 0.8334; }  /* el menú queda de su tamaño (si no, en celular la barra de abajo no entra) */
+[data-testid="stPlotlyChart"] { zoom: 0.8334; }  /* Plotly mide el ancho sin el zoom y se pasaba ~50 px del borde (18/12) */
 .st-key-tema_toggle .st-key-btn_letra button { background: #4058F2 !important; color: #FFFFFF !important; border-color: #4058F2 !important; }
 .st-key-tema_toggle .st-key-btn_letra button p { color: #FFFFFF !important; }
 """
