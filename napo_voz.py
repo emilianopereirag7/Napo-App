@@ -80,8 +80,8 @@ _PRONUNCIACION = [
     (r"S&P\s*500", "esanpi quinientos"), (r"S&P", "esanpi"), (r"\bNASDAQ\b|\bNasdaq\b", "násdac"),
     (r"\bCEDEARs\b", "cedears"), (r"\bCEDEAR\b", "cedear"), (r"\bCCL\b", "contado con liquidación"),
     (r"\bMEP\b", "mep"), (r"\bETFs?\b", "e te efe"), (r"\bBCRA\b", "Banco Central"), (r"\bCNV\b", "ce ene ve"),
-    (r"\bBYMA\b|\bByMA\b", "baima"), (r"\bYPF\b", "i pe efe"), (r"\bEEUU\b|\bEE\.UU\.", "Estados Unidos"),
-    (r"\bPBI\b", "pe be i"), (r"\bIPC\b", "i pe ce"), (r"\bFed\b|\bFED\b", "la Reserva Federal"),
+    (r"\bBYMA\b|\bByMA\b", "baima"), (r"\bYPF\b", "i pe efe"), (r"\bEEUU\b|\bEE\.\s?UU\.?", "Estados Unidos"),
+    (r"\bPBI\b", "pe be i"), (r"\bIPC\b", "i pe ce"), (r"\b([Ll]a)\s+(?:Fed|FED)\b", r"\1 Reserva Federal"), (r"\bFed\b|\bFED\b", "la Reserva Federal"),
     (r"US\$", "dólares"), (r"\bpb\b", "puntos básicos"),
     (r"\bq/q\b", "trimestral"), (r"\bi\.a\.", "interanual"), (r"\bvs\.?\b", "contra"),
 ]
@@ -89,6 +89,11 @@ _PRONUNCIACION = [
 # Nombres que la voz leía «en español» o en inglés raro (pedido de Emiliano, 14/12): se escriben como se dicen acá.
 # Solo cambia el audio. Para sumar uno: (patrón, cómo suena). Lo más largo primero.
 _NOMBRES_PROPIOS = [
+    # 18/12: nombres que aparecieron en las búsquedas reales de noticias
+    (r"\bJ\.\s?P\.\s?Morgan\b|\bJP\s?Morgan\b", "Yei Pi Morgan"), (r"\bFedWatch\b", "Féd Uách"),
+    (r"\bG-?\s?20\b", "Ge veinte"), (r"\bG-?\s?7\b", "Ge siete"),
+    (r"\bSoftBank\b", "Soft Bank"), (r"\bNYSE\b", "Bolsa de Nueva York"),
+    (r"\bSEC\b", "Comisión de Valores de Estados Unidos"),
     (r"\bMeta Platforms\b", "Meta"), (r"\bAlphabet\b", "Google"), (r"\bNu Holdings\b", "Nubank"),
     (r"\bJavier Milei\b", "Javier Miléi"), (r"\bMilei\b", "Miléi"),
     (r"\bDonald Trump\b", "Dónald Tramp"), (r"\bTrump\b", "Tramp"),
@@ -139,6 +144,10 @@ def preparar_para_voz(texto: str, nombres_de_tickers: bool = True) -> str:
         t = re.sub(r"\b[A-Z][A-Z0-9]{1,5}\b", _ticker_por_nombre, t)
     for patron, dicho in _NOMBRES_PROPIOS + _PRONUNCIACION:
         t = re.sub(patron, dicho, t)
+    # signos delante de un número: «(+2,4%)» → «más dos coma cuatro»; «(-1,5%)» o «−1,5%» → «menos…» (18/12: la voz no
+    # los decía). Solo al empezar o después de espacio/paréntesis: «10-20» o «2026-12-18» no se tocan.
+    t = re.sub(r"(?:(?<=^)|(?<=[\s(\[]))\+(?=\d)", "más ", t)
+    t = re.sub(r"(?:(?<=^)|(?<=[\s(\[]))[-−–](?=\d)", "menos ", t)
     t = re.sub(r"(?<=\d)\s*%", " por ciento", t)
     t = re.sub(r"(?<=\d)\s*x\b", " veces", t)
     t = re.sub(r"(?<=\d)\s*M\b", " millones", t)

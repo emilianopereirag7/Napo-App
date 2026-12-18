@@ -165,7 +165,7 @@ def bloque_buscador(precios, reportes, dolares):
             st.markdown(f'<div class="napo-bus-t">Resultados para «{html.escape(nombre)}»</div>', unsafe_allow_html=True)
         with col_x:
             with st.container(key="bus_cerrar"):
-                st.button("✕ Cerrar", key="bus_cerrar_btn", on_click=_cb_cerrar_busqueda, use_container_width=True)
+                st.button("✕ Cerrar", key="bus_cerrar_btn", on_click=_cb_cerrar_busqueda, width="stretch")
 
         hubo = False
         if tipo == "activo":
@@ -180,10 +180,10 @@ def bloque_buscador(precios, reportes, dolares):
                          {"exp_tipo": "Todos", "exp_ticker_Todos": valor, "busqueda_global": None}, ancho=True)
             with c2:
                 if valor in st.session_state.get("activos_seguidos", []):
-                    st.button(f"✓ Ya seguís {valor}", key="bus_seguido", disabled=True, use_container_width=True)
+                    st.button(f"✓ Ya seguís {valor}", key="bus_seguido", disabled=True, width="stretch")
                 else:
                     st.button(f"⭐ Seguir {valor}", key="bus_seguir", on_click=_cb_seguir, args=(valor,), type="primary",
-                              use_container_width=True)
+                              width="stretch")
             noticias = buscador.noticias_que_coinciden(eventos, ticker=valor)
             reps = buscador.reportes_que_coinciden(reportes, ticker=valor)
         else:
@@ -214,7 +214,7 @@ def bloque_buscador(precios, reportes, dolares):
             st.markdown('<div class="napo-etiqueta">Reportes en audio</div>', unsafe_allow_html=True)
             for rep in reps:
                 st.button(f"🎧 {rep['ticker']} · {str(rep.get('titular', ''))[:90]}", key=f"bus_rep_{rep['id']}",
-                          on_click=_cb_abrir_reporte, args=(rep["id"],), use_container_width=True)
+                          on_click=_cb_abrir_reporte, args=(rep["id"],), width="stretch")
         if not hubo:
             st.caption("No encontramos nada con esa búsqueda. Probá con el nombre de una empresa (por ejemplo, Galicia), "
                        "un ticker (YPF) o un tema (dólar, petróleo, bancos).")
@@ -353,25 +353,25 @@ def tab_explorador(precios, reportes, dolares=None):
             en_seg = ticker_sel in st.session_state.get("listas", {}).get(EN_SEGUIMIENTO, [])
             if ticker_sel in st.session_state.get("activos_seguidos", []):
                 donde = "👀 En seguimiento" if en_seg else "💼 Mis activos"
-                with st.popover(f"✓ {donde}", use_container_width=True):
+                with st.popover(f"✓ {donde}", width="stretch"):
                     st.caption(f"{ticker_sel} está en «{donde[2:]}».")
                     otro, destino = (("💼 Pasar a Mis activos", MIS_ACTIVOS) if en_seg
                                      else ("👀 Pasar a En seguimiento", EN_SEGUIMIENTO))
-                    st.button(otro, key="exp_mover", on_click=_cb_seguir, args=(ticker_sel, destino), use_container_width=True)
+                    st.button(otro, key="exp_mover", on_click=_cb_seguir, args=(ticker_sel, destino), width="stretch")
                     st.button("Dejar de seguir", key="exp_dejar", on_click=_cb_dejar_de_seguir, args=(ticker_sel,),
-                              use_container_width=True)
+                              width="stretch")
             else:
-                with st.popover(f"⭐ Seguir {ticker_sel}", use_container_width=True, type="primary"):
+                with st.popover(f"⭐ Seguir {ticker_sel}", width="stretch", type="primary"):
                     st.caption("¿Dónde lo guardás?")
                     st.button("💼 Mis activos", key="exp_seguir", on_click=_cb_seguir, args=(ticker_sel, MIS_ACTIVOS),
-                              type="primary", use_container_width=True, help="Los que tenés")
+                              type="primary", width="stretch", help="Los que tenés")
                     st.button("👀 En seguimiento", key="exp_seguir_seg", on_click=_cb_seguir, args=(ticker_sel, EN_SEGUIMIENTO),
-                              use_container_width=True, help="Los que mirás sin tenerlos")
+                              width="stretch", help="Los que mirás sin tenerlos")
         with col_noticias:
             boton_ir(f"🗞️ Noticias de {ticker_sel}", "Actualidad", "exp_ir_noticias",
                      {"actualidad_activo_publicado": ticker_sel}, ancho=True)
         with col_compartir:  # la ficha, lista para mandar (lleva el precio del momento y el link a la ficha)
-            with st.popover("↗ Compartir esta ficha", use_container_width=True):
+            with st.popover("↗ Compartir esta ficha", width="stretch"):
                 nombre_ficha = info["nombre"] if info["nombre"].upper() == ticker_sel else f"{info['nombre']} ({ticker_sel})"
                 texto = f"{nombre_ficha} en Lepo"
                 if resumen is not None:
@@ -395,10 +395,13 @@ def tab_explorador(precios, reportes, dolares=None):
                             return (float(cierres.iloc[-1]) / float(previo.iloc[-1]) - 1) * 100 if len(previo) else None
                         variaciones = [("Hoy" if not _es_finde() else "Últ. rueda", float(resumen["var"]))]
                         variaciones += [(n, v) for n, v in (("Mes", _var_dias(30)), ("Año", _var_dias(365))) if v is not None]
-                        png = imagen_ficha(ticker_sel, info["nombre"], float(resumen["ultimo"]), variaciones,
-                                           list(cierres.iloc[-260:]), _dt.now(TZ_ARG), f"{info['tipo']} · {info['sector']}")
+                        from napo_componentes import al_tocar
+                        nombre_img, precio_img, serie_img = info["nombre"], float(resumen["ultimo"]), list(cierres.iloc[-260:])
+                        detalle_img, ticker_img = f"{info['tipo']} · {info['sector']}", ticker_sel
+                        png = al_tocar(lambda: imagen_ficha(ticker_img, nombre_img, precio_img, variaciones, serie_img,
+                                                            _dt.now(TZ_ARG), detalle_img))
                         st.download_button("📸 Imagen para historias", png, file_name=f"lepo-{ticker_sel}.png", mime="image/png",
-                                           key="img_ficha", on_click=_cb_imagen, args=("ficha",), use_container_width=True)
+                                           key="img_ficha", on_click=_cb_imagen, args=("ficha",), width="stretch")
                     except Exception:
                         pass
     noticias = noticias_del_activo(ticker_sel)
@@ -573,7 +576,10 @@ def _bloque_comparar(ticker: str, info: dict, df_activo: pd.DataFrame):
     if rend.empty or rend.shape[1] < 2:
         st.caption("No hay datos suficientes para comparar en este período. Probá con otro período o con otra referencia.")
         return
-    st.plotly_chart(grafico_comparacion(rend), use_container_width=True, theme=None,  # colores propios (claro/oscuro)
+    from napo_componentes import descripcion_grafico
+    descripcion_grafico(f"rendimiento acumulado de {', '.join(map(str, rend.columns))} en el período elegido. "
+                        "Los números están en la tabla de abajo.")
+    st.plotly_chart(grafico_comparacion(rend), width="stretch", theme=None,  # colores propios (claro/oscuro)
                     config={"displayModeBar": False, "scrollZoom": False})
     st.markdown(_tabla_comparacion_html(metricas_comparacion(rend), periodo), unsafe_allow_html=True)
     if otro != "Ninguno" and otro in rend.columns:
@@ -793,7 +799,10 @@ def _bloque_historial_dolar():
         dias = PERIODOS_DOLAR.get(periodo, 92)
         import pandas as pd
         tramo = df[df.index >= df.index.max() - pd.Timedelta(days=dias)]
-        st.plotly_chart(grafico_dolares(tramo), use_container_width=True, theme=None, config={"displayModeBar": False})
+        from napo_componentes import descripcion_grafico
+        descripcion_grafico(f"precio de venta del dólar oficial, MEP, contado con liquidación y blue en el período elegido ({periodo}). "
+                            "La variación de cada uno está en las tarjetas de abajo.")
+        st.plotly_chart(grafico_dolares(tramo), width="stretch", theme=None, config={"displayModeBar": False})
         filas = variacion_dolares(df, dias)
         if filas:
             celdas = "".join(
@@ -898,7 +907,7 @@ def tab_ranking(precios):
             tabla = df_rend[df_rend.apply(lambda r: q in normalizar(f"{r['Ticker']} {r.get('Activo', '')} "
                                                                        f"{ACTIVOS.get(r['Ticker'], {}).get('sector', '')}"), axis=1)]
         if tabla.empty:
-            st.caption("No hay activos que coincidan con esa búsqueda.")
+            st.caption("No hay activos que coincidan con esa búsqueda. Probá con el ticker (YPF), el nombre (Galicia) o un sector (Energía).")
         else:
             st.caption(f"{len(tabla)} {'activo' if len(tabla) == 1 else 'activos'} · tocá uno para ver su ficha.")
             st.markdown(tabla_mercado_html(tabla), unsafe_allow_html=True)
@@ -976,7 +985,10 @@ def _bloque_riesgo_pais():
                     f'<span>{tramo.idxmin():%d/%m/%Y}</span></div>'
                     f'<div class="napo-conv-c" role="listitem"><small>Máximo del período</small><b>{fmt_numero(float(tramo.max()), 0)} pb</b>'
                     f'<span>{tramo.idxmax():%d/%m/%Y}</span></div></div>', unsafe_allow_html=True)
-        st.plotly_chart(grafico_riesgo_pais(tramo), use_container_width=True, theme=None, config={"displayModeBar": False})
+        from napo_componentes import descripcion_grafico
+        descripcion_grafico(f"riesgo país en el período elegido ({periodo}). El valor de hoy, el del comienzo, el mínimo "
+                            "y el máximo están en las tarjetas de arriba.")
+        st.plotly_chart(grafico_riesgo_pais(tramo), width="stretch", theme=None, config={"displayModeBar": False})
         st.caption("Puntos básicos: 100 puntos = 1% de tasa extra que el mercado le pide a la Argentina frente a los bonos de EE.UU. "
                    "Cuando baja, el mercado ve menos riesgo. Fuente: ArgentinaDatos.")
 
@@ -1154,11 +1166,11 @@ def _accesos_rapidos(prefijo: str, con_destino: bool = False):
                 ya = ticker in seguidos
                 if ya:  # tocarlo de nuevo lo saca de la lista
                     st.button(f"✓ {ticker}", key=f"{prefijo}_popya_{ticker}", on_click=_cb_dejar_de_seguir, args=(ticker,),
-                              help=f"Ya seguís {ACTIVOS[ticker]['nombre']}. Tocá para sacarlo de tu lista.", use_container_width=True)
+                              help=f"Ya seguís {ACTIVOS[ticker]['nombre']}. Tocá para sacarlo de tu lista.", width="stretch")
                 else:
                     st.button(f"+ {ticker}", key=f"{prefijo}_pop_{ticker}", on_click=_cb_seguir,
                               args=(ticker, _destino_elegido() if con_destino else None), help=ACTIVOS[ticker]["nombre"],
-                              use_container_width=True)
+                              width="stretch")
     if prefijo == "seg" and seguidos:  # todo lo que seguís, con una ✕ para sacarlo
         st.markdown('<div class="napo-etiqueta">Tu lista · tocá ✕ para sacar un activo</div>', unsafe_allow_html=True)
         with st.container(key="seg_quitar"):
@@ -1167,7 +1179,7 @@ def _accesos_rapidos(prefijo: str, con_destino: bool = False):
             for i, ticker in enumerate(orden):
                 with cols[i % len(cols)]:
                     st.button(f"{ticker}  ✕", key=f"seg_quitar_{ticker}", on_click=_cb_dejar_de_seguir, args=(ticker,),
-                              help=f"Dejar de seguir {ACTIVOS[ticker]['nombre']}", use_container_width=True)
+                              help=f"Dejar de seguir {ACTIVOS[ticker]['nombre']}", width="stretch")
 
 
 def _tabla_seguimiento(filas):
@@ -1272,7 +1284,8 @@ def _bloque_lista_en_numeros(tickers: list[str]):
             series = {t: s_ for t, s_ in series.items() if len(s_) >= 2}
     base = rendimiento_lista(series)
     if base.empty:
-        st.caption("No hay precios suficientes para este período.")
+        st.caption("No hay precios suficientes para este período. Probá con otro período"
+                   + (" o pasá a «En pesos»." if moneda == "En dólares CCL" else "."))
         return
     activos = (base.drop(columns="Tu lista").iloc[-1] - 100).sort_values(ascending=False)
     textos_periodo = {"1M": "en el último mes", "3M": "en los últimos 3 meses", "YTD": "en lo que va del año",
@@ -1300,7 +1313,10 @@ def _bloque_lista_en_numeros(tickers: list[str]):
             '</div>', unsafe_allow_html=True)
     with col_graf:
         serie = base[list(activos.index)] - 100  # una línea por activo, de la que mejor le fue a la que peor
-        st.plotly_chart(grafico_comparacion(serie), use_container_width=True, theme=None,
+        from napo_componentes import descripcion_grafico
+        descripcion_grafico("una línea por cada activo de tu lista con cuánto subió o bajó en el período. "
+                            "Los porcentajes están en la lista de al lado.")
+        st.plotly_chart(grafico_comparacion(serie), width="stretch", theme=None,
                         config={"displayModeBar": False, "scrollZoom": False}, key="graf_lista")
     st.caption(("Rendimiento de cada activo medido en dólares CCL (precio en pesos dividido por el dólar CCL de cada día)"
                 if moneda == "En dólares CCL" else "Rendimiento de cada activo en pesos")
@@ -1310,8 +1326,10 @@ def _bloque_lista_en_numeros(tickers: list[str]):
 
         from napo_imagen import _cb_imagen, imagen_lista
         nombres_periodo = {"1M": "Último mes", "3M": "Últimos 3 meses", "YTD": "En lo que va del año", "12M": "Últimos 12 meses"}
-        png = imagen_lista("Así le fue a mi lista", [(t, float(v)) for t, v in activos.items()], _dt.now(TZ_ARG),
-                           f"{nombres_periodo.get(periodo, '')} · {'en dólares CCL' if moneda == 'En dólares CCL' else 'en pesos'}")
+        from napo_componentes import al_tocar
+        filas_img = [(t, float(v)) for t, v in activos.items()]
+        aclaracion_img = f"{nombres_periodo.get(periodo, '')} · {'en dólares CCL' if moneda == 'En dólares CCL' else 'en pesos'}"
+        png = al_tocar(lambda: imagen_lista("Así le fue a mi lista", filas_img, _dt.now(TZ_ARG), aclaracion_img))
         st.download_button("📸 Compartí cómo le fue a tu lista", png, file_name="lepo-mi-lista.png", mime="image/png",
                            key="img_lista", on_click=_cb_imagen, args=("lista",),
                            help="Imagen para historias con el rendimiento de cada activo. No muestra montos ni cantidades.")
@@ -1397,12 +1415,12 @@ def _bloque_listas(todos: list[str]) -> list[str]:
         with col_ver:
             activa = selector_pildoras("Tus listas", list(vistas), "lista_activa", MIS_ACTIVOS, format_func=etiqueta) or MIS_ACTIVOS
         with col_nueva:
-            with st.popover("➕ Nueva lista", use_container_width=True):
+            with st.popover("➕ Nueva lista", width="stretch"):
                 st.text_input("Nombre de la lista", key="nl_nombre", max_chars=30, placeholder="Energía, Largo plazo…")
                 st.multiselect("Activos", list(ACTIVOS), key="nl_activos", default=None,
                                format_func=lambda t: t if ACTIVOS[t]["nombre"] == t else f"{t} · {ACTIVOS[t]['nombre']}",
                                placeholder="Elegí uno o más")
-                st.button("Crear lista", key="nl_crear", on_click=_cb_crear_lista, type="primary", use_container_width=True)
+                st.button("Crear lista", key="nl_crear", on_click=_cb_crear_lista, type="primary", width="stretch")
     if activa != MIS_ACTIVOS:
         with st.expander(f"✏️ Editar «{activa}»", expanded=False):
             st.multiselect("Activos de la lista", list(ACTIVOS), default=vistas[activa], key=f"el_{activa}",
@@ -1410,11 +1428,11 @@ def _bloque_listas(todos: list[str]) -> list[str]:
             c1, c2 = st.columns(2)
             with c1:
                 st.button("Guardar cambios", key=f"el_guardar_{activa}", on_click=_cb_guardar_lista, args=(activa,),
-                          use_container_width=True)
+                          width="stretch")
             with c2:
                 if activa != EN_SEGUIMIENTO:
                     st.button("🗑 Borrar lista", key=f"el_borrar_{activa}", on_click=_cb_borrar_lista, args=(activa,),
-                              use_container_width=True)
+                              width="stretch")
     if not vistas[activa]:
         if activa == EN_SEGUIMIENTO:
             estado_vacio("Todavía no tenés activos en seguimiento",
@@ -1501,7 +1519,7 @@ def tab_seguimiento(precios, reportes, dolares=None):
                 st.markdown(titulo_app("Reportes de tus activos, para escuchar"), unsafe_allow_html=True)
                 render_reportes(propios[:5], "seg")
             else:
-                st.caption("Todavía no hay reportes publicados para los activos que seguís.")
+                st.caption("Todavía no hay reportes publicados para los activos que seguís. Mientras tanto, en «🎧 Reportes» están todos los del día.")
         st.caption(DISCLAIMER_CARTERA)
 
 
@@ -1763,7 +1781,7 @@ def _tarjeta_resumen(resumen: dict, key: str, titulo: str, boton: str, titulo_au
                 st.caption("No pudimos generar la voz ahora. El resumen está escrito arriba; probá el audio en unos minutos.")
         else:
             st.button(boton, key=f"{key}_escuchar", on_click=_cb_pedir_audio, args=(pedido, subtitulo_audio.lower()),
-                      type="primary", use_container_width=True)
+                      type="primary", width="stretch")
         if key in ("resumen_dia", "resumen_hist"):  # el resumen, listo para mandar a un grupo o subir a historias
             from datetime import datetime as _dt
 
@@ -1819,7 +1837,9 @@ def _bloque_resumen_dia(precios, dolares, riesgo_pais):
 
     import napo_resumenes
     resumen = armar_resumen(precios, dolares, riesgo_pais, _eventos_publicados())
-    titulo = "🎧 El mercado hoy, en un minuto"
+    from napo_resumen import mercado_cerrado_hoy
+    # 18/12: sábado, domingo o feriado los datos son de la última rueda: el título no dice «hoy»
+    titulo = "🎧 Así cerró el mercado, en un minuto" if mercado_cerrado_hoy() else "🎧 El mercado hoy, en un minuto"
     _tarjeta_resumen(resumen, "resumen_dia", titulo, "Escuchar el resumen · 1 minuto",
                      "Escuchá el resumen del día", "Resumen del día")
     ahora = _dt.now(TZ_ARG)
@@ -1906,7 +1926,7 @@ def _conversor_dolares(dolares):
                                     format="%.0f", key=f"conv_monto_{int(a_dolares)}")
         filas = convertir(float(monto or 0), a_dolares, dolares)
         if not filas:
-            st.caption("No tenemos cotizaciones en este momento.")
+            st.caption("No tenemos cotizaciones en este momento. Probá de nuevo en unos minutos: las fuentes se actualizan solas.")
             return
         celdas = "".join(
             f'<div class="napo-conv-c" role="listitem"><small>Dólar {html.escape(n)}</small>'
@@ -2104,12 +2124,16 @@ def _claves_del_dia(precios, dolares, riesgo_pais):
                 partes.append(f"{nombre} {'subió' if v >= 0 else 'bajó'} {fmt_var(abs(v)).lstrip('+')}")
         if partes:
             bolsa = "En la semana, " + (partes[0] if len(partes) == 1 else ", ".join(partes[:-1]) + " y " + partes[-1]) + "."
+    from napo_resumen import mercado_cerrado_hoy
+    feriado = not _es_finde() and mercado_cerrado_hoy()  # 18/12: feriado de semana, datos de la última rueda
     if bolsa:
-        bolsa = re.sub(r"^En la última rueda(?: \([^)]*\))?, ", "", bolsa)
+        if not feriado:  # el feriado se deja «En la última rueda (fecha)»: no son datos de hoy
+            bolsa = re.sub(r"^En la última rueda(?: \([^)]*\))?, ", "", bolsa)
         claves.append(("📈", "La bolsa", html.escape(bolsa[:1].upper() + bolsa[1:])))
     if len(claves) < 2:
         return
-    titulo = "⚡ Lo que tenés que saber de la semana" if _es_finde() else "⚡ Lo que tenés que saber hoy"
+    titulo = ("⚡ Lo que tenés que saber de la semana" if _es_finde()
+              else "⚡ Lo que tenés que saber · hoy es feriado" if feriado else "⚡ Lo que tenés que saber hoy")
     items = "".join(f'<div class="napo-clave"><span class="napo-clave-ic">{ic}</span><div><small>{html.escape(et)}</small>'
                     f'<p>{tx}</p></div></div>' for ic, et, tx in claves)
     st.markdown(f'<div class="napo-claves" role="region" aria-label="{titulo[2:]}"><div class="napo-claves-t">{titulo}</div>'
@@ -2218,7 +2242,7 @@ def aviso_cookies():
         c1.markdown('<div class="napo-cookies">🍪 Lepo usa cookies propias y anónimas para recordar tus preferencias y medir '
                     'el uso. No pedimos datos personales. <a href="?s=privacidad&ref=lepo" target="_self">Más info</a></div>',
                     unsafe_allow_html=True)
-        c2.button("Entendido", key="cookies_ok", on_click=_cb_cookies_ok, use_container_width=True)
+        c2.button("Entendido", key="cookies_ok", on_click=_cb_cookies_ok, width="stretch")
 
 
 def instalar_app_html() -> str:
@@ -2246,8 +2270,9 @@ def boton_descargar_app_html(texto: str = "Tené Lepo en tu celular, con un toqu
 def tip_app_html() -> str:
     """Cómo tener Lepo como una app en el celular (sin tienda ni descargas)."""
     return ('<div class="napo-tip-app"><div class="tt">📲 Tené Lepo a un toque, como una app</div>'
-            '<div class="tx"><b>Android (Chrome):</b> menú ⋮ → «Agregar a la pantalla principal».<br>'
-            '<b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio».<br>'
+            f'<div class="tx">Abrí <a href="{URL_APP}" target="_top" rel="noopener">lepofinanzas.com.ar/app</a> y después:<br>'
+            '<b>Android (Chrome):</b> «Instalar» o menú ⋮ → «Agregar a la pantalla principal».<br>'
+            '<b>iPhone (Safari):</b> botón Compartir → «Agregar a inicio» (así queda el ícono de Lepo).<br>'
             'Así abrís el resumen del día sin buscar el link. No se descarga nada. '
             '<a href="?s=app&ref=lepo" target="_self">Ver cómo, paso a paso →</a></div></div>')
 
@@ -2268,12 +2293,27 @@ def _boton_escuchar_portada(precios, dolares, riesgo_pais):
             with st.spinner("Preparando la voz…"):
                 audio = audio_resumen(resumen["voz"])
             if audio:
-                reproductor_audio(audio, "HOY", "El mercado hoy, en un minuto", subtitulo="Resumen del día", autoplay=True)
+                from napo_resumen import mercado_cerrado_hoy
+                cerrado = mercado_cerrado_hoy()  # 18/12: sin rueda hoy, no decir «hoy»
+                reproductor_audio(audio, "CIERRE" if cerrado else "HOY",
+                                  "Así cerró el mercado, en un minuto" if cerrado else "El mercado hoy, en un minuto",
+                                  subtitulo="Última rueda" if cerrado else "Resumen del día", autoplay=True)
+                # 17/12, retención: después del resumen, a dónde seguir (sin recargar la página)
+                st.markdown('<div class="napo-etiqueta">¿Y ahora?</div>', unsafe_allow_html=True)
+                with st.container(key="hero_sigue"):
+                    c1, c2, c3 = st.columns(3)
+                    with c1:
+                        boton_ir("📰 Las noticias de hoy", "Actualidad", "sigue_noticias", ancho=True)
+                    with c2:
+                        boton_ir("⭐ Seguí tus empresas", "Mis activos", "sigue_mis", ancho=True)
+                    with c3:
+                        boton_ir("💵 Dólar y acciones", "Mercado", "sigue_mercado", ancho=True)
             else:
-                st.caption("No pudimos generar la voz ahora. El resumen está escrito más abajo.")
+                st.caption("No pudimos generar la voz ahora. El resumen está escrito más abajo; probá el audio en unos minutos.")
         else:
-            st.button("Escuchá el mercado de hoy · 1 minuto", key="portada_escuchar", type="primary",
-                      on_click=_cb_pedir_audio, args=(pedido, "resumen del día (portada)"), use_container_width=True)
+            from napo_resumen import texto_boton_escuchar
+            st.button(texto_boton_escuchar(), key="portada_escuchar", type="primary",
+                      on_click=_cb_pedir_audio, args=(pedido, "resumen del día (portada)"), width="stretch")
 
 
 def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
@@ -2342,7 +2382,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         with col_dest:
             if not mercado.empty:
                 _bloque_destacados(mercado, precios, semanal=es_finde)
-            with st.popover("➕ Seguir un activo", use_container_width=True):
+            with st.popover("➕ Seguir un activo", width="stretch"):
                 _form_agregar("inicio")
 
     def conversor():
@@ -2382,7 +2422,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         with st.container(key="tip_app"):
             c1, c2 = st.columns([5, 1], vertical_alignment="center")
             c1.markdown(boton_descargar_app_html(), unsafe_allow_html=True)
-            c2.button("Ya la tengo", key="tip_app_listo", on_click=_cb_tip_app_listo, use_container_width=True)
+            c2.button("Ya la tengo", key="tip_app_listo", on_click=_cb_tip_app_listo, width="stretch")
 
     tip_app()
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
@@ -2502,7 +2542,7 @@ def compartir_racha_html(j: dict) -> str:
              f"({j.get('bien', 0)} aciertos). ¿Te animás? 🧠 {enlace}") if racha > 1 else \
             f"Respondí la pregunta del día de Lepo 🧠 Son preguntas cortas de finanzas, una por día. ¿Te animás? {enlace}"
     return (f'<a class="napo-wa-resumen napo-reto" href="https://wa.me/?text={html.escape(quote(texto), quote=True)}" '
-            f'target="_blank" rel="noopener noreferrer"><span>{ICONO_WHATSAPP}</span>Desafiá a alguien por WhatsApp</a>')
+            f'target="_blank" rel="noopener noreferrer"><span>{ICONO_WHATSAPP}</span>Desafiá a alguien por WhatsApp<span class="napo-sr"> (se abre en otra pestaña)</span></a>')
 
 
 def _marcador_html(j: dict) -> str:
@@ -2534,7 +2574,7 @@ def _pregunta_del_dia():
             cols = st.columns(len(opciones))
             for i, (col, op) in enumerate(zip(cols, opciones)):
                 with col:
-                    st.button(op, key=f"preg_{n}_{i}", on_click=_cb_responder, args=(n, i, i == correcta), use_container_width=True)
+                    st.button(op, key=f"preg_{n}_{i}", on_click=_cb_responder, args=(n, i, i == correcta), width="stretch")
             st.caption("Respondé todos los días para sumar racha 🔥. Tu progreso queda guardado solo en este navegador.")
             return
         st.markdown(_resultado_html(opciones, correcta, elegida, explicacion), unsafe_allow_html=True)
@@ -2542,7 +2582,7 @@ def _pregunta_del_dia():
         # práctica: otras preguntas, sin límite y sin tocar la racha
         p = ss.get("_practica")
         if p is None:
-            st.button("🎯 Practicá con otra pregunta", key="preg_practica", on_click=_cb_practica, use_container_width=True)
+            st.button("🎯 Practicá con otra pregunta", key="preg_practica", on_click=_cb_practica, width="stretch")
             st.caption("Mañana hay una pregunta nueva para tu racha.")
             return
         pq, pops, pok, pexp = PREGUNTAS_DEL_DIA[p]
@@ -2552,10 +2592,10 @@ def _pregunta_del_dia():
             cols = st.columns(len(pops))
             for i, (col, op) in enumerate(zip(cols, pops)):
                 with col:
-                    st.button(op, key=f"prac_{p}_{i}", on_click=_cb_practica_responder, args=(i, i == pok), use_container_width=True)
+                    st.button(op, key=f"prac_{p}_{i}", on_click=_cb_practica_responder, args=(i, i == pok), width="stretch")
         else:
             st.markdown(_resultado_html(pops, pok, pel, pexp), unsafe_allow_html=True)
-            st.button("🎯 Otra más", key="preg_practica_otra", on_click=_cb_practica, use_container_width=True)
+            st.button("🎯 Otra más", key="preg_practica_otra", on_click=_cb_practica, width="stretch")
             st.caption(f"Práctica de hoy: {ss.get('_practica_bien', 0)} de {ss.get('_practica_total', 0)} bien. "
                        "La práctica no suma a la racha.")
 
@@ -2631,12 +2671,12 @@ def _ayuda_prensa():
     c1, c2 = st.columns(2)
     with c1:
         st.download_button("⬇️ Descargar el logo (PNG)", data=_logo_prensa(), file_name="lepo_logo.png", mime="image/png",
-                           key="prensa_logo", use_container_width=True,
+                           key="prensa_logo", width="stretch",
                            on_click=registrar, args=("prensa_logo",))
     with c2:
         texto = f"{PRENSA_RESUMEN}\n\n{PRENSA_ORIGEN}\n\n{PRENSA_AUTOR}\n\nlepofinanzas.com.ar"
         st.download_button("📄 Descargar el texto", data=texto.encode("utf-8"), file_name="lepo_prensa.txt",
-                           mime="text/plain", key="prensa_txt", use_container_width=True)
+                           mime="text/plain", key="prensa_txt", width="stretch")
     contacto = secreto("PRENSA_CONTACTO", CONTACTO_PRENSA).strip()
     if contacto:
         href = contacto if contacto.startswith(("https://", "mailto:")) else (f"mailto:{contacto}" if "@" in contacto else "")
@@ -2687,6 +2727,7 @@ def tab_ayuda(url_feedback: str = ""):
     """Metodología, preguntas frecuentes, quiénes somos y aviso legal."""
     _titulo_pagina("Ayuda", "Cómo trabajamos, qué es Lepo y qué tener en cuenta antes de usar la información.")
     solapa = selector_pildoras("Ver", SOLAPAS_AYUDA, "ayuda_solapa", st.session_state.pop("_ayuda_inicial", SOLAPAS_AYUDA[0]))
+    st.session_state["_titulo_sub"] = str(solapa or "").replace("📲", "").strip()  # pestaña: «Glosario · Ayuda · Lepo»
     if solapa == "Cómo trabajamos":
         st.markdown(_html_metodologia(), unsafe_allow_html=True)
     elif solapa == "Glosario":

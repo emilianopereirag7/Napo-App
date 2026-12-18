@@ -40,6 +40,33 @@ def _nombre(ticker: str) -> str:
     return nombre_hablado(ACTIVOS.get(ticker, {}).get("nombre", ticker))
 
 
+def mercado_cerrado_hoy(ahora: datetime | None = None) -> bool:
+    """Sábado, domingo o feriado nacional (hora Argentina)."""
+    ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
+    if ahora.weekday() >= 5:
+        return True
+    try:
+        from napo_calendario import es_feriado_nacional
+        return es_feriado_nacional(ahora.date())
+    except Exception:
+        return False
+
+
+def texto_boton_escuchar(ahora: datetime | None = None) -> str:
+    """Botón de la portada y de la bienvenida: los días sin rueda no promete «el mercado de hoy» (18/12)."""
+    return ("Escuchá cómo cerró el mercado · 1 minuto" if mercado_cerrado_hoy(ahora)
+            else "Escuchá el mercado de hoy · 1 minuto")
+
+
+def _saludo_resumen(ahora: datetime | None = None) -> str:
+    """18/12: un sábado, domingo o feriado el audio decía «el mercado de hoy» con datos del último día hábil."""
+    ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
+    if not mercado_cerrado_hoy(ahora):
+        return "Hola. Este es el mercado de hoy, en un minuto. "
+    motivo = "fin de semana" if ahora.weekday() >= 5 else "feriado"
+    return f"Hola. Es {motivo} y los mercados están cerrados. Así quedó todo en la última rueda, en un minuto. "
+
+
 def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> dict:
     """Devuelve {"frases": [(titulo, texto)], "voz": str}. Lista vacía si no hay ningún dato.
 
@@ -116,7 +143,7 @@ def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> 
     texto_voz = ""
     if frases:
         texto_voz = preparar_para_voz(
-            "Hola. Este es el mercado de hoy, en un minuto. " + " ".join(voz)
+            _saludo_resumen() + " ".join(voz)
             + " Esto fue Lepo."  # la aclaración de demora y de que no es recomendación queda escrita en la tarjeta
         )
     return {"frases": frases, "voz": texto_voz}
@@ -170,19 +197,28 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
     frases = [("Balance", f"{cuando}, de {tus}, {balance(total)}.")]
     for ticker, nombre, var, ultimo, _ in filas[:8]:
         frases.append((ticker, f"{nombre_hablado(nombre)} {_mueve(var)} · $\u00a0{fmt_numero(ultimo, 2)}"))
-    voz = [f"{'En la semana, de' if semanal else 'De'} tus {total} activos, {balance(total)}."] if total > 1 else []
-    for ticker, nombre, var, _, _ in filas[:maximo_voz]:
-        voz.append(f"{nombre_hablado(nombre)} {_mueve(var)}{' en la semana' if semanal else ''}.")
+    if total > 1 and suben == total:
+        voz = [f"{'En la semana subieron' if semanal else 'Subieron'} los {total}."]
+    elif total > 1 and bajan == total:
+        voz = [f"{'En la semana bajaron' if semanal else 'Bajaron'} los {total}."]
+    else:
+        voz = [f"{'En la semana, de' if semanal else 'De'} tus {total} activos, {balance(total)}."] if total > 1 else []
+    for ticker, nombre, var, _, _ in filas[:maximo_voz]:  # «en la semana» ya se dijo arriba: no se repite en cada uno
+        voz.append(f"{nombre_hablado(nombre)} {_mueve(var)}.")
     if total > maximo_voz:
         voz.append(f"Y tenés {total - maximo_voz} más en la lista.")
 
     # contexto: cómo les fue a los índices (así hay reporte aunque no haya noticias de tus activos)
     contexto_pantalla, contexto_voz = [], []
     for nombre, simbolo in (("Merval", "^MERV"), ("S&P 500", "^GSPC"), ("Nasdaq", "^IXIC")):
-        r = resumen_serie(serie_activo(precios, simbolo))
+        serie_ix = serie_activo(precios, simbolo)
+        r = resumen_serie(serie_ix)
         if r:
-            contexto_pantalla.append(f"{nombre} {_mueve(r['var'])}")
-            contexto_voz.append(f"el {nombre} {_mueve(r['var'])}")
+            # 18/12: el fin de semana el contexto también es de la semana (antes decía la variación del viernes)
+            var_ix = (_var_semana(serie_ix) if semanal else None)
+            var_ix = r["var"] if var_ix is None else var_ix
+            contexto_pantalla.append(f"{nombre} {_mueve(var_ix)}")
+            contexto_voz.append(f"el {nombre} {_mueve(var_ix)}")
     mep = (dolares or {}).get("bolsa") or {}
     if mep.get("venta") is not None:
         contexto_pantalla.append(f"dólar MEP $\u00a0{fmt_numero(mep['venta'], 0)}")
@@ -191,8 +227,8 @@ def armar_resumen_activos(tickers: list[str], precios, eventos: list[dict] | Non
         contexto_pantalla.append(f"riesgo país {int(round(riesgo_pais['valor']))} pb")
         contexto_voz.append(f"el riesgo país en {int(round(riesgo_pais['valor']))} puntos")
     if contexto_pantalla:
-        frases.append(("Contexto", "; ".join(contexto_pantalla) + "."))
-        voz.append("Para tener contexto: " + ", ".join(contexto_voz[:-1]) + (" y " if len(contexto_voz) > 1 else "")
+        frases.append(("Contexto" + (" de la semana" if semanal else ""), "; ".join(contexto_pantalla) + "."))
+        voz.append(("Para tener contexto, en la semana: " if semanal else "Para tener contexto: ") + ", ".join(contexto_voz[:-1]) + (" y " if len(contexto_voz) > 1 else "")
                    + contexto_voz[-1] + ".")
 
     # noticias publicadas de hoy que nombran a tus activos

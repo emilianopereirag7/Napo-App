@@ -2687,3 +2687,29 @@ html body .stApp .st-key-aviso_cookies [data-testid="stButton"] button { min-hei
 
 /* ===== Posteos de X en la página de la noticia (15/12) ===== */
 .napo-x-link { display: inline-block; margin: -4px 0 14px; font-size: 13.5px; font-weight: 700; color: var(--klein, #4058F2); }
+
+/* ===== Portada · «¿Y ahora?» después del resumen (17/12, retención) ===== */
+.st-key-hero_sigue button { border-radius: 999px !important; min-height: 44px; font-weight: 700; }
+@media (max-width: 640px) {
+    .st-key-hero_sigue [data-testid="stHorizontalBlock"] { flex-direction: column !important; gap: 6px !important; }
+}
+
+/* Objetivos táctiles (18/12, accesibilidad WCAG 2.5.8): los links del pie medían 14 px de alto, «Más info» del aviso
+   de cookies 16 px y los logos-link 23 px. Mínimo 24 × 24 px para tocarlos con el dedo sin errarle. */
+.napo-footer-links a { display: inline-block; padding: 6px 3px; min-height: 26px; }
+.napo-cookies a { display: inline-block; padding: 5px 2px; min-height: 26px; }
+a.napo-logo-link { min-width: 24px; min-height: 24px; align-items: center; justify-content: center; }
+
+/* Etiquetas de la cabecera de la ficha en modo oscuro (18/12, axe): #3B82F6 sobre #17203F daba 4,34:1 (pide 4,5:1 en
+   letra de 12 px). #60A5FA da 6,3:1. El modo claro vuelve a su azul en napo_estilos_claro.css. */
+.napo-fc-chips span { color: #60A5FA; }
+
+/* Filtros en pastillas que bajan de renglón (18/12, accesibilidad/celular): Streamlit los arma en una fila que se
+   desliza de costado y no avisa; en celular «🌎 Global» y «🇦🇷 Argentina» de Actualidad (y «👀 En seguimiento» en
+   Mis activos) quedaban fuera de la pantalla, peor con A+. Ahora bajan de renglón. El menú principal no se toca. */
+[data-testid="stButtonGroup"]:not(.st-key-navprincipal [data-testid="stButtonGroup"]) > div {
+    flex-wrap: wrap !important; overflow-x: visible !important; row-gap: 8px; }
+
+/* Descripción de gráficos para lectores de pantalla (18/12): el bloque de Streamlit que la contiene sale del flujo
+   (sigue leyéndose, pero no suma el espacio entre elementos). */
+[data-testid="stElementContainer"]:has(.napo-sr-graf) { position: absolute !important; width: 1px; height: 1px; overflow: hidden; margin: 0; }

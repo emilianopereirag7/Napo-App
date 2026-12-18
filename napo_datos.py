@@ -382,9 +382,11 @@ def estimar_con_nueva_york(local: pd.DataFrame, exterior: pd.DataFrame, ccl: pd.
     cotiz = ccl.dropna().sort_index()
     cotiz.index = pd.to_datetime(cotiz.index).normalize()
 
-    def ccl_en(dia):
-        previos = cotiz[cotiz.index <= pd.Timestamp(dia).normalize()]
-        return float(previos.iloc[-1]) if len(previos) else float(cotiz.iloc[0])
+    valores = cotiz.to_numpy(dtype=float)
+
+    def ccl_en(dia):  # el último CCL hasta ese día (si no hay, el primero); búsqueda binaria
+        pos = cotiz.index.searchsorted(pd.Timestamp(dia).normalize(), side="right") - 1
+        return float(valores[pos]) if pos >= 0 else float(valores[0])
     if local.empty:
         if not ratio_fijo:
             return local
@@ -577,9 +579,12 @@ def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFram
             cotiz = ccl.dropna().sort_index()
             cotiz.index = pd.to_datetime(cotiz.index).normalize()
 
+            valores = cotiz.to_numpy(dtype=float)
+
             def ccl_en(dia):
-                previos = cotiz[cotiz.index <= pd.Timestamp(dia).normalize()]
-                return float(previos.iloc[-1]) if len(previos) else float(cotiz.iloc[0])
+                # el último CCL hasta ese día (si no hay, el primero); búsqueda binaria: se llama miles de veces
+                pos = cotiz.index.searchsorted(pd.Timestamp(dia).normalize(), side="right") - 1
+                return float(valores[pos]) if pos >= 0 else float(valores[0])
             ratio = _ratio_cedear(simbolo, local, exterior, ccl_en, vivo)
             if ratio and ratio > 0:
                 filas = {dia: {k: float(fila[k]) * ccl_en(dia) / ratio for k in ("Open", "High", "Low", "Close")}
@@ -648,9 +653,31 @@ def mas_fresca(series: list) -> pd.DataFrame:
     return max(validas, key=lambda s_: s_.index.max())  # max devuelve la primera entre las empatadas
 
 
+# Memoria corta de serie_activo: en una misma carga de Inicio se pedía la misma serie unas 400 veces (resumen,
+# portada, «Lo que tenés que saber», movimientos) y cada CEDEAR repetía la estimación con Nueva York × CCL. Se
+# recuerda por descarga (la misma tabla de precios, comprobada con weakref para no confundir tablas) y por 60 s.
+_MEMO_SERIES: dict = {}
+
+
 def serie_activo(datos, simbolo) -> pd.DataFrame:
     """Extrae Open/High/Low/Close/Volume de un símbolo (vacío si no hay datos). Si tiene símbolos de respaldo
     (SIMBOLOS_ALTERNATIVOS) en la misma descarga, usa el que tenga el dato más nuevo."""
+    import weakref
+    clave = (id(datos), simbolo)
+    guardada = _MEMO_SERIES.get(clave)
+    if guardada and guardada[0]() is datos and time.time() - guardada[1] < 60:
+        return guardada[2].copy()
+    serie = _serie_activo(datos, simbolo)
+    try:
+        if len(_MEMO_SERIES) > 3000:
+            _MEMO_SERIES.clear()
+        _MEMO_SERIES[clave] = (weakref.ref(datos), time.time(), serie.copy())
+    except TypeError:  # algo que no admite weakref: no se recuerda
+        pass
+    return serie
+
+
+def _serie_activo(datos, simbolo) -> pd.DataFrame:
     principal = _serie_simple(datos, simbolo)
     if not isinstance(getattr(datos, "columns", None), pd.MultiIndex):
         return principal

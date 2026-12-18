@@ -42,6 +42,7 @@ COOKIE_LETRA = "napo_letra"
 _CSS_LETRA = """
 [data-testid="stMainBlockContainer"] { zoom: 1.2; }
 .st-key-navprincipal { zoom: 0.8334; }  /* el menú queda de su tamaño (si no, en celular la barra de abajo no entra) */
+[data-testid="stPlotlyChart"] { zoom: 0.8334; }  /* Plotly mide el ancho sin el zoom y se pasaba ~50 px del borde (18/12) */
 .st-key-tema_toggle .st-key-btn_letra button { background: #4058F2 !important; color: #FFFFFF !important; border-color: #4058F2 !important; }
 .st-key-tema_toggle .st-key-btn_letra button p { color: #FFFFFF !important; }
 """
@@ -69,7 +70,8 @@ def colores() -> dict:
 def aplicar():
     """Suma la capa clara (si corresponde). Va después de cargar_estilos()."""
     if tema() == "claro" and _CSS_CLARO.exists():
-        st.markdown(f"<style>\n{_CSS_CLARO.read_text(encoding='utf-8')}\n</style>", unsafe_allow_html=True)
+        from napo_estilos import css_de
+        st.markdown(f"<style>{css_de(_CSS_CLARO)}</style>", unsafe_allow_html=True)
     if letra_grande():
         st.markdown(f"<style>{_CSS_LETRA}</style>", unsafe_allow_html=True)
 

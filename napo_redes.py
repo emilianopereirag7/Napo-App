@@ -128,20 +128,20 @@ def seccion_redes():
                      key="redes_guion")
         c1, c2 = st.columns(2)
         with c1:
-            if st.button("🎙️ Preparar el audio del resumen (MP3)", key="redes_audio_btn", use_container_width=True):
+            if st.button("🎙️ Preparar el audio del resumen (MP3)", key="redes_audio_btn", width="stretch"):
                 with st.spinner("Preparando la voz…"):
                     st.session_state["_redes_audio"] = audio_resumen(resumen["voz"])
             audio = st.session_state.get("_redes_audio")
             if audio:
                 st.audio(audio, format="audio/mp3")
                 st.download_button("⬇️ Bajar el MP3", audio, file_name=f"lepo_resumen_{ahora:%Y%m%d}.mp3",
-                                   mime="audio/mpeg", key="redes_audio_dl", use_container_width=True)
+                                   mime="audio/mpeg", key="redes_audio_dl", width="stretch")
                 st.caption("Usalo de voz en CapCut, abajo de tu cara o de la pantalla de Lepo.")
         with c2:
             st.download_button("⬇️ Bajar la imagen vertical", imagen_resumen("El mercado hoy, en un minuto",
                                                                            resumen["frases"], ahora),
                                file_name=f"lepo_resumen_{ahora:%Y%m%d}.png", mime="image/png", key="redes_img_dl",
-                               use_container_width=True)
+                               width="stretch")
         r1, r2 = st.columns(2)
         with r1:
             st.text_area("Texto para Instagram / TikTok", texto_posteo(resumen["frases"], "instagram"), height=230,
@@ -176,13 +176,13 @@ def seccion_redes():
                "Programá el desafío a la mañana y la respuesta a la tarde (en carrusel de 2 o en historias).")
     semana = preguntas_de_la_semana()
     st.markdown("\n".join(f"- **{fecha:%d/%m}** · {preg[0]}" for fecha, preg in semana))
-    if st.button("🗂️ Preparar las 14 placas de la semana (ZIP)", key="redes_zip_btn", use_container_width=True):
+    if st.button("🗂️ Preparar las 14 placas de la semana (ZIP)", key="redes_zip_btn", width="stretch"):
         with st.spinner("Armando las placas…"):
             st.session_state["_redes_zip"] = zip_preguntas(semana)
     if st.session_state.get("_redes_zip"):
         st.download_button("⬇️ Bajar el ZIP con las placas y los textos", st.session_state["_redes_zip"],
                            file_name=f"lepo_preguntas_{semana[0][0]:%Y%m%d}.zip", mime="application/zip",
-                           key="redes_zip_dl", use_container_width=True)
+                           key="redes_zip_dl", width="stretch")
 
 
     st.divider()
@@ -249,7 +249,7 @@ def _seccion_carrusel():
     cierre = st.checkbox("Sumar la placa final con el link de Lepo", value=True, key="car_cierre")
     placas = placas_de_texto(texto)
     st.caption(f"Van a salir {len(placas) + 1 + int(cierre)} placas (máximo 8 del medio).")
-    if st.button("🎨 Armar las placas", key="car_btn", use_container_width=True, disabled=not portada.strip()):
+    if st.button("🎨 Armar las placas", key="car_btn", width="stretch", disabled=not portada.strip()):
         with st.spinner("Dibujando…"):
             st.session_state["_carrusel"] = armar_carrusel(portada, bajada, texto, cierre)
     hechas = st.session_state.get("_carrusel")
@@ -257,15 +257,15 @@ def _seccion_carrusel():
         cols = st.columns(4)
         for i, (nombre, png) in enumerate(hechas):
             with cols[i % 4]:
-                st.image(png, use_container_width=True)
+                st.image(png, width="stretch")
                 st.download_button("⬇️ Bajar", png, file_name=nombre, mime="image/png", key=f"car_dl_{i}",
-                                   use_container_width=True)
+                                   width="stretch")
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
             for nombre, png in hechas:
                 z.writestr(nombre, png)
         st.download_button("⬇️ Bajar todas (ZIP, para la compu)", buf.getvalue(), file_name="lepo_carrusel.zip",
-                           mime="application/zip", key="car_zip", use_container_width=True)
+                           mime="application/zip", key="car_zip", width="stretch")
 
 
 def _seccion_wrapped():
@@ -280,7 +280,7 @@ def _seccion_wrapped():
     st.markdown("#### 🎁 El año del mercado (Wrapped)")
     st.caption("Baja los datos reales del año (dólares, inflación, riesgo país, bolsas y las acciones argentinas y los CEDEARs "
                "—en dólares, en Nueva York— que más subieron y bajaron) y arma las placas. Tarda un minuto. **Revisá cada número antes de publicar.**")
-    if st.button("📊 Calcular el año con datos reales", key="wr_btn", use_container_width=True):
+    if st.button("📊 Calcular el año con datos reales", key="wr_btn", width="stretch"):
         barra = st.progress(0.0, "Bajando datos…")
         st.session_state["_wrapped"] = napo_wrapped.calcular(progreso=lambda p, t: barra.progress(min(p, 1.0), t))
         barra.empty()
@@ -319,7 +319,7 @@ def _seccion_wrapped():
     st.markdown("**Los números (revisalos):**\n" + "\n".join(f"- {f}" for f in napo_wrapped.resumen_texto(datos)))
     st.caption("Para chequear: en TradingView, «Año hasta la fecha» (YTD). Lepo calcula igual: contra el cierre del 31/12. "
                f"(Cálculo v3 · base {datos.get('base', '2 de enero, versión vieja: volvé a calcular')})")
-    if st.button("🎨 Armar las placas", key="wr_placas", type="primary", use_container_width=True):
+    if st.button("🎨 Armar las placas", key="wr_placas", type="primary", width="stretch"):
         with st.spinner("Dibujando…"):
             st.session_state["_wrapped_png"] = napo_wrapped.placas(datos)
     hechas = st.session_state.get("_wrapped_png")
@@ -327,12 +327,12 @@ def _seccion_wrapped():
         cols = st.columns(4)
         for i, (nombre, png) in enumerate(hechas):
             with cols[i % 4]:
-                st.image(png, use_container_width=True)
+                st.image(png, width="stretch")
                 st.download_button("⬇️ Bajar", png, file_name=f"wrapped_{nombre}", mime="image/png", key=f"wr_dl_{i}",
-                                   use_container_width=True)
+                                   width="stretch")
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
             for nombre, png in hechas:
                 z.writestr(f"wrapped_{nombre}", png)
         st.download_button("⬇️ Bajar todas (ZIP)", buf.getvalue(), file_name="lepo_wrapped.zip", mime="application/zip",
-                           key="wr_zip", use_container_width=True)
+                           key="wr_zip", width="stretch")

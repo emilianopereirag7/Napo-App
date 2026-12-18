@@ -110,8 +110,13 @@ w.document.addEventListener('wheel',function(e){
 import json as _json
 
 
-def _titulo_pestana(seccion) -> str:
-    """Lo que dice la pestaña del navegador: la sección en la que estás («Mercado · Lepo»)."""
+def _titulo_pestana(seccion, sub: str = "") -> str:
+    """Lo que dice la pestaña del navegador: la sección en la que estás («Mercado · Lepo»). Con `sub` (página de una
+    noticia, solapa de Ayuda) dice esa página: «Glosario · Ayuda · Lepo» (lo primero que lee un lector de pantalla)."""
+    sub = " ".join(str(sub or "").split())
+    if sub:
+        sub = sub if len(sub) <= 70 else sub[:69].rstrip() + "…"
+        return f"{sub} · {seccion} · Lepo" if seccion and seccion != "Inicio" else f"{sub} · Lepo"
     if not seccion or seccion == "Inicio":
         return "Lepo · El mercado, para escuchar"
     return f"{seccion} · Lepo"
@@ -173,7 +178,7 @@ def ajustes_del_navegador():
             components.html(
                 "<script>try{" + cookie
                 + "const d=window.parent.document; d.documentElement.lang='es-AR';"
-                + f"d.title={_json.dumps(_titulo_pestana(ss.get('_ultima_seccion')))};"
+                + f"d.title={_json.dumps(_titulo_pestana(ss.get('_ultima_seccion'), ss.get('_titulo_sub', '')))};"
                 + "window.frameElement.title='Ajustes de la página'; window.frameElement.setAttribute('aria-hidden','true');"
                 + "window.frameElement.tabIndex=-1;}catch(e){}" + _JS_APP + _JS_RUEDA + "</script>",
                 height=0,

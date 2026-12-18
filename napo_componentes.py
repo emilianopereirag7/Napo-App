@@ -60,7 +60,7 @@ def _ir_a(seccion: str, extra: dict | None = None):
 
 def boton_ir(texto: str, seccion: str, key: str, extra: dict | None = None, ancho: bool = False):
     """Botón que lleva a otra sección (por ejemplo, de un estado vacío a donde sí hay contenido)."""
-    st.button(texto, key=key, on_click=_ir_a, args=(seccion, extra), use_container_width=ancho)
+    st.button(texto, key=key, on_click=_ir_a, args=(seccion, extra), width="stretch" if ancho else "content")
 
 
 def section_title(text: str, icon: str = ""):
@@ -162,7 +162,7 @@ def reporte_html(rep: dict, parte: str = "cabeza", precio: dict | None = None) -
         if not rep.get("fuente"):
             return ""
         nombre, url = _fuente_corta(rep["fuente"])
-        enlace = (f' · <a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">Ver publicación ↗</a>'
+        enlace = (f' · <a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">Ver publicación ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>'
                   if url else "")
         return f'<div class="napo-rep-fuente2">Fuente: {html.escape(nombre)}{enlace}</div>'
     return ""
@@ -181,7 +181,7 @@ def _tarjeta_short(s: dict) -> str:
         f'<a class="napo-short" href="{url_short(video_id)}" target="_blank" rel="noopener noreferrer">'
         f'<div class="napo-short-thumb"><img src="{url_miniatura(video_id)}" alt="" loading="lazy">'
         f'<span class="napo-short-play">▶</span></div>'
-        f'<div class="napo-short-titulo">{html.escape(str(s.get("titulo", "")))}</div>'
+        f'<div class="napo-short-titulo">{html.escape(str(s.get("titulo", "")))}<span class="napo-sr"> (se abre en otra pestaña)</span></div>'
         f'<div class="napo-short-canal">{detalle}</div>{nota}</a>'
     )
 
@@ -218,7 +218,7 @@ def canal_retorno_html(variante: str = "normal") -> str:
         return ""
     botones = "".join(
         f'<a class="napo-canal-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
-        f'<span>{icono}</span>{html.escape(nombre)}</a>'
+        f'<span>{icono}</span>{html.escape(nombre)}<span class="napo-sr"> (se abre en otra pestaña)</span></a>'
         for nombre, icono, url in canales
     )
     return (
@@ -250,7 +250,7 @@ def apoyo_html(variante: str = "normal", url: str | None = None) -> str:
         '<p>Lepo es gratis y sin publicidad. Si te sirve, podés colaborar con lo que quieras: ayuda a pagar los servidores, '
         'la voz y el tiempo para seguir sumando noticias verificadas.</p></div>'
         f'<a class="napo-apoyo-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer">'
-        'Colaborar con Lepo ↗</a></div>'
+        'Colaborar con Lepo ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a></div>'
     )
 
 
@@ -294,7 +294,7 @@ def compartir_html(texto: str, parametro: str) -> str:
     ]
     botones = "".join(
         f'<a class="napo-share-btn" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
-        f'aria-label="Compartir por {nombre}"><span>{icono}</span>{nombre}</a>'
+        f'aria-label="Compartir por {nombre} (se abre en otra pestaña)"><span>{icono}</span>{nombre}</a>'
         for nombre, icono, url in redes
     )
     return f'<div class="napo-share"><span class="napo-share-t">Compartir</span>{botones}</div>'
@@ -313,7 +313,7 @@ def compartir_resumen_html(titulo: str, frases: list, consulta: str = "s=inicio"
     enlace = f"{url_app()}/?{consulta}&utm_source=whatsapp&utm_campaign=resumen"
     texto = texto_para_compartir(titulo, frases, enlace)
     return (f'<a class="napo-wa-resumen" href="https://wa.me/?text={html.escape(quote(texto), quote=True)}" target="_blank" '
-            f'rel="noopener noreferrer" aria-label="Mandar el resumen por WhatsApp"><span>{ICONO_WHATSAPP}</span>'
+            f'rel="noopener noreferrer" aria-label="Mandar el resumen por WhatsApp (se abre en otra pestaña)"><span>{ICONO_WHATSAPP}</span>'
             'Mandalo por WhatsApp</a>')
 
 
@@ -328,7 +328,7 @@ def boton_link_html(texto: str, url: str) -> str:
         return ""
     return (
         f'<a class="napo-btn" href="{html.escape(url, quote=True)}" target="_blank" '
-        f'rel="noopener noreferrer">{html.escape(texto)}</a>'
+        f'rel="noopener noreferrer">{html.escape(texto)}<span class="napo-sr"> (se abre en otra pestaña)</span></a>'
     )
 
 
@@ -350,7 +350,7 @@ def _html_reproductor(audio_b64: str, ticker: str, titular: str, impacto: str = 
         texto_portada = ""
     else:
         portada, texto_portada = "", html.escape(ticker)[:5]
-    return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    return f"""<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}}
 html,body{{background:transparent;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:{c["texto"]};overflow:hidden}}
@@ -388,10 +388,10 @@ font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
   <div class="info"><div class="t">{html.escape(titular)}</div><div class="s">Lepo · {html.escape(subtitulo)} · voz argentina<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></div></div>
  </div>
  <div class="mid">
-  <button class="play" id="pp" aria-label="Reproducir o pausar">&#9654;</button>
+  <button class="play" id="pp" aria-label="Reproducir el audio">&#9654;</button>
   <div class="prog"><div class="bar" id="bar" role="slider" tabindex="0" aria-label="Avance del audio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill" id="fill"></div><div class="dot" id="dot"></div></div>
    <div class="times"><span id="cur">0:00</span><span id="dur">--:--</span></div></div>
-  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button class="fw" id="fw" aria-label="Adelantar 15 segundos">+15</button><button id="sp" aria-label="Velocidad">1x</button></div>
+  <div class="mini"><button class="bk" id="bk" aria-label="Retroceder 15 segundos">-15</button><button class="fw" id="fw" aria-label="Adelantar 15 segundos">+15</button><button id="sp" aria-label="Velocidad normal. Tocá para cambiarla">1x</button></div>
  </div>
 </div>
 <audio id="a" preload="metadata" src="data:audio/mpeg;base64,{audio_b64}"></audio>
@@ -399,18 +399,19 @@ font:700 11.5px Inter,system-ui,sans-serif;cursor:pointer}}
 const a=document.getElementById('a'),pp=document.getElementById('pp'),fill=document.getElementById('fill'),dot=document.getElementById('dot'),
 cur=document.getElementById('cur'),dur=document.getElementById('dur'),bar=document.getElementById('bar'),sp=document.getElementById('sp');
 const fmt=s=>{{if(!isFinite(s))return'--:--';s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}};
-const vel=[1,1.25,1.5,0.75];let vi=0;try{{const g=parseFloat(localStorage.getItem('lepo_vel'));if(vel.includes(g)){{vi=vel.indexOf(g);a.playbackRate=g;a.defaultPlaybackRate=g;sp.textContent=g+'x'}}}}catch(e){{}}
+const vel=[1,1.25,1.5,0.75];let vi=0;try{{const g=parseFloat(localStorage.getItem('lepo_vel'));if(vel.includes(g)){{vi=vel.indexOf(g);a.playbackRate=g;a.defaultPlaybackRate=g;sp.textContent=g+'x';try{{velTxt(g)}}catch(e){{}}}}}}catch(e){{}}
 function upd(){{const d=a.duration,c=a.currentTime;cur.textContent=fmt(c);dur.textContent=fmt(d);
 const p=isFinite(d)&&d>0?c/d*100:0;fill.style.width=p+'%';dot.style.left=p+'%';bar.setAttribute('aria-valuenow',Math.round(p));bar.setAttribute('aria-valuetext',fmt(c)+' de '+fmt(d))}}
 a.addEventListener('timeupdate',upd);a.addEventListener('loadedmetadata',upd);a.addEventListener('durationchange',upd);
 const pl=document.getElementById('pl');
-a.addEventListener('play',()=>{{pp.innerHTML='&#10074;&#10074;';pl.classList.add('on');a.playbackRate=vel[vi]}});
-a.addEventListener('pause',()=>{{pp.innerHTML='&#9654;';pl.classList.remove('on')}});
-a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;';pl.classList.remove('on')}});
+a.addEventListener('play',()=>{{pp.innerHTML='&#10074;&#10074;';pp.setAttribute('aria-label','Pausar el audio');pl.classList.add('on');a.playbackRate=vel[vi]}});
+a.addEventListener('pause',()=>{{pp.innerHTML='&#9654;';pp.setAttribute('aria-label','Reproducir el audio');pl.classList.remove('on')}});
+a.addEventListener('ended',()=>{{pp.innerHTML='&#9654;';pp.setAttribute('aria-label','Volver a escuchar el audio');pl.classList.remove('on')}});
+function velTxt(v){{sp.setAttribute('aria-label',(v===1?'Velocidad normal':'Velocidad '+String(v).replace('.',',')+' veces')+'. Tocá para cambiarla')}}
 pp.onclick=()=>{{a.paused?a.play().catch(()=>{{}}):a.pause()}};
 const salto=n=>{{if(isFinite(a.duration))a.currentTime=Math.min(a.duration,Math.max(0,a.currentTime+n))}};
 document.getElementById('bk').onclick=()=>salto(-15);document.getElementById('fw').onclick=()=>salto(15);
-sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x';try{{localStorage.setItem('lepo_vel',vel[vi])}}catch(e){{}}}};
+sp.onclick=()=>{{vi=(vi+1)%vel.length;a.playbackRate=vel[vi];sp.textContent=vel[vi]+'x';velTxt(vel[vi]);try{{localStorage.setItem('lepo_vel',vel[vi])}}catch(e){{}}}};
 document.addEventListener('keydown',e=>{{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
 if(e.key===' '||e.key==='k'){{e.preventDefault();pp.click()}}else if(e.key==='ArrowRight'){{e.preventDefault();salto(5)}}else if(e.key==='ArrowLeft'){{e.preventDefault();salto(-5)}}}});
 function seek(e){{const r=bar.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;
@@ -456,12 +457,13 @@ def tradingview_html(simbolo: str, altura: int = 640) -> str:
     )
     enlace = f"https://www.tradingview.com/symbols/{seguro.replace(':', '-')}/"
     return (
+        '<!doctype html><html lang="es-AR">'  # 18/12: el marco declara el idioma (lectores de pantalla en castellano)
         f"<style>html,body{{margin:0;padding:0;background:#{c['barra_tv']}}}</style>"
         f"<script>try{{window.frameElement.title='Gráfico interactivo de {seguro} (TradingView)'}}catch(e){{}}</script>"
         f'<iframe id="napo_tv" title="Gráfico de {seguro}" src="https://s.tradingview.com/widgetembed/?{params}" '
         f'style="width:100%;height:{altura - 30}px;border:0;border-radius:12px;display:block" allowfullscreen></iframe>'
         '<div style="font:12px sans-serif;text-align:right;padding-top:6px">'
-        f'<a href="{enlace}" rel="noopener nofollow" target="_blank" style="color:#60A5FA">Ver en TradingView</a></div>'
+        f'<a href="{enlace}" rel="noopener nofollow" target="_blank" style="color:#60A5FA" aria-label="Ver en TradingView (se abre en otra pestaña)">Ver en TradingView</a></div>'
     )
 
 
@@ -584,7 +586,7 @@ def redes_html(variante: str = "pie") -> str:
     from napo_config import REDES, USUARIO_REDES
     botones = "".join(
         f'<a class="napo-red" href="{html.escape(url, quote=True)}" target="_blank" rel="noopener noreferrer" '
-        f'aria-label="Lepo en {html.escape(nombre)}" title="{html.escape(nombre)}">'
+        f'aria-label="Lepo en {html.escape(nombre)} (se abre en otra pestaña)" title="{html.escape(nombre)}">'
         f'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">{_ICONOS_REDES.get(nombre, "")}</svg></a>'
         for nombre, url in REDES)
     return (f'<div class="napo-redes {html.escape(variante)}"><span class="napo-redes-t">Seguinos en @{USUARIO_REDES}</span>'
@@ -803,7 +805,7 @@ def videos_html(videos: list[tuple[str, str, str]]) -> str:
     """Carrusel de videos: miniatura de YouTube + título; abre el video en YouTube (pestaña nueva)."""
     tarjetas = "".join(
         f'<a class="napo-vid" href="https://www.youtube.com/watch?v={vid}" target="_blank" rel="noopener noreferrer" '
-        f'aria-label="Ver en YouTube: {html.escape(t, quote=True)}">'
+        f'aria-label="Ver en YouTube: {html.escape(t, quote=True)} (se abre en otra pestaña)">'
         f'<span class="napo-vid-img" style="background-image:url(\'https://i.ytimg.com/vi/{vid}/hqdefault.jpg\')">'
         f'<i aria-hidden="true">▶</i></span><b>{html.escape(t)}</b>'
         + (f'<small>{html.escape(c)}</small>' if c else "") + '</a>'
@@ -1001,7 +1003,7 @@ def acciones_rapidas_html() -> str:
         f'<button onclick="ir(\'{buscar}\')" aria-label="Ir a {etiqueta}"><i>{icono}</i>{etiqueta}</button>'
         for icono, etiqueta, buscar in accesos
     )
-    return f"""<!doctype html><html><head><meta charset="utf-8"><style>
+    return f"""<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><style>
 body{{margin:0;font-family:Inter,-apple-system,Segoe UI,Roboto,sans-serif;background:transparent}}
 .f{{display:flex;gap:10px;flex-wrap:nowrap;overflow-x:auto;padding:6px 2px 10px;scrollbar-width:none}}.f::-webkit-scrollbar{{display:none}}
 button{{display:inline-flex;align-items:center;gap:8px;background:{BG_CARD};border:1px solid {BORDER_SUBTLE};cursor:pointer;color:{TEXT_PRIMARY};font-size:13.5px;font-weight:700;font-family:inherit;padding:11px 18px;border-radius:999px;transition:all .15s ease;white-space:nowrap;flex:none}}
@@ -1176,7 +1178,7 @@ def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_o
         url, etiqueta = link_oficial
         if str(url).startswith(("https://", "http://")):
             enlace = (f'<a class="napo-ir-link" href="{html.escape(url, quote=True)}" target="_blank" '
-                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗</a>')
+                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>')
     fecha = resumen.get("fecha")
     cuando = f"Último dato · {fecha.strftime('%d/%m/%Y')}" if fecha is not None else "Último dato"
     moneda = " · equivalente en dólar CCL" if ccl else ""
@@ -1248,7 +1250,7 @@ def ficha_activo_html(ticker: str, info: dict, resumen: dict, rango_largo: bool,
         url, etiqueta = link_oficial
         if str(url).startswith(("https://", "http://")):
             enlace = (f'<a class="napo-ir-link" href="{html.escape(url, quote=True)}" target="_blank" '
-                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗</a>')
+                      f'rel="noopener noreferrer">{html.escape(str(etiqueta))} ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>')
     fecha = resumen.get("fecha")
     dato = f" · último dato {fecha.strftime('%d/%m/%Y')}" if fecha is not None else ""
     return (
@@ -1262,3 +1264,18 @@ def ficha_activo_html(ticker: str, info: dict, resumen: dict, rango_largo: bool,
         f'<div class="napo-ficha-sub">Variación diaria vs. cierre anterior{dato}</div>'
         '</div>'
     )
+
+
+def al_tocar(armar):
+    """Datos para st.download_button que se arman recién cuando la persona toca el botón (18/12, velocidad: las
+    imágenes para compartir se dibujaban en cada carga aunque casi nadie las baja). Si la versión de Streamlit no
+    acepta datos diferidos, se arman en el momento, como antes."""
+    if "callable" in (st.download_button.__doc__ or ""):
+        return armar
+    return armar()
+
+
+def descripcion_grafico(texto: str):
+    """Texto solo para lectores de pantalla antes de un gráfico (18/12): Plotly no tiene descripción propia y el lector
+    leía números sueltos de los ejes. Dice qué muestra y dónde están los mismos datos escritos."""
+    st.markdown(f'<p class="napo-sr napo-sr-graf">Gráfico: {html.escape(texto)}</p>', unsafe_allow_html=True)

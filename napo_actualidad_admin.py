@@ -832,7 +832,7 @@ def _editor_imagen(evento: dict):
     """Ventanita para cargar la imagen de portada de una noticia (migración v12)."""
     evento_id = evento["id"]
     actual = evento.get("imagen_url") or ""
-    with st.popover("🖼️ Imagen de portada" + (" ✓" if actual else ""), use_container_width=False):
+    with st.popover("🖼️ Imagen de portada" + (" ✓" if actual else ""), width="content"):
         st.caption("Usá una imagen propia o con licencia, con su crédito. Nada de caras de personas reales generadas por IA. "
                    "Sin imagen, la portada muestra los logos y un ícono del tema.")
         with st.form(f"act_img_form_{evento_id}", clear_on_submit=False):
@@ -841,7 +841,7 @@ def _editor_imagen(evento: dict):
                                     placeholder="Foto: propia / Foto: Unsplash · Nombre del autor")
             guardar = st.form_submit_button("Guardar imagen" if not actual else "Guardar cambios")
         if actual:
-            st.image(actual, use_container_width=True)
+            st.image(actual, width="stretch")
         if guardar:
             ok, res = guardar_imagen(evento_id, url, credito)
             if ok:
@@ -904,7 +904,7 @@ def _seccion_revision():
             for evento in archivadas:
                 c_t, c_b = st.columns([4, 1], vertical_alignment="center")
                 c_t.markdown(f"**{evento.get('titular', 'Sin titular')}**")
-                if c_b.button("Recuperar", key=f"act_desarch_{evento['id']}", use_container_width=True):
+                if c_b.button("Recuperar", key=f"act_desarch_{evento['id']}", width="stretch"):
                     _ejecutar(archivar_evento, evento["id"], False, exito="Volvió a la lista de pendientes.")
 
     if publicados:
@@ -977,7 +977,7 @@ def _editor_publicada(evento: dict, vinculos: list[str]):
                  placeholder="https://x.com/BCRAoficial/status/…", on_change=_cb_pub_posteos, args=(eid,),
                  help="Se guardan solos al salir del cuadro. Se ven en la página de la noticia, con link para abrirlos en X.")
     b1, b2, b3, b4 = st.columns(4)
-    with b1, st.popover("🕘 Hora", use_container_width=True):
+    with b1, st.popover("🕘 Hora", width="stretch"):
         _editor_hora({"id": eid, "sort_at": _momento_admin(evento)}, f"pub_{eid}")
     with b2:
         _editor_activos(evento, vinculos)
@@ -985,7 +985,7 @@ def _editor_publicada(evento: dict, vinculos: list[str]):
         _editor_imagen(evento)
     with b4:
         _accion_despublicar(evento)
-    with st.popover("📝 Actualización o corrección (queda en el historial)", use_container_width=True):
+    with st.popover("📝 Actualización o corrección (queda en el historial)", width="stretch"):
         st.caption("«Corrección» marca la noticia como «Corregida» en público.")
         tipos = ["contexto", "correccion", "confirmacion", "respuesta_oficial", "desmentida", "cierre", "otro"]
         st.selectbox("Tipo", tipos, format_func=lambda x: TIPOS_CAMBIO[x].split(" (")[0], key=f"pub_tipo_{eid}")
@@ -1020,7 +1020,7 @@ def _limpieza_activos_de_afuera(publicados: list[dict], vinculos: dict):
         for e, sobran in casos:
             c_t, c_b = st.columns([4, 1], vertical_alignment="center")
             c_t.markdown(f"**{str(e.get('titular', ''))[:90]}** · sobran: {', '.join(sobran)}")
-            if c_b.button("Sacar", key=f"limp_{e['id']}", use_container_width=True):
+            if c_b.button("Sacar", key=f"limp_{e['id']}", width="stretch"):
                 _ejecutar(quitar_activos, e["id"], sobran, exito=f"Listo: se sacaron {', '.join(sobran)}.")
         if len(casos) > 1 and st.button(f"Sacar en las {len(casos)}", key="limp_todas", type="primary"):
             for e, sobran in casos:
@@ -1089,7 +1089,7 @@ def _editor_borrador(evento: dict):
     """«✏️ Editar»: cambiar título, resumen, importancia y «¿Por qué importa?» antes de publicar."""
     from napo_reporte_noticia import extraer_por_que
     eid = evento["id"]
-    with st.popover("✏️ Editar la nota", use_container_width=True):
+    with st.popover("✏️ Editar la nota", width="stretch"):
         with st.form(f"editar_{eid}", clear_on_submit=False):
             titular = st.text_input("Titular", value=str(evento.get("titular") or ""), max_chars=300, key=f"ed_tit_{eid}")
             resumen = st.text_area("Resumen", value=str(evento.get("resumen_actual") or ""), height=160, key=f"ed_res_{eid}")
@@ -1099,7 +1099,7 @@ def _editor_borrador(evento: dict):
             opciones = ["alta", "media", "baja"]
             actual = evento.get("importancia") if evento.get("importancia") in opciones else "media"
             importancia = st.selectbox("Importancia", opciones, index=opciones.index(actual), key=f"ed_imp_{eid}")
-            guardar = st.form_submit_button("💾 Guardar cambios", type="primary", use_container_width=True)
+            guardar = st.form_submit_button("💾 Guardar cambios", type="primary", width="stretch")
         st.caption("La fuente y los activos vinculados se cambian aparte (🏷️ Activos vinculados).")
         if guardar:
             _ejecutar(editar_borrador, eid, {"titular": titular, "resumen": resumen, "por_que_importa": por_que,
@@ -1118,14 +1118,14 @@ def _acciones_borrador(evento: dict):
     if sin_verificar:
         st.warning("Todavía está «En verificación»: abrí la fuente de arriba, revisá los datos y, si está todo bien, "
                    "tocá el botón de abajo. La fuente se mantiene: no hay que volver a cargarla.")
-        if st.button("✅ Ya abrí la fuente: pasar a «Reportada»", key=f"act_rep_{eid}", use_container_width=True):
+        if st.button("✅ Ya abrí la fuente: pasar a «Reportada»", key=f"act_rep_{eid}", width="stretch"):
             _ejecutar(marcar_reportada, eid, exito="Lista: ahora está «Reportada» y ya la podés publicar o programar.")
     _editor_borrador(evento)
     c1, c2, c3 = st.columns(3)
     with c1:
         deshabilitado = sin_verificar or evento.get("vigencia") == "archivada"
         if st.button("🚀 Publicar ahora", key=f"act_pub_{eid}", disabled=deshabilitado, type="primary",
-                     use_container_width=True):
+                     width="stretch"):
             with st.spinner("Publicando y creando el reporte en audio..."):
                 ok_pub, res_pub = publicar_evento(eid)
                 creados, errores = _crear_reportes([eid]) if ok_pub else (0, [])
@@ -1142,35 +1142,35 @@ def _acciones_borrador(evento: dict):
             else:
                 _mostrar_error(res_pub)
     with c2:
-        with st.popover("📅 Programar", use_container_width=True, disabled=sin_verificar):
+        with st.popover("📅 Programar", width="stretch", disabled=sin_verificar):
             actual = _fecha_programada(evento)
             if actual:
                 st.caption(f"Se publica sola el {actual:%d/%m a las %H:%M} (hora Argentina), con su reporte en audio.")
             base = actual or (datetime.now(TZ_ARG) + timedelta(hours=1)).replace(minute=0, second=0, microsecond=0)
             dia = st.date_input("Día", value=base.date(), key=f"prog_dia_{eid}", format="DD/MM/YYYY")
             hora = st.time_input("Hora (Argentina)", value=base.time(), key=f"prog_hora_{eid}", step=900)
-            if st.button("Programar", key=f"prog_ok_{eid}", type="primary", use_container_width=True):
+            if st.button("Programar", key=f"prog_ok_{eid}", type="primary", width="stretch"):
                 cuando = datetime.combine(dia, hora, tzinfo=TZ_ARG)
                 if cuando <= datetime.now(TZ_ARG):
                     st.error("Elegí un momento futuro. Para publicar ya, usá «Publicar ahora».")
                 else:
                     _ejecutar(programar_evento, eid, cuando, exito=f"Programada para el {cuando:%d/%m a las %H:%M}.")
-            if actual and st.button("Quitar la programación", key=f"prog_no_{eid}", use_container_width=True):
+            if actual and st.button("Quitar la programación", key=f"prog_no_{eid}", width="stretch"):
                 _ejecutar(programar_evento, eid, None, exito="Se quitó la programación: queda como borrador.")
             st.caption("Se publica con la primera visita al sitio después de esa hora.")
     with c3:
         if evento.get("publicado_en"):  # ya estuvo publicada: no se borra (registro), se archiva
-            with st.popover("🗄️ Archivar", use_container_width=True):
+            with st.popover("🗄️ Archivar", width="stretch"):
                 st.markdown("**¿Archivar esta nota?**")
                 st.caption("Ya estuvo publicada alguna vez, así que no se borra (queda registro). Archivada sale de esta "
                            "lista y no se ve en el sitio. La podés recuperar desde «Archivadas», abajo.")
-                if st.button("Sí, archivar", key=f"act_arch_{eid}", type="primary", use_container_width=True):
+                if st.button("Sí, archivar", key=f"act_arch_{eid}", type="primary", width="stretch"):
                     _ejecutar(archivar_evento, eid, exito=f"Se archivó «{str(evento.get('titular', ''))[:60]}».")
         else:
-            with st.popover("🗑️ Eliminar", use_container_width=True):
+            with st.popover("🗑️ Eliminar", width="stretch"):
                 st.markdown("**¿Eliminar este borrador?**")
                 st.caption("Se borra para siempre, con sus fuentes. No se puede deshacer.")
-                if st.button("Sí, eliminar", key=f"act_del_{eid}", type="primary", use_container_width=True):
+                if st.button("Sí, eliminar", key=f"act_del_{eid}", type="primary", width="stretch"):
                     _ejecutar(eliminar_borrador, eid, exito=f"Se eliminó «{str(evento.get('titular', ''))[:60]}».")
 
 
@@ -1199,10 +1199,10 @@ def _acciones_en_lote(borradores: list[dict], publicados: list[dict]):
             st.warning(f"{len(repetidas)} {'borrador repite' if len(repetidas) == 1 else 'borradores repiten'} una noticia que ya "
                        "está publicada (marcados con 🔁). Conviene descartarlos.")
         c1, c2 = st.columns(2)
-        if c1.button("Marcar la lista para publicar" if len(listas) == 1 else f"Marcar las {len(listas)} listas para publicar", key="lote_todas", use_container_width=True,
+        if c1.button("Marcar la lista para publicar" if len(listas) == 1 else f"Marcar las {len(listas)} listas para publicar", key="lote_todas", width="stretch",
                      disabled=not listas):
             st.session_state["lote_ids"] = [str(e["id"]) for e in listas]
-        if c2.button("Marcar la repetida" if len(repetidas) == 1 else f"Marcar las {len(repetidas)} repetidas", key="lote_rep", use_container_width=True, disabled=not repetidas):
+        if c2.button("Marcar la repetida" if len(repetidas) == 1 else f"Marcar las {len(repetidas)} repetidas", key="lote_rep", width="stretch", disabled=not repetidas):
             st.session_state["lote_ids"] = sorted(repetidas)
         if st.session_state.pop("_lote_limpiar", False):
             st.session_state["lote_ids"] = []
@@ -1212,7 +1212,7 @@ def _acciones_en_lote(borradores: list[dict], publicados: list[dict]):
         publicables = [i for i in elegidos if i not in repetidas
                        and next(e for e in borradores if str(e["id"]) == i).get("estado_editorial") != "en_verificacion"]
         b1, b2 = st.columns(2)
-        if b1.button(f"🚀 Publicar {len(publicables)}", key="lote_pub", type="primary", use_container_width=True,
+        if b1.button(f"🚀 Publicar {len(publicables)}", key="lote_pub", type="primary", width="stretch",
                      disabled=not publicables,
                      help="Las «En verificación» y las repetidas no se publican desde acá."):
             ok_ids, errores = [], []
@@ -1229,9 +1229,9 @@ def _acciones_en_lote(borradores: list[dict], publicados: list[dict]):
             else:
                 _flash("success", f"Listo: {len(ok_ids)} noticias publicadas, con {creados} reportes en audio.")
             st.rerun()
-        with b2.popover(f"🗑️ Descartar {len(elegidos)}", use_container_width=True, disabled=not elegidos):
+        with b2.popover(f"🗑️ Descartar {len(elegidos)}", width="stretch", disabled=not elegidos):
             st.caption("Las que nunca se publicaron se borran para siempre; las que ya estuvieron publicadas se archivan.")
-            if st.button("Sí, descartar", key="lote_del", type="primary", use_container_width=True):
+            if st.button("Sí, descartar", key="lote_del", type="primary", width="stretch"):
                 hechas, errores = 0, []
                 for i in elegidos:
                     e = next(x for x in borradores if str(x["id"]) == i)
@@ -1365,7 +1365,7 @@ def _seccion_actualizaciones():
             fuente_titulo = st.text_input("Título original de la fuente de actualización")
             fuente_url = st.text_input("URL de la fuente de actualización")
         nota_fuente = st.text_input("Nota de verificación de esta fuente (opcional)")
-        guardar = st.form_submit_button("Agregar actualización al historial", type="primary", use_container_width=True)
+        guardar = st.form_submit_button("Agregar actualización al historial", type="primary", width="stretch")
     if guardar:
         ok_upd, resultado = agregar_actualizacion(evento_id, {
             "tipo_cambio": tipo_cambio, "estado": estado, "vigencia": vigencia,
@@ -1669,7 +1669,7 @@ def _seccion_carga_multiple():
         return
     if not validas:
         return
-    if st.button(f"Guardar {len(validas)} borrador(es)", key="carga_guardar", type="primary", use_container_width=True):
+    if st.button(f"Guardar {len(validas)} borrador(es)", key="carga_guardar", type="primary", width="stretch"):
         ok_total, fallas = 0, []
         with st.spinner("Guardando borradores..."):
             for datos in validas:
@@ -1723,7 +1723,7 @@ def _desde_un_link(n: int):
             st.text_input("Link de la nota (de una fuente aprobada)", key="link_url",
                           placeholder="https://www.ambito.com/…")
         with c2:
-            st.button("Traer datos", key="link_traer", on_click=_cb_traer_link, args=(n,), use_container_width=True)
+            st.button("Traer datos", key="link_traer", on_click=_cb_traer_link, args=(n,), width="stretch")
         tipo, texto = st.session_state.pop("_link_aviso", (None, ""))
         if tipo == "error":
             st.error(texto)
@@ -1787,7 +1787,7 @@ def _seccion_macro():
             key=f"macro_porque_{n}", height=80,
             help="A quién afecta y por qué. Sin «alcista/bajista», sin recomendar y sin anticipar precios.")
         nota_interna = st.text_input("Nota interna (no se publica)", key=f"macro_interna_{n}")
-        guardar = st.form_submit_button("Guardar borrador de noticia", type="primary", use_container_width=True)
+        guardar = st.form_submit_button("Guardar borrador de noticia", type="primary", width="stretch")
     if not guardar:
         return
     if str(titular).strip().casefold() in _titulares_existentes():

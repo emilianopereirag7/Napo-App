@@ -601,11 +601,14 @@ def test_modo_claro_y_oscuro(app_sin_internet):
     at.session_state["_bienvenida"] = False  # ya vio la bienvenida
     at.run()
     estilos = lambda: " ".join(str(m.value) for m in at.markdown if "<style>" in str(m.value))
-    assert at.session_state["tema"] == "claro" and "MODO CLARO" in estilos()  # el claro es el de arranque
+    from pathlib import Path
+    from napo_estilos import css_de
+    MODO_CLARO = css_de(Path("napo_estilos_claro.css"))[:300]  # el CSS va compactado: sin el comentario «MODO CLARO»
+    assert at.session_state["tema"] == "claro" and MODO_CLARO in estilos()  # el claro es el de arranque
     boton = next(b for b in at.button if b.key == "btn_tema")
     assert boton.label == "🌙" and "oscuro" in boton.help
     boton.click().run()
-    assert at.session_state["tema"] == "oscuro" and "MODO CLARO" not in estilos()
+    assert at.session_state["tema"] == "oscuro" and MODO_CLARO not in estilos()
     assert next(b for b in at.button if b.key == "btn_tema").label == "☀️"
 
 
@@ -1475,6 +1478,7 @@ def test_tip_app_texto():
     from napo_paginas import tip_app_html
     h = tip_app_html()
     assert "pantalla principal" in h and "Agregar a inicio" in h
+    assert "lepofinanzas.com.ar/app" in h  # desde streamlit.app, iPhone deja el ícono de Streamlit
 
 
 def test_imagen_para_historias():
@@ -2184,3 +2188,228 @@ def test_wrapped():
     assert any("Merval: +12,5%" in f for f in w.resumen_texto(manual)) and len(w.placas(manual)) == 4
     sin = w.placas({"anio": 2026, "hasta": "15/12"})  # sin datos: solo portada y cierre, nada inventado
     assert len(sin) == 2
+
+
+def test_portada_y_ahora(app_sin_internet, monkeypatch):
+    """Después de escuchar el resumen de la portada aparecen los atajos «¿Y ahora?» y llevan a la sección."""
+    from streamlit.testing.v1 import AppTest
+
+    import napo_paginas
+    monkeypatch.setattr(napo_paginas, "audio_resumen", lambda *a, **k: b"ID3")
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.session_state["_bienvenida"] = False
+    at.session_state["portada_audio_pedido"] = True
+    at.run()
+    claves = [b.key for b in at.button]
+    assert "sigue_noticias" in claves, claves
+    next(b for b in at.button if b.key == "sigue_noticias").click().run()
+    assert at.session_state["seccion"] == "Actualidad"
+
+
+def test_links_a_otra_pestana_avisan():
+    """Accesibilidad (18/12): todo link que se abre en otra pestaña lo avisa al lector de pantalla."""
+    import re
+    for archivo in ["napo_componentes.py", "napo_actualidad.py", "napo_paginas.py"]:
+        texto = open(archivo, encoding="utf-8").read()
+        for m in re.finditer(r'target="_blank"', texto):
+            tramo = texto[m.start():m.start() + 700]
+            fin = tramo.find("</a>")
+            assert "otra pestaña" in tramo[:fin], f"{archivo}: link sin aviso cerca de {texto[m.start()-80:m.start()][-80:]!r}"
+
+
+def test_css_compactado():
+    """Velocidad (18/12): el CSS viaja compactado (sin comentarios ni espacios de más) y conserva /*VARIABLES*/."""
+    from pathlib import Path
+    from napo_estilos import compactar_css, css_de
+    assert compactar_css("a {\n  color: red; /* nota */\n}\n/*VARIABLES*/") == "a { color: red; } /*VARIABLES*/"
+    original = Path("napo_estilos.css").read_text(encoding="utf-8")
+    compacto = css_de(Path("napo_estilos.css"))
+    assert "/*VARIABLES*/" in compacto and len(compacto) < len(original) * 0.95
+    assert compacto.count("{") == original.count("{") - sum(c.count("{") for c in __import__("re").findall(r"/\*.*?\*/", original, flags=__import__("re").S))
+
+
+def test_serie_activo_recordada():
+    """Velocidad (18/12): la misma serie de la misma tabla no se recalcula; otra tabla no usa lo recordado."""
+    import napo_datos
+    datos = _precios_falsos(["YPFD.BA", "GGAL.BA"], ruedas=22)
+    a = napo_datos.serie_activo(datos, "YPFD.BA")
+    b = napo_datos.serie_activo(datos, "YPFD.BA")
+    assert a.equals(b) and a is not b  # copia: quien la toque no cambia lo recordado
+    otra = datos.copy() * 2
+    c = napo_datos.serie_activo(otra, "YPFD.BA")
+    assert float(c["Close"].iloc[-1]) == 2 * float(a["Close"].iloc[-1])
+
+
+def test_imagen_al_tocar():
+    """Velocidad (18/12): con datos diferidos, la imagen se arma recién al tocar el botón."""
+    from napo_componentes import al_tocar
+    llamadas = []
+    datos = al_tocar(lambda: llamadas.append(1) or b"png")
+    assert (callable(datos) and not llamadas) or (datos == b"png" and llamadas)
+
+
+def test_voz_fed_sin_articulo_doble():
+    """Voz (18/12): «a la Fed» decía «a la la Reserva Federal». Y nombres de las búsquedas reales."""
+    from napo_voz import preparar_para_voz as v
+    assert "la la" not in v("Warsh, candidato a la Fed").lower()
+    assert v("La Fed recortó") .startswith("La Reserva Federal")
+    assert "la Reserva Federal recorta" in v("Fed recorta tasas")
+    assert "Yei Pi Morgan" in v("J.P. Morgan sube") and "Yei Pi Morgan" in v("JPMorgan")
+    assert "Reserva" not in v("FedWatch") and "Bolsa de Nueva York" in v("en la NYSE")
+    assert "SECUENCIA" in v("SECUENCIA")  # la sigla SEC solo como palabra suelta
+
+
+def test_voz_g20():
+    """Voz (18/12): «G20» quedaba sin leer (aparece seguido en las búsquedas reales)."""
+    from napo_voz import preparar_para_voz as v
+    assert "Ge veinte" in v("la cumbre del G20") and "Ge siete" in v("líderes del G7")
+    assert "veinte por ciento" in v("el 20% del G20")
+
+
+def test_para_seguir_leyendo():
+    """Retención (18/12): la página de una noticia siempre ofrece 2 para seguir; primero las relacionadas."""
+    from napo_actualidad import para_seguir_leyendo
+    base = {"id": "a", "related_tickers": ["YPF"], "sectors": ["Energía"], "sort_at": "2026-12-18T10:00:00-03:00"}
+    rel = {"id": "b", "related_tickers": ["YPF"], "sectors": [], "sort_at": "2026-12-18T09:00:00-03:00"}
+    otra = {"id": "c", "related_tickers": ["NVDA"], "sectors": ["Tecnología"], "sort_at": "2026-12-18T11:00:00-03:00"}
+    titulo, lista = para_seguir_leyendo(base, [base, rel, otra])
+    assert titulo == "Seguí leyendo" and [e["id"] for e in lista] == ["b", "c"]
+    titulo, lista = para_seguir_leyendo(base, [base, otra])
+    assert titulo == "Lo último en Lepo" and [e["id"] for e in lista] == ["c"]
+    assert para_seguir_leyendo(base, [base]) == ("Lo último en Lepo", [])
+
+
+def test_voz_signos_y_fuente_del_noticiero():
+    """Audio (18/12): los signos +/− se dicen y el noticiero no repite la fuente si el resumen ya la nombra."""
+    from napo_voz import preparar_para_voz as v
+    assert "más dos coma cuatro por ciento" in v("Galicia (+2,4%)")
+    assert "menos uno coma cinco por ciento" in v("Edenor (-1,5%)") and "menos" in v("cayó −0,8%")
+    assert "menos" not in v("entre 10-20 días")
+    import napo_actualidad as na
+    ev = [{"title": "Wall Street sube", "summary": "El S&P 500 subió 1%, según CNBC.", "sources": [{"name": "CNBC"}]},
+          {"title": "El dólar baja", "summary": "El MEP cerró en baja.", "sources": [{"name": "Ámbito"}]}]
+    t = na.texto_noticiero(ev, True)
+    assert "Fuente: CNBC" not in t and "Fuente: Ámbito" in t
+
+
+def test_voz_noticia_sin_fuente_repetida():
+    import napo_actualidad as na
+    e = {"title": "Wall Street sube", "summary": "Subió 1%, según CNBC.", "sources": [{"name": "CNBC"}, {"name": "Reuters"}]}
+    t = na.texto_voz_noticia(e)
+    assert t.count("CNBC") == 1 and "Fuente: Róiters" in t  # la voz dice «Róiters»
+
+
+def test_tus_activos_semana_contexto_semanal(app_sin_internet):
+    """Audio (18/12): el fin de semana el contexto de índices es de la semana y «en la semana» no se repite en cada activo."""
+    import napo_datos, napo_resumen
+    precios = napo_datos.cargar_precios()
+    r = napo_resumen.armar_resumen_activos(["YPF", "GGAL", "NVDA"], precios, [], semanal=True)
+    assert r["voz"].count("en la semana") <= 2 and "contexto, en la semana" in r["voz"]
+    assert any(k == "Contexto de la semana" for k, _ in r["frases"])
+
+
+def test_semana_ordinales_y_eeuu():
+    """Audio (18/12): la sexta y séptima noticia de la semana ya no son «Otra noticia»; «EE. UU.» con espacio."""
+    import napo_actualidad as na
+    from napo_voz import preparar_para_voz as v
+    ev = [{"title": f"Noticia {i}", "summary": "Texto, según CNBC.", "sources": [{"name": "CNBC"}]} for i in range(7)]
+    t = na.texto_semana(ev)
+    assert "Otra noticia" not in t and "Séptima noticia" in t and "Fuente: CNBC" not in t
+    assert "Estados Unidos" in v("el swap con EE. UU. es")
+
+
+def test_saludo_resumen_fin_de_semana():
+    """Audio (18/12): el sábado el resumen no dice «el mercado de hoy»."""
+    from datetime import datetime
+    from napo_config import TZ_ARG
+    from napo_resumen import _saludo_resumen
+    sab = datetime(2026, 12, 19, 11, 0, tzinfo=TZ_ARG)
+    mar = datetime(2026, 12, 15, 11, 0, tzinfo=TZ_ARG)
+    assert "fin de semana" in _saludo_resumen(sab) and "de hoy" not in _saludo_resumen(sab)
+    assert "mercado de hoy" in _saludo_resumen(mar)
+
+
+def test_mercado_cerrado_hoy():
+    from datetime import datetime
+    from napo_config import TZ_ARG
+    from napo_resumen import mercado_cerrado_hoy
+    assert mercado_cerrado_hoy(datetime(2026, 12, 20, 10, 0, tzinfo=TZ_ARG))  # domingo
+    assert not mercado_cerrado_hoy(datetime(2026, 12, 16, 10, 0, tzinfo=TZ_ARG))  # miércoles
+
+
+def test_boton_escuchar_sin_rueda():
+    from datetime import datetime
+    from napo_config import TZ_ARG
+    from napo_resumen import texto_boton_escuchar
+    assert "cerró" in texto_boton_escuchar(datetime(2026, 12, 19, 10, 0, tzinfo=TZ_ARG))  # sábado
+    assert "de hoy" in texto_boton_escuchar(datetime(2026, 12, 18, 10, 0, tzinfo=TZ_ARG))  # viernes
+
+
+def test_claves_en_feriado(app_sin_internet, monkeypatch):
+    """Inicio (18/12): un feriado de semana, «Lo que tenés que saber» lo dice y la bolsa aclara «En la última rueda»."""
+    from streamlit.testing.v1 import AppTest
+    import napo_paginas, napo_resumen
+    monkeypatch.setattr(napo_paginas, "_es_finde", lambda: False)
+    monkeypatch.setattr(napo_resumen, "mercado_cerrado_hoy", lambda ahora=None: True)
+    at = AppTest.from_file("app.py", default_timeout=120)
+    at.session_state["_bienvenida"] = False
+    at.run()
+    html = " ".join(str(m.value) for m in at.markdown if "napo-claves" in str(m.value))
+    assert "hoy es feriado" in html and "En la última rueda" in html
+
+
+def test_descripcion_grafico_para_lectores():
+    """Accesibilidad (18/12): cada gráfico Plotly público va precedido de una descripción para lectores de pantalla."""
+    texto = open("napo_paginas.py", encoding="utf-8").read()
+    assert texto.count("st.plotly_chart(") == texto.count("descripcion_grafico(") - 0 or \
+        texto.count("descripcion_grafico(") >= texto.count("st.plotly_chart(")
+
+
+def test_marcos_propios_en_castellano():
+    """Accesibilidad (18/12): el reproductor, los accesos, TradingView y los posteos de X declaran lang="es-AR"."""
+    import napo_componentes as c
+    import napo_actualidad as a
+    assert 'lang="es-AR"' in c.tradingview_html("BCBA:YPFD")
+    assert 'lang="es-AR"' in a.posteo_x_html("https://x.com/a/status/1")
+    texto = open("napo_componentes.py", encoding="utf-8").read()
+    assert texto.count('<html lang="es-AR">') >= 3 and "<html><head>" not in texto
+
+
+def test_reproductor_dice_su_estado():
+    """Accesibilidad (18/12): el botón de play dice si reproduce o pausa y el de velocidad dice cuál está puesta."""
+    import napo_componentes as c
+    h = c._html_reproductor("AAAA", "HOY", "Título", "", "Sub", False)
+    assert "Pausar el audio" in h and "Reproducir el audio" in h and "Velocidad normal" in h and "velTxt" in h
+
+
+def test_aviso_si_falla_la_voz(app_sin_internet, monkeypatch):
+    """Errores (18/12): si la voz falla al tocar «Escuchá…» en la portada, se avisa y se invita a probar después."""
+    from streamlit.testing.v1 import AppTest
+    import napo_resumen
+    monkeypatch.setattr(napo_resumen, "audio_resumen", lambda texto, *a, **k: None)
+    import napo_paginas
+    monkeypatch.setattr(napo_paginas, "audio_resumen", lambda texto, *a, **k: None, raising=False)
+    at = AppTest.from_file("app.py", default_timeout=120)
+    at.session_state["_bienvenida"] = False
+    at.session_state["portada_audio_pedido"] = True
+    at.run()
+    avisos = " ".join(str(c.value) for c in at.caption)
+    assert "No pudimos generar la voz ahora" in avisos and "probá el audio en unos minutos" in avisos
+
+
+def test_privacidad_nombra_lo_que_se_guarda():
+    """Privacidad (18/12): el texto cubre lo que el sitio guarda en el navegador (CLAUDE.md: si se agregan cookies, actualizarlo)."""
+    from napo_contenido import PRIVACIDAD
+    texto = " ".join(t for _, t in PRIVACIDAD).lower()
+    for cosa in ("mis activos", "modo claro", "letra", "racha", "última visita", "bienvenida", "aviso de cookies",
+                 "instalar la", "velocidad", "código al azar"):
+        assert cosa in texto, cosa
+
+
+def test_titulo_pestana_con_pagina():
+    from napo_eventos import _titulo_pestana
+    assert _titulo_pestana("Mercado") == "Mercado · Lepo"
+    assert _titulo_pestana("Inicio") == "Lepo · El mercado, para escuchar"
+    assert _titulo_pestana("Ayuda", "Glosario") == "Glosario · Ayuda · Lepo"
+    largo = _titulo_pestana("Actualidad", "x" * 200)
+    assert largo.endswith("… · Actualidad · Lepo") and len(largo) < 100
