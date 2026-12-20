@@ -2461,3 +2461,25 @@ def test_marcos_por_un_solo_lugar(monkeypatch):
     monkeypatch.setattr(st, "iframe", lambda src, **kw: llamadas.append(kw), raising=False)
     napo_marco.marco_html("<p>hola</p>", 0, titulo="Prueba")
     assert llamadas == [{"height": 1, "alt": "Prueba"}]
+
+
+def test_placa_diaria_del_dolar(tmp_path):
+    """Redes (20/12): la placa diaria sale solo con datos de hoy, compara con la rueda anterior y no recomienda."""
+    import json
+    from datetime import datetime
+
+    import napo_redes_diario as r
+    pagina = ("<table><tr><td>Dólar oficial</td><td>$ 1.600,00</td><td>$ 1.650,00</td></tr>"
+              "<tr><td>Dólar MEP</td><td>$ 1.655,50</td><td>$ 1.661,30</td></tr>"
+              "<tr><td>Dólar blue</td><td>$ 1.670,00</td><td>$ 1.690,00</td></tr></table>"
+              "<p>Actualizado 18/12, 03:55 p. m.</p>")
+    precios, fecha = r.leer_pagina(pagina)
+    assert precios["Dólar MEP"] == (1655.5, 1661.3) and fecha == "18/12"
+    viernes, lunes = datetime(2026, 12, 18, 18, 20, tzinfo=r.TZ), datetime(2026, 12, 21, 18, 20, tzinfo=r.TZ)
+    assert r.main(str(tmp_path), pagina, lunes) == 1 and not (tmp_path / "placa.jpg").exists()  # dato viejo: nada
+    (tmp_path / r.HISTORIAL).write_text(json.dumps({"2026-12-17": {"Dólar oficial": 1640.0}}), encoding="utf-8")
+    assert r.main(str(tmp_path), pagina, viernes) == 0 and (tmp_path / "placa.jpg").stat().st_size > 20000
+    textos = json.loads((tmp_path / "textos.json").read_text(encoding="utf-8"))
+    assert "Oficial: $ 1.650,00 (+0,6%)" in textos["instagram"] and "no recomienda" in textos["tiktok"]
+    assert not any(p in (textos["instagram"] + textos["tiktok"]).lower() for p in ("comprá", "vendé", "conviene", "recomendamos"))
+    assert "2026-12-18" in json.loads((tmp_path / r.HISTORIAL).read_text(encoding="utf-8"))
