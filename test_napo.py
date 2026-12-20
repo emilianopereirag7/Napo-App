@@ -2503,3 +2503,13 @@ def test_worker_noticias_y_vista():
     w = open("cloudflare_worker.js", encoding="utf-8").read()
     assert '"@type": "NewsArticle"' in w and "sitemap-noticias.xml" in w and "env.SUPABASE_ANON_KEY" in w
     assert "async fetch(request, env)" in w
+
+
+def test_worker_paginas_hoy():
+    """SEO (20/12): cada dólar, el riesgo país y las tasas de plazo fijo tienen su página «… hoy» y están en el sitemap."""
+    w = open("cloudflare_worker.js", encoding="utf-8").read()
+    fijas = w.split("PAGINAS_FIJAS = ")[1].split("];")[0]
+    for ruta in ("/dolar-blue-hoy", "/dolar-mep-hoy", "/dolar-oficial-hoy", "/dolar-ccl-hoy", "/dolar-tarjeta-hoy",
+                 "/dolar-cripto-hoy", "/riesgo-pais-hoy", "/tasas-plazo-fijo-hoy"):
+        assert f'"{ruta}"' in fijas
+        assert ruta.strip("/") in w.split("const DOLARES = {")[1].split("};")[0] or f'ruta === "{ruta}"' in w

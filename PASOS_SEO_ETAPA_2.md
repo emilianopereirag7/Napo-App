@@ -1,9 +1,9 @@
 # Para hacer en la compu (unos 15 minutos)
 
-Esto activa en **lepofinanzas.com.ar** las **calculadoras** (aguinaldo, inflación, plazo fijo) y una **página propia por
-cada noticia** (`/noticias/…`), para que Google las encuentre. Todo ya está escrito y probado: solo hay que pegarlo.
+Esto activa en **lepofinanzas.com.ar** las **calculadoras** (aguinaldo, inflación, plazo fijo), una página «hoy» por cada
+dólar, el riesgo país y las tasas de plazo fijo, y una **página propia por cada noticia** (`/noticias/…`), para que Google las encuentre. Todo ya está escrito y probado: solo hay que pegarlo.
 
-## 1. Supabase (2 minutos) — crea la vista pública de noticias
+## 1. Supabase — ✅ ya lo hiciste el 20/12 (solo falta copiar la URL y la clave del punto 4)
 1. Entrá a supabase.com → tu proyecto → **SQL Editor** → **New query**.
 2. Pegá todo el contenido de `supabase_migracion_v16_noticias_publicas.sql` y tocá **Run**.
 3. Abajo tiene que aparecer una tabla con las últimas 5 noticias publicadas. Si aparece, listo.
@@ -23,7 +23,7 @@ cada noticia** (`/noticias/…`), para que Google las encuentre. Todo ya está e
 ## 3. Probá
 - lepofinanzas.com.ar/calculadora-aguinaldo · /calculadora-inflacion · /calculadora-plazo-fijo · /calculadoras
 - lepofinanzas.com.ar/noticias (la lista; cada titular abre su página)
-- lepofinanzas.com.ar/glosario/dolar-tarjeta (de los términos nuevos)
+- lepofinanzas.com.ar/dolar-blue-hoy · /dolar-mep-hoy · /riesgo-pais-hoy · /tasas-plazo-fijo-hoy
 
 ## 4. Google Search Console (2 minutos)
 **Sitemaps** → agregá `sitemap-noticias.xml` (el `sitemap.xml` ya estaba: ahora incluye calculadoras y noticias).

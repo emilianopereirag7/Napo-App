@@ -121,7 +121,8 @@ async function icono(tam) {
 // para personas y robots (no es «cloaking»), y cada una invita a escuchar el mercado en Lepo. Los textos salen de
 // web_contenido.json (lo arma web_seo.py con el glosario y las preguntas frecuentes de Lepo).
 const SITIO = "https://lepofinanzas.com.ar";
-const PAGINAS_FIJAS = ["/dolar-hoy", "/calculadoras", "/calculadora-aguinaldo", "/calculadora-inflacion", "/calculadora-plazo-fijo",
+const PAGINAS_FIJAS = ["/dolar-hoy", "/dolar-blue-hoy", "/dolar-mep-hoy", "/dolar-oficial-hoy", "/dolar-ccl-hoy",
+  "/dolar-tarjeta-hoy", "/dolar-cripto-hoy", "/riesgo-pais-hoy", "/tasas-plazo-fijo-hoy", "/calculadoras", "/calculadora-aguinaldo", "/calculadora-inflacion", "/calculadora-plazo-fijo",
   "/glosario", "/preguntas-frecuentes", "/que-es-lepo"];
 
 async function contenido() {
@@ -160,7 +161,7 @@ main{max-width:860px;margin:auto;padding:22px 18px 40px}h1{font-size:32px;line-h
 .cta{display:inline-block;background:var(--azul);color:#fff;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px;margin:10px 0}
 .cta:hover{background:var(--osc)}.chico{color:var(--gris);font-size:14px}a{color:var(--azul)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e6e9f8}th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--gris)}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}td.n{text-align:right;font-weight:700;white-space:nowrap}.lista{columns:2;column-gap:28px;padding-left:18px}@media(max-width:600px){.lista{columns:1}h1{font-size:26px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}td.n{text-align:right;font-weight:700;white-space:nowrap}.lista{columns:2;column-gap:28px;padding-left:18px}@media(max-width:600px){.lista{columns:1}h1{font-size:26px}td.n{white-space:normal}th,td{padding:9px 5px}}
 footer{max-width:860px;margin:auto;padding:0 18px 40px;color:var(--gris);font-size:13.5px}
 form.calc{display:grid;gap:14px}form.calc label{font-weight:700;font-size:15px;display:grid;gap:6px}
 form.calc input,form.calc select{font:inherit;padding:12px 14px;border:1px solid #c9d0f2;border-radius:14px;background:#fff;color:var(--noche)}
@@ -281,7 +282,7 @@ async function paginaDolar() {
   return respuesta(pagina({ titulo: "Dólar hoy: MEP, blue, CCL y oficial · Lepo", ruta: "/dolar-hoy",
     descripcion: "Cotización del dólar hoy en Argentina: oficial, MEP, CCL, blue y tarjeta, con compra y venta. Explicado simple.",
     cuerpo: `<h1>Dólar hoy en Argentina</h1><p>Todas las cotizaciones del dólar, para la compra y para la venta.</p>${tabla}
-${irALepo("dolar-hoy", "Escuchá cómo se movió hoy, en un minuto")}${expl}
+${irALepo("dolar-hoy", "Escuchá cómo se movió hoy, en un minuto")}<h2>Cada dólar, con su conversor</h2>${enlacesDolares("")}${expl}
 <p class="chico">Información de referencia: bancos y casas de cambio pueden cobrar distinto. No es una recomendación.</p>`,
     jsonld: preguntas.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: preguntas }] : [] }), 200, 300);
 }
@@ -505,6 +506,124 @@ async function sitemapNoticias(env) {
   }\n</urlset>\n`, "application/xml");
 }
 
+
+// ---- Páginas «… hoy» (20/12/2026): las búsquedas más grandes de Argentina, cada una con su link y datos en vivo ----
+const DOLARES = {
+  "dolar-blue-hoy": ["blue", "Dólar blue", "el dólar del mercado informal"],
+  "dolar-mep-hoy": ["bolsa", "Dólar MEP", "el dólar bolsa, que se consigue comprando bonos"],
+  "dolar-oficial-hoy": ["oficial", "Dólar oficial", "el dólar de los bancos"],
+  "dolar-ccl-hoy": ["contadoconliqui", "Dólar CCL", "el contado con liquidación"],
+  "dolar-tarjeta-hoy": ["tarjeta", "Dólar tarjeta", "el dólar para compras en el exterior con tarjeta"],
+  "dolar-cripto-hoy": ["cripto", "Dólar cripto", "el dólar de las monedas digitales"],
+};
+const ARGDATOS = "https://api.argentinadatos.com/v1/finanzas";
+
+function horaAr(iso) {
+  return iso ? new Date(iso).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+}
+
+function enlacesDolares(actual) {
+  return `<p>${Object.entries(DOLARES).filter(([s]) => s !== actual).map(([s, [, n]]) => `<a href="/${s}">${esc(n)} hoy</a>`).join(" · ")} · <a href="/dolar-hoy">Todos los dólares</a></p>`;
+}
+
+async function paginaUnDolar(slug) {
+  const [casa, nombre, bajada] = DOLARES[slug];
+  const dolarTxt = nombre.replace(/^Dólar/, "dólar");  // «el dólar MEP», en medio de una oración
+  let d = null, oficial = null;
+  try {
+    const r = await fetch("https://dolarapi.com/v1/dolares", { cf: { cacheTtl: 300, cacheEverything: true } });
+    const datos = await r.json();
+    d = datos.find((x) => x.casa === casa); oficial = datos.find((x) => x.casa === "oficial");
+  } catch (e) { /* sin datos: la página igual explica */ }
+  const c = await contenido();
+  const expl = (c.dolares.find((x) => x.nombre.toLowerCase() === nombre.toLowerCase()) || {}).explicacion || "";
+  const hora = d ? horaAr(d.fechaActualizacion) : "";
+  const brecha = d && oficial && casa !== "oficial" && oficial.venta ? (d.venta / oficial.venta - 1) * 100 : null;
+  const cotiz = d && d.venta != null ? `<div class="caja"><table><tbody>${d.compra != null ? `<tr><td>Compra</td><td class="n">${pesos(d.compra)}</td></tr>` : ""}
+<tr><td>Venta</td><td class="n">${pesos(d.venta)}</td></tr>${brecha != null ? `<tr><td>Brecha con el oficial</td><td class="n">${pctAr(brecha)}</td></tr>` : ""}</tbody></table>
+<p class="chico">Actualizado ${esc(hora)} (hora Argentina) · Fuente: DolarApi. Datos con posible demora.</p></div>
+<h2>Conversor</h2><div class="caja"><form class="calc" id="f"><label>Pesos argentinos<input id="ars" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo: 100.000"></label>
+<label>Dólares<input id="usd" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo: 100"></label>
+<p class="chico">Pesos → dólares con el precio de venta; dólares → pesos con el de compra${d.compra == null ? " (si no hay compra, con el de venta)" : ""}.</p></form></div>
+<script>${FMT_JS}const V=${json(Number(d.venta))},C=${json(Number(d.compra != null ? d.compra : d.venta))};
+$("ars").addEventListener("input",()=>{const v=num($("ars").value);$("usd").value=v?(v/V).toLocaleString("es-AR",{maximumFractionDigits:2}):"";});
+$("usd").addEventListener("input",()=>{const v=num($("usd").value);$("ars").value=v?(v*C).toLocaleString("es-AR",{maximumFractionDigits:2}):"";});</script>`
+    : `<div class="caja"><p>Ahora no pudimos traer la cotización. Mirala en Lepo, actualizada.</p></div>`;
+  const preguntas = [];
+  if (d && d.venta != null) preguntas.push([`¿A cuánto está el ${dolarTxt} hoy?`, `El ${dolarTxt} cotiza a ${pesos(d.venta)} para la venta${d.compra != null ? ` y ${pesos(d.compra)} para la compra` : ""} (actualizado ${hora}, hora Argentina).`]);
+  if (expl) preguntas.push([`¿Qué es el ${dolarTxt}?`, expl]);
+  if (brecha != null) preguntas.push([`¿Cuánta brecha hay entre el ${dolarTxt} y el oficial?`, `Hoy el ${dolarTxt} está ${pctAr(Math.abs(brecha))} ${brecha >= 0 ? "por encima" : "por debajo"} del dólar oficial.`]);
+  return respuesta(pagina({ titulo: `${nombre} hoy${d && d.venta != null ? `: ${pesos(d.venta)}` : ""} · cotización y conversor · Lepo`, ruta: "/" + slug,
+    descripcion: `${nombre} hoy en Argentina${d && d.venta != null ? `: venta ${pesos(d.venta)}` : ""}. Compra, venta, brecha con el oficial y conversor a pesos, actualizado.`,
+    cuerpo: `<h1>${esc(nombre)} hoy</h1><p>La cotización de ${esc(bajada)}, para la compra y para la venta.</p>${cotiz}
+${irALepo(slug, "Escuchá cómo se movió el dólar hoy, en un minuto")}${expl ? `<h2>¿Qué es el ${esc(dolarTxt)}?</h2><p>${esc(expl)}</p>` : ""}
+<h2>Otros dólares</h2>${enlacesDolares(slug)}${preguntasHtml(preguntas)}
+<p class="chico">Información de referencia: bancos y casas de cambio pueden cobrar distinto. No es una recomendación.</p>`,
+    jsonld: [faq(preguntas)] }), 200, 300);
+}
+
+async function paginaRiesgoPais() {
+  let serie = [];
+  try {
+    const r = await fetch(`${ARGDATOS}/indices/riesgo-pais`, { cf: { cacheTtl: 3600, cacheEverything: true } });
+    serie = (await r.json()).filter((x) => x && x.fecha && x.valor != null).map((x) => ({ f: String(x.fecha).slice(0, 10), v: Number(x.valor) }))
+      .filter((x) => isFinite(x.v)).sort((a, b) => a.f.localeCompare(b.f));
+  } catch (e) { /* sin datos */ }
+  const ult = serie[serie.length - 1], ant = serie[serie.length - 2];
+  const hace = (dias) => { if (!ult) return null; const lim = new Date(Date.parse(ult.f) - dias * 86400000).toISOString().slice(0, 10);
+    const previos = serie.filter((x) => x.f <= lim); return previos[previos.length - 1] || null; };
+  const m30 = hace(30), anio = ult ? serie.filter((x) => x.f >= new Date(Date.parse(ult.f) - 365 * 86400000).toISOString().slice(0, 10)) : [];
+  const min = anio.length ? anio.reduce((a, b) => (b.v < a.v ? b : a)) : null, max = anio.length ? anio.reduce((a, b) => (b.v > a.v ? b : a)) : null;
+  const fechaCorta = (f) => f.split("-").reverse().join("/");
+  const pb = (v) => `${Math.round(v).toLocaleString("es-AR")} puntos`;
+  const dif = (a, b) => { const d = a - b; return `${d > 0 ? "+" : ""}${Math.round(d).toLocaleString("es-AR")} puntos (${d > 0 ? "+" : ""}${pctAr((a / b - 1) * 100)})`; };
+  const tabla = ult ? `<div class="caja"><table><tbody><tr><td>Riesgo país (${fechaCorta(ult.f)})</td><td class="n">${pb(ult.v)}</td></tr>
+${ant ? `<tr><td>Contra el día anterior</td><td class="n">${dif(ult.v, ant.v)}</td></tr>` : ""}${m30 ? `<tr><td>Contra hace un mes</td><td class="n">${dif(ult.v, m30.v)}</td></tr>` : ""}
+${min ? `<tr><td>Mínimo del último año</td><td class="n">${pb(min.v)} (${fechaCorta(min.f)})</td></tr><tr><td>Máximo del último año</td><td class="n">${pb(max.v)} (${fechaCorta(max.f)})</td></tr>` : ""}</tbody></table>
+<p class="chico">Índice EMBI de J.P. Morgan, vía ArgentinaDatos. Datos con posible demora.</p></div>` : `<div class="caja"><p>Ahora no pudimos traer el dato. Miralo en Lepo, actualizado.</p></div>`;
+  const preguntas = [];
+  if (ult) preguntas.push(["¿Cuánto está el riesgo país hoy?", `El riesgo país de la Argentina está en ${pb(ult.v)} básicos (dato del ${fechaCorta(ult.f)}).`]);
+  preguntas.push(["¿Qué es el riesgo país?", "Es cuánto más interés que Estados Unidos le pide el mercado a la Argentina para prestarle. Se mide en puntos básicos: 100 puntos equivalen a 1%."],
+    ["¿Quién calcula el riesgo país?", "El banco J.P. Morgan, con su índice EMBI: compara la tasa de los bonos argentinos en dólares con la de los bonos del Tesoro de Estados Unidos."],
+    ["¿Qué pasa si baja el riesgo país?", "El mercado ve menos riesgo: al país y a sus empresas les cuesta menos conseguir financiamiento. Si sube, pasa lo contrario."]);
+  return respuesta(pagina({ titulo: `Riesgo país hoy${ult ? `: ${pb(ult.v)}` : ""} · Lepo`, ruta: "/riesgo-pais-hoy",
+    descripcion: `Riesgo país de la Argentina hoy${ult ? `: ${pb(ult.v)}` : ""}. Cómo se movió en el día, en el mes y en el año, explicado simple.`,
+    cuerpo: `<h1>Riesgo país hoy</h1><p>El riesgo país de la Argentina, actualizado, y cómo se movió.</p>${tabla}
+${irALepo("riesgo-pais-hoy", "Escuchá el mercado de hoy en un minuto")}${preguntasHtml(preguntas)}<p><a href="/glosario/riesgo-pais">Riesgo país en el glosario →</a></p>`,
+    jsonld: [faq(preguntas)] }), 200, 3600);
+}
+
+function nombreEntidad(t) {
+  const chicas = new Set(["de", "del", "la", "las", "los", "y", "e"]), siglas = new Set(["BBVA", "ICBC", "HSBC", "BICA", "CMF", "BNA"]);
+  return String(t || "").replace(/\bS\.?A\.?U?\.?(?=\s|$)/gi, "").trim().split(/\s+/).map((p, i) => {
+    const u = p.toUpperCase(); if (siglas.has(u)) return u; const l = p.toLowerCase(); return i && chicas.has(l) ? l : l.charAt(0).toUpperCase() + l.slice(1);
+  }).join(" ").replace(/\bNacion\b/g, "Nación").replace(/\bCordoba\b/g, "Córdoba").replace(/\bCredito\b/g, "Crédito");
+}
+
+async function paginaTasas() {
+  let filas = [];
+  try {
+    const r = await fetch(`${ARGDATOS}/tasas/plazoFijo`, { cf: { cacheTtl: 10800, cacheEverything: true } });
+    filas = (await r.json()).map((x) => ({ e: nombreEntidad(x.entidad), t: Number(x.tnaClientes), n: Number(x.tnaNoClientes) }))
+      .filter((x) => x.e && x.t > 0).map((x) => ({ ...x, t: x.t < 1.5 ? x.t * 100 : x.t, n: x.n > 0 ? (x.n < 1.5 ? x.n * 100 : x.n) : null }))
+      .sort((a, b) => b.t - a.t);
+  } catch (e) { /* sin datos */ }
+  const tabla = filas.length ? `<div class="caja"><table><thead><tr><th>Banco</th><th>TNA clientes</th><th>Por mes</th></tr></thead><tbody>${
+    filas.map((f) => `<tr><td>${esc(f.e)}</td><td class="n">${pctAr(f.t)}</td><td class="n">${pctAr(f.t * 30 / 365)}</td></tr>`).join("")}</tbody></table>
+<p class="chico">TNA para clientes, plazo fijo tradicional a 30 días. Fuente: BCRA, vía ArgentinaDatos. Pueden cambiar en cualquier momento: confirmalas con tu banco.</p></div>`
+    : `<div class="caja"><p>Ahora no pudimos traer las tasas. Miralas en Lepo › Mercado.</p></div>`;
+  const preguntas = [];
+  if (filas.length) preguntas.push(["¿Cuánto paga un plazo fijo hoy?", `Según el BCRA, las tasas (TNA) para clientes van de ${pctAr(filas[filas.length - 1].t)} a ${pctAr(filas[0].t)} anual, según el banco.`]);
+  preguntas.push(["¿Cómo se calcula lo que gano?", "Interés = monto × TNA × días ÷ 365. Con la calculadora de plazo fijo de Lepo lo hacés en un segundo."],
+    ["¿Qué es la TNA?", "La tasa nominal anual: lo que rinde una inversión en un año sin reinvertir los intereses."]);
+  return respuesta(pagina({ titulo: "Tasas de plazo fijo hoy, banco por banco · Lepo", ruta: "/tasas-plazo-fijo-hoy",
+    descripcion: "Cuánto paga hoy el plazo fijo en cada banco: TNA para clientes y tasa por mes, con datos del BCRA. Y una calculadora para tu monto.",
+    cuerpo: `<h1>Tasas de plazo fijo hoy</h1><p>Lo que paga cada banco por un plazo fijo tradicional, según el BCRA.</p>${tabla}
+<a class="cta" href="/calculadora-plazo-fijo">🏦 Calculá cuánto ganás</a> ${irALepo("tasas-plazo-fijo-hoy", "Compará con las billeteras en Lepo")}
+${preguntasHtml(preguntas)}<p class="chico">Información, no recomendación: elegí según tu situación.</p>`,
+    jsonld: [faq(preguntas)] }), 200, 10800);
+}
+
 async function sitemap(env) {
   const c = await contenido();
   const hoy = new Date().toISOString().slice(0, 10);
@@ -528,6 +647,8 @@ Informa, no recomienda: no es broker ni asesor de inversiones. Cada noticia llev
 
 ## Páginas
 - [Dólar hoy](${SITIO}/dolar-hoy): cotizaciones del dólar oficial, MEP, CCL, blue y tarjeta, explicadas.
+- Cotización de cada dólar: [blue](${SITIO}/dolar-blue-hoy), [MEP](${SITIO}/dolar-mep-hoy), [oficial](${SITIO}/dolar-oficial-hoy), [CCL](${SITIO}/dolar-ccl-hoy), [tarjeta](${SITIO}/dolar-tarjeta-hoy), [cripto](${SITIO}/dolar-cripto-hoy).
+- [Riesgo país hoy](${SITIO}/riesgo-pais-hoy) y [tasas de plazo fijo hoy](${SITIO}/tasas-plazo-fijo-hoy).
 - [Calculadora de aguinaldo](${SITIO}/calculadora-aguinaldo): medio aguinaldo (SAC) en bruto y en mano.
 - [Calculadora de inflación](${SITIO}/calculadora-inflacion): la inflación del INDEC mes a mes y cuánto valen hoy los pesos de antes.
 - [Calculadora de plazo fijo](${SITIO}/calculadora-plazo-fijo): interés según la TNA y los días.
@@ -557,6 +678,10 @@ async function rutasSeo(url, env) {
     if (ruta === "/preguntas-frecuentes") return await paginaPreguntas();
     if (ruta === "/que-es-lepo") return await paginaQueEs();
     if (ruta === "/dolar-hoy") return await paginaDolar();
+    const dolar = ruta.slice(1);
+    if (DOLARES[dolar]) return await paginaUnDolar(dolar);
+    if (ruta === "/riesgo-pais-hoy") return await paginaRiesgoPais();
+    if (ruta === "/tasas-plazo-fijo-hoy") return await paginaTasas();
     if (ruta === "/calculadoras") return paginaCalculadoras();
     if (ruta === "/calculadora-aguinaldo") return paginaAguinaldo();
     if (ruta === "/calculadora-inflacion") return await paginaInflacion();
