@@ -160,7 +160,7 @@ main{max-width:860px;margin:auto;padding:22px 18px 40px}h1{font-size:32px;line-h
 .cta{display:inline-block;background:var(--azul);color:#fff;font-weight:800;text-decoration:none;padding:14px 22px;border-radius:999px;margin:10px 0}
 .cta:hover{background:var(--osc)}.chico{color:var(--gris);font-size:14px}a{color:var(--azul)}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e6e9f8}th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--gris)}
-td.n{text-align:right;font-weight:700;white-space:nowrap}.lista{columns:2;column-gap:28px;padding-left:18px}@media(max-width:600px){.lista{columns:1}h1{font-size:26px}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}td.n{text-align:right;font-weight:700;white-space:nowrap}.lista{columns:2;column-gap:28px;padding-left:18px}@media(max-width:600px){.lista{columns:1}h1{font-size:26px}}
 footer{max-width:860px;margin:auto;padding:0 18px 40px;color:var(--gris);font-size:13.5px}
 form.calc{display:grid;gap:14px}form.calc label{font-weight:700;font-size:15px;display:grid;gap:6px}
 form.calc input,form.calc select{font:inherit;padding:12px 14px;border:1px solid #c9d0f2;border-radius:14px;background:#fff;color:var(--noche)}
@@ -431,10 +431,87 @@ ${preguntasHtml(preguntas)}${otrasCalculadoras("/calculadora-plazo-fijo")}${scri
     jsonld: [app("Calculadora de plazo fijo", "/calculadora-plazo-fijo", "Calcula el interés de un plazo fijo en pesos según la TNA."), faq(preguntas)] }), 200, 86400);
 }
 
-async function sitemap() {
+
+// ---- SEO etapa 2 (20/12/2026): una página por noticia ----
+// Lee la vista pública «lepo_noticias_publicas» (supabase_migracion_v16) con la clave pública de Supabase, guardada en
+// Cloudflare como variables del Worker: SUPABASE_URL y SUPABASE_ANON_KEY. Sin esas variables, estas páginas no existen
+// y todo sigue como antes.
+function slugNota(t) {
+  return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/, "");
+}
+
+function idCorto(n) { return String(n.id).replace(/-/g, "").slice(0, 8).toLowerCase(); }
+
+function rutaNota(n) { return `/noticias/${idCorto(n)}-${slugNota(n.titular)}`; }
+
+function cuandoNota(n) { return n.preparado_en || n.publicado_en || n.actualizado_en; }
+
+async function noticias(env, limite = 200) {
+  if (!env || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+  const u = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/lepo_noticias_publicas?select=*&order=publicado_en.desc&limit=${limite}`;
+  const r = await fetch(u, { headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${env.SUPABASE_ANON_KEY}` },
+    cf: { cacheTtl: 600, cacheEverything: true } });
+  if (!r.ok) return null;
+  const lista = await r.json();
+  return Array.isArray(lista) ? lista.sort((a, b) => String(cuandoNota(b)).localeCompare(String(cuandoNota(a)))) : null;
+}
+
+function fechaNota(n) {
+  const c = cuandoNota(n);
+  return c ? new Date(c).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+}
+
+async function paginaNoticias(env) {
+  const lista = await noticias(env, 60);
+  if (!lista) return null;
+  const items = lista.map((n) => `<div class="caja"><a href="${rutaNota(n)}"><b>${esc(n.titular)}</b></a><br><span class="chico">${esc(fechaNota(n))}${
+    (n.fuentes || [])[0] ? ` · ${esc(n.fuentes[0].nombre)}` : ""}</span></div>`).join("");
+  return respuesta(pagina({ titulo: "Noticias del mercado argentino, verificadas · Lepo", ruta: "/noticias",
+    descripcion: "Las noticias del dólar, el riesgo país, la bolsa y la economía argentina, cada una con su fuente. Para leer y escuchar.",
+    cuerpo: `<h1>Noticias del mercado</h1><p>Lo más importante de la economía y el mercado, cada noticia con su fuente.</p>${irALepo("noticias", "Escuchá las noticias de hoy en Lepo")}${items}`,
+    jsonld: [{ "@context": "https://schema.org", "@type": "CollectionPage", name: "Noticias de Lepo", url: SITIO + "/noticias", inLanguage: "es-AR" }] }), 200, 600);
+}
+
+async function paginaNota(env, id, slug) {
+  const lista = await noticias(env);
+  if (!lista) return null;
+  const n = lista.find((x) => idCorto(x) === String(id).toLowerCase());
+  if (!n) return noEncontrada();
+  const ruta = rutaNota(n);
+  if (slug !== ruta.split("/").pop()) return Response.redirect(SITIO + ruta, 301);  // una sola dirección por noticia
+  const fuentes = (n.fuentes || []).filter((f) => f && f.nombre);
+  const relacionadas = lista.filter((x) => x.id !== n.id).slice(0, 4);
+  const cuerpo = `<p class="chico">${esc(fechaNota(n))}</p><h1>${esc(n.titular)}</h1>
+<div class="caja"><p>${esc(n.resumen || "")}</p>${fuentes.length ? `<p class="chico">Fuente${fuentes.length > 1 ? "s" : ""}: ${fuentes.map((f) =>
+    f.url ? `<a href="${esc(f.url)}" rel="noopener" target="_blank">${esc(f.nombre)}<span class="sr"> (se abre en otra pestaña)</span></a>` : esc(f.nombre)).join(" · ")}</p>` : ""}</div>
+${n.por_que ? `<h2>¿Por qué importa?</h2><p>${esc(n.por_que)}</p><p class="chico">Interpretación de Lepo. No es una recomendación de inversión.</p>` : ""}
+<a class="cta" href="${esc(`${APP}/?n=${encodeURIComponent(n.id)}&utm_source=seo&utm_campaign=noticia`)}">🎧 Escuchá esta noticia en Lepo</a>
+${relacionadas.length ? `<h2>Más noticias</h2>${relacionadas.map((x) => `<p><a href="${rutaNota(x)}">${esc(x.titular)}</a></p>`).join("")}<p><a href="/noticias">Todas las noticias →</a></p>` : ""}`;
+  return respuesta(pagina({ titulo: `${n.titular} · Lepo`, ruta, descripcion: String(n.resumen || n.titular).slice(0, 155), cuerpo,
+    jsonld: [{ "@context": "https://schema.org", "@type": "NewsArticle", headline: String(n.titular).slice(0, 110), description: String(n.resumen || "").slice(0, 300),
+      datePublished: n.publicado_en || cuandoNota(n), dateModified: n.actualizado_en || n.publicado_en, inLanguage: "es-AR", image: [IMAGEN],
+      mainEntityOfPage: SITIO + ruta, author: ORGANIZACION, publisher: ORGANIZACION,
+      isBasedOn: fuentes.filter((f) => f.url).map((f) => f.url) }] }), 200, 600);
+}
+
+async function sitemapNoticias(env) {
+  const lista = await noticias(env);
+  if (!lista) return null;
+  const hace2dias = Date.now() - 2 * 86400000;
+  const recientes = lista.filter((n) => new Date(n.publicado_en || cuandoNota(n)).getTime() > hace2dias);
+  return texto(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n${
+    recientes.map((n) => `<url><loc>${SITIO}${rutaNota(n)}</loc><news:news><news:publication><news:name>Lepo</news:name><news:language>es</news:language></news:publication><news:publication_date>${esc(new Date(n.publicado_en || cuandoNota(n)).toISOString())}</news:publication_date><news:title>${esc(n.titular)}</news:title></news:news></url>`).join("\n")
+  }\n</urlset>\n`, "application/xml");
+}
+
+async function sitemap(env) {
   const c = await contenido();
   const hoy = new Date().toISOString().slice(0, 10);
-  const urls = ["/", ...PAGINAS_FIJAS, ...c.terminos.map((t) => `/glosario/${t.slug}`)];
+  let notas = [];
+  try { notas = (await noticias(env)) || []; } catch (e) { /* sin noticias: el resto del sitemap igual */ }
+  const urls = ["/", ...PAGINAS_FIJAS, ...c.terminos.map((t) => `/glosario/${t.slug}`), ...(notas.length ? ["/noticias"] : []),
+    ...notas.map(rutaNota)];
   return texto(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
     urls.map((u) => `<url><loc>${SITIO}${u}</loc><lastmod>${hoy}</lastmod>${u === "/dolar-hoy" ? "<changefreq>hourly</changefreq>" : ""}</url>`).join("\n")
   }\n</urlset>\n`, "application/xml");
@@ -464,11 +541,15 @@ ${c.terminos.map((t) => `- [${t.termino}](${SITIO}/glosario/${t.slug}): ${t.defi
 `, "text/plain");
 }
 
-async function rutasSeo(url) {
+async function rutasSeo(url, env) {
   const ruta = url.pathname.replace(/\/+$/, "") || "/";
   try {
-    if (ruta === "/robots.txt") return texto(`User-agent: *\nAllow: /\n\nSitemap: ${SITIO}/sitemap.xml\n`, "text/plain");
-    if (ruta === "/sitemap.xml") return await sitemap();
+    if (ruta === "/robots.txt") return texto(`User-agent: *\nAllow: /\n\nSitemap: ${SITIO}/sitemap.xml\nSitemap: ${SITIO}/sitemap-noticias.xml\n`, "text/plain");
+    if (ruta === "/sitemap.xml") return await sitemap(env);
+    if (ruta === "/sitemap-noticias.xml") return await sitemapNoticias(env);
+    if (ruta === "/noticias") return await paginaNoticias(env);
+    const nota = ruta.match(/^\/noticias\/([0-9a-f]{8})(?:-[a-z0-9-]*)?$/);
+    if (nota) return await paginaNota(env, nota[1], ruta.split("/").pop());
     if (ruta === "/llms.txt") return await llms();
     if (ruta === "/glosario") return await paginaGlosario();
     const g = ruta.match(/^\/glosario\/([a-z0-9-]{1,60})$/);
@@ -487,7 +568,7 @@ async function rutasSeo(url) {
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (url.hostname.startsWith("www.")) {  // una sola dirección para Google: www → sin www (15/12)
       return Response.redirect(SITIO + url.pathname + url.search, 301);
@@ -504,7 +585,7 @@ export default {
     }
     const ico = url.pathname.match(/^\/icono-(180|192|512)\.png$/);
     if (ico) return icono(ico[1]);
-    const seo = await rutasSeo(url);
+    const seo = await rutasSeo(url, env);
     if (seo) return seo;
     const destino = APP + url.pathname + url.search;
     const ua = request.headers.get("user-agent") || "";

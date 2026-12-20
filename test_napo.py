@@ -2493,3 +2493,13 @@ def test_worker_calculadoras():
     assert "b*0.83" in w  # mismo 17% de aportes que calcular_aguinaldo
     from napo_paginas import APORTES_EMPLEADO
     assert abs(APORTES_EMPLEADO - 0.17) < 1e-9
+
+
+def test_worker_noticias_y_vista():
+    """SEO etapa 2 (20/12): la vista pública solo expone noticias publicadas y el Worker arma /noticias/<8 hex>-<titular>."""
+    sql = open("supabase_migracion_v16_noticias_publicas.sql", encoding="utf-8").read().lower()
+    assert "e.publicable and not e.requiere_revision" in sql and "grant select on public.lepo_noticias_publicas to anon" in sql
+    assert "notas_editoriales_internas as" not in sql  # la nota interna nunca sale entera
+    w = open("cloudflare_worker.js", encoding="utf-8").read()
+    assert '"@type": "NewsArticle"' in w and "sitemap-noticias.xml" in w and "env.SUPABASE_ANON_KEY" in w
+    assert "async fetch(request, env)" in w
