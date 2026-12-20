@@ -487,3 +487,150 @@ INSTALAR_APP = [
 ]
 INSTALAR_APP_NOTA = ("No se descarga nada ni ocupa lugar: es un acceso directo con el ícono de Lepo que lo abre con un "
                      "toque, siempre actualizado. Tu lista de «Mis activos» queda guardada como siempre.")
+
+
+# Glosario para Google (20/12, SEO): términos que la gente busca en Argentina, explicados en 3 a 5 oraciones.
+# Aparecen en Ayuda › Glosario y cada uno tiene su página en lepofinanzas.com.ar/glosario/<término> (web_seo.py).
+# Solo conceptos: nada de cifras que caduquen ni de «comprá / vendé».
+GLOSARIO_GUIA = [
+    ("Dólar tarjeta", "Es el precio del dólar cuando pagás en moneda extranjera con tarjeta: compras en el exterior, "
+     "suscripciones como plataformas de streaming o servicios digitales. Se arma con el dólar oficial más percepciones "
+     "de impuestos que se cobran a cuenta de Ganancias y Bienes Personales. Por eso suele ser de los dólares más caros. "
+     "Esas percepciones, en algunos casos, se pueden descontar o pedir que se devuelvan."),
+    ("Dólar mayorista", "Es el tipo de cambio al que operan entre sí los bancos y las grandes empresas en el mercado de "
+     "cambios. Es la referencia para exportaciones, importaciones y para medir la brecha con los otros dólares. "
+     "Una persona común no compra a ese precio: en el banco se paga el oficial minorista, que es un poco más caro."),
+    ("Dólar cripto", "Es el precio implícito del dólar cuando se compran monedas digitales atadas al dólar "
+     "(las llamadas stablecoins, como USDT o USDC) con pesos. Opera las 24 horas, también los fines de semana, y por "
+     "eso a veces se mira como referencia cuando el resto del mercado está cerrado. Suele moverse cerca del CCL."),
+    ("Brecha cambiaria", "Es la diferencia, en porcentaje, entre el dólar oficial y otro dólar, como el blue, el MEP o el "
+     "CCL. Se calcula así: (dólar paralelo ÷ dólar oficial − 1) × 100. Una brecha alta suele mostrar que hay "
+     "restricciones para comprar dólares o desconfianza en el peso; una brecha baja, que los distintos dólares se acercan."),
+    ("Bandas cambiarias", "Es un esquema en el que el Banco Central deja que el dólar oficial se mueva libremente entre un "
+     "piso y un techo. Si el precio toca el techo, el Banco Central puede vender dólares para frenarlo; si toca el piso, "
+     "puede comprar. Los límites de la banda se van ajustando con el tiempo según lo que defina la autoridad monetaria."),
+    ("Devaluación", "Es cuando la moneda de un país pierde valor frente a otra, por ejemplo frente al dólar: hacen falta "
+     "más pesos para comprar un dólar. Puede pasar de golpe, por una decisión oficial, o de a poco. Una devaluación suele "
+     "trasladarse a los precios, sobre todo de los productos importados o que se pagan en dólares."),
+    ("Aguinaldo", "El aguinaldo o SAC (sueldo anual complementario) es un sueldo extra que reciben los trabajadores en "
+     "relación de dependencia. Se paga en dos cuotas: la primera hasta el 30 de junio y la segunda hasta el 18 de "
+     "diciembre. Cada cuota es la mitad del mejor sueldo bruto del semestre; si trabajaste menos de seis meses, se paga "
+     "proporcional. En Lepo, en Inicio, tenés una calculadora durante junio, julio y diciembre."),
+    ("Inflación núcleo", "Es la parte de la inflación que deja afuera los precios que se mueven por motivos estacionales "
+     "(como algunas frutas, verduras o la ropa según la temporada) y los precios regulados por el Estado (como tarifas o "
+     "combustibles). Sirve para ver la tendencia de fondo de los precios, sin los saltos puntuales."),
+    ("IPC", "El Índice de Precios al Consumidor mide cuánto cambian, mes a mes, los precios de una canasta de bienes y "
+     "servicios que consumen los hogares: alimentos, transporte, salud, educación, vivienda y más. En Argentina lo "
+     "publica el INDEC, generalmente a mediados de cada mes, y es la medida oficial de la inflación."),
+    ("INDEC", "El Instituto Nacional de Estadística y Censos es el organismo oficial que produce las estadísticas de la "
+     "Argentina: inflación (IPC), pobreza, desempleo, actividad económica, comercio exterior y censos. Sus datos son la "
+     "referencia para contratos, jubilaciones, bonos que ajustan por inflación y la mayoría de las noticias económicas."),
+    ("UVA", "La Unidad de Valor Adquisitivo es una unidad que el Banco Central actualiza todos los días siguiendo la "
+     "inflación (a través del índice CER). Se usa para créditos hipotecarios, plazos fijos y otros instrumentos que "
+     "buscan mantener su valor frente a la suba de precios: lo que se pacta en UVA se convierte a pesos al valor de cada día."),
+    ("CER", "El Coeficiente de Estabilización de Referencia es un índice que publica el Banco Central y que sigue a la "
+     "inflación medida por el INDEC, con un pequeño atraso. Lo usan los bonos «CER», los plazos fijos UVA y los créditos "
+     "UVA para ajustar el capital: si los precios suben, el capital ajustado sube en la misma proporción."),
+    ("Plazo fijo UVA", "Es un plazo fijo en el que tu plata se ajusta por inflación (a través de la UVA) y además, en "
+     "algunos casos, paga una tasa adicional. Tiene un plazo mínimo más largo que el tradicional. A diferencia del plazo "
+     "fijo común, no sabés de antemano cuántos pesos vas a cobrar: depende de cuánta inflación haya en ese período."),
+    ("TNA", "La Tasa Nominal Anual es el interés que paga una inversión expresado por año, sin contar la reinversión de "
+     "los intereses. Para saber cuánto rinde en un plazo más corto se hace una cuenta simple: TNA × días ÷ 365. Por "
+     "ejemplo, con una TNA de 36,5%, en 30 días se gana alrededor de 3%."),
+    ("TEA", "La Tasa Efectiva Anual muestra cuánto rinde una inversión en un año si los intereses se reinvierten cada vez "
+     "que se cobran (interés compuesto). Por eso siempre es un poco más alta que la TNA de la misma inversión. Sirve para "
+     "comparar inversiones que pagan intereses con distinta frecuencia."),
+    ("TEM", "La Tasa Efectiva Mensual es lo que rinde una inversión en un mes. Se usa mucho para las Lecap y para "
+     "comparar contra la inflación mensual: si la TEM es mayor que la inflación del mes, la inversión le ganó a los "
+     "precios en ese período; si es menor, perdió poder de compra."),
+    ("Interés compuesto", "Es cuando los intereses que ganás se suman al capital y, en el período siguiente, también "
+     "generan intereses. Con el tiempo, eso hace que el monto crezca cada vez más rápido. Es la diferencia entre cobrar "
+     "los intereses y gastarlos (interés simple) o volver a invertirlos."),
+    ("FCI", "Un Fondo Común de Inversión junta la plata de muchas personas y la invierte una sociedad gerente regulada "
+     "por la CNV, según las reglas del fondo. Hay fondos de distinto tipo: de dinero (muy líquidos), de renta fija "
+     "(bonos), de renta variable (acciones) y mixtos. Cada persona tiene «cuotapartes» del fondo, que suben o bajan "
+     "según cómo le vaya a lo que tiene el fondo."),
+    ("FCI money market", "Es un fondo común de inversión «de mercado de dinero»: invierte en instrumentos de muy corto "
+     "plazo, como cuentas remuneradas y cauciones, y permite rescatar la plata en el momento. Es el tipo de fondo que "
+     "usan muchas billeteras virtuales para que el saldo genere un rendimiento diario. El rendimiento no está "
+     "garantizado y puede cambiar todos los días."),
+    ("Cuotaparte", "Es cada una de las partes en las que se divide un Fondo Común de Inversión. Cuando ponés plata en un "
+     "fondo, comprás cuotapartes al valor de ese día; cuando sacás la plata (rescate), las vendés al valor del día del "
+     "rescate. La diferencia entre los dos valores es lo que ganaste o perdiste."),
+    ("Caución bursátil", "Es un préstamo de corto plazo, en general de 1 a 30 días, que se hace dentro de la bolsa con "
+     "garantía de títulos. Quien coloca la plata recibe una tasa fija pactada de antemano. Se opera a través de un "
+     "agente de bolsa (ALyC) y el mercado garantiza la operación."),
+    ("Lecap", "Las Lecap son Letras Capitalizables del Tesoro: títulos de deuda de corto plazo, en pesos, que emite el "
+     "Estado nacional. Pagan todo junto al vencimiento, capital más intereses, a una tasa fija. Se compran a través de "
+     "un agente de bolsa y su rendimiento se suele expresar como TEM (tasa efectiva mensual)."),
+    ("Bono soberano", "Es un título de deuda que emite un país para financiarse: quien lo compra le presta plata al "
+     "Estado a cambio de cobrar intereses (cupones) y la devolución del capital (amortización). En Argentina, los más "
+     "conocidos en dólares son los Bonares (ley local, como el AL30) y los Globales (ley de Nueva York, como el GD30). "
+     "Su precio se mueve todos los días en el mercado."),
+    ("Obligación negociable", "Una obligación negociable (ON) es un bono que emite una empresa en lugar del Estado. La "
+     "empresa se compromete a pagar intereses y devolver el capital en fechas fijadas. Muchas ON argentinas pagan en "
+     "dólares. El riesgo depende de la empresa: si le va mal, puede tener problemas para pagar."),
+    ("Cupón de un bono", "Es cada pago periódico de intereses que hace un bono a quien lo tiene. Se fija en las "
+     "condiciones de emisión: cuánto paga y cada cuánto (por ejemplo, cada seis meses). Algunos bonos pagan además una "
+     "parte del capital en cada fecha (amortización); otros devuelven todo el capital al final."),
+    ("TIR", "La Tasa Interna de Retorno de un bono es el rendimiento anual que se obtiene si se compra hoy al precio de "
+     "mercado, se mantiene hasta el vencimiento y el emisor paga todo lo prometido. Cuando el precio de un bono baja, "
+     "su TIR sube, y al revés. Sirve para comparar bonos distintos entre sí."),
+    ("Valor nominal", "Es el valor de referencia de un bono, sobre el que se calculan los intereses y la devolución del "
+     "capital. No es lo mismo que el precio: un bono puede cotizar por debajo de su valor nominal («bajo la par») o por "
+     "encima («sobre la par»), según cuánto confíe el mercado en que va a pagar."),
+    ("Dividendo", "Es la parte de las ganancias que una empresa decide repartir entre sus accionistas, en efectivo o en "
+     "acciones nuevas. No todas las empresas pagan dividendos: algunas prefieren reinvertir lo que ganan. Si tenés un "
+     "CEDEAR de una empresa que paga dividendos, también te llega la parte proporcional, en dólares y con retenciones."),
+    ("Capitalización bursátil", "Es lo que vale una empresa en la bolsa: el precio de su acción multiplicado por la "
+     "cantidad total de acciones. Sirve para comparar el tamaño de las empresas entre sí. Cambia todos los días, porque "
+     "depende del precio de mercado."),
+    ("ETF", "Un ETF (fondo cotizado) es un fondo que se compra y vende en la bolsa como si fuera una acción, y que "
+     "replica un índice o una canasta de activos. Por ejemplo, el ETF SPY sigue al S&P 500. En Argentina se pueden operar "
+     "ETFs a través de CEDEARs. Con una sola compra se tiene una parte de muchas empresas a la vez."),
+    ("Diversificación", "Es repartir el dinero entre distintos activos, sectores, monedas o plazos, en lugar de ponerlo "
+     "todo en una sola cosa. La idea es que, si a una inversión le va mal, las otras puedan compensar. No elimina el "
+     "riesgo, pero lo reparte."),
+    ("Perfil de inversor", "Es la forma de describir cuánto riesgo está dispuesta a tomar una persona al invertir, según "
+     "sus objetivos, su horizonte de tiempo y cómo reacciona ante las bajas. Se suele hablar de perfil conservador, "
+     "moderado o agresivo. Los agentes de bolsa lo piden por norma de la CNV antes de operar."),
+    ("ALyC", "Un Agente de Liquidación y Compensación es la empresa autorizada por la CNV para operar en el mercado de "
+     "capitales en nombre de sus clientes. Es lo que en la calle se llama «broker»: a través de una ALyC se compran y "
+     "venden acciones, bonos, CEDEARs y otros instrumentos en BYMA."),
+    ("CNV", "La Comisión Nacional de Valores es el organismo que regula y controla el mercado de capitales en Argentina: "
+     "autoriza a los agentes de bolsa, a los fondos comunes de inversión y a las empresas que emiten acciones y bonos, y "
+     "protege a los inversores. Antes de operar con una empresa, se puede revisar en su sitio si está registrada."),
+    ("BYMA", "Bolsas y Mercados Argentinos es la bolsa de Buenos Aires, donde se negocian acciones, bonos, CEDEARs, "
+     "cauciones y otros instrumentos. Allí se arma el índice Merval. El horario habitual de operaciones es de lunes a "
+     "viernes, en días hábiles, de 11 a 17."),
+    ("Carry trade", "Es una estrategia que consiste en pasar de dólares a pesos para aprovechar tasas de interés altas en "
+     "pesos, con la idea de volver a dólares más adelante. Sale bien si lo que se gana en pesos es mayor que lo que sube "
+     "el dólar en ese tiempo, y sale mal si el dólar sube más. En la calle se le dice «bicicleta financiera»."),
+    ("Superávit fiscal", "Es cuando el Estado recauda más de lo que gasta en un período. Si se cuentan los intereses de "
+     "la deuda se habla de superávit financiero; si no, de superávit primario. Lo contrario es el déficit fiscal: gastar "
+     "más de lo que entra, lo que obliga a endeudarse o a emitir pesos."),
+]
+
+# Párrafo extra para la página web de los términos más buscados (no cambia lo que se ve en la app).
+GLOSARIO_AMPLIADO = {
+    "Dólar MEP": "En la práctica, se compra un bono (por ejemplo, el AL30) con pesos, se espera el plazo que exige la "
+                 "norma y se vende la especie en dólares; los dólares quedan en una cuenta en Argentina. Se opera desde "
+                 "el home banking o a través de un agente de bolsa, y su precio cambia durante el día.",
+    "Dólar CCL": "Es la referencia del precio de los CEDEARs y de muchas empresas que necesitan pagar en el exterior. "
+                 "Suele cotizar un poco por encima del MEP, porque los dólares terminan fuera del país.",
+    "Dólar Blue": "Se compra y vende en «cuevas» y arbolitos, sin control oficial. Su precio se informa todos los días "
+                  "como referencia, pero no es una operación regulada.",
+    "Riesgo país": "Lo calcula el banco JP Morgan (índice EMBI) comparando la tasa de los bonos argentinos en dólares con "
+                   "la de los bonos del Tesoro de Estados Unidos. Cuanto más alto, más caro le resulta al país y a sus "
+                   "empresas conseguir financiamiento afuera.",
+    "CEDEAR": "Cada CEDEAR tiene un «ratio»: cuántos CEDEARs equivalen a una acción del exterior. Su precio en pesos se "
+              "mueve con la acción en Nueva York y con el dólar CCL, por eso también se usan para protegerse de una "
+              "suba del dólar.",
+    "Plazo fijo": "Se arma desde el home banking, con un plazo mínimo de 30 días. La tasa se conoce de antemano y los "
+                  "depósitos están cubiertos por la garantía de depósitos hasta un monto fijado por el Banco Central.",
+    "Merval": "Lo calcula BYMA con las acciones de empresas argentinas más operadas, como bancos, energéticas y "
+              "empresas de servicios. Como está en pesos, para saber si subió «de verdad» también se lo mira medido en "
+              "dólares (dividido por el CCL).",
+    "Inflación": "En Argentina la mide el INDEC con el IPC y la publica a mediados de cada mes. Se mira la mensual, la "
+                 "interanual (contra el mismo mes del año anterior) y la acumulada en el año.",
+}

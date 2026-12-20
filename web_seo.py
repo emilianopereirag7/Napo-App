@@ -23,14 +23,19 @@ def slug(texto: str) -> str:
 
 
 def construir() -> dict:
-    from napo_contenido import FAQ, GLOSARIO_DOLARES, PRENSA_AUTOR, PRENSA_ORIGEN, PRENSA_RESUMEN
+    from napo_contenido import FAQ, GLOSARIO_AMPLIADO, GLOSARIO_DOLARES, PRENSA_AUTOR, PRENSA_ORIGEN, PRENSA_RESUMEN
     from napo_paginas import terminos_glosario
+    from napo_buscador import normalizar
+    ampliado = {normalizar(re.sub(r"\s*\(.*?\)", "", k)): v for k, v in GLOSARIO_AMPLIADO.items()}
     terminos, vistos = [], set()
     for termino, definicion in terminos_glosario():
         s = slug(re.sub(r"\s*\(.*?\)", "", termino)) or slug(termino)
         if s in vistos:
             continue
         vistos.add(s)
+        extra = ampliado.get(normalizar(re.sub(r"\s*\(.*?\)", "", termino)))
+        if extra:  # los más buscados llevan un párrafo más en la web (20/12, SEO)
+            definicion = definicion.rstrip() + " " + extra
         terminos.append({"slug": s, "termino": termino, "definicion": definicion})
     return {
         "terminos": terminos,
