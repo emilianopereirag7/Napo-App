@@ -180,7 +180,7 @@ Principios innegociables:
 16. Video de presentación (el dueño lo graba/narra; entregar guion y textos en pantalla). — *Guion entregado en `GUION_VIDEO.md` (60 s + corte de 15 s, texto de publicación y links con utm).*
 
 ## Antes de cada commit
-- `python -m pytest -q` (tests en `test_napo.py`, sin internet; incluye abrir cada sección con `AppTest`) y `python -m pyflakes app.py napo_*.py` (no debe haber «undefined name»). GitHub los corre solo en cada push (`.github/workflows/tests.yml`).
+- `python -m pytest -q` (tests en `test_napo.py`, sin internet: el fixture `_sin_internet_siempre` corta `requests` y `yfinance` en TODOS los tests y limpia `_MEMO_SERIES`; desde el 17/12 GitHub fallaba en 4 tests porque allá hay red y Data912 traía precios reales; además el resumen de Inicio cambia de título el finde, `_TITULOS_RESUMEN`; incluye abrir cada sección con `AppTest`) y `python -m pyflakes app.py napo_*.py` (no debe haber «undefined name»). GitHub los corre solo en cada push (`.github/workflows/tests.yml`).
 - Si cambiás algo visual, además mirá la app corriendo en computadora y celular.
 
 ## Cómo arrancar cada tarea
