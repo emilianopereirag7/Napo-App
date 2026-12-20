@@ -2483,3 +2483,13 @@ def test_placa_diaria_del_dolar(tmp_path):
     assert "Oficial: $ 1.650,00 (+0,6%)" in textos["instagram"] and "no recomienda" in textos["tiktok"]
     assert not any(p in (textos["instagram"] + textos["tiktok"]).lower() for p in ("comprá", "vendé", "conviene", "recomendamos"))
     assert "2026-12-18" in json.loads((tmp_path / r.HISTORIAL).read_text(encoding="utf-8"))
+
+
+def test_worker_calculadoras():
+    """SEO (20/12): el Worker sirve las calculadoras con link propio y están en el sitemap (PAGINAS_FIJAS)."""
+    w = open("cloudflare_worker.js", encoding="utf-8").read()
+    for ruta in ("/calculadoras", "/calculadora-aguinaldo", "/calculadora-inflacion", "/calculadora-plazo-fijo"):
+        assert f'ruta === "{ruta}"' in w and f'"{ruta}"' in w.split("PAGINAS_FIJAS = ")[1].split("];")[0]
+    assert "b*0.83" in w  # mismo 17% de aportes que calcular_aguinaldo
+    from napo_paginas import APORTES_EMPLEADO
+    assert abs(APORTES_EMPLEADO - 0.17) < 1e-9

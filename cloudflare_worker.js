@@ -121,7 +121,8 @@ async function icono(tam) {
 // para personas y robots (no es «cloaking»), y cada una invita a escuchar el mercado en Lepo. Los textos salen de
 // web_contenido.json (lo arma web_seo.py con el glosario y las preguntas frecuentes de Lepo).
 const SITIO = "https://lepofinanzas.com.ar";
-const PAGINAS_FIJAS = ["/dolar-hoy", "/glosario", "/preguntas-frecuentes", "/que-es-lepo"];
+const PAGINAS_FIJAS = ["/dolar-hoy", "/calculadoras", "/calculadora-aguinaldo", "/calculadora-inflacion", "/calculadora-plazo-fijo",
+  "/glosario", "/preguntas-frecuentes", "/que-es-lepo"];
 
 async function contenido() {
   const r = await fetch(RAW + "web_contenido.json", { cf: { cacheTtl: 3600, cacheEverything: true } });
@@ -161,9 +162,15 @@ main{max-width:860px;margin:auto;padding:22px 18px 40px}h1{font-size:32px;line-h
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e6e9f8}th{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--gris)}
 td.n{text-align:right;font-weight:700;white-space:nowrap}.lista{columns:2;column-gap:28px;padding-left:18px}@media(max-width:600px){.lista{columns:1}h1{font-size:26px}}
 footer{max-width:860px;margin:auto;padding:0 18px 40px;color:var(--gris);font-size:13.5px}
+form.calc{display:grid;gap:14px}form.calc label{font-weight:700;font-size:15px;display:grid;gap:6px}
+form.calc input,form.calc select{font:inherit;padding:12px 14px;border:1px solid #c9d0f2;border-radius:14px;background:#fff;color:var(--noche)}
+form.calc input:focus,form.calc select:focus{outline:3px solid var(--osc);outline-offset:1px}
+.res{background:var(--niebla);border-radius:16px;padding:14px 16px;margin-top:6px}.res b{font-size:26px;color:var(--osc)}
+.grilla{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.grilla a.caja{text-decoration:none;color:inherit;display:block;margin:0}
+.grilla a.caja b{color:var(--osc);font-size:18px}
 </style></head><body>
 <header><div class="in"><a class="marca" href="/"><img src="/icono-192.png" alt="">LEPO</a>
-<nav aria-label="Secciones"><a href="/dolar-hoy"${ruta === "/dolar-hoy" ? ' aria-current="page"' : ""}>Dólar hoy</a><a href="/glosario"${ruta.startsWith("/glosario") ? ' aria-current="page"' : ""}>Glosario</a><a href="/preguntas-frecuentes"${ruta === "/preguntas-frecuentes" ? ' aria-current="page"' : ""}>Preguntas</a><a href="/que-es-lepo"${ruta === "/que-es-lepo" ? ' aria-current="page"' : ""}>Qué es Lepo</a></nav></div></header>
+<nav aria-label="Secciones"><a href="/dolar-hoy"${ruta === "/dolar-hoy" ? ' aria-current="page"' : ""}>Dólar hoy</a><a href="/calculadoras"${ruta.startsWith("/calculadora") ? ' aria-current="page"' : ""}>Calculadoras</a><a href="/glosario"${ruta.startsWith("/glosario") ? ' aria-current="page"' : ""}>Glosario</a><a href="/preguntas-frecuentes"${ruta === "/preguntas-frecuentes" ? ' aria-current="page"' : ""}>Preguntas</a><a href="/que-es-lepo"${ruta === "/que-es-lepo" ? ' aria-current="page"' : ""}>Qué es Lepo</a></nav></div></header>
 <main>${cuerpo}</main>
 <footer>Lepo informa, no recomienda: nada de lo que publicamos es una recomendación de inversión. Datos con posible demora.
 <br>© Lepo · <a href="${esc(APP)}/?s=privacidad">Privacidad</a> · <a href="${esc(APP)}/?s=legal">Aviso legal</a></footer>
@@ -279,6 +286,151 @@ ${irALepo("dolar-hoy", "Escuchá cómo se movió hoy, en un minuto")}${expl}
     jsonld: preguntas.length ? [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: preguntas }] : [] }), 200, 300);
 }
 
+
+// ---- Calculadoras (20/12/2026, pedido de Emiliano: link propio para que Google las encuentre) ----
+// Cuentas de referencia hechas en el navegador: no guardan nada. Las mismas fórmulas que en la app.
+const INFLACION_URL = "https://api.argentinadatos.com/v1/finanzas/indices/inflacion";
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const FMT_JS = `const $=(id)=>document.getElementById(id);const num=(v)=>Number(String(v).replace(/\\./g,"").replace(",","."))||0;
+const pesos=(v)=>"$\u00a0"+v.toLocaleString("es-AR",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=(v)=>v.toLocaleString("es-AR",{minimumFractionDigits:1,maximumFractionDigits:1})+"%";`;
+
+function json(datos) { return JSON.stringify(datos).replace(/</g, "\\u003c"); }
+
+function faq(preguntas) {
+  return { "@context": "https://schema.org", "@type": "FAQPage",
+    mainEntity: preguntas.map(([p, r]) => ({ "@type": "Question", name: p, acceptedAnswer: { "@type": "Answer", text: r } })) };
+}
+
+function app(nombre, ruta, descripcion) {
+  return { "@context": "https://schema.org", "@type": "WebApplication", name: nombre, url: SITIO + ruta, description: descripcion,
+    applicationCategory: "FinanceApplication", operatingSystem: "Web", inLanguage: "es-AR",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "ARS" }, publisher: ORGANIZACION };
+}
+
+function preguntasHtml(preguntas) {
+  return `<h2>Preguntas frecuentes</h2>` + preguntas.map(([p, r]) => `<h3>${esc(p)}</h3><p>${esc(r)}</p>`).join("");
+}
+
+const CALCULADORAS = [
+  ["/calculadora-aguinaldo", "💰 Calculadora de aguinaldo", "Cuánto cobrás de medio aguinaldo (SAC), en bruto y en mano."],
+  ["/calculadora-inflacion", "📈 Calculadora de inflación", "Cuánto valen hoy tus pesos de antes, con la inflación oficial del INDEC."],
+  ["/calculadora-plazo-fijo", "🏦 Calculadora de plazo fijo", "Cuánto ganás en un plazo fijo según la TNA y los días."],
+];
+
+function otrasCalculadoras(actual) {
+  return `<h2>Otras calculadoras</h2><div class="grilla">${CALCULADORAS.filter(([r]) => r !== actual)
+    .map(([r, t, d]) => `<a class="caja" href="${r}"><b>${esc(t)}</b><br><span class="chico">${esc(d)}</span></a>`).join("")}</div>`;
+}
+
+function paginaCalculadoras() {
+  return respuesta(pagina({ titulo: "Calculadoras financieras: aguinaldo, inflación y plazo fijo · Lepo", ruta: "/calculadoras",
+    descripcion: "Calculadoras gratis para Argentina: aguinaldo (SAC), inflación del INDEC y plazo fijo. Explicadas simple, sin registrarte.",
+    cuerpo: `<h1>Calculadoras</h1><p>Cuentas rápidas para el día a día, con datos oficiales y explicadas simple. Gratis y sin registrarte.</p>
+<div class="grilla">${CALCULADORAS.map(([r, t, d]) => `<a class="caja" href="${r}"><b>${esc(t)}</b><br><span class="chico">${esc(d)}</span></a>`).join("")}</div>
+${irALepo("calculadoras")}<p class="chico">Son cuentas de referencia: no son asesoramiento financiero ni contable.</p>`,
+    jsonld: [{ "@context": "https://schema.org", "@type": "CollectionPage", name: "Calculadoras de Lepo", url: SITIO + "/calculadoras", inLanguage: "es-AR" }] }), 200, 86400);
+}
+
+function paginaAguinaldo() {
+  const preguntas = [
+    ["¿Cómo se calcula el aguinaldo?", "Cada cuota del aguinaldo (SAC) es la mitad del mejor sueldo bruto mensual del semestre. Si trabajaste menos de seis meses, se paga en proporción a los meses trabajados."],
+    ["¿Cuándo se paga el aguinaldo?", "En dos cuotas: la primera hasta el 30 de junio y la segunda hasta el 18 de diciembre."],
+    ["¿Cuánto cobro en mano?", "Al aguinaldo bruto se le descuentan los aportes del empleado: 11% de jubilación, 3% de PAMI y 3% de obra social, en total 17%. Según el caso, también puede haber retención de Ganancias, que esta cuenta no incluye."],
+    ["¿Qué sueldo se toma?", "El mejor sueldo bruto mensual del semestre, con los conceptos remunerativos (básico, horas extra, comisiones, adicionales). No se cuentan los conceptos no remunerativos."],
+  ];
+  const script = `<script>${FMT_JS}
+function calc(e){if(e)e.preventDefault();const s=num($("sueldo").value),m=Math.max(0,Math.min(6,num($("meses").value)));
+const b=s/2*m/6,n=b*0.83;$("res").hidden=!s;$("bruto").textContent=pesos(b);$("neto").textContent=pesos(n);}
+$("f").addEventListener("input",calc);$("f").addEventListener("submit",calc);</script>`;
+  return respuesta(pagina({ titulo: `Calculadora de aguinaldo ${new Date().getFullYear()}: cuánto cobrás en bruto y en mano · Lepo`, ruta: "/calculadora-aguinaldo",
+    descripcion: "Calculá tu medio aguinaldo (SAC) de junio o diciembre: la mitad del mejor sueldo del semestre, en bruto y en mano. Gratis.",
+    cuerpo: `<h1>Calculadora de aguinaldo</h1><p>Poné tu mejor sueldo bruto del semestre y cuántos meses trabajaste: te mostramos el medio aguinaldo (SAC) en bruto y lo que cobrás en mano, aproximado.</p>
+<div class="caja"><form class="calc" id="f"><label>Mejor sueldo bruto del semestre ($)<input id="sueldo" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo: 1.200.000"></label>
+<label>Meses trabajados en el semestre<select id="meses">${[6, 5, 4, 3, 2, 1].map((m) => `<option value="${m}">${m} ${m === 1 ? "mes" : "meses"}</option>`).join("")}</select></label>
+<div class="res" id="res" hidden aria-live="polite">Aguinaldo bruto: <b id="bruto"></b><br>En mano (menos 17% de aportes): <b id="neto"></b></div></form></div>
+<p class="chico">Cuenta de referencia: no incluye Ganancias ni otros descuentos de tu recibo. No es asesoramiento contable.</p>
+${irALepo("calculadora-aguinaldo", "Mirá en Lepo cuánto es tu aguinaldo en dólares")}
+${preguntasHtml(preguntas)}${otrasCalculadoras("/calculadora-aguinaldo")}${script}`,
+    jsonld: [app("Calculadora de aguinaldo", "/calculadora-aguinaldo", "Calcula el medio aguinaldo (SAC) en bruto y en mano."), faq(preguntas)] }), 200, 86400);
+}
+
+async function inflacionMensual() {
+  const r = await fetch(INFLACION_URL, { cf: { cacheTtl: 21600, cacheEverything: true } });
+  if (!r.ok) throw new Error("sin inflación");
+  const filas = (await r.json()).filter((x) => x && x.fecha && x.valor != null)
+    .map((x) => ({ mes: String(x.fecha).slice(0, 7), valor: Number(x.valor) })).filter((x) => isFinite(x.valor));
+  const porMes = {};
+  for (const f of filas) porMes[f.mes] = f.valor;  // el último dato de cada mes
+  return Object.keys(porMes).sort().map((mes) => ({ mes, valor: porMes[mes] }));
+}
+
+function nombreMes(mes) { const [a, m] = mes.split("-"); return `${MESES[Number(m) - 1]} de ${a}`; }
+
+function pctAr(v) { return v.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%"; }
+
+async function paginaInflacion() {
+  let datos = [];
+  try { datos = await inflacionMensual(); } catch (e) { /* sin datos: la página explica y manda a Lepo */ }
+  const ult = datos[datos.length - 1];
+  const ultimos12 = datos.slice(-12), anio = ult ? datos.filter((d) => d.mes.startsWith(ult.mes.slice(0, 4))) : [];
+  const acum = (lista) => (lista.reduce((f, d) => f * (1 + d.valor / 100), 1) - 1) * 100;
+  const interanual = ultimos12.length === 12 ? acum(ultimos12) : null, delAnio = anio.length ? acum(anio) : null;
+  const preguntas = [];
+  if (ult) {
+    preguntas.push([`¿Cuánto fue la inflación de ${nombreMes(ult.mes)}?`, `Según el INDEC, la inflación de ${nombreMes(ult.mes)} fue de ${pctAr(ult.valor)}.`]);
+    if (interanual != null) preguntas.push(["¿Cuánto es la inflación interanual?", `En los últimos 12 meses con dato (hasta ${nombreMes(ult.mes)}), los precios subieron ${pctAr(interanual)}.`]);
+    if (delAnio != null) preguntas.push([`¿Cuánto acumula la inflación en ${ult.mes.slice(0, 4)}?`, `De enero a ${MESES[Number(ult.mes.slice(5)) - 1]} de ${ult.mes.slice(0, 4)}, la inflación acumulada fue de ${pctAr(delAnio)}.`]);
+  }
+  preguntas.push(["¿Cómo se actualiza un monto por inflación?", "Se multiplica el monto por (1 + inflación de cada mes) desde el mes siguiente al de origen hasta el último dato. Así se obtiene cuánto hacen falta hoy para comprar lo mismo."]);
+  const resumen = ult ? `<div class="caja"><table><tbody><tr><td>Inflación de ${esc(nombreMes(ult.mes))}</td><td class="n">${pctAr(ult.valor)}</td></tr>${
+    interanual != null ? `<tr><td>Últimos 12 meses (interanual)</td><td class="n">${pctAr(interanual)}</td></tr>` : ""}${
+    delAnio != null ? `<tr><td>Acumulada en ${ult.mes.slice(0, 4)}</td><td class="n">${pctAr(delAnio)}</td></tr>` : ""}</tbody></table>
+<p class="chico">Fuente: INDEC, vía ArgentinaDatos. Se actualiza cuando el INDEC publica el dato del mes.</p></div>` : "";
+  const historia = datos.length ? `<h2>Inflación mes a mes</h2><div class="caja"><table><thead><tr><th>Mes</th><th>Inflación</th></tr></thead><tbody>${
+    datos.slice(-13).reverse().map((d) => `<tr><td>${esc(nombreMes(d.mes))}</td><td class="n">${pctAr(d.valor)}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const opciones = datos.slice(-61, -1).reverse().map((d) => `<option value="${d.mes}">${esc(nombreMes(d.mes))}</option>`).join("");
+  const calc = datos.length > 2 ? `<div class="caja"><form class="calc" id="f"><label>Monto en pesos<input id="monto" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo: 100.000"></label>
+<label>De fin de<select id="desde">${opciones}</select></label>
+<div class="res" id="res" hidden aria-live="polite">Hoy equivalen a <b id="hoy"></b><br>Inflación en ese período: <b id="acum"></b></div></form></div>
+<script>${FMT_JS}const D=${json(datos)};
+function calc(e){if(e)e.preventDefault();const m=num($("monto").value),d=$("desde").value;let f=1;for(const x of D){if(x.mes>d)f*=1+x.valor/100;}
+$("res").hidden=!m;$("hoy").textContent=pesos(m*f);$("acum").textContent=pct((f-1)*100);}
+$("f").addEventListener("input",calc);$("f").addEventListener("submit",calc);</script>` : "";
+  return respuesta(pagina({ titulo: `Calculadora de inflación${ult ? ` · inflación de ${nombreMes(ult.mes)}: ${pctAr(ult.valor)}` : ""} · Lepo`, ruta: "/calculadora-inflacion",
+    descripcion: ult ? `La inflación de ${nombreMes(ult.mes)} fue de ${pctAr(ult.valor)} (INDEC). Calculá cuánto valen hoy tus pesos de antes, mes a mes.`
+      : "Calculá cuánto valen hoy tus pesos de antes con la inflación oficial del INDEC, mes a mes.",
+    cuerpo: `<h1>Calculadora de inflación</h1><p>¿Cuánto valen hoy tus pesos de antes? Poné un monto y el mes: lo actualizamos con la inflación oficial del INDEC.</p>
+${resumen}${calc}${irALepo("calculadora-inflacion", "Mirá en Lepo la inflación contra el dólar")}${historia}
+${preguntasHtml(preguntas)}${otrasCalculadoras("/calculadora-inflacion")}`,
+    jsonld: [app("Calculadora de inflación", "/calculadora-inflacion", "Actualiza montos en pesos por la inflación del INDEC."), faq(preguntas)] }), 200, 21600);
+}
+
+function paginaPlazoFijo() {
+  const preguntas = [
+    ["¿Cómo se calcula lo que gana un plazo fijo?", "Con la TNA (tasa nominal anual): interés = monto × TNA × días ÷ 365. Por ejemplo, $100.000 al 36,5% de TNA durante 30 días ganan unos $3.000."],
+    ["¿Qué diferencia hay entre TNA y TEA?", "La TNA no cuenta la reinversión de los intereses. La TEA (tasa efectiva anual) muestra cuánto rendiría en un año si renovaras el plazo fijo con los intereses incluidos, por eso es un poco más alta."],
+    ["¿Cuál es el plazo mínimo?", "El plazo fijo tradicional en pesos se arma desde 30 días, en el home banking o en la app del banco."],
+    ["¿Le gana a la inflación?", "Depende de la tasa y de la inflación de esos meses. Para compararlas se usa la tasa mensual (TNA × 30 ÷ 365) contra la inflación mensual."],
+  ];
+  const script = `<script>${FMT_JS}
+function calc(e){if(e)e.preventDefault();const m=num($("monto").value),t=num($("tna").value)/100,d=Math.max(1,num($("dias").value));
+const i=m*t*d/365,tea=(Math.pow(1+t*d/365,365/d)-1)*100;$("res").hidden=!(m&&t);$("int").textContent=pesos(i);$("tot").textContent=pesos(m+i);
+$("tem").textContent=pct(t*30/365*100);$("tea").textContent=pct(tea);}
+$("f").addEventListener("input",calc);$("f").addEventListener("submit",calc);</script>`;
+  return respuesta(pagina({ titulo: "Calculadora de plazo fijo: cuánto ganás según la TNA · Lepo", ruta: "/calculadora-plazo-fijo",
+    descripcion: "Calculá cuánto ganás en un plazo fijo en pesos: interés, total al vencimiento, tasa mensual y TEA. Gratis y simple.",
+    cuerpo: `<h1>Calculadora de plazo fijo</h1><p>Poné cuánto querés depositar, la TNA que te ofrece tu banco y los días: te mostramos cuánto ganás.</p>
+<div class="caja"><form class="calc" id="f"><label>Monto a depositar ($)<input id="monto" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo: 500.000"></label>
+<label>TNA del banco (%)<input id="tna" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo: 30"></label>
+<label>Plazo (días)<input id="dias" inputmode="numeric" value="30"></label>
+<div class="res" id="res" hidden aria-live="polite">Ganás: <b id="int"></b><br>Al vencimiento cobrás: <b id="tot"></b><br><span class="chico">Tasa mensual: <span id="tem"></span> · TEA: <span id="tea"></span></span></div></form></div>
+<p class="chico">Cuenta de referencia, sin impuestos. La tasa la fija cada banco. No es una recomendación de inversión.</p>
+${irALepo("calculadora-plazo-fijo", "Mirá en Lepo las tasas de los bancos y billeteras")}
+${preguntasHtml(preguntas)}${otrasCalculadoras("/calculadora-plazo-fijo")}${script}`,
+    jsonld: [app("Calculadora de plazo fijo", "/calculadora-plazo-fijo", "Calcula el interés de un plazo fijo en pesos según la TNA."), faq(preguntas)] }), 200, 86400);
+}
+
 async function sitemap() {
   const c = await contenido();
   const hoy = new Date().toISOString().slice(0, 10);
@@ -299,6 +451,9 @@ Informa, no recomienda: no es broker ni asesor de inversiones. Cada noticia llev
 
 ## Páginas
 - [Dólar hoy](${SITIO}/dolar-hoy): cotizaciones del dólar oficial, MEP, CCL, blue y tarjeta, explicadas.
+- [Calculadora de aguinaldo](${SITIO}/calculadora-aguinaldo): medio aguinaldo (SAC) en bruto y en mano.
+- [Calculadora de inflación](${SITIO}/calculadora-inflacion): la inflación del INDEC mes a mes y cuánto valen hoy los pesos de antes.
+- [Calculadora de plazo fijo](${SITIO}/calculadora-plazo-fijo): interés según la TNA y los días.
 - [Glosario](${SITIO}/glosario): ${c.terminos.length} términos del mercado explicados simple.
 - [Preguntas frecuentes](${SITIO}/preguntas-frecuentes)
 - [Qué es Lepo](${SITIO}/que-es-lepo)
@@ -321,6 +476,10 @@ async function rutasSeo(url) {
     if (ruta === "/preguntas-frecuentes") return await paginaPreguntas();
     if (ruta === "/que-es-lepo") return await paginaQueEs();
     if (ruta === "/dolar-hoy") return await paginaDolar();
+    if (ruta === "/calculadoras") return paginaCalculadoras();
+    if (ruta === "/calculadora-aguinaldo") return paginaAguinaldo();
+    if (ruta === "/calculadora-inflacion") return await paginaInflacion();
+    if (ruta === "/calculadora-plazo-fijo") return paginaPlazoFijo();
   } catch (e) {
     return null;  // si GitHub no responde, sigue como antes (lleva a Lepo)
   }
