@@ -466,7 +466,7 @@ def imagen_dato(etiqueta: str, numero: str, lineas: list[str], n: int, total: in
     return salida.getvalue()
 
 
-def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "") -> bytes:
+def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "", mostrar: int | None = None) -> bytes:
     """Placa diaria para redes (20/12): «Así cerró el dólar hoy», 1080×1350. `filas` = [(nombre, venta «$ 1.661,30»,
     variación «+0,4%» o "", sube True/False/None)]. Solo datos ya publicados en lepofinanzas.com.ar/dolar-hoy."""
     m = 80
@@ -484,7 +484,11 @@ def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "") -> bytes
     filas = list(filas)[:6]
     paso = (caja[3] - caja[1] - 60 - (70 if brecha else 0)) // max(1, len(filas))
     y = caja[1] + 40
-    for nombre, venta, var, sube in filas:
+    visibles = len(filas) if mostrar is None else max(0, min(mostrar, len(filas)))  # para el reel: aparecen de a una
+    for i, (nombre, venta, var, sube) in enumerate(filas):
+        if i >= visibles:
+            y += paso
+            continue
         d.text((m + 20, y + 10), limpiar(nombre), font=f_nom, fill=NOCHE)
         ancho_v = d.textlength(venta, font=f_val)
         x_val = ANCHO_CAR - m - 20 - ancho_v
@@ -499,7 +503,7 @@ def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "") -> bytes
         y += paso
         if y < caja[3] - 40 - (70 if brecha else 0):
             d.line([(m + 20, y - 22), (ANCHO_CAR - m - 20, y - 22)], fill=(225, 229, 245), width=2)
-    if brecha:
+    if brecha and visibles == len(filas):
         f_b = _fuente("Inter-Regular.otf", 34)
         for i, linea in enumerate(_cortar(d, limpiar(brecha), f_b, ANCHO_CAR - 2 * m - 40)[:2]):
             d.text((m + 20, caja[3] - 90 + 42 * i), linea, font=f_b, fill=(70, 80, 110))

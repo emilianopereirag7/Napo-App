@@ -118,6 +118,11 @@ def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = N
         f.write(imagen_dolares_dia(filas, ahora, brecha))
     with open(os.path.join(carpeta, "textos.json"), "w", encoding="utf-8") as f:
         json.dump(textos(filas, ahora), f, ensure_ascii=False, indent=1)
+    try:  # reel de ~8 s (21/12: los reels llegan 10 a 15 veces más lejos que las fotos); si no hay ffmpeg, queda la foto
+        from napo_video import video_dolares
+        video_dolares(filas, ahora, brecha, os.path.join(carpeta, "reel.mp4"))
+    except Exception as e:
+        print(f"Sin reel ({e}): se publica la foto.")
     historial[hoy] = {n: v for n, (_, v) in precios.items()}
     with open(ruta_hist, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(historial.items())[-60:]), f, ensure_ascii=False, indent=1)
