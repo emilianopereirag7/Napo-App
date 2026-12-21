@@ -1,13 +1,13 @@
-{"preparado": "21/12/2026 11:45 (hora Argentina)",
+{"preparado": "21/12/2026 13:45 (hora Argentina)",
  "noticias": [
-  {"titular": "Hoy, lunes 21/12: el riesgo país vuelve a perforar los 800 puntos y baja a 793",
-   "resumen": "El riesgo país, el índice de J.P. Morgan, bajaba este lunes a 793 puntos básicos a media mañana, su nivel más bajo desde el 30 de octubre, según Infobae y Ámbito; el viernes había cerrado en 805. Los bonos Bonares y Globales subían 0,7% en promedio, según Infobae, y Ámbito registraba subas de hasta 1,9% en los Bonares. El movimiento sigue a las declaraciones de Caputo sobre una posible recompra de deuda y al desembolso de 1.800 millones de dólares del swap con China, con el que, según La Nación, el Gobierno ya tiene casi todos los dólares para los pagos de deuda de enero. Son datos de la mañana, no del cierre.",
-   "alcance": "pais", "paises": ["Argentina"], "importancia": "alta",
+  {"titular": "Diputados sesiona mañana para sancionar el Presupuesto 2027 y el Súper RIGI con los cambios del Senado",
+   "resumen": "La Cámara de Diputados tiene prevista una sesión especial el martes 22 de diciembre a las 15 para tratar los cambios que el Senado hizo al Presupuesto 2027 y al Súper RIGI, según Infobae, iProfesional y Perfil. El Gobierno busca sancionarlos antes de Navidad, según La Nación. El Presupuesto fija gastos de la Administración Nacional por 202,1 billones de pesos e incluye una partida de 9,3 billones para las universidades acordada con sectores de la oposición. En el Súper RIGI, el régimen de incentivos para grandes inversiones, el Senado endureció las multas por no cumplir con las compras a proveedores locales: pasan de un máximo del 3% a hasta el 100% del monto que debía destinarse a ellos. La sesión incluye también los proyectos de marina mercante, juego ilegal y mercado de carbono.",
+   "alcance": "pais", "paises": ["Argentina"], "importancia": "media",
    "fecha_hecho": "21/12/2026", "tipo_fuente": "periodistica", "fuente_nombre": "Infobae",
-   "fuente_titulo": "Vuelven a subir los bonos de la deuda argentina y el riesgo país cae debajo de los 800 puntos básicos",
-   "fuente_url": "https://www.infobae.com/economia/2026/12/21/vuelven-a-subir-los-bonos-de-la-deuda-argentina-y-el-riesgo-pais-cae-debajo-de-los-800-puntos-basicos/",
-   "nota_fuente": "Contraste: Ámbito («El riesgo país perfora los 800 puntos básicos ante una nueva suba de los bonos en dólares») y La Nación («Con el swap chino, el Gobierno ya tiene casi todos los dólares para los pagos de deuda de enero»). No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (21/12/2026 11:45). Abrí la fuente antes de publicar. Cifras de media mañana: actualizalas si publicás más tarde.",
+   "fuente_titulo": "El oficialismo busca sancionar el Presupuesto 2027 y el Super RIGI en Diputados el martes",
+   "fuente_url": "https://www.infobae.com/politica/2026/12/18/el-oficialismo-busca-sancionar-el-presupuesto-2027-y-el-super-rigi-en-diputados-el-martes/",
+   "nota_fuente": "Contraste: La Nación («El Gobierno acelera en Diputados para sancionar el presupuesto 2027 antes de la Navidad»: https://www.lanacion.com.ar/politica/el-gobierno-acelera-en-diputados-para-sancionar-el-presupuesto-2027-antes-de-la-navidad-nid21122026/), iProfesional («Sesión clave en el Congreso: qué votan el Senado y Diputados este martes 22») y Perfil. Los detalles de montos y multas salen de los extractos: verificalos. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (21/12/2026 13:45). Abrí la fuente antes de publicar. Es una agenda: mañana habrá que cargar el resultado como actualización.",
    "activos_tickers": [], "activos_justificacion": "", "activos_tipo": "", "activos_relevancia": "",
-   "por_que_importa": "El riesgo país por debajo de 800 muestra que el mercado ve menos probable un problema para pagar la deuda. Tener los dólares de enero asegurados es una de las razones que más pesan en esa mirada."}
+   "por_que_importa": "Con la sanción de Diputados, el país tendría Presupuesto aprobado por el Congreso para 2027, algo que miran el FMI y los inversores. El Súper RIGI define las reglas para grandes inversiones, como en energía y minería, y cuánto deben comprar a proveedores locales."}
  ]}
