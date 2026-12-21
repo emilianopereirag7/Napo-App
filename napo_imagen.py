@@ -464,3 +464,49 @@ def imagen_dato(etiqueta: str, numero: str, lineas: list[str], n: int, total: in
     salida = io.BytesIO()
     img.convert("RGB").save(salida, format="PNG", optimize=True)
     return salida.getvalue()
+
+
+def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "") -> bytes:
+    """Placa diaria para redes (20/12): «Así cerró el dólar hoy», 1080×1350. `filas` = [(nombre, venta «$ 1.661,30»,
+    variación «+0,4%» o "", sube True/False/None)]. Solo datos ya publicados en lepofinanzas.com.ar/dolar-hoy."""
+    m = 80
+    img = Image.new("RGBA", (ANCHO_CAR, ALTO_CAR), NIEBLA)
+    _degrade(img, AZUL_OSC, AZUL)
+    d = ImageDraw.Draw(img)
+    _marca_chica(img, d, m, 70)
+    f_tit, f_fecha = _fuente("InterDisplay-ExtraBold.otf", 84), _fuente("Inter-Bold.otf", 40)
+    d.text((m, 180), "Así cerró", font=f_tit, fill="white")
+    d.text((m, 272), "el dólar hoy", font=f_tit, fill="white")
+    d.text((m, 384), fecha_larga(cuando).capitalize(), font=f_fecha, fill=DURAZNO)
+    caja = (m - 20, 460, ANCHO_CAR - m + 20, ALTO_CAR - 190)
+    d.rounded_rectangle(caja, radius=44, fill="white")
+    f_nom, f_val, f_var = _fuente("Inter-Bold.otf", 48), _fuente("InterDisplay-ExtraBold.otf", 58), _fuente("Inter-Bold.otf", 32)
+    filas = list(filas)[:6]
+    paso = (caja[3] - caja[1] - 60 - (70 if brecha else 0)) // max(1, len(filas))
+    y = caja[1] + 40
+    for nombre, venta, var, sube in filas:
+        d.text((m + 20, y + 10), limpiar(nombre), font=f_nom, fill=NOCHE)
+        ancho_v = d.textlength(venta, font=f_val)
+        x_val = ANCHO_CAR - m - 20 - ancho_v
+        d.text((x_val, y), venta, font=f_val, fill=AZUL_OSC)
+        if var:  # etiqueta en el mismo renglón, a la izquierda del precio
+            color = (16, 140, 70) if sube is True else ((200, 40, 50) if sube is False else (90, 100, 130))
+            fondo = (226, 245, 233) if sube is True else ((252, 228, 230) if sube is False else (236, 238, 245))
+            w = d.textlength(var, font=f_var)
+            x2 = x_val - 24
+            d.rounded_rectangle((x2 - w - 32, y + 12, x2, y + 66), radius=27, fill=fondo)
+            d.text((x2 - w - 16, y + 17), var, font=f_var, fill=color)
+        y += paso
+        if y < caja[3] - 40 - (70 if brecha else 0):
+            d.line([(m + 20, y - 22), (ANCHO_CAR - m - 20, y - 22)], fill=(225, 229, 245), width=2)
+    if brecha:
+        f_b = _fuente("Inter-Regular.otf", 34)
+        for i, linea in enumerate(_cortar(d, limpiar(brecha), f_b, ANCHO_CAR - 2 * m - 40)[:2]):
+            d.text((m + 20, caja[3] - 90 + 42 * i), linea, font=f_b, fill=(70, 80, 110))
+    f_pie = _fuente("Inter-Regular.otf", 30)
+    d.text((m, ALTO_CAR - 150), "Precio de venta · Fuente: DolarApi · Lepo informa, no recomienda.", font=f_pie, fill="white")
+    f_web = _fuente("Inter-Bold.otf", 40)
+    d.text((m, ALTO_CAR - 100), "🎧 Escuchalo en un minuto: lepofinanzas.com.ar".replace("🎧 ", ""), font=f_web, fill="white")
+    salida = io.BytesIO()
+    img.convert("RGB").save(salida, format="JPEG", quality=92)
+    return salida.getvalue()

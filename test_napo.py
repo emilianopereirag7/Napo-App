@@ -10,6 +10,30 @@ import pytest
 from napo_config import ACTIVOS, SIMBOLOS_TODOS
 
 
+@pytest.fixture(autouse=True)
+def _sin_internet_siempre(monkeypatch):
+    """Ningún test sale a internet (20/12). En GitHub hay red: Data912 y Yahoo daban precios reales (YPF «sube
+    6.169%») y 4 tests fallaban allá aunque acá pasaban. Un test que necesite respuestas las simula con monkeypatch."""
+    import requests
+
+    def sin_red(*args, **kwargs):
+        raise requests.ConnectionError("tests sin internet")
+
+    for nombre in ("get", "post", "put", "patch", "delete", "head", "request"):
+        monkeypatch.setattr(requests, nombre, sin_red)
+    monkeypatch.setattr(requests.Session, "request", sin_red)
+    try:
+        import yfinance
+        monkeypatch.setattr(yfinance, "download", lambda *a, **k: pd.DataFrame())
+    except Exception:
+        pass
+    try:  # lo que quedó guardado de un test anterior no se mezcla con el siguiente
+        import napo_datos
+        napo_datos._MEMO_SERIES.clear()
+    except Exception:
+        pass
+
+
 # ---------------------------------------------------------------- datos simulados
 
 def _precios_falsos(simbolos=None, ruedas=260, semilla=1):
@@ -234,8 +258,12 @@ def test_reportes_con_tema_sin_activo(app_sin_internet, monkeypatch):
     assert any("Economía argentina" in str(m.value) for m in at.markdown)
 
 
+# El resumen de Inicio cambia de título según el día (20/12: los tests fallaban los fines de semana)
+_TITULOS_RESUMEN = ("El mercado hoy, en un minuto", "Así cerró el mercado, en un minuto", "La semana en")
+
+
 @pytest.mark.parametrize("enlace, texto", [
-    ("inicio", "El mercado hoy, en un minuto"), ("actualidad", "Actualidad"), ("explorador", "Explorador de activos"),
+    ("inicio", _TITULOS_RESUMEN), ("actualidad", "Actualidad"), ("explorador", "Explorador de activos"),
     ("mercado", "Mercado hoy"), ("mis-activos", "Mis activos"), ("reportes", "Reportes en audio"),
     ("metodologia", "Nuestro método, en cuatro pasos"),
 ])
@@ -246,7 +274,8 @@ def test_cada_seccion_abre_sin_errores(app_sin_internet, enlace, texto):
     at.query_params["s"] = enlace
     at.run()
     assert not at.exception, [e.value for e in at.exception]
-    assert any(texto in str(m.value) for m in at.markdown), f"no aparece «{texto}»"
+    textos = texto if isinstance(texto, tuple) else (texto,)
+    assert any(t in str(m.value) for m in at.markdown for t in textos), f"no aparece «{texto}»"
 
 
 def test_menu_y_mis_activos_en_el_link(app_sin_internet):
@@ -633,7 +662,7 @@ def test_bienvenida(app_sin_internet):
     assert "<div class=\"napo-ticker-wrap\"" not in textos  # el panel todavía no se dibuja
     next(b for b in at.button if b.key == "bv_empezar").click().run()
     assert at.session_state["_bienvenida"] is False and at.session_state["seccion"] == "Inicio"
-    assert any("El mercado hoy, en un minuto" in str(m.value) for m in at.markdown)
+    assert any(t in str(m.value) for m in at.markdown for t in _TITULOS_RESUMEN)
 
     escucha = AppTest.from_file("app.py", default_timeout=60)
     escucha.run()  # el botón principal cierra la bienvenida y deja pedido el audio del resumen en Inicio
@@ -2432,3 +2461,55 @@ def test_marcos_por_un_solo_lugar(monkeypatch):
     monkeypatch.setattr(st, "iframe", lambda src, **kw: llamadas.append(kw), raising=False)
     napo_marco.marco_html("<p>hola</p>", 0, titulo="Prueba")
     assert llamadas == [{"height": 1, "alt": "Prueba"}]
+
+
+def test_placa_diaria_del_dolar(tmp_path):
+    """Redes (20/12): la placa diaria sale solo con datos de hoy, compara con la rueda anterior y no recomienda."""
+    import json
+    from datetime import datetime
+
+    import napo_redes_diario as r
+    pagina = ("<table><tr><td>Dólar oficial</td><td>$ 1.600,00</td><td>$ 1.650,00</td></tr>"
+              "<tr><td>Dólar MEP</td><td>$ 1.655,50</td><td>$ 1.661,30</td></tr>"
+              "<tr><td>Dólar blue</td><td>$ 1.670,00</td><td>$ 1.690,00</td></tr></table>"
+              "<p>Actualizado 18/12, 03:55 p. m.</p>")
+    precios, fecha = r.leer_pagina(pagina)
+    assert precios["Dólar MEP"] == (1655.5, 1661.3) and fecha == "18/12"
+    viernes, lunes = datetime(2026, 12, 18, 18, 20, tzinfo=r.TZ), datetime(2026, 12, 21, 18, 20, tzinfo=r.TZ)
+    assert r.main(str(tmp_path), pagina, lunes) == 1 and not (tmp_path / "placa.jpg").exists()  # dato viejo: nada
+    (tmp_path / r.HISTORIAL).write_text(json.dumps({"2026-12-17": {"Dólar oficial": 1640.0}}), encoding="utf-8")
+    assert r.main(str(tmp_path), pagina, viernes) == 0 and (tmp_path / "placa.jpg").stat().st_size > 20000
+    textos = json.loads((tmp_path / "textos.json").read_text(encoding="utf-8"))
+    assert "Oficial: $ 1.650,00 (+0,6%)" in textos["instagram"] and "no recomienda" in textos["tiktok"]
+    assert not any(p in (textos["instagram"] + textos["tiktok"]).lower() for p in ("comprá", "vendé", "conviene", "recomendamos"))
+    assert "2026-12-18" in json.loads((tmp_path / r.HISTORIAL).read_text(encoding="utf-8"))
+
+
+def test_worker_calculadoras():
+    """SEO (20/12): el Worker sirve las calculadoras con link propio y están en el sitemap (PAGINAS_FIJAS)."""
+    w = open("cloudflare_worker.js", encoding="utf-8").read()
+    for ruta in ("/calculadoras", "/calculadora-aguinaldo", "/calculadora-inflacion", "/calculadora-plazo-fijo"):
+        assert f'ruta === "{ruta}"' in w and f'"{ruta}"' in w.split("PAGINAS_FIJAS = ")[1].split("];")[0]
+    assert "b*0.83" in w  # mismo 17% de aportes que calcular_aguinaldo
+    from napo_paginas import APORTES_EMPLEADO
+    assert abs(APORTES_EMPLEADO - 0.17) < 1e-9
+
+
+def test_worker_noticias_y_vista():
+    """SEO etapa 2 (20/12): la vista pública solo expone noticias publicadas y el Worker arma /noticias/<8 hex>-<titular>."""
+    sql = open("supabase_migracion_v16_noticias_publicas.sql", encoding="utf-8").read().lower()
+    assert "e.publicable and not e.requiere_revision" in sql and "grant select on public.lepo_noticias_publicas to anon" in sql
+    assert "notas_editoriales_internas as" not in sql  # la nota interna nunca sale entera
+    w = open("cloudflare_worker.js", encoding="utf-8").read()
+    assert '"@type": "NewsArticle"' in w and "sitemap-noticias.xml" in w and "env.SUPABASE_ANON_KEY" in w
+    assert "async fetch(request, env)" in w
+
+
+def test_worker_paginas_hoy():
+    """SEO (20/12): cada dólar, el riesgo país y las tasas de plazo fijo tienen su página «… hoy» y están en el sitemap."""
+    w = open("cloudflare_worker.js", encoding="utf-8").read()
+    fijas = w.split("PAGINAS_FIJAS = ")[1].split("];")[0]
+    for ruta in ("/dolar-blue-hoy", "/dolar-mep-hoy", "/dolar-oficial-hoy", "/dolar-ccl-hoy", "/dolar-tarjeta-hoy",
+                 "/dolar-cripto-hoy", "/riesgo-pais-hoy", "/tasas-plazo-fijo-hoy"):
+        assert f'"{ruta}"' in fijas
+        assert ruta.strip("/") in w.split("const DOLARES = {")[1].split("};")[0] or f'ruta === "{ruta}"' in w

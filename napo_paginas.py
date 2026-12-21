@@ -2601,10 +2601,10 @@ def _pregunta_del_dia():
 
 def terminos_glosario() -> list[tuple[str, str]]:
     """Todos los términos que Lepo explica (glosario, aprendé, dólares, indicadores y noticias), sin repetir, de la A a la Z."""
-    from napo_contenido import APRENDE, GLOSARIO, GLOSARIO_DOLARES, GLOSARIO_INDICADORES, TERMINOS_NOTICIAS
+    from napo_contenido import APRENDE, GLOSARIO, GLOSARIO_DOLARES, GLOSARIO_GUIA, GLOSARIO_INDICADORES, TERMINOS_NOTICIAS
     from napo_buscador import normalizar
     todos = ([(t, d) for _, t, d in APRENDE] + list(GLOSARIO.items()) + list(GLOSARIO_DOLARES) + list(GLOSARIO_INDICADORES)
-             + [(n, d) for n, _, d in TERMINOS_NOTICIAS])
+             + [(n, d) for n, _, d in TERMINOS_NOTICIAS] + list(GLOSARIO_GUIA))
     vistos, salida = set(), []
     for t, d in todos:
         clave = normalizar(re.sub(r"\s*\(.*?\)", "", t))
