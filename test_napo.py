@@ -2513,3 +2513,19 @@ def test_worker_paginas_hoy():
                  "/dolar-cripto-hoy", "/riesgo-pais-hoy", "/tasas-plazo-fijo-hoy"):
         assert f'"{ruta}"' in fijas
         assert ruta.strip("/") in w.split("const DOLARES = {")[1].split("};")[0] or f'ruta === "{ruta}"' in w
+
+
+def test_reel_del_dolar_cuadros():
+    """Video (21/12): la placa del reel muestra los dólares de a uno (mostrar=0 no tiene filas; la completa, todas)."""
+    from datetime import datetime
+    from io import BytesIO
+
+    from PIL import Image
+
+    from napo_imagen import imagen_dolares_dia
+    filas = [("Oficial", "$ 1.650,00", "+0,6%", True), ("MEP", "$ 1.661,30", "", None)]
+    vacia = Image.open(BytesIO(imagen_dolares_dia(filas, datetime(2026, 12, 18), "Brecha", mostrar=0)))
+    llena = Image.open(BytesIO(imagen_dolares_dia(filas, datetime(2026, 12, 18), "Brecha")))
+    assert vacia.size == llena.size == (1080, 1350) and vacia.tobytes() != llena.tobytes()
+    import napo_video
+    assert napo_video.segundos_de_lectura("x/01_portada.jpg") < napo_video.segundos_de_lectura("x/03_placa.jpg")
