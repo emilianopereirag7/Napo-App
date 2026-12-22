@@ -2554,3 +2554,12 @@ def test_inflacion_acumulada_con_meses_period():
     s = pd.Series([2.0, 3.0, 1.0], index=pd.period_range("2025-12", periods=3, freq="M"))
     v, desde, hasta = inflacion_acumulada(s, 2026)
     assert round(v, 2) == 4.03 and desde == "enero" and hasta == "febrero"
+
+
+def test_vencimiento_aguinaldo_en_tiempo():
+    """22/12: después del 18/12 la calculadora no puede decir «vence»."""
+    from datetime import date
+    from napo_paginas import texto_vencimiento_aguinaldo
+    assert "vence el 18 de diciembre" in texto_vencimiento_aguinaldo("diciembre", date(2026, 12, 10))
+    assert "venció el 18 de diciembre" in texto_vencimiento_aguinaldo("diciembre", date(2026, 12, 22))
+    assert "venció el 30 de junio" in texto_vencimiento_aguinaldo("junio", date(2026, 7, 5))
