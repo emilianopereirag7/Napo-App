@@ -59,7 +59,8 @@ def inflacion_acumulada(mensual: pd.Series, anio: int) -> tuple[float, str, str]
     s = pd.Series(mensual).dropna()
     if s.empty:
         return None
-    s.index = pd.to_datetime(s.index)
+    # inflacion_mensual devuelve meses como PeriodIndex («2026-11»): to_datetime no los acepta (22/12: así se caía en silencio)
+    s.index = s.index.to_timestamp() if isinstance(s.index, pd.PeriodIndex) else pd.to_datetime(s.index)
     meses = s[s.index.year == anio].sort_index()
     if meses.empty:
         return None
@@ -280,3 +281,62 @@ def placas(datos: dict) -> list[tuple[str, bytes]]:
     salida.append((f"{total:02d}_cierre.png", imagen_carrusel("Todo el mercado, para escuchar en un minuto", "", total,
                                                           total, "cierre")))
     return salida
+
+
+def _chart_yahoo(simbolo: str) -> pd.Series | None:
+    """Cierres diarios de los últimos 2 años, directo de la API de gráficos de Yahoo (sin yfinance, que pide más servidores)."""
+    import requests
+    from urllib.parse import quote
+    try:
+        r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(simbolo)}?range=2y&interval=1d",
+                         headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+        res = r.json()["chart"]["result"][0]
+        cierres = res["indicators"]["quote"][0]["close"]
+        fechas = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/Argentina/Buenos_Aires").normalize()
+        s = pd.Series(cierres, index=fechas.tz_localize(None), dtype="float64").dropna()
+        return s[~s.index.duplicated(keep="last")] if not s.empty else None
+    except Exception:
+        return None
+
+
+def calcular_cierre(anio: int | None = None) -> dict:
+    """Versión liviana para el video de fin de año (22/12): dólares, inflación y riesgo país de ArgentinaDatos, y Merval,
+    S&P 500 y Nasdaq de la API de gráficos de Yahoo. Sin rankings de acciones (son cientos de descargas)."""
+    from napo_datos import historial_dolares, historial_riesgo_pais, inflacion_mensual
+    hoy = datetime.now(TZ_ARG)
+    anio = anio or hoy.year
+    datos: dict = {"anio": anio, "hasta": hoy.strftime("%d/%m"), "base": f"cierre del 31/12/{anio - 1}"}
+    try:
+        dol = historial_dolares(dias=420)
+        datos["dolares"] = {c: var_anual(dol[c], anio) for c in ("Oficial", "MEP", "CCL", "Blue") if c in dol}
+    except Exception:
+        datos["dolares"] = {}
+    try:
+        datos["inflacion"] = inflacion_acumulada(inflacion_mensual(), anio)
+    except Exception:
+        datos["inflacion"] = None
+    try:
+        datos["riesgo"] = var_anual(historial_riesgo_pais(dias=420), anio)
+    except Exception:
+        datos["riesgo"] = None
+    datos["indices"] = {}
+    for nombre, simbolo in INDICES[:3]:
+        s = _chart_yahoo(simbolo)
+        datos["indices"][nombre] = var_anual(s, anio) if s is not None else None
+    return datos
+
+
+if __name__ == "__main__":  # python napo_wrapped.py <carpeta>: placas JPG del cierre del año + resumen.txt
+    import io
+    import os
+    import sys
+
+    from PIL import Image
+    carpeta = sys.argv[1]
+    os.makedirs(carpeta, exist_ok=True)
+    d = calcular_cierre()
+    with open(os.path.join(carpeta, "resumen.txt"), "w") as f:
+        f.write("\n".join(resumen_texto(d)) + "\n")
+    for nombre, png in placas(d):
+        Image.open(io.BytesIO(png)).convert("RGB").save(os.path.join(carpeta, nombre.replace(".png", ".jpg")), quality=90)
+    print("\n".join(resumen_texto(d)))
