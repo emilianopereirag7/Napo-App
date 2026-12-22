@@ -497,7 +497,8 @@ def ny_de(simbolo: str) -> str:
     if simbolo in _ACCIONES:
         from napo_config import ADR_NUEVA_YORK
         return ADR_NUEVA_YORK.get(_ACCIONES[simbolo], "")
-    return SIMBOLOS_ESTIMABLES.get(simbolo) or simbolo.removesuffix(".BA")
+    from napo_config import NUEVA_YORK_DE
+    return SIMBOLOS_ESTIMABLES.get(simbolo) or NUEVA_YORK_DE.get(simbolo) or simbolo.removesuffix(".BA")
 
 
 def serie_pobre(local: pd.DataFrame, hoy: pd.Timestamp | None = None) -> bool:
@@ -598,7 +599,9 @@ def _completar_estimado(simbolo: str, local: pd.DataFrame, exterior: pd.DataFram
                     ref.index = ref.index.normalize()
                     ref = ref[~ref.index.duplicated(keep="last")]
                     dias = local.index.normalize()
-                    esperado = ref.reindex(dias).to_numpy()
+                    # sin precio en Nueva York ese día (feriado allá), se compara con la estimación más cercana en el tiempo (22/12:
+                    # Bank of America quedaba con días sueltos a $ 260 en los feriados de EE. UU.)
+                    esperado = ref.sort_index().reindex(dias, method="nearest").to_numpy()
                     real = local["Close"].to_numpy(dtype=float)
                     import numpy as np
                     lejos = (~np.isnan(esperado)) & (np.abs(real / np.where(esperado == 0, np.nan, esperado) - 1) > 0.15)

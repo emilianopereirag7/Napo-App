@@ -2563,3 +2563,12 @@ def test_vencimiento_aguinaldo_en_tiempo():
     assert "vence el 18 de diciembre" in texto_vencimiento_aguinaldo("diciembre", date(2026, 12, 10))
     assert "venció el 18 de diciembre" in texto_vencimiento_aguinaldo("diciembre", date(2026, 12, 22))
     assert "venció el 30 de junio" in texto_vencimiento_aguinaldo("junio", date(2026, 7, 5))
+
+
+def test_bank_of_america_es_ba_c():
+    """22/12: en BYMA, BAC es Boeing en dólares cable (US$ 6,72): Bank of America en pesos es BA.C (Yahoo BA-C.BA)."""
+    from napo_config import ACTIVOS, TICKERS_BYMA
+    from napo_datos import ny_de
+    assert ACTIVOS["BAC"]["yahoo"] == "BA-C.BA"
+    assert ny_de("BA-C.BA") == "BAC"
+    assert TICKERS_BYMA["BA-C"] == ["BA.C"]
