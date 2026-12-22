@@ -1085,8 +1085,10 @@ def mosaico_calor_html(df, tamano: str = "monto") -> str:
     return f'<div class="napo-mosaico">{"".join(tarjetas)}</div>'
 
 
-def tabla_mercado_html(df) -> str:
-    """Tabla del mercado con logos y variación en pastilla; con scroll y encabezado fijo."""
+def tabla_mercado_html(df, ccl=None) -> str:
+    """Tabla del mercado con logos y variación en pastilla; con scroll y encabezado fijo. Con el dólar CCL, debajo del
+    precio en pesos va su equivalente en dólares."""
+    ccl = float(ccl) if ccl else None
     filas = []
     for _, r in df.iterrows():
         ticker = str(r["Ticker"])
@@ -1094,13 +1096,16 @@ def tabla_mercado_html(df) -> str:
         filas.append(
             f'<tr><td class="activo">{abre}{avatar_html(ticker, 30)}<div><b>{html.escape(ticker)}</b>'
             f'<span>{html.escape(str(r.get("Activo", "")))}</span></div>{cierra}</td>'
-            f'<td>{html.escape(fmt_pesos(r["Último"]))}</td>'
+            f'<td>{html.escape(fmt_pesos(r["Último"]))}'
+            + (f'<span class="napo-td-usd">US$ {fmt_numero(float(r["Último"]) / ccl, 2)}</span>' if ccl else "")
+            + '</td>'
             f'<td>{pill_html(float(r["Variación (%)"]))}</td>'
             f'<td class="sec">{fmt_numero(r["Volumen"], 0)}</td>'
             f'<td class="sec">$ {fmt_numero(r["Monto (M $)"], 0)} M</td></tr>'
         )
     return (
-        '<div class="napo-tabla-wrap"><table class="napo-tabla"><thead><tr><th>Activo</th><th>Último</th>'
+        '<div class="napo-tabla-wrap"><table class="napo-tabla"><thead><tr><th>Activo</th>'
+        '<th>Último</th>'
         '<th>Variación</th><th class="sec">Volumen</th><th class="sec">Monto operado</th></tr></thead>'
         f'<tbody>{"".join(filas)}</tbody></table></div>'
     )
@@ -1175,8 +1180,21 @@ def _cuando_var() -> str:
     return "en la última rueda" if _dt.now(TZ_ARG).weekday() >= 5 else "hoy"
 
 
-def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_oficial=None, exterior: dict | None = None) -> str:
-    """Encabezado compacto de la ficha: logo, nombre, tipo y sector; a la derecha, el último precio y la variación."""
+def _otra_moneda(ultimo, ccl, ccl_ref) -> str:
+    """Debajo del precio grande, el mismo precio en la otra moneda: en dólares CCL si se ve en pesos, y al revés."""
+    if not ultimo:
+        return ""
+    if ccl:
+        return f'<em class="napo-fc-otra">{html.escape(fmt_pesos(ultimo))} en pesos</em>'
+    if ccl_ref:
+        return f'<em class="napo-fc-otra">≈ US$ {fmt_numero(float(ultimo) / float(ccl_ref), 2)} (CCL)</em>'
+    return ""
+
+
+def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_oficial=None, exterior: dict | None = None,
+                        ccl_ref=None) -> str:
+    """Encabezado compacto de la ficha: logo, nombre, tipo y sector; a la derecha, el último precio y la variación.
+    `ccl_ref` (dólar CCL de hoy) suma el precio en la otra moneda debajo del grande."""
     var = float(resumen["var"])
     clase = "napo-up" if var >= 0 else "napo-down"
     enlace = ""
@@ -1198,7 +1216,8 @@ def ficha_cabecera_html(ticker: str, info: dict, resumen: dict, ccl=None, link_o
         '<div class="napo-fc-precios">'
         f'<div class="napo-fc-precio"><small>{html.escape(cuando)}{html.escape(moneda)}</small>'
         f'<b>{html.escape(_monto(resumen["ultimo"], ccl))}</b>'
-        f'<span class="{clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)} {_cuando_var()}</span></div>'
+        f'<span class="{clase}">{"▲" if var >= 0 else "▼"} {fmt_var(var)} {_cuando_var()}</span>'
+        f'{_otra_moneda(resumen.get("ultimo"), ccl, ccl_ref)}</div>'
         + _precio_exterior_html(exterior) +
         '</div></div>'
     )
