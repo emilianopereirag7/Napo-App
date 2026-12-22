@@ -340,7 +340,7 @@ def tab_explorador(precios, reportes, dolares=None):
             moneda = selector_pildoras("Ver precios en", monedas, "exp_moneda_sel", "ARS")
         ccl = float(ccl_venta) if moneda == "USD CCL" and ccl_venta else None
         exterior = _precio_nueva_york(ticker_sel, info, resumen, ccl_venta)
-        st.markdown(ficha_cabecera_html(ticker_sel, info, resumen, ccl, link_oficial, exterior), unsafe_allow_html=True)
+        st.markdown(ficha_cabecera_html(ticker_sel, info, resumen, ccl, link_oficial, exterior, ccl_venta), unsafe_allow_html=True)
     _aviso_estimados([ticker_sel])
     fecha_res = resultados_proximos([ticker_sel], dias=120).get(ticker_sel)
     if fecha_res:
@@ -909,7 +909,12 @@ def tab_ranking(precios):
             st.caption("No hay activos que coincidan con esa búsqueda. Probá con el ticker (YPF), el nombre (Galicia) o un sector (Energía).")
         else:
             st.caption(f"{len(tabla)} {'activo' if len(tabla) == 1 else 'activos'} · tocá uno para ver su ficha.")
-            st.markdown(tabla_mercado_html(tabla), unsafe_allow_html=True)
+            from napo_datos import obtener_dolares
+            ccl_hoy = ((obtener_dolares() or {}).get("contadoconliqui") or {}).get("venta")
+            st.markdown(tabla_mercado_html(tabla, ccl_hoy), unsafe_allow_html=True)
+            if ccl_hoy:
+                st.caption(f"US$ = precio en pesos dividido por el dólar CCL de hoy ($ {fmt_numero(float(ccl_hoy), 2)}, DolarApi): "
+                           "una equivalencia de referencia.")
     _bloques_pesos_y_dolar()
 
 

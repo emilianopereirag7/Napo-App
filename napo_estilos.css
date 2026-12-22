@@ -2713,3 +2713,8 @@ a.napo-logo-link { min-width: 24px; min-height: 24px; align-items: center; justi
 /* Descripción de gráficos para lectores de pantalla (18/12): el bloque de Streamlit que la contiene sale del flujo
    (sigue leyéndose, pero no suma el espacio entre elementos). */
 [data-testid="stElementContainer"]:has(.napo-sr-graf) { position: absolute !important; width: 1px; height: 1px; overflow: hidden; margin: 0; }
+
+/* ===== Precio en pesos y en dólares CCL juntos (22/12, pedido de Emiliano) ===== */
+.napo-fc-otra { display: block; font-style: normal; font-size: 13px; font-weight: 600; color: var(--text-2); margin-top: 2px;
+    font-variant-numeric: tabular-nums; }
+.napo-td-usd { display: block; font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; margin-top: 1px; }

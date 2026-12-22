@@ -2529,3 +2529,28 @@ def test_reel_del_dolar_cuadros():
     assert vacia.size == llena.size == (1080, 1350) and vacia.tobytes() != llena.tobytes()
     import napo_video
     assert napo_video.segundos_de_lectura("x/01_portada.jpg") < napo_video.segundos_de_lectura("x/03_placa.jpg")
+
+
+def test_precio_en_pesos_y_dolares():
+    """22/12: la ficha y la tabla de Mercado muestran el precio en pesos y en dólares CCL juntos."""
+    import pandas as pd
+    from napo_componentes import ficha_cabecera_html, tabla_mercado_html
+    info = {"nombre": "YPF", "tipo": "Acción", "sector": "Energía"}
+    resumen = {"ultimo": 50000.0, "var": 1.5, "fecha": None}
+    en_pesos = ficha_cabecera_html("YPFD", info, resumen, None, None, None, 1500)
+    assert "≈ US$ 33,33 (CCL)" in en_pesos
+    en_dolares = ficha_cabecera_html("YPFD", info, resumen, 1500.0, None, None, 1500)
+    assert "US$ 33,33" in en_dolares and "en pesos" in en_dolares
+    assert "napo-fc-otra" not in ficha_cabecera_html("YPFD", info, resumen)
+    df = pd.DataFrame([{"Ticker": "YPFD", "Activo": "YPF", "Último": 50000.0, "Variación (%)": 1.0, "Volumen": 10, "Monto (M $)": 1}])
+    assert "US$ 33,33" in tabla_mercado_html(df, 1500)
+    assert "napo-td-usd" not in tabla_mercado_html(df)
+
+
+def test_inflacion_acumulada_con_meses_period():
+    """22/12: inflacion_mensual da un PeriodIndex y el Wrapped perdía la inflación en silencio."""
+    import pandas as pd
+    from napo_wrapped import inflacion_acumulada
+    s = pd.Series([2.0, 3.0, 1.0], index=pd.period_range("2025-12", periods=3, freq="M"))
+    v, desde, hasta = inflacion_acumulada(s, 2026)
+    assert round(v, 2) == 4.03 and desde == "enero" and hasta == "febrero"
