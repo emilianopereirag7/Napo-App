@@ -2637,3 +2637,18 @@ def test_sin_placas_en_dias_sin_rueda(tmp_path):
         assert m.main(str(tmp_path / f"c{dia}"), filas, datetime(2026, 12, dia, 18, tzinfo=m.TZ)) == 1
     pagina = "Actualizado 1/1, 17:00 Dólar oficial $ 1.600,00 $ 1.655,00 Dólar MEP $ 1.650,00 $ 1.663,10 Dólar blue $ 1.680,00 $ 1.705,00"
     assert r.main(str(tmp_path), pagina, datetime(2027, 1, 1, 18, tzinfo=r.TZ), semana=True) == 1
+
+
+def test_historia_noticia_del_dia():
+    """23/12: historia de Instagram con la noticia más importante de hoy (si no hay de hoy, no se arma)."""
+    from datetime import datetime
+    import napo_redes_noticia as h
+    ahora = datetime(2026, 12, 23, 20, 7, tzinfo=h.TZ)
+    notas = [{"id": "a", "titular": "Vieja", "importancia": "alta", "preparado_en": "2026-12-22T10:00:00-03:00"},
+             {"id": "b", "titular": "Media de hoy", "importancia": "media", "preparado_en": "2026-12-23T15:00:00-03:00"},
+             {"id": "c", "titular": "Alta de hoy", "importancia": "alta", "preparado_en": "2026-12-23T09:00:00-03:00",
+              "fuentes": [{"nombre": "Infobae", "url": "https://infobae.com"}]}]
+    assert h.elegir(notas, ahora)["id"] == "c" and h.fuente_de(notas[2]) == "Infobae"
+    assert h.elegir(notas[:1], ahora) is None
+    assert len(h.primeras_oraciones("Uno dos. Tres cuatro. Cinco seis.")) <= 260
+    assert h.imagen_historia(notas[2], ahora)[:2] == b"\xff\xd8"
