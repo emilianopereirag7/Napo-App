@@ -137,7 +137,7 @@ _LISTA_ACTIVOS = [
     ("COST", "Costco", "Consumo", "CEDEAR", "COST.BA"),
     ("PG", "Procter & Gamble", "Consumo", "CEDEAR", "PG.BA"),
     ("HD", "Home Depot", "Consumo", "CEDEAR", "HD.BA"),
-    ("BAC", "Bank of America", "Bancos", "CEDEAR", "BAC.BA"),
+    ("BAC", "Bank of America", "Bancos", "CEDEAR", "BA-C.BA"),  # en BYMA es BA.C (BAC = Boeing en dólares cable)
     ("GS", "Goldman Sachs", "Bancos", "CEDEAR", "GS.BA"),
     ("MRK", "Merck", "Salud", "CEDEAR", "MRK.BA"),
     ("LLY", "Eli Lilly", "Salud", "CEDEAR", "LLY.BA"),
@@ -201,11 +201,13 @@ INDICES_EXTRA = [
 SIMBOLOS_ALTERNATIVOS = {"META.BA": ["FB.BA"], "DIS.BA": ["DISN.BA"]}
 # Si un CEDEAR deja de actualizarse en Yahoo, su precio se ESTIMA con la acción en Nueva York × dólar CCL ÷ ratio
 # (el ratio sale de la última rueda con precio real de los dos, así que no hay que cargarlo a mano).
-SIMBOLOS_ESTIMABLES = {"META.BA": "META"}
+SIMBOLOS_ESTIMABLES = {"META.BA": "META", "BA-C.BA": "BAC"}  # 22/12: Yahoo rellena BA-C.BA con $ 260 y volumen 0
 # Ratio de respaldo (CEDEARs por acción) si Yahoo no trae NINGÚN precio local para calcularlo. Meta: 24 a 1 (BYMA).
-RATIOS_CEDEAR = {"META.BA": 24.0}
+RATIOS_CEDEAR = {"META.BA": 24.0, "BA-C.BA": 4.0}
 # Ticker en BYMA (Data912) cuando no coincide con el nuestro: el CEDEAR de Disney cotiza como DISN
-TICKERS_BYMA = {"DIS": ["DISN"]}
+TICKERS_BYMA = {"DIS": ["DISN"], "BA-C": ["BA.C"]}
+# Símbolo en Nueva York cuando no sale de sacar «.BA» (22/12: BA-C.BA es Bank of America, BAC en Nueva York)
+NUEVA_YORK_DE = {"BA-C.BA": "BAC"}
 # Precio en vivo de BYMA vía Data912 (API pública y gratuita; ticker local sin «.BA»), para los CEDEARs con problemas.
 DATA912_URL = "https://data912.com/live/arg_cedears"
 DATA912_ACCIONES_URL = "https://data912.com/live/arg_stocks"  # mismo formato, acciones argentinas en BYMA

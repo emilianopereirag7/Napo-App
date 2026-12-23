@@ -1965,6 +1965,20 @@ def temporada_aguinaldo(hoy=None) -> str | None:
     return None
 
 
+def texto_vencimiento_aguinaldo(cuota: str, hoy=None) -> str:
+    """Vencimiento de la cuota, en tiempo verbal correcto (22/12: el 22 todavía decía «vence el 18 de diciembre»)."""
+    from datetime import date
+    from datetime import datetime as _dt
+    hoy = hoy or _dt.now(TZ_ARG).date()
+    if cuota == "diciembre":
+        limite, fecha, que = date(hoy.year, 12, 18), "18 de diciembre", "La segunda cuota"
+    else:
+        limite, fecha, que = date(hoy.year, 6, 30), "30 de junio", "La primera cuota"
+    if hoy <= limite:
+        return f"{que} vence el {fecha} (la ley da hasta 4 días hábiles más)."
+    return f"{que} venció el {fecha}; la ley da hasta 4 días hábiles más para pagarla."
+
+
 def _calculadora_aguinaldo(dolares):
     """«💰 ¿Cuánto cobrás de aguinaldo?»: cuenta de referencia, solo en temporada (pedido de Emiliano, 14/12)."""
     cuota = temporada_aguinaldo()
@@ -1987,8 +2001,7 @@ def _calculadora_aguinaldo(dolares):
         st.markdown('<div class="napo-conv" role="list" aria-label="Tu aguinaldo">' + "".join(
             f'<div class="napo-conv-c" role="listitem"><small>{t}</small><b>{v}</b><span>{html.escape(n)}</span></div>'
             for t, v, n in celdas) + "</div>", unsafe_allow_html=True)
-        cuando = ("La segunda cuota vence el 18 de diciembre (la ley da hasta 4 días hábiles más)." if cuota == "diciembre"
-                  else "La primera cuota vence el 30 de junio (la ley da hasta 4 días hábiles más).")
+        cuando = texto_vencimiento_aguinaldo(cuota)
         st.caption(f"{cuando} Para empleados en relación de dependencia. Cuenta de referencia: no incluye Ganancias ni "
                    "otros descuentos de tu recibo. No es una recomendación.")
 
