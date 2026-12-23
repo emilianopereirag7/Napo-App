@@ -2572,3 +2572,40 @@ def test_bank_of_america_es_ba_c():
     assert ACTIVOS["BAC"]["yahoo"] == "BA-C.BA"
     assert ny_de("BA-C.BA") == "BAC"
     assert TICKERS_BYMA["BA-C"] == ["BA.C"]
+
+
+def test_cedears_que_mas_se_movieron():
+    """23/12: lunes a jueves, placa con los CEDEARs que más se movieron (entre los más operados, sin «-0,0%»)."""
+    from napo_redes_movidas import elegir, textos
+    from napo_config import ACTIVOS
+    from datetime import datetime
+    filas = [{"symbol": "NVDA", "c": 10340, "v": 900000, "pct_change": 4.8},
+             {"symbol": "AAPL", "c": 30000, "v": 500000, "pct_change": -1.2},
+             {"symbol": "MU", "c": 270000, "v": 50000, "pct_change": -0.01},
+             {"symbol": "BA.C", "c": 20340, "v": 300000, "pct_change": 0.6},
+             {"symbol": "BAC", "c": 6.72, "v": 38, "pct_change": 7.2},
+             {"symbol": "XXXX", "c": 100, "v": 10**9, "pct_change": 30}]
+    suben, bajan = elegir(filas, ACTIVOS)
+    assert [s[0] for s in suben] == ["NVDA", "BAC"] and suben[1][1] == "Bank of America"
+    assert [b[0] for b in bajan] == ["AAPL"]
+    t = textos(suben, bajan, datetime(2026, 12, 23))
+    assert "no recomienda" in t["instagram"] and "-0,0%" not in t["instagram"]
+
+
+def test_dolar_semanal_contra_viernes_anterior(tmp_path):
+    """23/12: la placa del dólar sale los viernes y compara con el viernes anterior."""
+    import json
+    from datetime import datetime
+    import napo_redes_diario as r
+    hist = {"2026-12-18": {"Dólar oficial": 1650.0, "Dólar MEP": 1660.0, "Dólar blue": 1690.0},
+            "2026-12-24": {"Dólar oficial": 1654.0, "Dólar MEP": 1665.0, "Dólar blue": 1700.0}}
+    (tmp_path / r.HISTORIAL).write_text(json.dumps(hist), encoding="utf-8")
+    pagina = ("Actualizado 26/12, 17:00 Dólar oficial $ 1.600,00 $ 1.655,00 Dólar MEP $ 1.650,00 $ 1.663,10 "
+              "Dólar blue $ 1.680,00 $ 1.705,00")
+    ahora = datetime(2026, 12, 26, 18, 30, tzinfo=r.TZ) if False else datetime(2027, 1, 1, 18, 30, tzinfo=r.TZ)
+    pagina = pagina.replace("26/12", "1/1")
+    hist["2026-12-25"] = hist.pop("2026-12-24")
+    (tmp_path / r.HISTORIAL).write_text(json.dumps(hist), encoding="utf-8")
+    assert r.main(str(tmp_path), pagina, ahora, semana=True) == 0
+    t = json.loads((tmp_path / "textos.json").read_text(encoding="utf-8"))
+    assert "en la semana" in t["instagram"] and "contra el viernes 25/12" in t["instagram"]

@@ -1,0 +1,118 @@
+"""Placa «Los CEDEARs que más se movieron hoy» para redes (23/12, pedido de Emiliano: el dólar solo los viernes y de
+lunes a jueves algo que se mueva; «más que acciones argentinas, los CEDEARs, que es lo que la gente más ve»).
+
+    python napo_redes_movidas.py <carpeta>   → placa.jpg, reel.mp4 y textos.json
+
+Datos de BYMA vía Data912 (precio en pesos y variación del día), solo los CEDEARs de Lepo y entre los 30 más operados
+(monto = precio × volumen), así no aparece uno con dos operaciones sueltas. Feriado, fin de semana o sin operaciones:
+no arma nada. Informa, no recomienda.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+
+TZ = timezone(timedelta(hours=-3))
+URL = "https://data912.com/live/arg_cedears"
+
+
+def fmt_pesos(v: float) -> str:
+    return "$ " + f"{v:,.0f}".replace(",", ".") if v >= 100 else "$ " + f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def fmt_pct(v: float) -> str:
+    return f"{v:+.1f}%".replace(".", ",")
+
+
+def elegir(filas: list[dict], activos: dict, cuantos: int = 5, top: int = 30) -> tuple[list, list]:
+    """(suben, bajan) entre los CEDEARs de Lepo más operados. `filas` = lista de Data912."""
+    de_lepo = {}
+    for t, a in activos.items():
+        if a.get("tipo") != "CEDEAR":
+            continue
+        local = a["yahoo"].removesuffix(".BA")
+        de_lepo[{"BA-C": "BA.C", "DIS": "DISN"}.get(local, local)] = (t, a["nombre"])
+    validas = []
+    for f in filas:
+        sym = str(f.get("symbol", ""))
+        if sym not in de_lepo:
+            continue
+        try:
+            c, v, p = float(f.get("c") or 0), float(f.get("v") or 0), float(f.get("pct_change"))
+        except (TypeError, ValueError):
+            continue
+        if c > 0 and v > 0 and abs(p) < 40:
+            validas.append((c * v, de_lepo[sym][0], de_lepo[sym][1], c, p))
+    validas = sorted(validas, reverse=True)[:top]
+    orden = sorted(validas, key=lambda x: x[4], reverse=True)
+    def fila(x):
+        return (x[1], x[2], fmt_pesos(x[3]), fmt_pct(x[4]))
+    suben = [fila(x) for x in orden if x[4] >= 0.05][:cuantos]
+    bajan = [fila(x) for x in reversed(orden) if x[4] <= -0.05][:cuantos]
+    return suben, bajan
+
+
+def textos(suben: list, bajan: list, ahora: datetime) -> dict:
+    dia = ahora.strftime("%d/%m")
+    s = "\n".join(f"▲ {n} ({t}): {v}" for t, n, _, v in suben)
+    b = "\n".join(f"▼ {n} ({t}): {v}" for t, n, _, v in bajan)
+    instagram = (f"🌎 Los CEDEARs que más se movieron hoy, {dia}\n\nSubieron más:\n{s}\n\nBajaron más:\n{b}"
+                 "\n\nVariación del día en pesos, en BYMA, entre los 30 CEDEARs más operados."
+                 "\n\n🎧 El mercado del día, para escuchar en un minuto: link en la bio."
+                 "\n\nFuente: BYMA vía Data912. Datos con posible demora. Lepo informa, no recomienda."
+                 "\n\n#cedears #acciones #bolsa #inversiones #finanzas #argentina")
+    corto = " · ".join(f"{t} {v}" for t, _, _, v in suben + bajan)
+    tiktok = (f"🌎 Los CEDEARs que más se movieron hoy, {dia}: {corto}. En pesos, en BYMA. Todo el mercado, para escuchar "
+              "en un minuto: lepofinanzas.com.ar · Lepo informa, no recomienda. #cedears #acciones #bolsa #argentina")
+    alt = ("Placa de Lepo: los CEDEARs que más se movieron hoy. Subieron: " + "; ".join(f"{n} {v}" for _, n, _, v in suben)
+           + ". Bajaron: " + "; ".join(f"{n} {v}" for _, n, _, v in bajan) + ".")
+    return {"instagram": instagram, "tiktok": tiktok, "titulo": f"Los CEDEARs que más se movieron hoy, {dia} 🌎", "alt": alt}
+
+
+def main(carpeta: str, filas: list | None = None, ahora: datetime | None = None) -> int:
+    ahora = ahora or datetime.now(TZ)
+    if ahora.weekday() >= 5:
+        print("Fin de semana: no hay rueda, no se arma la placa.")
+        return 1
+    try:
+        from napo_calendario import es_feriado_nacional
+        if es_feriado_nacional(ahora.date()):
+            print("Feriado: no hay rueda, no se arma la placa.")
+            return 1
+    except Exception:
+        pass
+    if filas is None:
+        import requests
+        filas = requests.get(URL, timeout=30).json()
+    from napo_config import ACTIVOS
+    suben, bajan = elegir(filas, ACTIVOS)
+    if len(suben) + len(bajan) < 4:
+        print(f"Pocos datos de hoy ({len(suben)} suben, {len(bajan)} bajan): no se arma la placa.")
+        return 1
+    os.makedirs(carpeta, exist_ok=True)
+    from napo_imagen import imagen_movidas_dia
+    with open(os.path.join(carpeta, "placa.jpg"), "wb") as f:
+        f.write(imagen_movidas_dia(suben, bajan, ahora))
+    with open(os.path.join(carpeta, "textos.json"), "w", encoding="utf-8") as f:
+        json.dump(textos(suben, bajan, ahora), f, ensure_ascii=False, indent=1)
+    try:
+        import io
+
+        from PIL import Image
+
+        from napo_video import video
+        total = len(suben) + len(bajan)
+        escenas = [(Image.open(io.BytesIO(imagen_movidas_dia(suben, bajan, ahora, mostrar=0))), 0.9)]
+        escenas += [(Image.open(io.BytesIO(imagen_movidas_dia(suben, bajan, ahora, mostrar=i))), 0.45) for i in range(1, total)]
+        escenas.append((Image.open(io.BytesIO(imagen_movidas_dia(suben, bajan, ahora))), 3.5))
+        video(escenas, os.path.join(carpeta, "reel.mp4"), fundido=0.15, acercar=False)
+    except Exception as e:
+        print(f"Sin reel ({e}): se publica la foto.")
+    print("Listo: " + " · ".join(f"{t} {v}" for t, _, _, v in suben + bajan))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "."))

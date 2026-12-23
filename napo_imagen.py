@@ -466,7 +466,8 @@ def imagen_dato(etiqueta: str, numero: str, lineas: list[str], n: int, total: in
     return salida.getvalue()
 
 
-def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "", mostrar: int | None = None) -> bytes:
+def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "", mostrar: int | None = None,
+                       semana: bool = False) -> bytes:
     """Placa diaria para redes (20/12): «Así cerró el dólar hoy», 1080×1350. `filas` = [(nombre, venta «$ 1.661,30»,
     variación «+0,4%» o "", sube True/False/None)]. Solo datos ya publicados en lepofinanzas.com.ar/dolar-hoy."""
     m = 80
@@ -476,8 +477,10 @@ def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "", mostrar:
     _marca_chica(img, d, m, 70)
     f_tit, f_fecha = _fuente("InterDisplay-ExtraBold.otf", 84), _fuente("Inter-Bold.otf", 40)
     d.text((m, 180), "Así cerró", font=f_tit, fill="white")
-    d.text((m, 272), "el dólar hoy", font=f_tit, fill="white")
-    d.text((m, 384), fecha_larga(cuando).capitalize(), font=f_fecha, fill=DURAZNO)
+    d.text((m, 272), "el dólar en la semana" if semana else "el dólar hoy", font=f_tit if not semana else
+           _fuente("InterDisplay-ExtraBold.otf", 76), fill="white")
+    d.text((m, 384), (fecha_larga(cuando).capitalize() + " · contra el viernes anterior") if semana
+           else fecha_larga(cuando).capitalize(), font=f_fecha if not semana else _fuente("Inter-Bold.otf", 34), fill=DURAZNO)
     caja = (m - 20, 460, ANCHO_CAR - m + 20, ALTO_CAR - 190)
     d.rounded_rectangle(caja, radius=44, fill="white")
     f_nom, f_val, f_var = _fuente("Inter-Bold.otf", 48), _fuente("InterDisplay-ExtraBold.otf", 58), _fuente("Inter-Bold.otf", 32)
@@ -511,6 +514,60 @@ def imagen_dolares_dia(filas: list, cuando: datetime, brecha: str = "", mostrar:
     d.text((m, ALTO_CAR - 150), "Precio de venta · Fuente: DolarApi · Lepo informa, no recomienda.", font=f_pie, fill="white")
     f_web = _fuente("Inter-Bold.otf", 40)
     d.text((m, ALTO_CAR - 100), "🎧 Escuchalo en un minuto: lepofinanzas.com.ar".replace("🎧 ", ""), font=f_web, fill="white")
+    salida = io.BytesIO()
+    img.convert("RGB").save(salida, format="JPEG", quality=92)
+    return salida.getvalue()
+
+
+def imagen_movidas_dia(suben: list, bajan: list, cuando: datetime, mostrar: int | None = None,
+                       titulo: tuple[str, str] = ("Los CEDEARs que más", "se movieron hoy")) -> bytes:
+    """Placa «Las que más se movieron hoy» (23/12, pedido de Emiliano: el dólar solo los viernes y los otros días algo
+    que se mueva). `suben`/`bajan` = [(ticker, nombre, precio «$ 6.795», variación «+3,3%»)], hasta 5 cada una. Datos de
+    BYMA vía Data912, los mismos que muestra Lepo. `mostrar` = cuántos renglones se ven (para el reel)."""
+    m = 80
+    img = Image.new("RGBA", (ANCHO_CAR, ALTO_CAR), NIEBLA)
+    _degrade(img, AZUL_OSC, AZUL)
+    d = ImageDraw.Draw(img)
+    _marca_chica(img, d, m, 70)
+    f_tit, f_fecha = _fuente("InterDisplay-ExtraBold.otf", 76), _fuente("Inter-Bold.otf", 38)
+    d.text((m, 170), titulo[0], font=f_tit, fill="white")
+    d.text((m, 256), titulo[1], font=f_tit, fill="white")
+    d.text((m, 356), fecha_larga(cuando).capitalize() + " · en pesos, en BYMA", font=f_fecha, fill=DURAZNO)
+    caja = (m - 20, 430, ANCHO_CAR - m + 20, ALTO_CAR - 170)
+    d.rounded_rectangle(caja, radius=44, fill="white")
+    f_sec, f_tk, f_nom = _fuente("Inter-Bold.otf", 28), _fuente("InterDisplay-ExtraBold.otf", 40), _fuente("Inter-Regular.otf", 28)
+    f_pr, f_var = _fuente("Inter-Bold.otf", 34), _fuente("Inter-Bold.otf", 32)
+    renglones = [("t", "▲ SUBIERON MÁS", True)] + [("f", f, True) for f in suben[:5]] \
+        + [("t", "▼ BAJARON MÁS", False)] + [("f", f, False) for f in bajan[:5]]
+    paso = (caja[3] - caja[1] - 40) / max(1, len(renglones))
+    y = caja[1] + 24
+    vistos = 0
+    for tipo, dato, sube in renglones:
+        if tipo == "t":
+            d.text((m + 20, y + paso / 2 - 16), dato, font=f_sec, fill=(16, 140, 70) if sube else (200, 40, 50))
+        else:
+            vistos += 1
+            if mostrar is None or vistos <= mostrar:
+                ticker, nombre, precio, var = dato
+                d.text((m + 20, y + paso / 2 - 24), limpiar(ticker), font=f_tk, fill=NOCHE)
+                x_nom = m + 20 + d.textlength(limpiar(ticker), font=f_tk) + 18
+                nom = limpiar(nombre)
+                while nom and d.textlength(nom, font=f_nom) > 360:
+                    nom = nom[:-2].rstrip() + "…"
+                d.text((x_nom, y + paso / 2 - 14), nom, font=f_nom, fill=(90, 100, 130))
+                color = (16, 140, 70) if sube else (200, 40, 50)
+                fondo = (226, 245, 233) if sube else (252, 228, 230)
+                w = d.textlength(var, font=f_var)
+                x2 = ANCHO_CAR - m - 20
+                d.rounded_rectangle((x2 - w - 32, y + paso / 2 - 26, x2, y + paso / 2 + 24), radius=25, fill=fondo)
+                d.text((x2 - w - 16, y + paso / 2 - 21), var, font=f_var, fill=color)
+                wp = d.textlength(precio, font=f_pr)
+                d.text((x2 - w - 56 - wp, y + paso / 2 - 20), precio, font=f_pr, fill=AZUL_OSC)
+        y += paso
+    f_pie = _fuente("Inter-Regular.otf", 27)
+    d.text((m, ALTO_CAR - 140), "Entre los 30 más operados · BYMA vía Data912 · Lepo informa, no recomienda.",
+           font=f_pie, fill="white")
+    d.text((m, ALTO_CAR - 92), "Escuchalo en un minuto: lepofinanzas.com.ar", font=_fuente("Inter-Bold.otf", 40), fill="white")
     salida = io.BytesIO()
     img.convert("RGB").save(salida, format="JPEG", quality=92)
     return salida.getvalue()
