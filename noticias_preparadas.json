@@ -1,23 +1,68 @@
-{"preparado": "23/12/2026 09:45 (hora Argentina)",
+{
+ "preparado": "23/12/2026 11:45 (hora Argentina)",
  "noticias": [
-  {"titular": "Milei cerró el año por cadena nacional: defendió el rumbo, prometió un 2027 de crecimiento y no hizo anuncios",
-   "resumen": "El presidente Javier Milei habló el martes a la noche por cadena nacional, en un mensaje de poco más de 16 minutos grabado en la Casa Rosada junto a su Gabinete, según Infobae. Hizo un balance del año, agradeció a los argentinos por atravesar «18 meses difíciles», defendió el programa económico y anticipó que 2027 será un año de crecimiento si se mantiene la estabilización. Según La Nación, dijo que la economía seguirá su curso «desinflacionario» y atribuyó las dificultades de 2026 a dos golpes, uno de política interna y otro externo, como la suba internacional de la energía. No hubo anuncios concretos, según La Nación.",
-   "alcance": "pais", "paises": ["Argentina"], "importancia": "media",
-   "fecha_hecho": "22/12/2026", "tipo_fuente": "periodistica", "fuente_nombre": "La Nación",
-   "fuente_titulo": "El discurso completo de Javier Milei en cadena nacional por el cierre de 2026",
-   "fuente_url": "https://www.lanacion.com.ar/politica/el-discurso-completo-de-javier-milei-en-cadena-nacional-por-el-cierre-de-2026-nid22122026/",
-   "nota_fuente": "Contraste: Infobae («“Gracias por soportar estos 18 meses” y “un diciembre en paz”: 10 frases de Milei en cadena nacional»: https://www.infobae.com/politica/2026/12/23/gracias-por-soportar-estos-18-meses-y-un-diciembre-en-paz-10-frases-de-milei-en-cadena-nacional/). Verificá las citas textuales en el discurso completo. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (23/12/2026 09:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [], "activos_justificacion": "", "activos_tipo": "", "activos_relevancia": "",
-   "por_que_importa": "El mensaje de fin de año marca cómo el Gobierno piensa encarar 2027, un año electoral. Sin medidas nuevas, el mercado sigue mirando sobre todo los datos de inflación, reservas y pago de la deuda."},
-  {"titular": "El riesgo país volvió a acercarse a 800 puntos el martes, pero el Merval subió y tocó máximos en dólares desde octubre",
-   "resumen": "Los bonos argentinos en dólares cortaron el martes su racha de subas y el riesgo país, el índice de J.P. Morgan, cerró en 793 puntos básicos, según Perfil (iProfesional lo ubicó en 788 durante la rueda). Las acciones, en cambio, siguieron subiendo: el Merval avanzó 0,7% hasta 95.972,82 puntos, según Perfil, y medido en dólares tocó su nivel más alto desde octubre, según Ámbito. Según El Cronista, un analista estimó que, si se confirma el pago total de los vencimientos de enero, el riesgo país podría ir a la zona de 650 a 700 puntos.",
-   "alcance": "pais", "paises": ["Argentina"], "importancia": "media",
-   "fecha_hecho": "22/12/2026", "tipo_fuente": "periodistica", "fuente_nombre": "Perfil",
-   "fuente_titulo": "El riesgo país volvió a acercarse a los 800 puntos y los bonos operaron en baja",
-   "fuente_url": "https://www.perfil.com/economia/el-merval-subio-07-pero-el-riesgo-pais-volvio-a-acercarse-a-los-800-puntos-y-los-bonos-operaron-en-baja-aBeWC9a2RDEK",
-   "nota_fuente": "Contraste: Ámbito («El riesgo país repuntó y se acercó a los 800 puntos, pero el Merval en dólares tocó máximos desde octubre») e iProfesional (788). La estimación de 650-700 puntos es la opinión de un analista citado por El Cronista, no un dato: verificá en la nota quién lo dijo. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (23/12/2026 09:45). Abrí la fuente antes de publicar. Es el cierre de ayer (22/12).",
-   "activos_tickers": [], "activos_justificacion": "", "activos_tipo": "", "activos_relevancia": "",
-   "por_que_importa": "Después de una semana de fuerte baja, el riesgo país se estabiliza cerca de los 800 puntos. Que las acciones sigan subiendo muestra que el interés por las empresas argentinas se mantiene mientras se esperan los pagos de enero."}
- ]}
+  {
+   "titular": "La economía de EE. UU. creció a un ritmo anual de 4,3% en el tercer trimestre, confirmó el BEA",
+   "resumen": "El producto bruto de Estados Unidos creció a un ritmo anual de 4,3% en el tercer trimestre de 2026 (julio a septiembre), según la tercera estimación de la Oficina de Análisis Económico (BEA), publicada este miércoles. El dato quedó igual que la segunda estimación; la primera había sido de 3,4%. Las revisiones al alza de la inversión y las exportaciones se compensaron con una baja en el consumo. El índice de precios del gasto de consumo personal (PCE) subió 2,2% y, sin alimentos ni energía, 2,6%, ambos 0,1 punto más que en la estimación anterior.",
+   "alcance": "global",
+   "paises": [
+    "Estados Unidos"
+   ],
+   "importancia": "media",
+   "fecha_hecho": "23/12/2026",
+   "tipo_fuente": "primaria",
+   "fuente_nombre": "BEA (Oficina de Análisis Económico de EE. UU.)",
+   "fuente_titulo": "GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 3rd Quarter 2026",
+   "fuente_url": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
+   "nota_fuente": "Fuente primaria: comunicado del BEA (PDF: https://www.bea.gov/sites/default/files/2026-12/gdp3q26-3rd.pdf). No pude abrirlo completo: datos del extracto del buscador; verificalos en el comunicado.",
+   "nota_interna": "Preparada con asistencia de IA (23/12/2026 11:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": [],
+   "activos_justificacion": "",
+   "activos_tipo": "",
+   "activos_relevancia": "",
+   "por_que_importa": "Un crecimiento fuerte en Estados Unidos junto con precios que siguen subiendo es uno de los datos que mira la Reserva Federal para decidir las tasas de interés, que influyen en los mercados de todo el mundo, incluido el argentino."
+  },
+  {
+   "titular": "El REM del Banco Central recortó otra vez la previsión de crecimiento: 0,6% para 2026 y 1,7% para 2027",
+   "resumen": "Los analistas que consulta el Banco Central en su Relevamiento de Expectativas de Mercado (REM) volvieron a recortar su proyección de crecimiento para 2026, al 0,6%, y esperan una expansión de 1,7% para 2027, según Bloomberg Línea. Según el mismo medio, el mercado proyecta un dólar por encima de los 2.000 pesos para 2027.",
+   "alcance": "pais",
+   "paises": [
+    "Argentina"
+   ],
+   "importancia": "media",
+   "fecha_hecho": "23/12/2026",
+   "tipo_fuente": "periodistica",
+   "fuente_nombre": "Bloomberg Línea",
+   "fuente_titulo": "REM del BCRA: cuánto crecerá la economía y a cuánto llegará el dólar en 2027",
+   "fuente_url": "https://www.bloomberglinea.com/latinoamerica/argentina/rem-del-bcra-el-mercado-recorta-la-prevision-de-crecimiento-y-proyecta-un-dolar-por-encima-de-2000-en-2027/",
+   "nota_fuente": "Fuente primaria: informe del REM en bcra.gob.ar. Verificá allí las cifras exactas (crecimiento, inflación esperada y dólar para fin de 2027). No pude abrir la nota completa.",
+   "nota_interna": "Preparada con asistencia de IA (23/12/2026 11:45). Abrí la fuente antes de publicar. Si el informe trae la inflación esperada, conviene sumarla.",
+   "activos_tickers": [],
+   "activos_justificacion": "",
+   "activos_tipo": "",
+   "activos_relevancia": "",
+   "por_que_importa": "El REM resume lo que esperan bancos y consultoras. Que recorten el crecimiento muestra que ven una recuperación más lenta, aunque son proyecciones y pueden cambiar."
+  },
+  {
+   "titular": "Cómo se compone el «blindaje» de unos 120.000 millones de dólares que mencionó Milei en la cadena nacional",
+   "resumen": "En la cadena nacional del martes, el presidente Javier Milei habló de un respaldo de unos 120.000 millones de dólares para enfrentar tensiones cambiarias en 2027, según La Nación. Según el Gobierno, la cifra suma los swaps con Estados Unidos y con China, las reservas que compró el Banco Central desde 2025, el superávit comercial, las inversiones del RIGI y posiciones en dólar futuro. Días antes, Milei había hablado de 130.000 millones, según Ámbito.",
+   "alcance": "pais",
+   "paises": [
+    "Argentina"
+   ],
+   "importancia": "media",
+   "fecha_hecho": "23/12/2026",
+   "tipo_fuente": "periodistica",
+   "fuente_nombre": "La Nación",
+   "fuente_titulo": "Cómo se compone el blindaje por US$120.000 millones que anunció Javier Milei en la cadena nacional",
+   "fuente_url": "https://lanacion.com.ar/economia/como-se-compone-el-blindaje-por-us120000-millones-que-anuncio-javier-milei-en-la-cadena-nacional-nid23122026",
+   "nota_fuente": "La cifra de 130.000 millones es de Ámbito (21/12). No pude abrir la nota completa: verificá en ella la composición exacta.",
+   "nota_interna": "Preparada con asistencia de IA (23/12/2026 11:45). Abrí la fuente antes de publicar. Se relaciona con la noticia del 21/12 sobre los 130.000 millones.",
+   "activos_tickers": [],
+   "activos_justificacion": "",
+   "activos_tipo": "",
+   "activos_relevancia": "",
+   "por_que_importa": "No es lo mismo tener dólares en las reservas que contar con líneas de crédito, inversiones prometidas o contratos a futuro. Saber qué incluye la cifra ayuda a dimensionar el respaldo real para 2027."
+  }
+ ]
+}
