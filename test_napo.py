@@ -2609,3 +2609,19 @@ def test_dolar_semanal_contra_viernes_anterior(tmp_path):
     assert r.main(str(tmp_path), pagina, ahora, semana=True) == 0
     t = json.loads((tmp_path / "textos.json").read_text(encoding="utf-8"))
     assert "en la semana" in t["instagram"] and "contra el viernes 25/12" in t["instagram"]
+
+
+def test_cedears_no_repite_rueda_anterior(tmp_path):
+    """Un día sin rueda que no es feriado (24/12) Data912 repite la rueda anterior: no se publica dos veces lo mismo."""
+    from datetime import datetime
+    import napo_redes_movidas as m
+    import napo_imagen
+    filas = [{"symbol": s, "c": 1000, "v": 10**6, "pct_change": p}
+             for s, p in [("NVDA", 4), ("AAPL", -2), ("AMD", 3), ("KO", -1), ("MSFT", 1)]]
+    orig = napo_imagen.imagen_movidas_dia
+    napo_imagen.imagen_movidas_dia = lambda *a, **k: b"jpg"
+    try:
+        assert m.main(str(tmp_path / "d1"), filas, datetime(2026, 12, 22, 18, tzinfo=m.TZ)) == 0
+        assert m.main(str(tmp_path / "d2"), filas, datetime(2026, 12, 23, 18, tzinfo=m.TZ)) == 1
+    finally:
+        napo_imagen.imagen_movidas_dia = orig

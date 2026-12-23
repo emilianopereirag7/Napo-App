@@ -91,7 +91,19 @@ def main(carpeta: str, filas: list | None = None, ahora: datetime | None = None)
     if len(suben) + len(bajan) < 4:
         print(f"Pocos datos de hoy ({len(suben)} suben, {len(bajan)} bajan): no se arma la placa.")
         return 1
+    # día sin rueda que no figura como feriado (24/12, 31/12): Data912 repite la rueda anterior → no publicar lo mismo
+    huella = [[t, v] for t, _, _, v in suben + bajan]
+    ultimo = os.path.join(os.path.dirname(os.path.abspath(carpeta)), "ultimo.json")
+    if os.path.exists(ultimo):
+        try:
+            if json.load(open(ultimo, encoding="utf-8")).get("huella") == huella:
+                print("Los mismos datos que la última placa (¿no hubo rueda hoy?): no se arma la placa.")
+                return 1
+        except Exception:
+            pass
     os.makedirs(carpeta, exist_ok=True)
+    with open(ultimo, "w", encoding="utf-8") as f:
+        json.dump({"fecha": ahora.strftime("%Y-%m-%d"), "huella": huella}, f, ensure_ascii=False)
     from napo_imagen import imagen_movidas_dia
     with open(os.path.join(carpeta, "placa.jpg"), "wb") as f:
         f.write(imagen_movidas_dia(suben, bajan, ahora))
