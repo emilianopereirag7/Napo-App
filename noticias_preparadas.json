@@ -1,68 +1,13 @@
-{
- "preparado": "23/12/2026 11:45 (hora Argentina)",
+{"preparado": "23/12/2026 13:45 (hora Argentina)",
  "noticias": [
-  {
-   "titular": "La economía de EE. UU. creció a un ritmo anual de 4,3% en el tercer trimestre, confirmó el BEA",
-   "resumen": "El producto bruto de Estados Unidos creció a un ritmo anual de 4,3% en el tercer trimestre de 2026 (julio a septiembre), según la tercera estimación de la Oficina de Análisis Económico (BEA), publicada este miércoles. El dato quedó igual que la segunda estimación; la primera había sido de 3,4%. Las revisiones al alza de la inversión y las exportaciones se compensaron con una baja en el consumo. El índice de precios del gasto de consumo personal (PCE) subió 2,2% y, sin alimentos ni energía, 2,6%, ambos 0,1 punto más que en la estimación anterior.",
-   "alcance": "global",
-   "paises": [
-    "Estados Unidos"
-   ],
-   "importancia": "media",
-   "fecha_hecho": "23/12/2026",
-   "tipo_fuente": "primaria",
-   "fuente_nombre": "BEA (Oficina de Análisis Económico de EE. UU.)",
-   "fuente_titulo": "GDP (Third Estimate), Industries, Corporate Profits, State GDP, and State Personal Income, 3rd Quarter 2026",
-   "fuente_url": "https://www.bea.gov/news/2026/gdp-third-estimate-industries-corporate-profits-state-gdp-and-state-personal-income-3rd",
-   "nota_fuente": "Fuente primaria: comunicado del BEA (PDF: https://www.bea.gov/sites/default/files/2026-12/gdp3q26-3rd.pdf). No pude abrirlo completo: datos del extracto del buscador; verificalos en el comunicado.",
-   "nota_interna": "Preparada con asistencia de IA (23/12/2026 11:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Un crecimiento fuerte en Estados Unidos junto con precios que siguen subiendo es uno de los datos que mira la Reserva Federal para decidir las tasas de interés, que influyen en los mercados de todo el mundo, incluido el argentino."
-  },
-  {
-   "titular": "El REM del Banco Central recortó otra vez la previsión de crecimiento: 0,6% para 2026 y 1,7% para 2027",
-   "resumen": "Los analistas que consulta el Banco Central en su Relevamiento de Expectativas de Mercado (REM) volvieron a recortar su proyección de crecimiento para 2026, al 0,6%, y esperan una expansión de 1,7% para 2027, según Bloomberg Línea. Según el mismo medio, el mercado proyecta un dólar por encima de los 2.000 pesos para 2027.",
-   "alcance": "pais",
-   "paises": [
-    "Argentina"
-   ],
-   "importancia": "media",
-   "fecha_hecho": "23/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "Bloomberg Línea",
-   "fuente_titulo": "REM del BCRA: cuánto crecerá la economía y a cuánto llegará el dólar en 2027",
-   "fuente_url": "https://www.bloomberglinea.com/latinoamerica/argentina/rem-del-bcra-el-mercado-recorta-la-prevision-de-crecimiento-y-proyecta-un-dolar-por-encima-de-2000-en-2027/",
-   "nota_fuente": "Fuente primaria: informe del REM en bcra.gob.ar. Verificá allí las cifras exactas (crecimiento, inflación esperada y dólar para fin de 2027). No pude abrir la nota completa.",
-   "nota_interna": "Preparada con asistencia de IA (23/12/2026 11:45). Abrí la fuente antes de publicar. Si el informe trae la inflación esperada, conviene sumarla.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "El REM resume lo que esperan bancos y consultoras. Que recorten el crecimiento muestra que ven una recuperación más lenta, aunque son proyecciones y pueden cambiar."
-  },
-  {
-   "titular": "Cómo se compone el «blindaje» de unos 120.000 millones de dólares que mencionó Milei en la cadena nacional",
-   "resumen": "En la cadena nacional del martes, el presidente Javier Milei habló de un respaldo de unos 120.000 millones de dólares para enfrentar tensiones cambiarias en 2027, según La Nación. Según el Gobierno, la cifra suma los swaps con Estados Unidos y con China, las reservas que compró el Banco Central desde 2025, el superávit comercial, las inversiones del RIGI y posiciones en dólar futuro. Días antes, Milei había hablado de 130.000 millones, según Ámbito.",
-   "alcance": "pais",
-   "paises": [
-    "Argentina"
-   ],
-   "importancia": "media",
-   "fecha_hecho": "23/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "La Nación",
-   "fuente_titulo": "Cómo se compone el blindaje por US$120.000 millones que anunció Javier Milei en la cadena nacional",
-   "fuente_url": "https://lanacion.com.ar/economia/como-se-compone-el-blindaje-por-us120000-millones-que-anuncio-javier-milei-en-la-cadena-nacional-nid23122026",
-   "nota_fuente": "La cifra de 130.000 millones es de Ámbito (21/12). No pude abrir la nota completa: verificá en ella la composición exacta.",
-   "nota_interna": "Preparada con asistencia de IA (23/12/2026 11:45). Abrí la fuente antes de publicar. Se relaciona con la noticia del 21/12 sobre los 130.000 millones.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "No es lo mismo tener dólares en las reservas que contar con líneas de crédito, inversiones prometidas o contratos a futuro. Saber qué incluye la cifra ayuda a dimensionar el respaldo real para 2027."
-  }
- ]
-}
+  {"titular": "El petróleo superó los 90 dólares por ataques en Medio Oriente y hoy afloja tras dichos de Trump sobre Irán",
+   "resumen": "El precio del petróleo subió más de 3% el martes por nuevos ataques en Medio Oriente, según CNBC: el Brent llegó a 93,35 dólares por barril y el WTI estadounidense a 84,30, tras ataques de los hutíes de Yemen a instalaciones energéticas de Arabia Saudita. Este miércoles los precios aflojaban, con el Brent en 92,20 dólares, después de que el presidente Donald Trump descartara una nueva acción militar contra Irán, según CNBC. El martes, las petroleras de Estados Unidos subieron: ExxonMobil 1,7%, Chevron 1,8% y ConocoPhillips 2,6%.",
+   "alcance": "sector", "paises": ["Estados Unidos", "Arabia Saudita"], "sectores": ["Energía"], "importancia": "media",
+   "fecha_hecho": "23/12/2026", "tipo_fuente": "periodistica", "fuente_nombre": "CNBC",
+   "fuente_titulo": "Oil prices jump more than 3% on escalating Middle East attacks",
+   "fuente_url": "https://cnbc.com/2026/12/22/oil-price-today-wti-brent-hormuz.html",
+   "nota_fuente": "Contraste: Nasdaq («Attacks on Middle East Shipping Underpin Crude Oil Prices») y CNBC (live blog del miércoles con el Brent en 92,20 y la mención de Trump). Infobae habla de ataques a petroleros en el estrecho de Ormuz. Verificá en la nota los detalles de los ataques. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (23/12/2026 13:45). Abrí la fuente antes de publicar. Precios del momento: actualizalos si publicás más tarde.",
+   "activos_tickers": ["XOM", "CVX"], "activos_justificacion": "La nota nombra la suba de ExxonMobil y Chevron.", "activos_tipo": "directo", "activos_relevancia": "media",
+   "por_que_importa": "El precio del petróleo influye en los ingresos de las petroleras, en el costo de los combustibles y en la inflación en el mundo. Para la Argentina pesa en lo que exporta Vaca Muerta y en el precio de la energía que importa."}
+ ]}
