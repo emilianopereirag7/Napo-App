@@ -76,6 +76,10 @@ def main(carpeta: str, filas: list | None = None, ahora: datetime | None = None)
     if ahora.weekday() >= 5:
         print("Fin de semana: no hay rueda, no se arma la placa.")
         return 1
+    from napo_config import DIAS_SIN_RUEDA
+    if ahora.strftime("%Y-%m-%d") in DIAS_SIN_RUEDA:
+        print("Feriado o día no laborable (sin rueda): no se arma la placa.")
+        return 1
     try:
         from napo_calendario import es_feriado_nacional
         if es_feriado_nacional(ahora.date()):

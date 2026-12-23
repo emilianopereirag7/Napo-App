@@ -2602,8 +2602,8 @@ def test_dolar_semanal_contra_viernes_anterior(tmp_path):
     (tmp_path / r.HISTORIAL).write_text(json.dumps(hist), encoding="utf-8")
     pagina = ("Actualizado 26/12, 17:00 Dólar oficial $ 1.600,00 $ 1.655,00 Dólar MEP $ 1.650,00 $ 1.663,10 "
               "Dólar blue $ 1.680,00 $ 1.705,00")
-    ahora = datetime(2026, 12, 26, 18, 30, tzinfo=r.TZ) if False else datetime(2027, 1, 1, 18, 30, tzinfo=r.TZ)
-    pagina = pagina.replace("26/12", "1/1")
+    ahora = datetime(2027, 1, 8, 18, 30, tzinfo=r.TZ)
+    pagina = pagina.replace("26/12", "8/1")
     hist["2026-12-25"] = hist.pop("2026-12-24")
     (tmp_path / r.HISTORIAL).write_text(json.dumps(hist), encoding="utf-8")
     assert r.main(str(tmp_path), pagina, ahora, semana=True) == 0
@@ -2625,3 +2625,15 @@ def test_cedears_no_repite_rueda_anterior(tmp_path):
         assert m.main(str(tmp_path / "d2"), filas, datetime(2026, 12, 23, 18, tzinfo=m.TZ)) == 1
     finally:
         napo_imagen.imagen_movidas_dia = orig
+
+
+def test_sin_placas_en_dias_sin_rueda(tmp_path):
+    """23/12, pedido de Emiliano: 24/12, 25/12, 31/12 y 1/1 no hay rueda: no sale ninguna placa."""
+    from datetime import datetime
+    import napo_redes_diario as r
+    import napo_redes_movidas as m
+    filas = [{"symbol": s, "c": 1000, "v": 10**6, "pct_change": p} for s, p in [("NVDA", 4), ("AAPL", -2), ("AMD", 3), ("KO", -1)]]
+    for dia in (24, 31):
+        assert m.main(str(tmp_path / f"c{dia}"), filas, datetime(2026, 12, dia, 18, tzinfo=m.TZ)) == 1
+    pagina = "Actualizado 1/1, 17:00 Dólar oficial $ 1.600,00 $ 1.655,00 Dólar MEP $ 1.650,00 $ 1.663,10 Dólar blue $ 1.680,00 $ 1.705,00"
+    assert r.main(str(tmp_path), pagina, datetime(2027, 1, 1, 18, tzinfo=r.TZ), semana=True) == 1

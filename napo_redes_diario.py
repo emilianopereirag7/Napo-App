@@ -106,6 +106,10 @@ def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = N
     if texto_html is None:
         import requests
         texto_html = requests.get(URL, timeout=30).text
+    from napo_config import DIAS_SIN_RUEDA
+    if ahora.strftime("%Y-%m-%d") in DIAS_SIN_RUEDA:
+        print("No hay datos de hoy: feriado o día no laborable (sin rueda), no se arma la placa.")
+        return 1
     precios, fecha = leer_pagina(texto_html)
     if len(precios) < 3 or not es_de_hoy(fecha, ahora) or ahora.weekday() >= 5:
         print(f"No hay datos de hoy (actualizado «{fecha}», {len(precios)} dólares): no se arma la placa.")
