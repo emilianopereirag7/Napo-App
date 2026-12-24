@@ -1,43 +1,24 @@
 {
- "preparado": "24/12/2026 11:45 (hora Argentina)",
+ "preparado": "24/12/2026 15:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "El BCRA dio asueto a su personal el 31 de diciembre e invitó a los bancos a sumarse",
-   "resumen": "El Banco Central otorgó asueto a su personal el jueves 31 de diciembre e invitó a las entidades financieras y cambiarias a hacer lo mismo, según la Comunicación \"P\" 51247, difundida este jueves. La decisión llegó después del reclamo de La Bancaria, el gremio que conduce Sergio Palazzo. El Decreto 1512/2026 había dado asueto a la administración pública nacional el 24 y el 31, pero dejó afuera a los bancos. Hoy, 24 de diciembre, los bancos atienden con el esquema especial que fijó el BCRA. Según El Cronista, si los bancos adhieren, el miércoles 30 será el último día de atención presencial del año y la actividad volvería el lunes 4 de enero.",
-   "alcance": "pais",
-   "paises": ["Argentina"],
-   "importancia": "media",
-   "fecha_hecho": "24/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "El Cronista",
-   "fuente_titulo": "El BCRA dio marcha atrás: dispuso asueto bancario para el 31 de diciembre e invitó a seguirlo",
-   "fuente_url": "https://www.cronista.com/finanzas-mercados/el-bcra-dio-marcha-atras-dispuso-asueto-bancario-para-el-31-de-diciembre-e-invito-a-seguirlo/",
-   "nota_fuente": "Contraste: Perfil (https://www.perfil.com/economia/tras-el-reclamo-de-la-bancaria-el-bcra-otorgo-asueto-para-el-31-de-diciembre-aiBDV1i6tIVO) e Infobae (https://www.infobae.com/economia/2026/12/24/atienden-los-bancos-en-las-fiestas-despues-de-la-polemica-con-el-gremio-que-resolvio-el-bcra-para-el-jueves-31/). Todavía no se conoce si los bancos adhieren: no es un cierre obligatorio. Verificá el número de la comunicación en bcra.gob.ar. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (24/12/2026 11:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Si los bancos adhieren, el 31 no habrá atención en sucursales: los trámites presenciales, depósitos o extracciones por caja tendrían que hacerse hasta el 30. Los canales digitales suelen seguir funcionando en los asuetos."
-  },
-  {
-   "titular": "Estados Unidos: los pedidos de subsidio por desempleo siguieron en 181.000, en niveles que no se veían desde 1969",
-   "resumen": "Los pedidos iniciales de subsidio por desempleo en Estados Unidos se mantuvieron en 181.000 en la semana que terminó el 19 de diciembre, igual que la semana anterior, según el Departamento de Trabajo. Los analistas esperaban una suba. El promedio de cuatro semanas bajó a 184.500 y los pedidos continuos cayeron a 1.652.000. Según los reportes, ataques informáticos a los sistemas de desempleo de varios estados demoraron trámites y complican la lectura del dato.",
+   "titular": "Wall Street cerró en alza la rueda corta de Nochebuena y sumó su segunda semana de ganancias",
+   "resumen": "Las bolsas de Nueva York subieron el jueves en una sesión más corta por Nochebuena: el Dow Jones ganó 0,86% hasta 50.538,62 puntos, el S&P 500 0,71% hasta 7.431,10 y el Nasdaq 0,63% hasta 25.187,15, según Infobae. Fue la segunda semana seguida de subas. Según la misma fuente, el principal impulso fue la extensión por seis meses de la tregua comercial entre Estados Unidos y China, que ahora vence el 10 de julio. Entre los fabricantes de chips hubo resultados mixtos: Nvidia subió, mientras que AMD y Broadcom bajaron. Wall Street está cerrado este viernes por Navidad y vuelve a operar el lunes.",
    "alcance": "global",
-   "paises": ["Estados Unidos"],
+   "paises": ["Estados Unidos", "China"],
    "importancia": "media",
    "fecha_hecho": "24/12/2026",
    "tipo_fuente": "periodistica",
    "fuente_nombre": "Infobae",
-   "fuente_titulo": "Las solicitudes semanales de subsidio por desempleo en EEUU se mantienen en cifras que no se registraban desde 1969",
-   "fuente_url": "https://infobae.com/estados-unidos/2026/12/24/las-solicitudes-semanales-de-subsidio-por-desempleo-en-eeuu-se-mantienen-en-cifras-que-no-se-registraban-desde-1969",
-   "nota_fuente": "Contraste: Nasdaq (https://www.nasdaq.com/articles/us-jobless-claims-unexpectedly-pull-back-multi-decade-low), con 181.000, promedio 184.500 y continuos 1.652.000. La expectativa difiere según la fuente (190.000 según Reuters, 188.000 según otra): por eso el resumen no da cifra. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (24/12/2026 11:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Un mercado de trabajo firme en Estados Unidos es uno de los datos que mira la Reserva Federal para decidir las tasas, y las tasas de Estados Unidos influyen en el costo de financiarse de países como la Argentina."
+   "fuente_titulo": "Wall Street completó su segunda semana con ganancias por el impulso de las tecnológicas y la tregua comercial",
+   "fuente_url": "https://www.infobae.com/estados-unidos/2026/12/24/wall-street-completa-su-segunda-semana-de-alzas-impulsada-por-las-tecnologicas-y-la-tregua-comercial/",
+   "nota_fuente": "Contraste: CNBC (https://www.cnbc.com/2026/12/23/stock-market-today-live-updates.html) da Dow 50.539,15 (+0,9%), S&P 500 7.430,93 (+0,7%) y Nasdaq 25.187,15 (+0,6%): diferencias mínimas en el Dow y el S&P. Verificá en la nota de Infobae lo de Nvidia, AMD y Broadcom. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (24/12/2026 15:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": ["NVDA", "AMD", "AVGO"],
+   "activos_justificacion": "La nota nombra el movimiento de Nvidia, AMD y Broadcom en la rueda.",
+   "activos_tipo": "directo",
+   "activos_relevancia": "media",
+   "por_que_importa": "Con el mercado local cerrado mañana, el cierre de Wall Street es la última referencia de la semana para los CEDEARs, que siguen el precio de las acciones en Nueva York y el dólar contado con liquidación."
   }
  ]
 }
