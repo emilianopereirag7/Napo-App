@@ -2702,3 +2702,14 @@ def test_iconos_en_vez_de_emojis():
     assert 'aria-label="Audio"' in h and '<span class="napo-mi" aria-hidden="true">bolt</span> Hoy ▲ 2% ✓' in h
     assert i.a_html("<style>.x{content:'a'}</style>sin emoji") == "<style>.x{content:'a'}</style>sin emoji"
     assert i.sin_emoji("🔎 Buscá una empresa") == "Buscá una empresa"
+
+
+def test_portadas_por_tema():
+    """23/12: cada noticia tiene su portada propia según el tema (sin fotos de agencia ni caras)."""
+    import napo_portadas as p
+    assert p.tema_de({"title": "El petróleo superó los 90 dólares"})[0] == "energia"
+    assert p.tema_de({"title": "El riesgo país bajó a 785 puntos"})[0] == "bonos"
+    assert p.tema_de({"title": "Algo sin tema claro"})[0] == "mercado"
+    b = p.imagen_portada({"id": "x", "title": "El dólar blue subió", "assets": [{"ticker": "YPF"}]}, 600)
+    assert b[:2] == b"\xff\xd8" and len(b) < 80_000
+    assert p.imagen_portada({"id": "x", "title": "El dólar blue subió", "assets": [{"ticker": "YPF"}]}, 600) == b
