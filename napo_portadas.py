@@ -201,7 +201,7 @@ def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple,
     frente = Image.new("RGBA", (ANCHO, ALTO), (0, 0, 0, 0))
     d = ImageDraw.Draw(frente)
     m = 72
-    # chip arriba: ícono + tema
+    # chips arriba: ícono + tema y, si la noticia es de una empresa, su ticker al lado (mismo tamaño, misma línea)
     f_et = _fuente("Inter-Bold.otf", 28)
     f_ic_chico = _fuente_iconos(40)
     texto = etiqueta.upper()
@@ -212,35 +212,25 @@ def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple,
         d.text((xt + 18, m + 28), icono, font=f_ic_chico, fill=abajo, anchor="mm")
         xt += 50
     d.text((xt, m + 13), texto, font=f_et, fill=abajo)
-    # titular corto en grande y, abajo, el dato del titular en una pastilla (o el ticker)
-    lineas, tam = [], 74
+    if ticker:
+        x2 = m + w + 44 + 14
+        wt = d.textlength(ticker, font=f_et)
+        d.rounded_rectangle((x2, m, x2 + wt + 44, m + 56), radius=28, outline=(255, 255, 255, 230), width=3)
+        d.text((x2 + 22, m + 13), ticker, font=f_et, fill=(255, 255, 255, 245))
+    # titular corto en grande (una sola jerarquía: nada de números en otro tamaño)
+    lineas, tam = [], 76
     while tam >= 52:
         f_tit = _fuente("InterDisplay-ExtraBold.otf", tam)
-        lineas = _cortar_lineas(d, titulo, f_tit, 660 if tam > 60 else 700)
+        lineas = _cortar_lineas(d, titulo, f_tit, 680)
         if len(lineas) <= 3:
             break
         tam -= 6
     lineas = lineas[:3]
-    alto_txt = len(lineas) * int(tam * 1.12)
-    # si el titular corto ya muestra la cifra, no se repite en la pastilla (queda el ticker, si hay)
-    numero = re.search(r"\d[\d.,]*", dato or "")
-    if numero and numero.group(0) in titulo:
-        dato = ""
-    hay_pastilla = bool(dato or ticker)
-    bloque = alto_txt + (106 if hay_pastilla else 0)
-    y = max(150, min(int((ALTO - bloque) / 2) + 10, ALTO - 175 - bloque))  # entre el chip de arriba y la marca
+    alto_txt = len(lineas) * int(tam * 1.14)
+    y = max(160, min(int((ALTO - alto_txt) / 2) + 10, ALTO - 175 - alto_txt))
     for linea in lineas:
         d.text((m, y), linea, font=f_tit, fill=(255, 255, 255, 252))
-        y += int(tam * 1.12)
-    if hay_pastilla:
-        txt = dato or ticker
-        f_p = _fuente("InterDisplay-ExtraBold.otf", 58)
-        wp = d.textlength(txt, font=f_p)
-        y += 22
-        d.rounded_rectangle((m, y, m + wp + 52, y + 84), radius=22, fill=(255, 255, 255, 245))
-        d.text((m + 26, y + 9), txt, font=f_p, fill=abajo)
-        if dato and ticker:
-            d.text((m + wp + 74, y + 22), ticker, font=_fuente("Inter-Bold.otf", 36), fill=(255, 255, 255, 220))
+        y += int(tam * 1.14)
     # ícono grande a la derecha, sobre las velas
     f_ic = _fuente_iconos(230)
     if f_ic is not None:
