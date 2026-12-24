@@ -2890,3 +2890,7 @@ html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) .nap
     html body .stApp [class*="st-key-actfiltros_"] button { flex: 0 0 auto !important; white-space: nowrap; }
     .napo-sem-lista { display: none; }
 }
+/* «⭐ Seguir YPF» en cada noticia de una empresa (24/12) */
+[class*="st-key-seguirnota_"] { margin-top: -4px; }
+[class*="st-key-seguirnota_"] button { min-height: 32px !important; padding: 2px 14px !important; border-radius: 999px !important;
+    font-size: 13.5px !important; font-weight: 700 !important; width: auto !important; }

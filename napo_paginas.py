@@ -2454,7 +2454,8 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     # («El mercado, para escuchar») se fue; arriba de todo van las noticias, después el mercado en un minuto, y
     # «Así funciona Lepo» queda al final.
     orden, ocultas = orden_inicio(_ajuste_inicio())
-    orden = ["noticias"] + [k for k in orden if k not in ("noticias", "como", "apoyo")] + ["apoyo", "como"]
+    # 24/12: «Mis activos» casi no se usaba: la invitación (o tus activos) va justo después de las noticias
+    orden = ["noticias", "mis"] + [k for k in orden if k not in ("noticias", "mis", "como", "apoyo")] + ["apoyo", "como"]
     if ss.get("cocina_ok"):
         _editor_inicio(orden, ocultas)
 
@@ -2478,9 +2479,10 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
                 _aviso_activos(tickers_seguidos, dentro=True)
         else:  # todavía no sigue nada: invitación con un toque (casi nadie descubría Mis activos)
             with st.container(key="inicio_mis_invita"):
-                st.markdown(titulo_app("⭐ Seguí tus empresas, en un toque"), unsafe_allow_html=True)
-                st.markdown('<div class="napo-tip">Tocá «+» en las que te interesan y Lepo te cuenta, en audio, cómo les fue '
-                            'y qué noticias tuvieron. Sin registrarte ni cargar montos.</div>', unsafe_allow_html=True)
+                st.markdown(titulo_app("⭐ Armá tu lista en 10 segundos"), unsafe_allow_html=True)
+                st.markdown('<div class="napo-tip"><b>Tocá las empresas que te interesan</b> y Lepo te arma tu propio resumen: '
+                            'cómo les fue hoy, sus noticias y un audio de 30 segundos. Sin registrarte, sin mail y sin cargar '
+                            'montos: queda guardado en tu celular.</div>', unsafe_allow_html=True)
                 _accesos_rapidos("ini")
                 boton_ir("Ver cómo funciona Mis activos →", "Mis activos", key="ini_ir_mis")
 
