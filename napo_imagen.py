@@ -564,7 +564,7 @@ def imagen_movidas_dia(suben: list, bajan: list, cuando: datetime, mostrar: int 
                 wp = d.textlength(precio, font=f_pr)
                 d.text((x2 - w - 56 - wp, y + paso / 2 - 20), precio, font=f_pr, fill=AZUL_OSC)
         y += paso
-    f_pie = _fuente("Inter-Regular.otf", 27)
+    f_pie = _fuente("Inter-Regular.otf", 25)
     d.text((m, ALTO_CAR - 140), "Entre los 30 más operados · BYMA vía Data912 · Lepo informa, no recomienda.",
            font=f_pie, fill="white")
     d.text((m, ALTO_CAR - 92), "Escuchalo en un minuto: lepofinanzas.com.ar", font=_fuente("Inter-Bold.otf", 40), fill="white")
