@@ -2847,3 +2847,32 @@ html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] iframe { bac
 /* 24/12 (OK de Emiliano a la versión del celular): el reproductor mini va chiquito a la derecha también en compu */
 html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] { top: calc(56.25cqw - 54px); left: auto; right: 10px;
     width: min(62%, 380px) !important; }
+/* Noticias chicas tipo lista de portal (24/12, captura de Emiliano: en celular la miniatura quedaba chica y con hueco) */
+.napo-nota.compacta.con-mini { align-items: center; padding: 10px !important; gap: 12px; }
+.napo-nota.compacta.con-mini .napo-nota-mini { margin: 0; align-self: center; }
+.napo-nota.compacta.con-mini .napo-nota-body { padding: 0 !important; }
+.napo-nota.compacta.con-mini .napo-nota-fila:not(:has(.napo-chip)) { display: none; }
+.napo-nota.compacta.con-mini .napo-nota-titulo { font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 4px; }
+.napo-nota.compacta.con-mini .napo-nota-bajada { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.napo-nota.compacta.con-mini .napo-nota-meta { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+    .napo-nota.compacta.con-mini .napo-nota-mini { flex: 0 0 40%; width: 40%; max-width: none; border-radius: 10px; }
+    .napo-nota.compacta.con-mini .napo-nota-bajada { display: none !important; }
+    .napo-nota.compacta.con-mini .napo-nota-titulo { font-size: 15.5px !important; }
+}
+/* Debajo de las noticias chicas (sin imagen grande): play redondo chico + compartir, en una fila (24/12) */
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stColumn"]:first-child {
+    flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stColumn"]:last-child {
+    flex: 1 1 auto !important; width: auto !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stButton"] button {
+    width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important;
+    border-radius: 50% !important; justify-content: center !important; background: transparent !important; border: 0 !important;
+    box-shadow: none !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stButton"] button::after { display: none !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) .napo-share.al-lado { translate: 0 -8px; }
