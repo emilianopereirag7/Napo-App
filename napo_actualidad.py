@@ -676,10 +676,15 @@ def _cb_audio_noticia(clave: str, titulo: str):
         pass
 
 
+_CON_PLAY: set = set()  # tarjetas cuyo audio va encima de la imagen (las arma _caja_play)
+
+
 def _caja_play(evento: dict, lugar: str):
     """Tarjeta con imagen + su botón de audio en una misma caja: por CSS el botón queda encima de la imagen, como un
     play (23/12, pedido de Emiliano: «que se pueda escuchar desde la noticia»). Sin imagen, la caja no cambia nada."""
     con_imagen = not evento.get("is_demo") and not _url_segura(evento.get("image_url"))
+    if con_imagen:
+        _CON_PLAY.add(f"{lugar}_{evento.get('id', '')}")
     return st.container(key=f"nimg_{lugar}_{evento.get('id', '')}" if con_imagen else None)
 
 
@@ -704,8 +709,9 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
         if audio:
             portada = (evento.get("related_tickers") or ["LEPO"])[0]  # logo del activo, si la noticia tiene uno
             # 24/12 (pedido de Emiliano): al tocar ▶ el reproductor aparece encima de la imagen, no abajo
-            with st.container(key=f"audplay_{lugar}_{evento.get('id', '')}"):
-                reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio", autoplay=True)
+            sobre_imagen = f"{lugar}_{evento.get('id', '')}" in _CON_PLAY
+            with st.container(key=f"audplay_{lugar}_{evento.get('id', '')}" if sobre_imagen else None):
+                reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio", autoplay=True, mini=sobre_imagen)
         else:
             st.caption("No pudimos generar la voz ahora. La noticia está escrita arriba; probá el audio en unos minutos.")
         if compartir:

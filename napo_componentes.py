@@ -422,15 +422,32 @@ try{{window.frameElement.title='Reproductor de audio: {html.escape(titular, quot
 </script></body></html>"""
 
 
+ALTO_REPRODUCTOR_MINI = 58  # 24/12: el de encima de la imagen de cada noticia (solo controles)
+
+_CSS_MINI = """<style>
+.pl.mini-pl{height:54px;padding:6px 10px 6px 6px;border-radius:999px;flex-direction:row;align-items:center;gap:8px;
+background:rgba(11,16,48,.62);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff}
+.mini-pl .top{display:none}.mini-pl .mid{flex:1;gap:8px}.mini-pl .play{width:42px;height:42px}
+.mini-pl .bar{background:rgba(255,255,255,.28)}.mini-pl .dot{background:#fff}.mini-pl .times{color:rgba(255,255,255,.8);margin-top:3px;font-size:10.5px}
+.mini-pl .mini button{border-color:rgba(255,255,255,.3);color:#fff;height:28px;min-width:34px}
+@media (max-width:360px){.mini-pl .mini .bk,.mini-pl .mini .fw{display:none}}
+@media (max-width:460px){.pl.mini-pl{height:42px;padding:4px 8px 4px 4px}.mini-pl .play{width:34px;height:34px;font-size:13px}
+.mini-pl .times{display:none}.mini-pl .mini button{height:26px}}
+</style>"""
+
+
 def reproductor_audio(audio: bytes, ticker: str, titular: str, impacto: str = "", subtitulo: str = "Reporte en audio",
-                      autoplay: bool = False):
+                      autoplay: bool = False, mini: bool = False):
     """Reproductor compacto dentro de un marco de alto fijo. autoplay=True cuando aparece porque la persona tocó ▶."""
     import base64
 
     contenido = base64.b64encode(audio).decode("ascii")
     from napo_marco import marco_html
-    marco_html(_html_reproductor(contenido, ticker, titular, impacto, subtitulo, autoplay), ALTO_REPRODUCTOR,
-               titulo="Reproductor de audio")
+    pagina = _html_reproductor(contenido, ticker, titular, impacto, subtitulo, autoplay)
+    if mini:  # solo play, barra, ±15 y velocidad, en una pastilla esmerilada (va encima de la imagen de la noticia)
+        pagina = pagina.replace("</head>", _CSS_MINI + "</head>", 1).replace('<div class="pl" id="pl">',
+                                                                             '<div class="pl mini-pl" id="pl">', 1)
+    marco_html(pagina, ALTO_REPRODUCTOR_MINI if mini else ALTO_REPRODUCTOR, titulo="Reproductor de audio")
 
 
 def simbolo_tradingview(yahoo: str) -> str:
