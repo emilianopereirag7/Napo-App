@@ -650,6 +650,13 @@ def _cb_audio_noticia(clave: str, titulo: str):
         pass
 
 
+def _caja_play(evento: dict, lugar: str):
+    """Tarjeta con imagen + su botón de audio en una misma caja: por CSS el botón queda encima de la imagen, como un
+    play (23/12, pedido de Emiliano: «que se pueda escuchar desde la noticia»). Sin imagen, la caja no cambia nada."""
+    con_imagen = not evento.get("is_demo") and not _url_segura(evento.get("image_url"))
+    return st.container(key=f"nimg_{lugar}_{evento.get('id', '')}" if con_imagen else None)
+
+
 def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
     """Botón «Escuchar esta noticia»: la voz se genera al pedirla (y se guarda un rato para las demás visitas)."""
     if evento.get("is_demo") or not evento.get("summary"):
@@ -657,7 +664,8 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
             st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
         return
     clave = f"_audio_noticia_{lugar}_{evento.get('id', '')}"
-    etiqueta = "Escuchar" if lugar in ("ini", "cmp", "comp") else "Escuchar esta noticia"  # en columnas angostas, corto
+    # corto en columnas angostas y cuando va encima de la imagen (con compartir al lado), largo en el resto
+    etiqueta = "Escuchar" if lugar in ("ini", "cmp", "comp") or compartir else "Escuchar esta noticia"
     titulo = str(evento.get("title", ""))
     if lugar in ("dest", "lista", "ini"):  # las noticias del día: su voz se prepara en segundo plano
         from napo_resumen import precargar_audio
@@ -778,8 +786,9 @@ def _grilla_notas(eventos: list[dict], lugar: str):
         cols = st.columns(2, gap="large")
         for col, evento in zip(cols, eventos[i:i + 2]):
             with col:
-                st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
-                _audio_noticia(evento, lugar, compartir=True)
+                with _caja_play(evento, lugar):
+                    st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
+                    _audio_noticia(evento, lugar, compartir=True)
                 _explicado_simple(evento)
                 _render_detalle(evento)
 
@@ -878,8 +887,9 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         if len(hoy) >= 3 and not es_demo:
             st.markdown(linea_de_tiempo_html(hoy), unsafe_allow_html=True)
         principal, resto = hoy[0], hoy[1:]
-        st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
-        _audio_noticia(principal, "dest", compartir=True)
+        with _caja_play(principal, "dest"):
+            st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
+            _audio_noticia(principal, "dest", compartir=True)
         _explicado_simple(principal)
         _render_detalle(principal)
         _grilla_notas(resto, "lista")
@@ -1250,8 +1260,9 @@ def render_ultimas_noticias(limite: int = 3):
     col_principal, col_resto = (st.container(key="ini_notas_par").columns([1.6, 1], gap="large")  # cajas del mismo alto
                                 if resto else (st.container(), None))
     with col_principal:  # la noticia principal, grande
-        st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
-        _audio_noticia(lista[0], "ini", compartir=True)
+        with _caja_play(lista[0], "ini"):
+            st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
+            _audio_noticia(lista[0], "ini", compartir=True)
         _botones_importancia(lista[0])
         if resto:  # en la columna de la principal, así no queda un hueco al lado de las secundarias
             st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
@@ -1408,8 +1419,9 @@ def _noticia_compartida(eventos: list[dict]) -> bool:
         return True
     st.session_state["_titulo_sub"] = evento.get("title") or ""  # pestaña del navegador: el titular
     with st.container(key="pagina_noticia"):
-        st.markdown(_nota_html(evento, "pagina"), unsafe_allow_html=True)
-        _audio_noticia(evento, "comp", compartir=True)
+        with _caja_play(evento, "comp"):
+            st.markdown(_nota_html(evento, "pagina"), unsafe_allow_html=True)
+            _audio_noticia(evento, "comp", compartir=True)
         if evento.get("why"):
             st.markdown('<div class="napo-porque"><small>¿Por qué importa? · interpretación</small>'
                         f'<p>{html.escape(str(evento["why"]))}</p></div>', unsafe_allow_html=True)

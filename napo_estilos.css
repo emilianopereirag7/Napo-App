@@ -2733,3 +2733,30 @@ button[kind="primary"] [data-testid="stIconMaterial"], .st-key-navprincipal butt
 .napo-portada-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .napo-nota-cover.con-portada .napo-chip { position: absolute; right: 12px; bottom: 12px; }
 html body .stApp .st-key-ini_notas_par .napo-nota.destacada .napo-nota-cover.con-portada { flex: 0 0 auto; }
+/* botón de escuchar encima de la imagen de la noticia (play) */
+[class*="st-key-nimg_"] { container-type: inline-size; position: relative; }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] {
+    position: absolute; z-index: 3; left: auto; right: 16px; top: calc(56.25cqw - 66px); width: auto; }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button {
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.94) !important; color: #0B1030 !important; border: 0 !important;
+    box-shadow: 0 6px 22px rgba(11, 16, 48, 0.28) !important; backdrop-filter: blur(6px); }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child { flex: 0 0 0 !important; width: 0 !important;
+    min-width: 0 !important; padding: 0 !important; overflow: visible; }
+
+[class*="st-key-nimg_"] [class*="st-key-audshare_"], [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stHorizontalBlock"],
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"], [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stVerticalBlock"],
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stElementContainer"], [class*="st-key-nimg_"] [data-testid="stLayoutWrapper"] { position: static !important; }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] { top: calc(56.25cqw - 74px) !important; }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button,
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button * {
+    color: #0B1030 !important; font-weight: 700 !important; }
+@container (max-width: 520px) {
+    [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] { top: calc(56.25cqw - 62px) !important; right: 12px; }
+    [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button {
+        width: 52px !important; min-width: 52px !important; height: 52px !important; min-height: 52px !important; padding: 0 !important;
+        overflow: hidden; justify-content: center !important; }
+    [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button::after { display: none !important; }
+}
