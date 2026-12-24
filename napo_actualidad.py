@@ -996,6 +996,19 @@ def href_noticia(evento_id) -> str:
     return html.escape(f"?n={quote(str(evento_id))}&ref=lepo{_extra_lista()}", quote=True)
 
 
+def _portada_generada(evento: dict, ancho: int) -> str:
+    """La portada de Lepo de la noticia como data URI (napo_portadas); "" si no se puede armar o es de demostración."""
+    if evento.get("is_demo"):
+        return ""
+    try:
+        from napo_portadas import portada_data_uri
+        datos = {"id": evento.get("id"), "title": evento.get("title"), "home_title": evento.get("home_title"),
+                 "summary": evento.get("summary"), "assets": [{"ticker": t} for t in evento.get("related_tickers", [])]}
+        return portada_data_uri(datos, ancho)
+    except Exception:
+        return ""
+
+
 def _nota_html(evento: dict, modo: str = "normal") -> str:
     """Tarjeta de noticia estilo portal. modo: destacada | normal | compacta. Todo el texto va escapado."""
     estado = evento.get("status", "")
@@ -1059,6 +1072,17 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
         centro = f'<span class="napo-cover-credito">{html.escape(credito[:80])}</span>' if credito else ""
     else:
         fondo = ""
+        portada = _portada_generada(evento, 960 if modo in ("destacada", "pagina") else 640)
+        if portada:  # 23/12: imagen propia de Lepo por noticia (tema, ícono y titular corto); va entera, no se recorta
+            alt = html.escape(f"Imagen de Lepo: {evento.get('title') or ''}", quote=True)
+            return (
+                f'<div class="napo-nota {"destacada pagina" if modo == "pagina" else modo}">'
+                f'<div class="napo-nota-cover con-portada"><img class="napo-portada-img" src="{portada}" alt="{alt}" '
+                f'loading="lazy" width="16" height="9">{chip}</div>'
+                f'<div class="napo-nota-body"><div class="napo-nota-kicker">{html.escape(kicker or "Actualidad")}</div>'
+                f'<div class="napo-nota-titulo">{titulo}</div><div class="napo-nota-bajada">{bajada}</div>'
+                f'<div class="napo-nota-meta">{meta}</div></div></div>'
+            )
         emojis = "".join(f'<span class="napo-cover-emoji">{e}</span>' for e in iconos_tema(evento))
         centro = "".join(logo_link_html(t, 60 if modo in ("destacada", "pagina") else 48) for t in tickers[:3]) + emojis
     return (
