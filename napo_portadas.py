@@ -45,6 +45,11 @@ TEMAS = [
     ("bolsa", "Bolsa argentina", "candlestick_chart", (30, 110, 200), (10, 40, 90),
      ["merval", "acciones", "bolsa", "byma", "cedear", "adr", "galicia", "pampa", "banco"]),
 ]
+# 24/12: el código de cada ícono en la fuente. Se dibuja el carácter y no el nombre porque el Pillow de Streamlit Cloud
+# no arma ligaduras (sin libraqm): con el nombre, la portada mostraba «BOLT» escrito en vez del rayo.
+_CODIGO_ICONO = {"payments": 0xEF63, "account_balance": 0xE84F, "shopping_cart": 0xE547, "percent": 0xEB58,
+                 "gavel": 0xE90E, "bolt": 0xEA0B, "memory": 0xE322, "public": 0xE80B, "candlestick_chart": 0xEAD4,
+                 "monitoring": 0xF190}
 _POR_DEFECTO = ("mercado", "Mercados", "monitoring", (64, 88, 242), (11, 16, 48), [])
 
 
@@ -234,6 +239,7 @@ def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple,
     m = 72
     # chips arriba: ícono + tema y, si la noticia es de una empresa, su ticker al lado (mismo tamaño, misma línea)
     f_et = _fuente("Inter-Bold.otf", 28)
+    icono = chr(_CODIGO_ICONO[icono]) if icono in _CODIGO_ICONO else icono
     f_ic_chico = _fuente_iconos(40)
     texto = etiqueta.upper()
     w = d.textlength(texto, font=f_et) + (54 if f_ic_chico else 0)
