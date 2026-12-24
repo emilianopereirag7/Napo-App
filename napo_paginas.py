@@ -1560,24 +1560,25 @@ def tab_seguimiento(precios, reportes, dolares=None):
         "<p>Seguí las empresas, acciones, CEDEARs y ETF que te interesan. No hace falta informar cuántas unidades tenés ni cuánto pagaste.</p></div>",
         unsafe_allow_html=True,
     )
-    if ss.get("activos_seguidos"):
-        st.markdown(
-            '<div class="napo-tip">🔖 <b>Tu lista queda guardada en este navegador</b> y también en el link de esta página: '
-            'si compartís el link, compartís la lista. En otro celular o compu, abrí ese link para tenerla ahí.</div>',
-            unsafe_allow_html=True,
-        )
+    tiene_lista = bool(ss.get("activos_seguidos"))
+    if tiene_lista:
         _aviso_activos(ss.get("activos_seguidos", []))
-    if not ss.get("activos_seguidos"):  # lista vacía: primero, cómo se usa (en tres pasos)
+    else:  # lista vacía: primero, cómo se usa (en tres pasos)
         st.markdown(titulo_app("¿Cómo funciona Mis activos?"), unsafe_allow_html=True)
         st.markdown(como_funciona_html(PASOS_MIS_ACTIVOS), unsafe_allow_html=True)
-    with st.container(key="mis_barra"):
+    # 24/12 (UX): con la lista armada, primero tus activos; agregar más queda a un toque, en un desplegable
+    caja_agregar = st.expander("➕ Agregar activos a tu lista", expanded=False) if tiene_lista else st.container()
+    with caja_agregar, st.container(key="mis_barra"):
+        if tiene_lista:
+            st.caption("Tu lista queda guardada en este navegador y en el link de esta página: si compartís el link, "
+                       "compartís la lista.")
         c_bus, c_dest = st.columns([3, 2], vertical_alignment="bottom")
         with c_bus:
             _form_agregar("seguimiento", con_destino=True, etiqueta="🔎 Buscá un activo para agregar")
         with c_dest:
             st.segmented_control("Agregar a", ["💼 Mis activos", "👀 En seguimiento"], default="💼 Mis activos",
                                  key="seg_destino")
-    _accesos_rapidos("seg", con_destino=True)
+        _accesos_rapidos("seg", con_destino=True)
 
     zona_activos = st.container()
     zona_noticias = st.container()
