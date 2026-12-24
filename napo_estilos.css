@@ -2894,3 +2894,7 @@ html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) .nap
 [class*="st-key-seguirnota_"] { margin-top: -4px; }
 [class*="st-key-seguirnota_"] button { min-height: 32px !important; padding: 2px 14px !important; border-radius: 999px !important;
     font-size: 13.5px !important; font-weight: 700 !important; width: auto !important; }
+/* Grupos para arrancar Mis activos (24/12) */
+[class*="st-key-"][class*="_grupos"] { flex-wrap: wrap !important; margin-bottom: 10px; }
+[class*="st-key-"][class*="_grupos"] [data-testid="stElementContainer"] { width: auto !important; flex: 0 0 auto !important; }
+[class*="st-key-"][class*="_grupos"] button { border-radius: 999px !important; min-height: 38px !important; font-weight: 700 !important; }

@@ -2727,3 +2727,14 @@ def test_logos_propios_en_buena_calidad():
     assert logo_url("GGAL").endswith("/logos/GGAL.png") and "favicons" in logo_url("NVDA")
     for t in LOGOS_PROPIOS:
         assert Image.open(f"logos/{t}.png").size == (256, 256)
+
+
+def test_arrancar_mis_activos_con_un_grupo(app_sin_internet):
+    """24/12: con la lista vacía, «🏦 Bancos argentinos» suma los cuatro bancos de un toque (Inicio)."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.run()
+    boton = next(b for b in at.button if b.key == "ini_grupo_GGAL")
+    boton.click().run()
+    assert not at.exception
+    assert {"GGAL", "BMA", "BBAR", "SUPV"} <= set(at.session_state["activos_seguidos"])
