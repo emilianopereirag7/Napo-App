@@ -356,9 +356,11 @@ def ordenar_reportes(reportes: list[dict]) -> list[dict]:
 
 def tab_explorador(precios, reportes, dolares=None):
     """Solapa 1: radar de activos con ficha técnica y gráfico."""
-    _titulo_pagina("Explorador de activos", "Elegí una empresa o ETF para ver su cotización, su gráfico y los reportes publicados.")
-
-    col_tipo, col_search = st.columns([1.1, 1], gap="large")
+    # 24/12 (UX): la página es la de la empresa. Arriba, su nombre; elegir otra queda en un desplegable chico (casi
+    # siempre se llega desde el buscador o tocando un activo).
+    cabeza = st.container()
+    elegir = st.expander("🔎 Ver otra empresa o ETF", expanded=False)
+    col_tipo, col_search = elegir.columns([1.1, 1], gap="large")
     with col_tipo:
         tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "exp_tipo", "Todos")
     opciones = [t for t, a in ACTIVOS.items() if _coincide_tipo(a["tipo"], tipo_sel)]
@@ -376,6 +378,9 @@ def tab_explorador(precios, reportes, dolares=None):
         registrar_cambio("ticker", ticker_sel, "_ult_ticker")
 
     info = ACTIVOS[ticker_sel]
+    with cabeza:
+        _titulo_pagina(info["nombre"], f"{ticker_sel} · {info['tipo']} · {info['sector']}")
+    st.session_state["_titulo_sub"] = info["nombre"]
     link_oficial = LINKS_OFICIALES.get(ticker_sel)
     df_activo = serie_activo(cargar_historial(info["yahoo"]), info["yahoo"])
     if df_activo.empty:  # si falla el historial anual, el mes de cotizaciones alcanza para los números
@@ -456,13 +461,14 @@ def tab_explorador(precios, reportes, dolares=None):
                     except Exception:
                         pass
     noticias = noticias_del_activo(ticker_sel)
-    st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
+    del_sector = noticias_del_sector(ticker_sel)
     if noticias:
+        st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
         render_noticias_del_activo(ticker_sel, noticias)
-    else:
+    elif not del_sector:
+        st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
         st.caption(f"Todavía no publicamos noticias verificadas de {ticker_sel}. Cuando salga una, aparece acá "
                    "(y si lo seguís, también en «Mis activos»).")
-    del_sector = noticias_del_sector(ticker_sel)
     if del_sector:
         sector = ACTIVOS[ticker_sel]["sector"]
         st.markdown(titulo_app(f"Del sector {sector}"), unsafe_allow_html=True)

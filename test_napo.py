@@ -263,7 +263,7 @@ _TITULOS_RESUMEN = ("El mercado hoy, en un minuto", "Así cerró el mercado, en 
 
 
 @pytest.mark.parametrize("enlace, texto", [
-    ("inicio", _TITULOS_RESUMEN), ("actualidad", "Noticias"), ("explorador", "Explorador de activos"),
+    ("inicio", _TITULOS_RESUMEN), ("actualidad", "Noticias"), ("explorador", "YPF · "),
     ("mercado", "Mercado hoy"), ("mis-activos", "Mis activos"), ("reportes", "Reportes en audio"),
     ("metodologia", "Nuestro método, en cuatro pasos"),
 ])

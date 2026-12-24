@@ -244,7 +244,7 @@ def linea_de_tiempo_html(eventos: list[dict]) -> str:
         titulo = html.escape(str(e.get("home_title") or e.get("title", "")))
         link = f'<a href="{href_noticia(e["id"])}" target="_self">{titulo}</a>' if e.get("id") else titulo
         filas.append(f'<li><time>{hora}</time><span>{link}</span></li>')
-    return (f'<details class="napo-tl" open><summary>⏱️ El día, minuto a minuto</summary>'
+    return (f'<details class="napo-tl"><summary>⏱️ El día, minuto a minuto</summary>'
             f'<ol class="napo-tl-l">{"".join(filas)}</ol></details>')
 
 
@@ -831,7 +831,12 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     if es_demo:
         _simulador_actualizacion(eventos)
 
-    col_activo, col_tema = st.columns([1, 1], gap="large")
+    # 24/12 (UX): arriba solo las secciones, en una fila; buscar por empresa, tema o sector va en un desplegable
+    zona_pills = st.container()
+    mas_filtros = st.expander("🔎 Buscar por empresa, tema o sector", expanded=bool(
+        st.session_state.get(f"actualidad_busqueda_{sufijo}") or st.session_state.get(f"actualidad_activo_{sufijo}")
+        not in (None, "Todos los activos")))
+    col_activo, col_tema = mas_filtros.columns([1, 1], gap="large")
     with col_activo:
         st.markdown('<div class="napo-etiqueta">Buscar activo</div>', unsafe_allow_html=True)
         # solo los activos que tienen noticias publicadas, con la cantidad
@@ -871,7 +876,7 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     etiqueta = lambda o: f"{icono(o)} {o}"
     if st.session_state.get(clave_filtro) not in (None, *opciones):  # un sector elegido antes desde las pastillas
         st.session_state[clave_sector] = st.session_state.pop(clave_filtro)
-    col_pills, col_sector = st.columns([3.2, 1], gap="medium", vertical_alignment="center")
+    col_pills, col_sector = zona_pills, mas_filtros
     with col_pills, st.container(key=f"actfiltros_{sufijo}"):  # en celular los filtros se deslizan de costado
         filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed",
                           format_func=etiqueta) or "Todo el mercado"
