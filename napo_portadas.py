@@ -82,6 +82,20 @@ _DATO = re.compile(
     r"dólares|pesos)?", re.I)
 
 
+def titulo_corto(evento: dict, maximo: int = 64) -> str:
+    """El titular para la imagen: el «título en Inicio» si lo hay; si no, el titular hasta los dos puntos o la primera
+    coma, cortado en palabra entera (nunca se reescribe: son las mismas palabras de la noticia)."""
+    t = str(evento.get("home_title") or evento.get("title") or evento.get("titular") or "").strip()
+    for corte in (":", " — ", ";"):
+        if corte in t and 18 <= t.index(corte) <= maximo:
+            return t[:t.index(corte)].strip()
+    if len(t) <= maximo:
+        return t
+    if ", " in t[:maximo] and t.index(", ") >= 24:  # coma de frase, no la de un número («4,3%»)
+        return t[:t.index(", ")].strip()
+    return t[:maximo].rsplit(" ", 1)[0].rstrip(",.;") + "…"
+
+
 def dato_principal(titulo: str) -> str:
     """La cifra que resume la noticia, tal cual está en el titular («785 pb», «US$ 90», «4,3%»). Sin cifra con unidad, "".
     Nunca se calcula ni se redondea: es el mismo número del titular."""
@@ -117,6 +131,22 @@ def _fuente_iconos(tam: int):
         return None
 
 
+def _cortar_lineas(d, texto: str, fuente, ancho: int) -> list[str]:
+    lineas, actual = [], ""
+    texto = re.sub(r"\bEE\. UU\.", "EE.\u00a0UU.", texto)  # que no se parta en dos renglones
+    for palabra in [p for p in texto.split(" ") if p]:
+        prueba = (actual + " " + palabra).strip()
+        if d.textlength(prueba, font=fuente) <= ancho:
+            actual = prueba
+        else:
+            if actual:
+                lineas.append(actual)
+            actual = palabra
+    if actual:
+        lineas.append(actual)
+    return lineas
+
+
 def _fuente(nombre: str, tam: int):
     try:
         return ImageFont.truetype(os.path.join(_AQUI, nombre), tam)
@@ -137,7 +167,7 @@ def _grafico_linea(d, semilla: int, color, ancho=ANCHO, alto=ALTO):  # (versión
 
 @lru_cache(maxsize=256)
 def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple, ticker: str, ancho: int,
-             dato: str = "") -> bytes:
+             dato: str = "", titulo: str = "") -> bytes:
     semilla = int(hashlib.md5(clave.encode()).hexdigest()[:8], 16)
     img = Image.new("RGB", (ANCHO, ALTO), abajo)
     d = ImageDraw.Draw(img)
@@ -159,12 +189,12 @@ def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple,
     rv = random.Random(semilla)
     base = ALTO * 0.55
     for i in range(14):
-        cx = 640 + i * 38
+        cx = 760 + i * 30
         cuerpo = rv.uniform(18, 60)
         base += rv.uniform(-26, 22)
         base = min(ALTO * 0.78, max(ALTO * 0.3, base))
         sube = rv.random() > 0.42
-        col = (255, 255, 255, 70 if sube else 40)
+        col = (255, 255, 255, 46 if sube else 26)
         df.line([(cx, base - cuerpo - 18), (cx, base + 18)], fill=col, width=3)
         df.rounded_rectangle((cx - 11, base - cuerpo, cx + 11, base), radius=4, fill=col)
     img = Image.alpha_composite(img.convert("RGBA"), fondo)
@@ -182,21 +212,39 @@ def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple,
         d.text((xt + 18, m + 28), icono, font=f_ic_chico, fill=abajo, anchor="mm")
         xt += 50
     d.text((xt, m + 13), texto, font=f_et, fill=abajo)
-    # protagonista: el dato del titular; si no hay, el ticker; si no, el ícono grande
-    protagonista = dato or ticker
-    if protagonista:
-        tam = 190
-        f_big = _fuente("InterDisplay-ExtraBold.otf", tam)
-        while d.textlength(protagonista, font=f_big) > ANCHO - 2 * m and tam > 90:
-            tam -= 10
-            f_big = _fuente("InterDisplay-ExtraBold.otf", tam)
-        d.text((m - 6, ALTO * 0.53), protagonista, font=f_big, fill=(255, 255, 255, 250), anchor="lm")
+    # titular corto en grande y, abajo, el dato del titular en una pastilla (o el ticker)
+    lineas, tam = [], 74
+    while tam >= 52:
+        f_tit = _fuente("InterDisplay-ExtraBold.otf", tam)
+        lineas = _cortar_lineas(d, titulo, f_tit, 660 if tam > 60 else 700)
+        if len(lineas) <= 3:
+            break
+        tam -= 6
+    lineas = lineas[:3]
+    alto_txt = len(lineas) * int(tam * 1.12)
+    # si el titular corto ya muestra la cifra, no se repite en la pastilla (queda el ticker, si hay)
+    numero = re.search(r"\d[\d.,]*", dato or "")
+    if numero and numero.group(0) in titulo:
+        dato = ""
+    hay_pastilla = bool(dato or ticker)
+    bloque = alto_txt + (106 if hay_pastilla else 0)
+    y = max(150, min(int((ALTO - bloque) / 2) + 10, ALTO - 175 - bloque))  # entre el chip de arriba y la marca
+    for linea in lineas:
+        d.text((m, y), linea, font=f_tit, fill=(255, 255, 255, 252))
+        y += int(tam * 1.12)
+    if hay_pastilla:
+        txt = dato or ticker
+        f_p = _fuente("InterDisplay-ExtraBold.otf", 58)
+        wp = d.textlength(txt, font=f_p)
+        y += 22
+        d.rounded_rectangle((m, y, m + wp + 52, y + 84), radius=22, fill=(255, 255, 255, 245))
+        d.text((m + 26, y + 9), txt, font=f_p, fill=abajo)
         if dato and ticker:
-            d.text((m, ALTO * 0.53 + tam * 0.62), ticker, font=_fuente("Inter-Bold.otf", 40), fill=(255, 255, 255, 200))
-    else:
-        f_ic = _fuente_iconos(300)
-        if f_ic is not None:
-            d.text((m - 10, ALTO * 0.55), icono, font=f_ic, fill=(255, 255, 255, 235), anchor="lm")
+            d.text((m + wp + 74, y + 22), ticker, font=_fuente("Inter-Bold.otf", 36), fill=(255, 255, 255, 220))
+    # ícono grande a la derecha, sobre las velas
+    f_ic = _fuente_iconos(230)
+    if f_ic is not None:
+        d.text((1000, 330), icono, font=f_ic, fill=(255, 255, 255, 60), anchor="mm")
     img = Image.alpha_composite(img, frente)
     d = ImageDraw.Draw(img)
     try:
@@ -218,7 +266,8 @@ def imagen_portada(evento: dict, ancho: int = ANCHO) -> bytes:
     _, etiqueta, icono, arriba, abajo, _ = tema_de(evento)
     clave = str(evento.get("id") or evento.get("title") or evento.get("titular") or "")
     titulo = str(evento.get("title") or evento.get("titular") or "")
-    return _portada(clave, etiqueta, icono, arriba, abajo, _ticker_de(evento), ancho, dato_principal(titulo))
+    return _portada(clave, etiqueta, icono, arriba, abajo, _ticker_de(evento), ancho, dato_principal(titulo),
+                    titulo_corto(evento))
 
 
 def portada_data_uri(evento: dict, ancho: int = 640) -> str:
