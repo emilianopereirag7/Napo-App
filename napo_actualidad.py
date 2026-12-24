@@ -703,7 +703,9 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
             audio = audio_resumen(texto_voz_noticia(evento))
         if audio:
             portada = (evento.get("related_tickers") or ["LEPO"])[0]  # logo del activo, si la noticia tiene uno
-            reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio", autoplay=True)
+            # 24/12 (pedido de Emiliano): al tocar ▶ el reproductor aparece encima de la imagen, no abajo
+            with st.container(key=f"audplay_{lugar}_{evento.get('id', '')}"):
+                reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio", autoplay=True)
         else:
             st.caption("No pudimos generar la voz ahora. La noticia está escrita arriba; probá el audio en unos minutos.")
         if compartir:

@@ -2837,3 +2837,7 @@ html body .stApp .st-key-navprincipal > [data-testid="stVerticalBlock"]:has(.st-
     html body .stApp .st-key-navprincipal > [data-testid="stVerticalBlock"]:has(.st-key-buscador) { order: -1; flex: 0 0 auto !important; width: 100% !important; padding: 6px 8px 0; }
     .st-key-navprincipal .st-key-buscador input { min-height: 36px !important; }
 }
+/* Reproductor encima de la imagen de la noticia al tocar ▶ (24/12) */
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] { position: absolute !important; z-index: 5; left: 10px; right: 10px;
+    top: max(8px, calc(56.25cqw - 158px)); width: auto !important; border-radius: 18px; overflow: hidden;
+    box-shadow: 0 12px 30px rgba(11, 16, 48, .35); }
