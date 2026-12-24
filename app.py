@@ -111,7 +111,7 @@ if url_feedback:
 # Links directos a una sección, para compartir en redes: lepofinanzas.streamlit.app/?s=mercado
 ENLACES = {
     "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "noticias": ("Actualidad", None), "explorador": ("Explorador", None),
-    "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
+    "mercado": ("Mercado", None), "indice": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
     "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "glosario": ("Ayuda", "Glosario"), "metodologia": ("Ayuda", "Cómo trabajamos"),
     "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"), "privacidad": ("Ayuda", "Privacidad"), "prensa": ("Ayuda", "Prensa"), "app": ("Ayuda", "📲 Instalar"), "instalar": ("Ayuda", "📲 Instalar"),
 }
@@ -128,6 +128,10 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
         pedido = pedido or "explorador"
         st.session_state["exp_tipo"] = "Todos"
         st.session_state["exp_ticker_Todos"] = activo
+    indice = str(st.query_params.get("i", "")).strip()[:12]
+    if indice:  # link a la página de un índice (tocar un índice en Mercado)
+        pedido = pedido or "indice"
+        st.session_state["_indice_pedido"] = indice
     if noticia:  # link a una noticia puntual (botón «Compartir»)
         pedido = pedido or "actualidad"
         st.session_state["_noticia_destacada"] = noticia
@@ -143,7 +147,7 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
         seccion_inicial = destino[0]
         if destino[1]:
             st.session_state["_ayuda_inicial"] = destino[1]
-    for clave in ("s", "n", "r", "a", "ref", "ck", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
+    for clave in ("s", "n", "r", "a", "i", "ref", "ck", "utm_source", "utm_medium", "utm_campaign", "utm_content"):  # ya se usaron: el link queda limpio
         if clave in st.query_params:
             del st.query_params[clave]
 

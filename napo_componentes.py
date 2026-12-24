@@ -733,9 +733,13 @@ def indices_html(precios) -> str:
             continue
         serie = df["Close"].tail(22).tolist()
         clase = "sube" if r["var"] >= 0 else "baja"
-        tarjetas += (f'<div class="napo-ix {clase}"><small>{html.escape(nombre)}</small>'
+        from urllib.parse import quote
+        # 24/12 (pedido de Emiliano): cada índice abre su página propia, con el historial
+        tarjetas += (f'<a class="napo-ix {clase}" href="?s=indice&i={quote(simbolo)}&ref=lepo" target="_self" '
+                     f'aria-label="{html.escape(nombre, quote=True)}: ver su página">'
+                     f'<small>{html.escape(nombre)}</small>'
                      f'<b>{html.escape(prefijo)}{fmt_numero(r["ultimo"], decimales)}</b>{pill_html(r["var"])}'
-                     f'<div class="napo-ix-spark">{sparkline_svg(serie, 200, 40)}</div></div>')
+                     f'<div class="napo-ix-spark">{sparkline_svg(serie, 200, 40)}</div></a>')
     return (f'<div class="napo-ixs" role="region" aria-label="Índices del día" tabindex="0">{tarjetas}</div>'
             if tarjetas else "")
 

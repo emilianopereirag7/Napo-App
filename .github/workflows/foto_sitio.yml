@@ -37,7 +37,7 @@ jobs:
                 portadas: d.querySelectorAll('.napo-portada-img').length, minis: d.querySelectorAll('.napo-nota-mini').length, notas: d.querySelectorAll('.napo-nota').length, tapas: [...d.querySelectorAll('.napo-nota-cover')].slice(0,3).map(x => x.className + ' ' + (x.getAttribute('style') || '').slice(0, 120)),
                 menu: [...d.querySelectorAll('.st-key-navprincipal button')].map(x => x.innerText.replace(/\n/g, ' ')),
                 bienvenida: !!d.querySelector('[class*="st-key-bv_"]'),
-                texto: d.innerText.slice(0, 500),
+                texto: d.innerText.slice(600, 3500), error: [...d.querySelectorAll('[data-testid="stException"], [data-testid="stAlert"]')].map(x => x.innerText.slice(0, 600)), corriendo: !!d.querySelector('[data-testid="stStatusWidget"]'),
               })).catch(e => String(e));
               console.log(n, JSON.stringify(info));
               await p.screenshot({ path: 'foto_' + n + '.png' });

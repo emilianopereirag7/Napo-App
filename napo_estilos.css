@@ -2818,3 +2818,10 @@ html body .stApp .st-key-aviso_cookies { position: fixed !important; z-index: 10
 .napo-nota-mini { flex: 0 0 38%; max-width: 190px; width: 38%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
     border-radius: 12px; margin: 12px 0 12px 12px; }
 @media (max-width: 640px) { .napo-nota-mini { flex-basis: 34%; } }
+/* Página de un índice (24/12) */
+a.napo-ix { text-decoration: none !important; color: inherit !important; cursor: pointer; }
+.napo-ixp { margin: 6px 0 14px; }
+.napo-ixp-v { font-family: 'Manrope', 'Inter', sans-serif !important; font-size: 40px; font-weight: 800; display: block; }
+.napo-ixp-fila { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.napo-ixp-c { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 8px 14px; display: grid; gap: 4px; }
+.napo-ixp-c small { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); }

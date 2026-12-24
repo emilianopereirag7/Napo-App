@@ -2706,3 +2706,17 @@ def test_portada_frase_completa_sin_puntos_suspensivos():
     lineas = p._frase_que_entra(d, t, f, 700, 3)
     texto = " ".join(lineas)
     assert len(lineas) <= 3 and "…" not in texto and t.startswith(texto) and texto.split()[-1] not in p._CORTAS
+
+
+def test_pagina_de_un_indice(app_sin_internet):
+    """24/12: tocar un índice abre su página propia (?s=indice&i=^GSPC) y «Volver» regresa a Mercado."""
+    from streamlit.testing.v1 import AppTest
+    from napo_componentes import indices_html
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "indice"
+    at.query_params["i"] = "^GSPC"
+    at.run()
+    assert not at.exception and at.session_state["seccion"] == "Mercado"
+    assert any(b.key == "ix_volver" for b in at.button)
+    next(b for b in at.button if b.key == "ix_volver").click().run()
+    assert not at.exception and "_indice_pedido" not in at.session_state

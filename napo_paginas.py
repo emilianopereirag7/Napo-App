@@ -896,8 +896,53 @@ def termometro_html(df, semana: bool = False) -> str:
             f'<span class="b">▼ Bajan {bajan}</span></div></div>')
 
 
+def _cb_cerrar_indice():
+    st.session_state.pop("_indice_pedido", None)
+
+
+def pagina_indice(simbolo: str) -> bool:
+    """Página propia de un índice (24/12): valor, variación del día, mes y año, gráfico de un año. True si se mostró."""
+    from napo_config import INDICES_EXTRA, INDICES_MARQUESINA
+    datos = next((x for x in INDICES_MARQUESINA + INDICES_EXTRA if x[1] == simbolo), None)
+    if not datos:
+        return False
+    nombre, _, prefijo, decimales = datos
+    from napo_componentes import pill_html
+    st.button("← Volver a Mercado", key="ix_volver", on_click=_cb_cerrar_indice)
+    st.session_state["_titulo_sub"] = nombre
+    df = serie_activo(cargar_historial(simbolo), simbolo)
+    if df is None or df.empty or len(df) < 2:
+        _titulo_pagina(nombre, "")
+        estado_vacio("Todavía no tenemos el historial de este índice",
+                     "La fuente no lo está dando ahora. Probá en un rato o mirá los otros índices.", "📉")
+        return True
+    r = resumen_serie(df)
+    ultimo = df["Close"].iloc[-1]
+
+    def desde(dias):
+        previo = df[df.index <= df.index.max() - pd.Timedelta(days=dias)]
+        return (ultimo / previo["Close"].iloc[-1] - 1) * 100 if not previo.empty else None
+
+    _titulo_pagina(nombre, "Historial del último año, con datos de Yahoo Finance (pueden tener demora).")
+    filas = [("Hoy", r["var"] if r else None), ("Último mes", desde(30)), ("Últimos 3 meses", desde(91)),
+             ("Último año", desde(365))]
+    celdas = "".join(f'<div class="napo-ixp-c"><small>{html.escape(t)}</small>{pill_html(v) if v is not None else "—"}</div>'
+                     for t, v in filas)
+    st.markdown(f'<div class="napo-ixp"><b class="napo-ixp-v">{html.escape(prefijo)}{fmt_numero(ultimo, decimales)}</b>'
+                f'<div class="napo-ixp-fila">{celdas}</div></div>', unsafe_allow_html=True)
+    rango = selector_pildoras("Período", list(RANGOS), "ix_rango", "1A")
+    tramo = recortar_rango(df, rango or "1A")
+    from napo_componentes import descripcion_grafico
+    descripcion_grafico(f"Gráfico de {nombre} en el período elegido. Las variaciones están escritas arriba.")
+    st.plotly_chart(grafico_precio(tramo, "Línea"), theme=None, width="stretch", config={"displayModeBar": False})
+    st.caption("Lepo informa, no recomienda. Rendimientos pasados no aseguran rendimientos futuros.")
+    return True
+
+
 def tab_ranking(precios):
     """Solapa 2: heatmap y rankings del día."""
+    if st.session_state.get("_indice_pedido") and pagina_indice(st.session_state["_indice_pedido"]):
+        return
     _titulo_pagina("Mercado hoy", "Cómo se mueven las acciones y CEDEARs, agrupados por sector.")
     indices = indices_html(precios)
     if indices:
