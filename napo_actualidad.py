@@ -454,7 +454,11 @@ DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", 
 
 def motivo_cierre(ahora: datetime | None = None) -> str:
     """«Fin de semana» o «Feriado», para los avisos de mercado cerrado."""
-    return "Fin de semana" if (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG).weekday() >= 5 else "Feriado"
+    ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
+    if ahora.weekday() >= 5:
+        return "Fin de semana"
+    from napo_calendario import nombre_cierre
+    return nombre_cierre(ahora.date()).capitalize()
 
 
 def dia_vigente(eventos: list[dict], ahora: datetime | None = None) -> tuple:
@@ -1452,7 +1456,7 @@ def texto_noticiero(noticias: list[dict], de_hoy: bool) -> str:
     else:
         d = dia_de_la_noticia(noticias[0])
         cuando = f"del {DIAS_SEMANA[d.weekday()]}" if d else "del último día hábil"
-        es = "fin de semana" if motivo_cierre() == "Fin de semana" else "feriado"
+        es = motivo_cierre().lower()
         intro = f"Hola. Es {es} y los mercados están cerrados. Estas son las noticias {cuando} en Lepo."
     partes = [intro]
     for i, e in enumerate(noticias):

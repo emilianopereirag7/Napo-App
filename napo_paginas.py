@@ -1965,6 +1965,12 @@ def temporada_aguinaldo(hoy=None) -> str | None:
     return None
 
 
+def _nombre_cierre_hoy() -> str:
+    from datetime import datetime as _dt
+    from napo_calendario import nombre_cierre
+    return nombre_cierre(_dt.now(TZ_ARG).date())
+
+
 def texto_vencimiento_aguinaldo(cuota: str, hoy=None) -> str:
     """Vencimiento de la cuota, en tiempo verbal correcto (22/12: el 22 todavía decía «vence el 18 de diciembre»)."""
     from datetime import date
@@ -2150,7 +2156,7 @@ def _claves_del_dia(precios, dolares, riesgo_pais):
     if len(claves) < 2:
         return
     titulo = ("⚡ Lo que tenés que saber de la semana" if _es_finde()
-              else "⚡ Lo que tenés que saber · hoy es feriado" if feriado else "⚡ Lo que tenés que saber hoy")
+              else f"⚡ Lo que tenés que saber · hoy es {_nombre_cierre_hoy()}" if feriado else "⚡ Lo que tenés que saber hoy")
     items = "".join(f'<div class="napo-clave"><span class="napo-clave-ic">{ic}</span><div><small>{html.escape(et)}</small>'
                     f'<p>{tx}</p></div></div>' for ic, et, tx in claves)
     st.markdown(f'<div class="napo-claves" role="region" aria-label="{titulo[2:]}"><div class="napo-claves-t">{titulo}</div>'

@@ -240,3 +240,5 @@ REDES = [
 # Días sin rueda en BYMA que no siempre figuran como feriado nacional (no laborables, fin de año). Esos días no sale
 # ninguna placa automática de redes (dólar ni CEDEARs). Pedido de Emiliano, 23/12: «esos días no debería salir nada».
 DIAS_SIN_RUEDA = {"2026-12-24", "2026-12-25", "2026-12-31", "2027-01-01"}
+# De esos, los que no son feriado sino «día no laborable» (para que el sitio lo diga bien)
+DIAS_NO_LABORABLES = {"2026-12-24", "2026-12-31"}

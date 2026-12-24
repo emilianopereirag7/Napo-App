@@ -2652,3 +2652,17 @@ def test_historia_noticia_del_dia():
     assert h.elegir(notas[:1], ahora) is None
     assert len(h.primeras_oraciones("Uno dos. Tres cuatro. Cinco seis.")) <= 260
     assert h.imagen_historia(notas[2], ahora)[:2] == b"\xff\xd8"
+
+
+def test_dias_no_laborables_cierran_el_sitio():
+    """23/12: el 24/12 y el 31/12 no hay rueda: el sitio lo dice como «día no laborable», no «el mercado de hoy»."""
+    from datetime import date, datetime
+    from napo_calendario import es_feriado_nacional, nombre_cierre
+    from napo_config import TZ_ARG
+    from napo_resumen import _saludo_resumen, mercado_cerrado_hoy
+    from napo_actualidad import motivo_cierre
+    assert es_feriado_nacional(date(2026, 12, 24)) and nombre_cierre(date(2026, 12, 24)) == "día no laborable"
+    assert nombre_cierre(date(2026, 12, 25)) == "feriado"
+    nochebuena = datetime(2026, 12, 24, 12, tzinfo=TZ_ARG)
+    assert mercado_cerrado_hoy(nochebuena) and "día no laborable" in _saludo_resumen(nochebuena)
+    assert motivo_cierre(nochebuena) == "Día no laborable"

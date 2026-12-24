@@ -142,8 +142,17 @@ def feriados_proximos(dias: int = 60) -> list[dict]:
 def es_feriado_nacional(dia: date) -> bool:
     """True si ese día es feriado nacional (mercado cerrado). Los «puente» y «no laborable» no cuentan: suele haber
     rueda (pasó el 7/12/2026). Sin datos todavía (se buscan en segundo plano), devuelve False."""
+    from napo_config import DIAS_SIN_RUEDA
+    if dia.isoformat() in DIAS_SIN_RUEDA:  # 23/12: no laborables sin rueda cargados a mano (24/12, 31/12…)
+        return True
     feriados_proximos(1)  # dispara la búsqueda si hace falta
     return any(f["fecha"] == dia and f["tipo"] == "Feriado nacional" for f in (_almacen()["feriados"] or []))
+
+
+def nombre_cierre(dia: date) -> str:
+    """«feriado» o «día no laborable», para los avisos de mercado cerrado de un día de semana."""
+    from napo_config import DIAS_NO_LABORABLES
+    return "día no laborable" if dia.isoformat() in DIAS_NO_LABORABLES else "feriado"
 
 
 def resultados_proximos(tickers: list[str], dias: int = 60) -> dict[str, date]:
