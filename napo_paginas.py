@@ -192,17 +192,17 @@ def _cb_abrir_reporte(reporte_id: int):
     st.session_state["busqueda_global"] = ""
 
 
-def bloque_buscador(precios, reportes, dolares):
+def bloque_buscador(precios, reportes, dolares, caja=None):
     """Buscador general debajo del menú: empresas, temas, noticias y reportes."""
     # 23/12 (pedido de Emiliano: «una barra como la de YouTube, buscar y listo», y por voz): barra común, Enter para
     # buscar; el micrófono (Web Speech API, en el navegador) escribe lo que se dice y busca solo.
-    with st.container(key="buscador"):
+    with (caja or st.container()), st.container(key="buscador"):
         eleccion = st.text_input(
             "Buscar en Lepo", key="busqueda_global", on_change=_cb_busqueda, placeholder="Buscar",
             label_visibility="collapsed", help=None,
         )
-    from napo_marco import marco_html
-    marco_html(_JS_BUSCAR_VOZ, 0)
+        from napo_marco import marco_html
+        marco_html(_JS_BUSCAR_VOZ, 0)
     if not eleccion:
         return
     registrar_cambio("busqueda", str(eleccion)[:60], "_busqueda_medida")
@@ -2314,8 +2314,7 @@ def aviso_cookies():
         return
     with st.container(key="aviso_cookies"):
         c1, c2 = st.columns([5, 1], vertical_alignment="center")
-        c1.markdown('<div class="napo-cookies">🍪 Lepo usa cookies propias y anónimas para recordar tus preferencias y medir '
-                    'el uso. No pedimos datos personales. <a href="?s=privacidad&ref=lepo" target="_self">Más info</a></div>',
+        c1.markdown('<div class="napo-cookies">🍪 Usamos cookies propias y anónimas, sin datos personales. <a href="?s=privacidad&ref=lepo" target="_self">Más info</a></div>',
                     unsafe_allow_html=True)
         c2.button("Entendido", key="cookies_ok", on_click=_cb_cookies_ok, width="stretch")
 
@@ -2399,9 +2398,11 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     es_finde = _dt.now(TZ_ARG).weekday() >= 5
     mercado = _filas_mercado(precios)
 
-    st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
-    _boton_escuchar_portada(precios, dolares, riesgo_pais)
+    # 24/12 (pedido de Emiliano: «que entres y veas la noticia más importante, como un portal»): la portada grande
+    # («El mercado, para escuchar») se fue; arriba de todo van las noticias, después el mercado en un minuto, y
+    # «Así funciona Lepo» queda al final.
     orden, ocultas = orden_inicio(_ajuste_inicio())
+    orden = ["noticias"] + [k for k in orden if k not in ("noticias", "como")] + ["como"]
     if ss.get("cocina_ok"):
         _editor_inicio(orden, ocultas)
 
@@ -2499,13 +2500,14 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             c1.markdown(boton_descargar_app_html(), unsafe_allow_html=True)
             c2.button("Ya la tengo", key="tip_app_listo", on_click=_cb_tip_app_listo, width="stretch")
 
-    tip_app()
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
                "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "aguinaldo": aguinaldo, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
                "aprende": aprende, "pregunta": _pregunta_del_dia, "videos": videos_bloque}
     for clave in orden:
         if clave not in ocultas:
             bloques[clave]()
+            if clave == "noticias":  # 24/12: «Descargá la app» va después de las noticias (arriba tapaba la principal)
+                tip_app()
     st.caption(DISCLAIMER_CARTERA)
 
 

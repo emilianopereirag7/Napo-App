@@ -2788,3 +2788,33 @@ html body .stApp .st-key-ini_secciones button:hover { border-color: var(--klein,
 .napo-mic.on svg { fill: white; }
 @keyframes napo-mic-late { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .45); } 50% { box-shadow: 0 0 0 8px rgba(229, 72, 77, 0); } }
 @media (prefers-reduced-motion: reduce) { .napo-mic.on { animation: none; } }
+
+/* ===== Fila de arriba: secciones + buscador chico (24/12, estilo portal) ===== */
+.st-key-barra_top { border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 10px; }
+.st-key-barra_top [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 10px !important; }
+.st-key-barra_top [data-testid="stColumn"] { min-width: 0 !important; }
+html body .stApp .st-key-ini_secciones { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none;
+    border: 0 !important; padding: 2px 0 !important; margin: 0 !important; }
+.st-key-ini_secciones::-webkit-scrollbar { display: none; }
+html body .stApp .st-key-ini_secciones button { min-height: 34px !important; padding: 2px 12px !important; white-space: nowrap;
+    font-size: 14px !important; }
+.st-key-buscador input { min-height: 38px !important; font-size: 14.5px !important; }
+@media (max-width: 640px) {
+    .st-key-barra_top [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child { flex: 1 1 auto !important; width: auto !important; }
+    .st-key-barra_top [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child { flex: 0 0 132px !important; width: 132px !important; }
+    .st-key-buscador input { padding-right: 40px !important; }
+}
+/* Aviso de cookies: cartelito fijo abajo, no empuja la portada (24/12) */
+html body .stApp .st-key-aviso_cookies { position: fixed !important; z-index: 1000; left: 50%; translate: -50% 0; bottom: 18px;
+    width: min(680px, calc(100vw - 24px)) !important; background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: 0 10px 30px rgba(11,16,48,.18); padding: 8px 12px !important; }
+@media (max-width: 640px) {
+    html body .stApp .st-key-aviso_cookies { bottom: 96px; font-size: 13px; }
+    html body .stApp .st-key-aviso_cookies [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; }
+}
+/* Noticias chicas con miniatura de su portada (24/12) */
+.napo-nota.compacta.con-mini { display: flex; gap: 14px; align-items: flex-start; }
+.napo-nota.compacta.con-mini .napo-nota-body { flex: 1 1 auto; min-width: 0; }
+.napo-nota-mini { flex: 0 0 38%; max-width: 190px; width: 38%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+    border-radius: 12px; margin: 12px 0 12px 12px; }
+@media (max-width: 640px) { .napo-nota-mini { flex-basis: 34%; } }

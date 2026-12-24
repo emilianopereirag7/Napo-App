@@ -2206,22 +2206,6 @@ def test_wrapped():
     assert len(sin) == 2
 
 
-def test_portada_y_ahora(app_sin_internet, monkeypatch):
-    """Después de escuchar el resumen de la portada aparecen los atajos «¿Y ahora?» y llevan a la sección."""
-    from streamlit.testing.v1 import AppTest
-
-    import napo_paginas
-    monkeypatch.setattr(napo_paginas, "audio_resumen", lambda *a, **k: b"ID3")
-    at = AppTest.from_file("app.py", default_timeout=60)
-    at.session_state["_bienvenida"] = False
-    at.session_state["portada_audio_pedido"] = True
-    at.run()
-    claves = [b.key for b in at.button]
-    assert "sigue_noticias" in claves, claves
-    next(b for b in at.button if b.key == "sigue_noticias").click().run()
-    assert at.session_state["seccion"] == "Actualidad"
-
-
 def test_links_a_otra_pestana_avisan():
     """Accesibilidad (18/12): todo link que se abre en otra pestaña lo avisa al lector de pantalla."""
     import re
@@ -2407,8 +2391,8 @@ def test_aviso_si_falla_la_voz(app_sin_internet, monkeypatch):
     monkeypatch.setattr(napo_paginas, "audio_resumen", lambda texto, *a, **k: None, raising=False)
     at = AppTest.from_file("app.py", default_timeout=120)
     at.session_state["_bienvenida"] = False
-    at.session_state["portada_audio_pedido"] = True
-    at.run()
+    at.run()  # 24/12: la portada grande se fue; se prueba con el botón del resumen del día
+    next(b for b in at.button if "resumen_dia" in str(b.key)).click().run()
     avisos = " ".join(str(c.value) for c in at.caption)
     assert "No pudimos generar la voz ahora" in avisos and "probá el audio en unos minutos" in avisos
 

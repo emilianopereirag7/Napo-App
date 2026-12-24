@@ -1096,8 +1096,12 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     if modo == "compacta":
         logos = "".join(logo_link_html(t, 24) for t in tickers[:3]) + "".join(
             f'<span class="napo-mini-emoji">{e}</span>' for e in iconos_tema(evento, 1))
+        miniatura = ""
+        portada_chica = _portada_generada(evento, 360)
+        if portada_chica:  # 24/12: también las chicas llevan su imagen, como en un portal (miniatura al costado)
+            miniatura = f'<img class="napo-nota-mini" src="{portada_chica}" alt="" loading="lazy" width="16" height="9">'
         return (
-            f'<div class="napo-nota compacta"><div class="napo-nota-body"><div class="napo-nota-fila">{chip}'
+            f'<div class="napo-nota compacta{" con-mini" if miniatura else ""}">{miniatura}<div class="napo-nota-body"><div class="napo-nota-fila">{chip}'
             f'<span class="napo-nota-logos">{logos}</span></div>'
             f'<div class="napo-nota-titulo">{titulo}</div><div class="napo-nota-bajada">{bajada}</div>'
             f'<div class="napo-nota-meta">{meta}</div></div></div>'
@@ -1279,11 +1283,17 @@ def _barra_secciones(eventos: list[dict]):
         return
     iconos = {"Argentina": "🇦🇷", "Global": "🌎", "Tecnología": "💻"}
     with st.container(key="ini_secciones", horizontal=True, gap="small"):
-        st.markdown('<div class="napo-secciones-t">Secciones</div>', unsafe_allow_html=True)
         for nombre, n in secciones:
             st.button(f"{iconos.get(nombre) or _ICONO_SECTOR.get(_norm(nombre), '')} {nombre}".strip(),
                       key=f"ini_sec_{_norm(nombre)}", on_click=_cb_ir_seccion, args=(nombre,),
                       help=f"{_plural(n, 'noticia', 'noticias')} de {nombre}")
+
+
+def barra_secciones_portada():
+    """La barra de secciones de arriba de Inicio (app.py), con las noticias publicadas."""
+    resultado = cargar_actualidad_publicada()
+    if resultado.get("status") == "ok":
+        _barra_secciones(ordenar_eventos(resultado.get("events", [])))
 
 
 def render_ultimas_noticias(limite: int = 3):
@@ -1293,7 +1303,6 @@ def render_ultimas_noticias(limite: int = 3):
         st.caption("No pudimos consultar la actualidad en este momento. Probá de nuevo en unos minutos.")
         return
     todas = ordenar_eventos(resultado.get("events", []))
-    _barra_secciones(todas)
     semana = noticias_de_la_semana(todas, maximo=limite)  # sábado y domingo: lo más importante de la semana
     dia, _, _ = dia_vigente(todas)
     de_hoy = semana or [e for e in todas if dia_de_la_noticia(e) == dia]

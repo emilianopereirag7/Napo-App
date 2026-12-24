@@ -32,9 +32,9 @@ jobs:
               const f = p.frameLocator('iframe[title="streamlitApp"]');
               try { await f.locator('.st-key-navprincipal').waitFor({ timeout: 150000 }); } catch (e) { console.log('sin menú'); }
               console.log(n, 'menú en', (Date.now() - t0) / 1000, 's');
-              await p.waitForTimeout(15000);
+              await p.waitForTimeout(40000);
               const info = await f.locator('body').evaluate(d => ({
-                portadas: d.querySelectorAll('.napo-portada-img').length,
+                portadas: d.querySelectorAll('.napo-portada-img').length, minis: d.querySelectorAll('.napo-nota-mini').length, notas: d.querySelectorAll('.napo-nota').length, tapas: [...d.querySelectorAll('.napo-nota-cover')].slice(0,3).map(x => x.className + ' ' + (x.getAttribute('style') || '').slice(0, 120)),
                 menu: [...d.querySelectorAll('.st-key-navprincipal button')].map(x => x.innerText.replace(/\n/g, ' ')),
                 bienvenida: !!d.querySelector('[class*="st-key-bv_"]'),
                 texto: d.innerText.slice(0, 500),

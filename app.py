@@ -188,7 +188,17 @@ st.session_state["_titulo_sub"] = ""  # la página puntual (noticia, solapa de A
 registrar_cambio("seccion", seccion, "_seccion_medida")  # cuenta los cambios de sección, no la de entrada
 
 inicializar_seguimiento()
-bloque_buscador(precios, reportes, dolares)
+# 24/12 (pedido de Emiliano, «como Infobae o Clarín»): arriba, en una sola fila, las secciones del portal (en Inicio)
+# y un buscador chico al costado; abajo, directo, la noticia más importante.
+with st.container(key="barra_top"):
+    col_sec, col_bus = st.columns([4, 1.4], gap="small", vertical_alignment="center")
+with col_sec:
+    if seccion == "Inicio":
+        from napo_actualidad import barra_secciones_portada
+        barra_secciones_portada()
+with col_bus:
+    caja_buscador = st.container()
+bloque_buscador(precios, reportes, dolares, caja=caja_buscador)
 from napo_paginas import aviso_cookies
 aviso_cookies()
 if seccion == "Inicio":
