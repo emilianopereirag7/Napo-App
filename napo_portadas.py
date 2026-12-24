@@ -82,7 +82,12 @@ _DATO = re.compile(
     r"dólares|pesos)?", re.I)
 
 
-def titulo_corto(evento: dict, maximo: int = 64) -> str:
+# palabras con las que un titular cortado no puede terminar («…en Vaca» no; «…en Vaca Muerta» sí)
+_CORTAS = {"de", "del", "en", "por", "y", "e", "a", "al", "la", "el", "los", "las", "un", "una", "con", "para", "que",
+           "se", "su", "sus", "o", "u", "tras", "sin", "entre", "sobre", "hasta", "desde", "ante", "lo", "como", "más"}
+
+
+def titulo_corto(evento: dict, maximo: int = 110) -> str:
     """El titular para la imagen: el «título en Inicio» si lo hay; si no, el titular hasta los dos puntos o la primera
     coma, cortado en palabra entera (nunca se reescribe: son las mismas palabras de la noticia)."""
     t = str(evento.get("home_title") or evento.get("title") or evento.get("titular") or "").strip()
@@ -93,7 +98,7 @@ def titulo_corto(evento: dict, maximo: int = 64) -> str:
         return t
     if ", " in t[:maximo] and t.index(", ") >= 24:  # coma de frase, no la de un número («4,3%»)
         return t[:t.index(", ")].strip()
-    return t[:maximo].rsplit(" ", 1)[0].rstrip(",.;") + "…"
+    return t
 
 
 def dato_principal(titulo: str) -> str:
@@ -217,20 +222,22 @@ def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple,
         wt = d.textlength(ticker, font=f_et)
         d.rounded_rectangle((x2, m, x2 + wt + 44, m + 56), radius=28, outline=(255, 255, 255, 230), width=3)
         d.text((x2 + 22, m + 13), ticker, font=f_et, fill=(255, 255, 255, 245))
-    # titular corto en grande (una sola jerarquía: nada de números en otro tamaño)
-    lineas, tam = [], 76
-    while tam >= 52:
-        f_tit = _fuente("InterDisplay-ExtraBold.otf", tam)
-        lineas = _cortar_lineas(d, titulo, f_tit, 680)
-        if len(lineas) <= 3:
-            break
-        tam -= 6
-    lineas = lineas[:3]
-    alto_txt = len(lineas) * int(tam * 1.14)
+    # titular corto en grande: MISMO tamaño en todas; lo que no entra en 3 renglones se corta en palabra entera
+    tam = 64
+    f_tit = _fuente("InterDisplay-ExtraBold.otf", tam)
+    lineas = _cortar_lineas(d, titulo, f_tit, 700)
+    if len(lineas) > 3:
+        lineas = lineas[:3]
+        palabras = lineas[2].split(" ")
+        while palabras and (palabras[-1].lower().strip(",.;:") in _CORTAS or d.textlength(" ".join(palabras) + "…",
+                                                                                            font=f_tit) > 700):
+            palabras.pop()
+        lineas[2] = " ".join(palabras).rstrip(",.;:") + "…"
+    alto_txt = len(lineas) * int(tam * 1.16)
     y = max(160, min(int((ALTO - alto_txt) / 2) + 10, ALTO - 175 - alto_txt))
     for linea in lineas:
         d.text((m, y), linea, font=f_tit, fill=(255, 255, 255, 252))
-        y += int(tam * 1.14)
+        y += int(tam * 1.16)
     # ícono grande a la derecha, sobre las velas
     f_ic = _fuente_iconos(230)
     if f_ic is not None:
