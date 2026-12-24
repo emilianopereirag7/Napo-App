@@ -133,24 +133,76 @@ def render_reportes(lista, prefijo: str):
                         unsafe_allow_html=True)
 
 
+_JS_BUSCAR_VOZ = """<script>
+(function(){
+  var doc = window.parent.document, win = window.parent;
+  var Rec = win.SpeechRecognition || win.webkitSpeechRecognition;
+  var caja = doc.querySelector('.st-key-buscador');
+  if (!caja) return;
+  var input = caja.querySelector('input');
+  if (input && !input.getAttribute('aria-label')) input.setAttribute('aria-label', 'Buscar una empresa, un ticker o un tema');
+  if (input) { input.setAttribute('type', 'search'); input.setAttribute('enterkeyhint', 'search'); }
+  if (!Rec || caja.querySelector('.napo-mic')) return;
+  var b = doc.createElement('button');
+  b.type = 'button'; b.className = 'napo-mic'; b.setAttribute('aria-label', 'Buscar por voz');
+  b.title = 'Buscar por voz';
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
+  caja.appendChild(b);
+  var escuchando = false, rec = null;
+  function escribir(txt){
+    var i = caja.querySelector('input'); if (!i) return;
+    var set = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set;
+    set.call(i, txt); i.dispatchEvent(new win.Event('input', {bubbles: true}));
+    i.focus();
+    i.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true}));
+  }
+  b.addEventListener('click', function(){
+    if (escuchando && rec) { rec.stop(); return; }
+    rec = new Rec(); rec.lang = 'es-AR'; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onstart = function(){ escuchando = true; b.classList.add('on'); b.setAttribute('aria-label', 'Escuchando… tocá para cortar'); };
+    rec.onend = function(){ escuchando = false; b.classList.remove('on'); b.setAttribute('aria-label', 'Buscar por voz'); };
+    rec.onerror = rec.onend;
+    rec.onresult = function(e){ var t = (e.results[0][0].transcript || '').replace(/[.¿?¡!]+$/, '').trim(); if (t) escribir(t); };
+    try { rec.start(); } catch (err) {}
+  });
+})();
+</script>"""
+
+
+def _cb_busqueda():
+    """23/12 (pedido de Emiliano): si se elige una empresa, se abre directo su página (cotización, gráfico, noticias y
+    audios). Un tema o una palabra suelta siguen mostrando los resultados (noticias, reportes, activos que coinciden)."""
+    eleccion = st.session_state.get("busqueda_global")
+    if not eleccion:
+        return
+    tipo, valor = buscador.interpretar(eleccion)
+    if tipo == "activo" and valor in ACTIVOS:
+        registrar_cambio("busqueda", str(eleccion)[:60], "_busqueda_medida")
+        st.session_state.update({"seccion": "Explorador", "exp_tipo": "Todos", "exp_ticker_Todos": valor,
+                                 "busqueda_global": ""})
+
+
 def _cb_cerrar_busqueda():
-    st.session_state["busqueda_global"] = None
+    st.session_state["busqueda_global"] = ""
 
 
 def _cb_abrir_reporte(reporte_id: int):
     st.session_state["_reporte_destacado"] = reporte_id
     st.session_state["seccion"] = "Reportes en audio"
-    st.session_state["busqueda_global"] = None
+    st.session_state["busqueda_global"] = ""
 
 
-def bloque_buscador(precios, reportes, dolares):
+def bloque_buscador(precios, reportes, dolares, caja=None):
     """Buscador general debajo del menú: empresas, temas, noticias y reportes."""
-    with st.container(key="buscador"):
-        eleccion = st.selectbox(
-            "Buscar en Lepo", buscador.opciones(), index=None, key="busqueda_global", accept_new_options=True,
-            placeholder="🔎 Buscá una empresa, un ticker o un tema: Nvidia, YPF, dólar, petróleo…",
-            label_visibility="collapsed",
+    # 23/12 (pedido de Emiliano: «una barra como la de YouTube, buscar y listo», y por voz): barra común, Enter para
+    # buscar; el micrófono (Web Speech API, en el navegador) escribe lo que se dice y busca solo.
+    with (caja or st.container()), st.container(key="buscador"):
+        eleccion = st.text_input(
+            "Buscar en Lepo", key="busqueda_global", on_change=_cb_busqueda, placeholder="Buscar",
+            label_visibility="collapsed", help=None,
         )
+        from napo_marco import marco_html
+        marco_html(_JS_BUSCAR_VOZ, 0)
     if not eleccion:
         return
     registrar_cambio("busqueda", str(eleccion)[:60], "_busqueda_medida")
@@ -176,7 +228,7 @@ def bloque_buscador(precios, reportes, dolares):
             c1, c2 = st.columns(2)
             with c1:
                 boton_ir("📊 Ver la ficha completa", "Explorador", "bus_ir_exp",
-                         {"exp_tipo": "Todos", "exp_ticker_Todos": valor, "busqueda_global": None}, ancho=True)
+                         {"exp_tipo": "Todos", "exp_ticker_Todos": valor, "busqueda_global": ""}, ancho=True)
             with c2:
                 if valor in st.session_state.get("activos_seguidos", []):
                     st.button(f"✓ Ya seguís {valor}", key="bus_seguido", disabled=True, width="stretch")
@@ -304,9 +356,11 @@ def ordenar_reportes(reportes: list[dict]) -> list[dict]:
 
 def tab_explorador(precios, reportes, dolares=None):
     """Solapa 1: radar de activos con ficha técnica y gráfico."""
-    _titulo_pagina("Explorador de activos", "Elegí una empresa o ETF para ver su cotización, su gráfico y los reportes publicados.")
-
-    col_tipo, col_search = st.columns([1.1, 1], gap="large")
+    # 24/12 (UX): la página es la de la empresa. Arriba, su nombre; elegir otra queda en un desplegable chico (casi
+    # siempre se llega desde el buscador o tocando un activo).
+    cabeza = st.container()
+    elegir = st.expander("🔎 Ver otra empresa o ETF", expanded=False)
+    col_tipo, col_search = elegir.columns([1.1, 1], gap="large")
     with col_tipo:
         tipo_sel = selector_pildoras("Mostrar", FILTROS_TIPO, "exp_tipo", "Todos")
     opciones = [t for t, a in ACTIVOS.items() if _coincide_tipo(a["tipo"], tipo_sel)]
@@ -324,6 +378,9 @@ def tab_explorador(precios, reportes, dolares=None):
         registrar_cambio("ticker", ticker_sel, "_ult_ticker")
 
     info = ACTIVOS[ticker_sel]
+    with cabeza:
+        _titulo_pagina(info["nombre"], f"{ticker_sel} · {info['tipo']} · {info['sector']}")
+    st.session_state["_titulo_sub"] = info["nombre"]
     link_oficial = LINKS_OFICIALES.get(ticker_sel)
     df_activo = serie_activo(cargar_historial(info["yahoo"]), info["yahoo"])
     if df_activo.empty:  # si falla el historial anual, el mes de cotizaciones alcanza para los números
@@ -404,13 +461,14 @@ def tab_explorador(precios, reportes, dolares=None):
                     except Exception:
                         pass
     noticias = noticias_del_activo(ticker_sel)
-    st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
+    del_sector = noticias_del_sector(ticker_sel)
     if noticias:
+        st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
         render_noticias_del_activo(ticker_sel, noticias)
-    else:
+    elif not del_sector:
+        st.markdown(titulo_app(f"Últimas noticias de {ticker_sel}"), unsafe_allow_html=True)
         st.caption(f"Todavía no publicamos noticias verificadas de {ticker_sel}. Cuando salga una, aparece acá "
                    "(y si lo seguís, también en «Mis activos»).")
-    del_sector = noticias_del_sector(ticker_sel)
     if del_sector:
         sector = ACTIVOS[ticker_sel]["sector"]
         st.markdown(titulo_app(f"Del sector {sector}"), unsafe_allow_html=True)
@@ -844,8 +902,53 @@ def termometro_html(df, semana: bool = False) -> str:
             f'<span class="b">▼ Bajan {bajan}</span></div></div>')
 
 
+def _cb_cerrar_indice():
+    st.session_state.pop("_indice_pedido", None)
+
+
+def pagina_indice(simbolo: str) -> bool:
+    """Página propia de un índice (24/12): valor, variación del día, mes y año, gráfico de un año. True si se mostró."""
+    from napo_config import INDICES_EXTRA, INDICES_MARQUESINA
+    datos = next((x for x in INDICES_MARQUESINA + INDICES_EXTRA if x[1] == simbolo), None)
+    if not datos:
+        return False
+    nombre, _, prefijo, decimales = datos
+    from napo_componentes import pill_html
+    st.button("← Volver a Mercado", key="ix_volver", on_click=_cb_cerrar_indice)
+    st.session_state["_titulo_sub"] = nombre
+    df = serie_activo(cargar_historial(simbolo), simbolo)
+    if df is None or df.empty or len(df) < 2:
+        _titulo_pagina(nombre, "")
+        estado_vacio("Todavía no tenemos el historial de este índice",
+                     "La fuente no lo está dando ahora. Probá en un rato o mirá los otros índices.", "📉")
+        return True
+    r = resumen_serie(df)
+    ultimo = df["Close"].iloc[-1]
+
+    def desde(dias):
+        previo = df[df.index <= df.index.max() - pd.Timedelta(days=dias)]
+        return (ultimo / previo["Close"].iloc[-1] - 1) * 100 if not previo.empty else None
+
+    _titulo_pagina(nombre, "Historial del último año, con datos de Yahoo Finance (pueden tener demora).")
+    filas = [("Hoy", r["var"] if r else None), ("Último mes", desde(30)), ("Últimos 3 meses", desde(91)),
+             ("Último año", desde(365))]
+    celdas = "".join(f'<div class="napo-ixp-c"><small>{html.escape(t)}</small>{pill_html(v) if v is not None else "—"}</div>'
+                     for t, v in filas)
+    st.markdown(f'<div class="napo-ixp"><b class="napo-ixp-v">{html.escape(prefijo)}{fmt_numero(ultimo, decimales)}</b>'
+                f'<div class="napo-ixp-fila">{celdas}</div></div>', unsafe_allow_html=True)
+    rango = selector_pildoras("Período", list(RANGOS), "ix_rango", "1A")
+    tramo = recortar_rango(df, rango or "1A")
+    from napo_componentes import descripcion_grafico
+    descripcion_grafico(f"Gráfico de {nombre} en el período elegido. Las variaciones están escritas arriba.")
+    st.plotly_chart(grafico_precio(tramo, "Línea"), theme=None, width="stretch", config={"displayModeBar": False})
+    st.caption("Lepo informa, no recomienda. Rendimientos pasados no aseguran rendimientos futuros.")
+    return True
+
+
 def tab_ranking(precios):
     """Solapa 2: heatmap y rankings del día."""
+    if st.session_state.get("_indice_pedido") and pagina_indice(st.session_state["_indice_pedido"]):
+        return
     _titulo_pagina("Mercado hoy", "Cómo se mueven las acciones y CEDEARs, agrupados por sector.")
     indices = indices_html(precios)
     if indices:
@@ -1965,6 +2068,12 @@ def temporada_aguinaldo(hoy=None) -> str | None:
     return None
 
 
+def _nombre_cierre_hoy() -> str:
+    from datetime import datetime as _dt
+    from napo_calendario import nombre_cierre
+    return nombre_cierre(_dt.now(TZ_ARG).date())
+
+
 def texto_vencimiento_aguinaldo(cuota: str, hoy=None) -> str:
     """Vencimiento de la cuota, en tiempo verbal correcto (22/12: el 22 todavía decía «vence el 18 de diciembre»)."""
     from datetime import date
@@ -2150,7 +2259,7 @@ def _claves_del_dia(precios, dolares, riesgo_pais):
     if len(claves) < 2:
         return
     titulo = ("⚡ Lo que tenés que saber de la semana" if _es_finde()
-              else "⚡ Lo que tenés que saber · hoy es feriado" if feriado else "⚡ Lo que tenés que saber hoy")
+              else f"⚡ Lo que tenés que saber · hoy es {_nombre_cierre_hoy()}" if feriado else "⚡ Lo que tenés que saber hoy")
     items = "".join(f'<div class="napo-clave"><span class="napo-clave-ic">{ic}</span><div><small>{html.escape(et)}</small>'
                     f'<p>{tx}</p></div></div>' for ic, et, tx in claves)
     st.markdown(f'<div class="napo-claves" role="region" aria-label="{titulo[2:]}"><div class="napo-claves-t">{titulo}</div>'
@@ -2256,8 +2365,7 @@ def aviso_cookies():
         return
     with st.container(key="aviso_cookies"):
         c1, c2 = st.columns([5, 1], vertical_alignment="center")
-        c1.markdown('<div class="napo-cookies">🍪 Lepo usa cookies propias y anónimas para recordar tus preferencias y medir '
-                    'el uso. No pedimos datos personales. <a href="?s=privacidad&ref=lepo" target="_self">Más info</a></div>',
+        c1.markdown('<div class="napo-cookies">🍪 Usamos cookies propias y anónimas, sin datos personales. <a href="?s=privacidad&ref=lepo" target="_self">Más info</a></div>',
                     unsafe_allow_html=True)
         c2.button("Entendido", key="cookies_ok", on_click=_cb_cookies_ok, width="stretch")
 
@@ -2341,9 +2449,11 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     es_finde = _dt.now(TZ_ARG).weekday() >= 5
     mercado = _filas_mercado(precios)
 
-    st.markdown(hero_html(dolares, riesgo_pais), unsafe_allow_html=True)
-    _boton_escuchar_portada(precios, dolares, riesgo_pais)
+    # 24/12 (pedido de Emiliano: «que entres y veas la noticia más importante, como un portal»): la portada grande
+    # («El mercado, para escuchar») se fue; arriba de todo van las noticias, después el mercado en un minuto, y
+    # «Así funciona Lepo» queda al final.
     orden, ocultas = orden_inicio(_ajuste_inicio())
+    orden = ["noticias"] + [k for k in orden if k not in ("noticias", "como", "apoyo")] + ["apoyo", "como"]
     if ss.get("cocina_ok"):
         _editor_inicio(orden, ocultas)
 
@@ -2441,13 +2551,14 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             c1.markdown(boton_descargar_app_html(), unsafe_allow_html=True)
             c2.button("Ya la tengo", key="tip_app_listo", on_click=_cb_tip_app_listo, width="stretch")
 
-    tip_app()
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
                "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "aguinaldo": aguinaldo, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
                "aprende": aprende, "pregunta": _pregunta_del_dia, "videos": videos_bloque}
     for clave in orden:
         if clave not in ocultas:
             bloques[clave]()
+            if clave == "noticias":  # 24/12: «Descargá la app» va después de las noticias (arriba tapaba la principal)
+                tip_app()
     st.caption(DISCLAIMER_CARTERA)
 
 

@@ -244,7 +244,7 @@ def linea_de_tiempo_html(eventos: list[dict]) -> str:
         titulo = html.escape(str(e.get("home_title") or e.get("title", "")))
         link = f'<a href="{href_noticia(e["id"])}" target="_self">{titulo}</a>' if e.get("id") else titulo
         filas.append(f'<li><time>{hora}</time><span>{link}</span></li>')
-    return (f'<details class="napo-tl" open><summary>⏱️ El día, minuto a minuto</summary>'
+    return (f'<details class="napo-tl"><summary>⏱️ El día, minuto a minuto</summary>'
             f'<ol class="napo-tl-l">{"".join(filas)}</ol></details>')
 
 
@@ -281,6 +281,32 @@ def activos_que_coinciden(consulta: str, maximo: int = 6) -> list[str]:
     exactos = [t for t in ACTIVOS if _norm(t) == q]
     parciales = [t for t, a in ACTIVOS.items() if t not in exactos and (_norm(t).startswith(q) or q in _norm(a["nombre"]))]
     return (exactos + parciales)[:maximo]
+
+
+def secciones_con_noticias(eventos: list[dict], maximo: int = 8) -> list[tuple[str, int]]:
+    """Las secciones del portal con noticias (23/12, pedido de Emiliano: entrar directo a «Energía», «Argentina»…):
+    Argentina, Global y Tecnología primero, después los sectores con más noticias. Ninguna sale vacía."""
+    fijas = ["Argentina", "Global", "Tecnología"]
+    salida = [(f, len(filtrar_eventos(eventos, f))) for f in fijas]
+    sectores = {}
+    for e in eventos:
+        for x in _sectores_de(e):
+            sectores.setdefault(x, None)
+    nombres = {}
+    for a in ACTIVOS.values():
+        if a.get("sector"):
+            nombres.setdefault(_norm(a["sector"]), a["sector"])
+    for e in eventos:
+        for x in e.get("sectors", []):
+            nombres.setdefault(_norm(str(x)), str(x).strip())
+    for clave in sectores:
+        nombre = nombres.get(clave)
+        if not nombre or clave.startswith("tecnolog"):
+            continue
+        salida.append((nombre, len(filtrar_eventos(eventos, nombre))))
+    fijas_n = [x for x in salida[:3] if x[1]]
+    resto = sorted([x for x in salida[3:] if x[1]], key=lambda x: (-x[1], _norm(x[0])))
+    return (fijas_n + resto)[:maximo]
 
 
 def filtrar_eventos(
@@ -454,7 +480,11 @@ DIAS_SEMANA = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", 
 
 def motivo_cierre(ahora: datetime | None = None) -> str:
     """«Fin de semana» o «Feriado», para los avisos de mercado cerrado."""
-    return "Fin de semana" if (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG).weekday() >= 5 else "Feriado"
+    ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
+    if ahora.weekday() >= 5:
+        return "Fin de semana"
+    from napo_calendario import nombre_cierre
+    return nombre_cierre(ahora.date()).capitalize()
 
 
 def dia_vigente(eventos: list[dict], ahora: datetime | None = None) -> tuple:
@@ -646,6 +676,18 @@ def _cb_audio_noticia(clave: str, titulo: str):
         pass
 
 
+_CON_PLAY: set = set()  # tarjetas cuyo audio va encima de la imagen (las arma _caja_play)
+
+
+def _caja_play(evento: dict, lugar: str):
+    """Tarjeta con imagen + su botón de audio en una misma caja: por CSS el botón queda encima de la imagen, como un
+    play (23/12, pedido de Emiliano: «que se pueda escuchar desde la noticia»). Sin imagen, la caja no cambia nada."""
+    con_imagen = not evento.get("is_demo") and not _url_segura(evento.get("image_url"))
+    if con_imagen:
+        _CON_PLAY.add(f"{lugar}_{evento.get('id', '')}")
+    return st.container(key=f"nimg_{lugar}_{evento.get('id', '')}" if con_imagen else None)
+
+
 def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
     """Botón «Escuchar esta noticia»: la voz se genera al pedirla (y se guarda un rato para las demás visitas)."""
     if evento.get("is_demo") or not evento.get("summary"):
@@ -653,7 +695,8 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
             st.markdown(compartir_html(str(evento.get("title", "")), f"n={evento.get('id', '')}"), unsafe_allow_html=True)
         return
     clave = f"_audio_noticia_{lugar}_{evento.get('id', '')}"
-    etiqueta = "Escuchar" if lugar in ("ini", "cmp", "comp") else "Escuchar esta noticia"  # en columnas angostas, corto
+    # corto en columnas angostas y cuando va encima de la imagen (con compartir al lado), largo en el resto
+    etiqueta = "Escuchar" if lugar in ("ini", "cmp", "comp") or compartir else "Escuchar esta noticia"
     titulo = str(evento.get("title", ""))
     if lugar in ("dest", "lista", "ini"):  # las noticias del día: su voz se prepara en segundo plano
         from napo_resumen import precargar_audio
@@ -665,7 +708,10 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
             audio = audio_resumen(texto_voz_noticia(evento))
         if audio:
             portada = (evento.get("related_tickers") or ["LEPO"])[0]  # logo del activo, si la noticia tiene uno
-            reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio", autoplay=True)
+            # 24/12 (pedido de Emiliano): al tocar ▶ el reproductor aparece encima de la imagen, no abajo
+            sobre_imagen = f"{lugar}_{evento.get('id', '')}" in _CON_PLAY
+            with st.container(key=f"audplay_{lugar}_{evento.get('id', '')}" if sobre_imagen else None):
+                reproductor_audio(audio, portada, titulo, subtitulo="Noticia en audio", autoplay=True, mini=sobre_imagen)
         else:
             st.caption("No pudimos generar la voz ahora. La noticia está escrita arriba; probá el audio en unos minutos.")
         if compartir:
@@ -774,8 +820,9 @@ def _grilla_notas(eventos: list[dict], lugar: str):
         cols = st.columns(2, gap="large")
         for col, evento in zip(cols, eventos[i:i + 2]):
             with col:
-                st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
-                _audio_noticia(evento, lugar, compartir=True)
+                with _caja_play(evento, lugar):
+                    st.markdown(_nota_html(evento, "normal"), unsafe_allow_html=True)
+                    _audio_noticia(evento, lugar, compartir=True)
                 _explicado_simple(evento)
                 _render_detalle(evento)
 
@@ -784,7 +831,12 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     if es_demo:
         _simulador_actualizacion(eventos)
 
-    col_activo, col_tema = st.columns([1, 1], gap="large")
+    # 24/12 (UX): arriba solo las secciones, en una fila; buscar por empresa, tema o sector va en un desplegable
+    zona_pills = st.container()
+    mas_filtros = st.expander("🔎 Buscar por empresa, tema o sector", expanded=bool(
+        st.session_state.get(f"actualidad_busqueda_{sufijo}") or st.session_state.get(f"actualidad_activo_{sufijo}")
+        not in (None, "Todos los activos")))
+    col_activo, col_tema = mas_filtros.columns([1, 1], gap="large")
     with col_activo:
         st.markdown('<div class="napo-etiqueta">Buscar activo</div>', unsafe_allow_html=True)
         # solo los activos que tienen noticias publicadas, con la cantidad
@@ -813,7 +865,10 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     for x in sorted(todos_sectores, key=_norm):  # sin repetir 'Tecnología' (ya está arriba) ni variantes con/sin tilde
         if _norm(x) not in vistos and not _norm(x).startswith("tecnolog"):
             vistos.add(_norm(x)); sectores.append(x)
-    opciones = FILTROS
+    # 23/12: como un portal, las secciones con más noticias van en la barra; el resto, en el desplegable
+    destacados = [n for n, _ in secciones_con_noticias(eventos) if n not in FILTROS][:4]
+    opciones = FILTROS + destacados
+    sectores = [x for x in sectores if x not in destacados]
     clave_filtro = f"actualidad_filtro_{sufijo}"
     clave_sector = f"actualidad_sector_{sufijo}"
     icono = lambda o: {"Todo el mercado": "🌐", "Mis activos": "📌", "Global": "🌎", "Argentina": "🇦🇷", "Tecnología": "💻"}.get(
@@ -821,7 +876,7 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     etiqueta = lambda o: f"{icono(o)} {o}"
     if st.session_state.get(clave_filtro) not in (None, *opciones):  # un sector elegido antes desde las pastillas
         st.session_state[clave_sector] = st.session_state.pop(clave_filtro)
-    col_pills, col_sector = st.columns([3.2, 1], gap="medium", vertical_alignment="center")
+    col_pills, col_sector = zona_pills, mas_filtros
     with col_pills, st.container(key=f"actfiltros_{sufijo}"):  # en celular los filtros se deslizan de costado
         filtro = st.pills("Filtrar", opciones, default="Todo el mercado", key=clave_filtro, label_visibility="collapsed",
                           format_func=etiqueta) or "Todo el mercado"
@@ -874,8 +929,9 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
         if len(hoy) >= 3 and not es_demo:
             st.markdown(linea_de_tiempo_html(hoy), unsafe_allow_html=True)
         principal, resto = hoy[0], hoy[1:]
-        st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
-        _audio_noticia(principal, "dest", compartir=True)
+        with _caja_play(principal, "dest"):
+            st.markdown(_nota_html(principal, "destacada"), unsafe_allow_html=True)
+            _audio_noticia(principal, "dest", compartir=True)
         _explicado_simple(principal)
         _render_detalle(principal)
         _grilla_notas(resto, "lista")
@@ -992,6 +1048,19 @@ def href_noticia(evento_id) -> str:
     return html.escape(f"?n={quote(str(evento_id))}&ref=lepo{_extra_lista()}", quote=True)
 
 
+def _portada_generada(evento: dict, ancho: int) -> str:
+    """La portada de Lepo de la noticia como data URI (napo_portadas); "" si no se puede armar o es de demostración."""
+    if evento.get("is_demo"):
+        return ""
+    try:
+        from napo_portadas import portada_data_uri
+        datos = {"id": evento.get("id"), "title": evento.get("title"), "home_title": evento.get("home_title"),
+                 "summary": evento.get("summary"), "assets": [{"ticker": t} for t in evento.get("related_tickers", [])]}
+        return portada_data_uri(datos, ancho)
+    except Exception:
+        return ""
+
+
 def _nota_html(evento: dict, modo: str = "normal") -> str:
     """Tarjeta de noticia estilo portal. modo: destacada | normal | compacta. Todo el texto va escapado."""
     estado = evento.get("status", "")
@@ -1040,8 +1109,12 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
     if modo == "compacta":
         logos = "".join(logo_link_html(t, 24) for t in tickers[:3]) + "".join(
             f'<span class="napo-mini-emoji">{e}</span>' for e in iconos_tema(evento, 1))
+        miniatura = ""
+        portada_chica = _portada_generada(evento, 360)
+        if portada_chica:  # 24/12: también las chicas llevan su imagen, como en un portal (miniatura al costado)
+            miniatura = f'<img class="napo-nota-mini" src="{portada_chica}" alt="" loading="lazy" width="16" height="9">'
         return (
-            f'<div class="napo-nota compacta"><div class="napo-nota-body"><div class="napo-nota-fila">{chip}'
+            f'<div class="napo-nota compacta{" con-mini" if miniatura else ""}">{miniatura}<div class="napo-nota-body"><div class="napo-nota-fila">{chip}'
             f'<span class="napo-nota-logos">{logos}</span></div>'
             f'<div class="napo-nota-titulo">{titulo}</div><div class="napo-nota-bajada">{bajada}</div>'
             f'<div class="napo-nota-meta">{meta}</div></div></div>'
@@ -1055,6 +1128,17 @@ def _nota_html(evento: dict, modo: str = "normal") -> str:
         centro = f'<span class="napo-cover-credito">{html.escape(credito[:80])}</span>' if credito else ""
     else:
         fondo = ""
+        portada = _portada_generada(evento, 960 if modo in ("destacada", "pagina") else 640)
+        if portada:  # 23/12: imagen propia de Lepo por noticia (tema, ícono y titular corto); va entera, no se recorta
+            alt = html.escape(f"Imagen de Lepo: {evento.get('title') or ''}", quote=True)
+            return (
+                f'<div class="napo-nota {"destacada pagina" if modo == "pagina" else modo}">'
+                f'<div class="napo-nota-cover con-portada"><img class="napo-portada-img" src="{portada}" alt="{alt}" '
+                f'loading="lazy" width="16" height="9">{chip}</div>'
+                f'<div class="napo-nota-body"><div class="napo-nota-kicker">{html.escape(kicker or "Actualidad")}</div>'
+                f'<div class="napo-nota-titulo">{titulo}</div><div class="napo-nota-bajada">{bajada}</div>'
+                f'<div class="napo-nota-meta">{meta}</div></div></div>'
+            )
         emojis = "".join(f'<span class="napo-cover-emoji">{e}</span>' for e in iconos_tema(evento))
         centro = "".join(logo_link_html(t, 60 if modo in ("destacada", "pagina") else 48) for t in tickers[:3]) + emojis
     return (
@@ -1197,6 +1281,34 @@ def _botones_importancia(evento: dict):
             st.button("Guardar título", key=f"tport_btn_{eid}", type="primary", on_click=_cb_titulo_portada, args=(eid,))
 
 
+def _cb_ir_seccion(nombre: str):
+    """Tocar una sección en la portada: abre Noticias ya filtrada por esa sección."""
+    st.session_state["seccion"] = "Actualidad"
+    st.session_state["actualidad_filtro_publicado"] = nombre
+    st.session_state["actualidad_sector_publicado"] = "Todos los sectores"
+    st.session_state["actualidad_activo_publicado"] = "Todos los activos"
+
+
+def _barra_secciones(eventos: list[dict]):
+    """Barra de secciones de la portada, como en un portal: Argentina · Global · Energía… (solo las que tienen notas)."""
+    secciones = secciones_con_noticias(eventos, maximo=7)
+    if len(secciones) < 2:
+        return
+    iconos = {"Argentina": "🇦🇷", "Global": "🌎", "Tecnología": "💻"}
+    with st.container(key="ini_secciones", horizontal=True, gap="small"):
+        for nombre, n in secciones:
+            st.button(f"{iconos.get(nombre) or _ICONO_SECTOR.get(_norm(nombre), '')} {nombre}".strip(),
+                      key=f"ini_sec_{_norm(nombre)}", on_click=_cb_ir_seccion, args=(nombre,),
+                      help=f"{_plural(n, 'noticia', 'noticias')} de {nombre}")
+
+
+def barra_secciones_portada():
+    """La barra de secciones de arriba de Inicio (app.py), con las noticias publicadas."""
+    resultado = cargar_actualidad_publicada()
+    if resultado.get("status") == "ok":
+        _barra_secciones(ordenar_eventos(resultado.get("events", [])))
+
+
 def render_ultimas_noticias(limite: int = 3):
     """Portada del inicio: una nota destacada y las siguientes en tarjetas chicas."""
     resultado = cargar_actualidad_publicada()
@@ -1222,11 +1334,10 @@ def render_ultimas_noticias(limite: int = 3):
     col_principal, col_resto = (st.container(key="ini_notas_par").columns([1.6, 1], gap="large")  # cajas del mismo alto
                                 if resto else (st.container(), None))
     with col_principal:  # la noticia principal, grande
-        st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
-        _audio_noticia(lista[0], "ini", compartir=True)
+        with _caja_play(lista[0], "ini"):
+            st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
+            _audio_noticia(lista[0], "ini", compartir=True)
         _botones_importancia(lista[0])
-        if resto:  # en la columna de la principal, así no queda un hueco al lado de las secundarias
-            st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
     if resto:
         with col_resto:  # las siguientes, más chicas, una abajo de la otra
             for evento in resto:
@@ -1240,8 +1351,6 @@ def render_ultimas_noticias(limite: int = 3):
                     st.markdown(_nota_html(_en_portada(evento), "compacta"), unsafe_allow_html=True)
                     _audio_noticia(evento, "ini", compartir=True)
                     _botones_importancia(evento)
-    if not resto:
-        st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
     faltan = len(de_hoy) - len(lista) if de_hoy and not semana else 0
     if faltan > 0:
         st.markdown(f'<a class="napo-dia-link" href="?s=actualidad&ref=lepo" target="_self">📰 Ver las {len(de_hoy)} noticias '
@@ -1380,8 +1489,9 @@ def _noticia_compartida(eventos: list[dict]) -> bool:
         return True
     st.session_state["_titulo_sub"] = evento.get("title") or ""  # pestaña del navegador: el titular
     with st.container(key="pagina_noticia"):
-        st.markdown(_nota_html(evento, "pagina"), unsafe_allow_html=True)
-        _audio_noticia(evento, "comp", compartir=True)
+        with _caja_play(evento, "comp"):
+            st.markdown(_nota_html(evento, "pagina"), unsafe_allow_html=True)
+            _audio_noticia(evento, "comp", compartir=True)
         if evento.get("why"):
             st.markdown('<div class="napo-porque"><small>¿Por qué importa? · interpretación</small>'
                         f'<p>{html.escape(str(evento["why"]))}</p></div>', unsafe_allow_html=True)
@@ -1452,7 +1562,7 @@ def texto_noticiero(noticias: list[dict], de_hoy: bool) -> str:
     else:
         d = dia_de_la_noticia(noticias[0])
         cuando = f"del {DIAS_SEMANA[d.weekday()]}" if d else "del último día hábil"
-        es = "fin de semana" if motivo_cierre() == "Fin de semana" else "feriado"
+        es = motivo_cierre().lower()
         intro = f"Hola. Es {es} y los mercados están cerrados. Estas son las noticias {cuando} en Lepo."
     partes = [intro]
     for i, e in enumerate(noticias):
@@ -1598,7 +1708,7 @@ def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compa
 
 def tab_actualidad(tickers_seguidos: list[str] | None = None):
     """Actualidad publicada desde Supabase, con aspecto de portal de noticias."""
-    st.markdown('<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Actualidad</div>'
+    st.markdown('<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Noticias</div>'
                 '<p>Acontecimientos verificados, con fuentes identificadas e historial de cambios.</p></div>',
                 unsafe_allow_html=True)
 

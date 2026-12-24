@@ -1,0 +1,458 @@
+{
+ "AAPL": {
+  "dominio": "apple.com",
+  "origen": "https://www.apple.com/apple-touch-icon.png",
+  "tam": [
+   152,
+   152
+  ]
+ },
+ "ADBE": {
+  "dominio": "adobe.com",
+  "origen": "https://www.google.com/s2/favicons?domain=adobe.com&sz=256",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "ALUA": {
+  "dominio": "aluar.com.ar",
+  "origen": "https://www.aluar.com.ar/apple-icon.png",
+  "tam": [
+   1254,
+   1254
+  ]
+ },
+ "BAC": {
+  "dominio": "bankofamerica.com",
+  "origen": "https://www.bankofamerica.com/homepage/spa-assets/images/assets-images-global-favicon-android-chrome-192x192-CSXafb7d716.png",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "BBAR": {
+  "dominio": "bbva.com.ar",
+  "origen": "https://www.google.com/s2/favicons?domain=bbva.com.ar&sz=256",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "BHIP": {
+  "dominio": "hipotecario.com.ar",
+  "origen": "https://www.hipotecario.com.ar/wp-content/uploads/2019/07/favicon_bh.png",
+  "tam": [
+   150,
+   150
+  ]
+ },
+ "BYMA": {
+  "dominio": "byma.com.ar",
+  "origen": "https://cdn.prod.website-files.com/6697a441a50c6b926e1972e0/6697a441a50c6b926e197311_webclip.png",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "CAPX": {
+  "dominio": "capex.com.ar",
+  "origen": "https://www.google.com/s2/favicons?domain=capex.com.ar&sz=256",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "CAT": {
+  "dominio": "caterpillar.com",
+  "origen": "https://www.google.com/s2/favicons?domain=caterpillar.com&sz=256",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "CEPU": {
+  "dominio": "centralpuerto.com",
+  "origen": "https://www.centralpuerto.com/wp-content/themes/bootscore-main/bootscore-main/img/cp-favicon.png",
+  "tam": [
+   512,
+   512
+  ]
+ },
+ "CGPA2": {
+  "dominio": "camuzzigas.com",
+  "origen": "https://www.camuzzigas.com/wp-content/uploads/2022/11/cropped-favicon-192x192.png",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "COIN": {
+  "dominio": "coinbase.com",
+  "origen": "https://www.coinbase.com/apple-touch-icon.png",
+  "tam": [
+   512,
+   512
+  ]
+ },
+ "COST": {
+  "dominio": "costco.com",
+  "origen": "https://www.costco.com/apple-touch-icon.png",
+  "tam": [
+   152,
+   152
+  ]
+ },
+ "CRES": {
+  "dominio": "cresud.com.ar",
+  "origen": "https://www.cresud.com.ar/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "CVH": {
+  "dominio": "cablevisionholding.com",
+  "origen": "https://cablevisionholding.com/images/apple-touch-icon-114x114.png",
+  "tam": [
+   144,
+   144
+  ]
+ },
+ "CVX": {
+  "dominio": "chevron.com",
+  "origen": "https://www.chevron.com/assets/fav/apple-touch-icon.png?v=7k4MjPGMX6",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "DIS": {
+  "dominio": "disney.com",
+  "origen": "https://static-mh.content.disney.io/matterhorn/assets/apple-touch-icon-2747f4e2a5dd.png",
+  "tam": [
+   200,
+   200
+  ]
+ },
+ "EDN": {
+  "dominio": "edenor.com",
+  "origen": "https://www.edenor.com:443/favicon.ico?favicon.2-dsqyi1h5q4k.ico",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "GBAN": {
+  "dominio": "naturgy.com.ar",
+  "origen": "https://www.naturgy.com.ar/img/logo-fab152.png",
+  "tam": [
+   152,
+   152
+  ]
+ },
+ "GE": {
+  "dominio": "ge.com",
+  "origen": "https://www.ge.com/themes/custom/ge_com_unified/assets/icons/android-chrome-192x192.png?v=zX70X9A8R5",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "GGAL": {
+  "dominio": "galicia.ar",
+  "origen": "https://www.galicia.ar/etc.clientlibs/galicia/clientlibs/clientlib-react/resources/logoGalicia.png",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "GLD": {
+  "dominio": "spdrgoldshares.com",
+  "origen": "https://www.spdrgoldshares.com/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "GOOGL": {
+  "dominio": "google.com",
+  "origen": "https://www.google.com/s2/favicons?domain=google.com&sz=256",
+  "tam": [
+   144,
+   144
+  ]
+ },
+ "GS": {
+  "dominio": "goldmansachs.com",
+  "origen": "https://cdn.gs.com/images/goldman-sachs/v2/gs-favicon.ico",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "HARG": {
+  "dominio": "holcim.com.ar",
+  "origen": "https://www.holcim.com.ar/themes/custom/corporate/images/favicon/android-icon-192x192.png",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "IBM": {
+  "dominio": "ibm.com",
+  "origen": "https://www.ibm.com/content/dam/adobe-cms/default-images/icon-512x512.png",
+  "tam": [
+   512,
+   512
+  ]
+ },
+ "JNJ": {
+  "dominio": "jnj.com",
+  "origen": "https://www.google.com/s2/favicons?domain=jnj.com&sz=256",
+  "tam": [
+   128,
+   128
+  ]
+ },
+ "JPM": {
+  "dominio": "jpmorganchase.com",
+  "origen": "https://www.jpmorganchase.com/etc.clientlibs/cws/clientlibs/clientlib-base/resources/jpmc/images/jpmc-favicon-152.png",
+  "tam": [
+   152,
+   152
+  ]
+ },
+ "KO": {
+  "dominio": "coca-colacompany.com",
+  "origen": "https://static-p58902-e658605.adobeaemcloud.com/d59f5e13a88ac9e553678b992beae3de6ef080dd751efe7891abaa01587f440e/resources/favicons/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "LEDE": {
+  "dominio": "ledesma.com.ar",
+  "origen": "https://www.google.com/s2/favicons?domain=ledesma.com.ar&sz=256",
+  "tam": [
+   150,
+   151
+  ]
+ },
+ "LLY": {
+  "dominio": "lilly.com",
+  "origen": "https://www.google.com/s2/favicons?domain=lilly.com&sz=256",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "MA": {
+  "dominio": "mastercard.com",
+  "origen": "https://www.mastercard.com/etc.clientlibs/marts/clientlibs/clientlib-site/resources/icons/mastercard-apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "MELI": {
+  "dominio": "mercadolibre.com",
+  "origen": "https://http2.mlstatic.com/ui/navigation/5.6.1/mercadolibre/152x152-precomposed.png",
+  "tam": [
+   152,
+   152
+  ]
+ },
+ "META": {
+  "dominio": "meta.com",
+  "origen": "https://www.meta.com/apple-touch-icon.png",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "METR": {
+  "dominio": "metrogas.com.ar",
+  "origen": "https://www.metrogas.com.ar/assets/themes/metrogas/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "MOLI": {
+  "dominio": "molinos.com.ar",
+  "origen": "https://www.molinos.com.ar/media/2023/03/favicon.png-350x350.webp",
+  "tam": [
+   350,
+   350
+  ]
+ },
+ "MRK": {
+  "dominio": "merck.com",
+  "origen": "https://www.merck.com/wp-content/themes/cex-wpvip-mhh-mhh2-mcc-theme/images/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "MSFT": {
+  "dominio": "microsoft.com",
+  "origen": "https://www.microsoft.com/favicon.ico?v2",
+  "tam": [
+   128,
+   128
+  ]
+ },
+ "MU": {
+  "dominio": "micron.com",
+  "origen": "https://www.micron.com/content/dam/micron/global/favicon/apple-icon-180x180.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "NKE": {
+  "dominio": "nike.com",
+  "origen": "https://www.nike.com/android-icon-192x192.png",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "NU": {
+  "dominio": "nubank.com.br",
+  "origen": "https://nubank.com.br/favicon.ico",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "PAMP": {
+  "dominio": "pampaenergia.com",
+  "origen": "https://www.google.com/s2/favicons?domain=pampaenergia.com&sz=256",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "PEP": {
+  "dominio": "pepsico.com",
+  "origen": "https://www.pepsico.com/favicon-512x512.png",
+  "tam": [
+   512,
+   512
+  ]
+ },
+ "PFE": {
+  "dominio": "pfizer.com",
+  "origen": "https://www.google.com/s2/favicons?domain=pfizer.com&sz=256",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "PG": {
+  "dominio": "pg.com",
+  "origen": "https://us.pg.com/assets/favicons/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "PYPL": {
+  "dominio": "paypal.com",
+  "origen": "https://www.google.com/s2/favicons?domain=paypal.com&sz=256",
+  "tam": [
+   256,
+   256
+  ]
+ },
+ "QQQ": {
+  "dominio": "invesco.com",
+  "origen": "https://www.invesco.com/etc.clientlibs/invesco/clientlibs/main/resources/images/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "SBUX": {
+  "dominio": "starbucks.com",
+  "origen": "https://www.starbucks.com/pwa-icon.png",
+  "tam": [
+   512,
+   512
+  ]
+ },
+ "SHOP": {
+  "dominio": "shopify.com",
+  "origen": "https://shopify-assets.shopifycdn.com/b/shopify-brochure2-assets/b13486e5693b246af63c66ab047a6b6b.png",
+  "tam": [
+   144,
+   144
+  ]
+ },
+ "SUPV": {
+  "dominio": "supervielle.com.ar",
+  "origen": "https://www.supervielle.com.ar/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "TGSU2": {
+  "dominio": "tgs.com.ar",
+  "origen": "https://www.tgs.com.ar/wp-content/uploads/2024/04/cropped-Mco_TGS_BaseWeb_ICONO-192x192.png",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "TSLA": {
+  "dominio": "tesla.com",
+  "origen": "https://www.google.com/s2/favicons?domain=tesla.com&sz=256",
+  "tam": [
+   152,
+   152
+  ]
+ },
+ "TXAR": {
+  "dominio": "ternium.com.ar",
+  "origen": "https://ar.ternium.com/favicon.ico",
+  "tam": [
+   128,
+   128
+  ]
+ },
+ "UBER": {
+  "dominio": "uber.com",
+  "origen": "https://www.google.com/s2/favicons?domain=uber.com&sz=256",
+  "tam": [
+   180,
+   180
+  ]
+ },
+ "VALE": {
+  "dominio": "vale.com",
+  "origen": "https://vale.com/documents/44618/57981/fav_128px/550e3a42-f32c-7356-de52-41320d095395",
+  "tam": [
+   128,
+   128
+  ]
+ },
+ "VALO": {
+  "dominio": "grupovalores.com.ar",
+  "origen": "https://grupovalores.com.ar/wp-content/uploads/2024/01/cropped-favicon-192x192.png",
+  "tam": [
+   192,
+   192
+  ]
+ },
+ "WMT": {
+  "dominio": "walmart.com",
+  "origen": "https://www.walmart.com/apple-touch-icon.png",
+  "tam": [
+   180,
+   180
+  ]
+ }
+}

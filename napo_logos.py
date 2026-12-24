@@ -17,6 +17,9 @@ DOMINIOS = {
     "MOLI": "molinos.com.ar", "PAMP": "pampaenergia.com", "SUPV": "supervielle.com.ar",
     "TECO2": "telecom.com.ar", "TGSU2": "tgs.com.ar", "TRAN": "transener.com.ar",
     "TXAR": "ternium.com.ar", "YPF": "ypf.com",
+    "AUSO": "autopistasdelsol.com.ar", "CAPX": "capex.com.ar", "CGPA2": "camuzzigas.com", "COME": "scp.com.ar",
+    "CVH": "cablevisionholding.com", "DGCU2": "ecogas.com.ar", "MORI": "morixe.com.ar", "OEST": "gcoeste.com.ar",
+    "SAMI": "sanmiguelglobal.com", "TGNO4": "tgn.com.ar", "VALO": "grupovalores.com.ar",
     # Exterior (CEDEARs)
     "AAPL": "apple.com", "AMD": "amd.com", "AMZN": "amazon.com", "BABA": "alibaba.com", "CVX": "chevron.com",
     "DIS": "disney.com", "GLOB": "globant.com", "GOOGL": "google.com", "JNJ": "jnj.com", "JPM": "jpmorganchase.com",
@@ -44,4 +47,17 @@ def logo_url(ticker: str):
     dominio = DOMINIOS.get(str(ticker or "").strip().upper())
     if not dominio:
         return None
+    if ticker_limpio(ticker) in LOGOS_PROPIOS:  # 24/12: logo en buena calidad, guardado en el repo (carpeta logos/)
+        return f"https://raw.githubusercontent.com/emilianopereirag7/Napo-App/main/logos/{ticker_limpio(ticker)}.png"
     return f"https://www.google.com/s2/favicons?domain={dominio}&sz=128"
+
+
+def ticker_limpio(ticker) -> str:
+    return str(ticker or "").strip().upper()
+
+
+# Los que bajó bajar_logos.py (GitHub Actions) y se revisaron a ojo: los que salían pixelados o irreconocibles se
+# borraron y siguen con el servicio de favicons. Para sumar uno: dejar logos/TICKER.png (256×256, fondo transparente).
+import os as _os
+_CARPETA = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "logos")
+LOGOS_PROPIOS = {f[:-4] for f in (_os.listdir(_CARPETA) if _os.path.isdir(_CARPETA) else []) if f.endswith(".png")}

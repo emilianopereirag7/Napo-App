@@ -263,7 +263,7 @@ _TITULOS_RESUMEN = ("El mercado hoy, en un minuto", "Así cerró el mercado, en 
 
 
 @pytest.mark.parametrize("enlace, texto", [
-    ("inicio", _TITULOS_RESUMEN), ("actualidad", "Actualidad"), ("explorador", "Explorador de activos"),
+    ("inicio", _TITULOS_RESUMEN), ("actualidad", "Noticias"), ("explorador", "YPF · "),
     ("mercado", "Mercado hoy"), ("mis-activos", "Mis activos"), ("reportes", "Reportes en audio"),
     ("metodologia", "Nuestro método, en cuatro pasos"),
 ])
@@ -635,10 +635,10 @@ def test_modo_claro_y_oscuro(app_sin_internet):
     MODO_CLARO = css_de(Path("napo_estilos_claro.css"))[:300]  # el CSS va compactado: sin el comentario «MODO CLARO»
     assert at.session_state["tema"] == "claro" and MODO_CLARO in estilos()  # el claro es el de arranque
     boton = next(b for b in at.button if b.key == "btn_tema")
-    assert boton.label == "🌙" and "oscuro" in boton.help
+    assert boton.label in ("🌙", ":material/dark_mode:") and "oscuro" in boton.help
     boton.click().run()
     assert at.session_state["tema"] == "oscuro" and MODO_CLARO not in estilos()
-    assert next(b for b in at.button if b.key == "btn_tema").label == "☀️"
+    assert next(b for b in at.button if b.key == "btn_tema").label in ("☀️", ":material/light_mode:")
 
 
 def test_colores_de_graficos_segun_tema(monkeypatch):
@@ -652,27 +652,14 @@ def test_colores_de_graficos_segun_tema(monkeypatch):
         assert grafico_comparacion(rend).layout.paper_bgcolor == fondo
 
 
-def test_bienvenida(app_sin_internet):
+def test_entra_directo_al_portal_sin_bienvenida(app_sin_internet):
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file("app.py", default_timeout=60)
-    at.run()  # primera visita: solo la bienvenida, con un dato real del día
+    at.run()  # 24/12: primera visita = portada directo, sin pantalla previa
     textos = " ".join(str(m.value) for m in at.markdown)
-    assert "para escuchar." in textos and "Dólar MEP hoy" in textos and "$ 1.490" in textos
-    assert "<div class=\"napo-ticker-wrap\"" not in textos  # el panel todavía no se dibuja
-    next(b for b in at.button if b.key == "bv_empezar").click().run()
-    assert at.session_state["_bienvenida"] is False and at.session_state["seccion"] == "Inicio"
-    assert any(t in str(m.value) for m in at.markdown for t in _TITULOS_RESUMEN)
-
-    escucha = AppTest.from_file("app.py", default_timeout=60)
-    escucha.run()  # el botón principal cierra la bienvenida y deja pedido el audio del resumen en Inicio
-    next(b for b in escucha.button if b.key == "bv_escuchar").click().run()
-    assert escucha.session_state["_bienvenida"] is False and escucha.session_state["portada_audio_pedido"] is True
-
-    directo = AppTest.from_file("app.py", default_timeout=60)
-    directo.query_params["s"] = "mercado"  # los links directos nunca muestran la bienvenida
-    directo.run()
-    assert directo.session_state["_bienvenida"] is False and directo.session_state["seccion"] == "Mercado"
+    assert not at.exception and "bv_empezar" not in [b.key for b in at.button]
+    assert at.session_state["seccion"] == "Inicio" and any(t in textos for t in _TITULOS_RESUMEN)
 
 
 def test_bienvenida_sin_datos_no_inventa():
@@ -2219,22 +2206,6 @@ def test_wrapped():
     assert len(sin) == 2
 
 
-def test_portada_y_ahora(app_sin_internet, monkeypatch):
-    """Después de escuchar el resumen de la portada aparecen los atajos «¿Y ahora?» y llevan a la sección."""
-    from streamlit.testing.v1 import AppTest
-
-    import napo_paginas
-    monkeypatch.setattr(napo_paginas, "audio_resumen", lambda *a, **k: b"ID3")
-    at = AppTest.from_file("app.py", default_timeout=60)
-    at.session_state["_bienvenida"] = False
-    at.session_state["portada_audio_pedido"] = True
-    at.run()
-    claves = [b.key for b in at.button]
-    assert "sigue_noticias" in claves, claves
-    next(b for b in at.button if b.key == "sigue_noticias").click().run()
-    assert at.session_state["seccion"] == "Actualidad"
-
-
 def test_links_a_otra_pestana_avisan():
     """Accesibilidad (18/12): todo link que se abre en otra pestaña lo avisa al lector de pantalla."""
     import re
@@ -2384,7 +2355,7 @@ def test_claves_en_feriado(app_sin_internet, monkeypatch):
     at.session_state["_bienvenida"] = False
     at.run()
     html = " ".join(str(m.value) for m in at.markdown if "napo-claves" in str(m.value))
-    assert "hoy es feriado" in html and "En la última rueda" in html
+    assert ("hoy es feriado" in html or "hoy es día no laborable" in html) and "En la última rueda" in html
 
 
 def test_descripcion_grafico_para_lectores():
@@ -2420,8 +2391,8 @@ def test_aviso_si_falla_la_voz(app_sin_internet, monkeypatch):
     monkeypatch.setattr(napo_paginas, "audio_resumen", lambda texto, *a, **k: None, raising=False)
     at = AppTest.from_file("app.py", default_timeout=120)
     at.session_state["_bienvenida"] = False
-    at.session_state["portada_audio_pedido"] = True
-    at.run()
+    at.run()  # 24/12: la portada grande se fue; se prueba con el botón del resumen del día
+    next(b for b in at.button if "resumen_dia" in str(b.key)).click().run()
     avisos = " ".join(str(c.value) for c in at.caption)
     assert "No pudimos generar la voz ahora" in avisos and "probá el audio en unos minutos" in avisos
 
@@ -2441,7 +2412,7 @@ def test_titulo_pestana_con_pagina():
     assert _titulo_pestana("Inicio") == "Lepo · El mercado, para escuchar"
     assert _titulo_pestana("Ayuda", "Glosario") == "Glosario · Ayuda · Lepo"
     largo = _titulo_pestana("Actualidad", "x" * 200)
-    assert largo.endswith("… · Actualidad · Lepo") and len(largo) < 100
+    assert largo.endswith("… · Noticias · Lepo") and len(largo) < 100
 
 
 def test_marcos_por_un_solo_lugar(monkeypatch):
@@ -2572,3 +2543,190 @@ def test_bank_of_america_es_ba_c():
     assert ACTIVOS["BAC"]["yahoo"] == "BA-C.BA"
     assert ny_de("BA-C.BA") == "BAC"
     assert TICKERS_BYMA["BA-C"] == ["BA.C"]
+
+
+def test_cedears_que_mas_se_movieron():
+    """23/12: lunes a jueves, placa con los CEDEARs que más se movieron (entre los más operados, sin «-0,0%»)."""
+    from napo_redes_movidas import elegir, textos
+    from napo_config import ACTIVOS
+    from datetime import datetime
+    filas = [{"symbol": "NVDA", "c": 10340, "v": 900000, "pct_change": 4.8},
+             {"symbol": "AAPL", "c": 30000, "v": 500000, "pct_change": -1.2},
+             {"symbol": "MU", "c": 270000, "v": 50000, "pct_change": -0.01},
+             {"symbol": "BA.C", "c": 20340, "v": 300000, "pct_change": 0.6},
+             {"symbol": "BAC", "c": 6.72, "v": 38, "pct_change": 7.2},
+             {"symbol": "XXXX", "c": 100, "v": 10**9, "pct_change": 30}]
+    suben, bajan = elegir(filas, ACTIVOS)
+    assert [s[0] for s in suben] == ["NVDA", "BAC"] and suben[1][1] == "Bank of America"
+    assert [b[0] for b in bajan] == ["AAPL"]
+    t = textos(suben, bajan, datetime(2026, 12, 23))
+    assert "no recomienda" in t["instagram"] and "-0,0%" not in t["instagram"]
+
+
+def test_dolar_semanal_contra_viernes_anterior(tmp_path):
+    """23/12: la placa del dólar sale los viernes y compara con el viernes anterior."""
+    import json
+    from datetime import datetime
+    import napo_redes_diario as r
+    hist = {"2026-12-18": {"Dólar oficial": 1650.0, "Dólar MEP": 1660.0, "Dólar blue": 1690.0},
+            "2026-12-24": {"Dólar oficial": 1654.0, "Dólar MEP": 1665.0, "Dólar blue": 1700.0}}
+    (tmp_path / r.HISTORIAL).write_text(json.dumps(hist), encoding="utf-8")
+    pagina = ("Actualizado 26/12, 17:00 Dólar oficial $ 1.600,00 $ 1.655,00 Dólar MEP $ 1.650,00 $ 1.663,10 "
+              "Dólar blue $ 1.680,00 $ 1.705,00")
+    ahora = datetime(2027, 1, 8, 18, 30, tzinfo=r.TZ)
+    pagina = pagina.replace("26/12", "8/1")
+    hist["2026-12-25"] = hist.pop("2026-12-24")
+    (tmp_path / r.HISTORIAL).write_text(json.dumps(hist), encoding="utf-8")
+    assert r.main(str(tmp_path), pagina, ahora, semana=True) == 0
+    t = json.loads((tmp_path / "textos.json").read_text(encoding="utf-8"))
+    assert "en la semana" in t["instagram"] and "contra el viernes 25/12" in t["instagram"]
+
+
+def test_cedears_no_repite_rueda_anterior(tmp_path):
+    """Un día sin rueda que no es feriado (24/12) Data912 repite la rueda anterior: no se publica dos veces lo mismo."""
+    from datetime import datetime
+    import napo_redes_movidas as m
+    import napo_imagen
+    filas = [{"symbol": s, "c": 1000, "v": 10**6, "pct_change": p}
+             for s, p in [("NVDA", 4), ("AAPL", -2), ("AMD", 3), ("KO", -1), ("MSFT", 1)]]
+    orig = napo_imagen.imagen_movidas_dia
+    napo_imagen.imagen_movidas_dia = lambda *a, **k: b"jpg"
+    try:
+        assert m.main(str(tmp_path / "d1"), filas, datetime(2026, 12, 22, 18, tzinfo=m.TZ)) == 0
+        assert m.main(str(tmp_path / "d2"), filas, datetime(2026, 12, 23, 18, tzinfo=m.TZ)) == 1
+    finally:
+        napo_imagen.imagen_movidas_dia = orig
+
+
+def test_sin_placas_en_dias_sin_rueda(tmp_path):
+    """23/12, pedido de Emiliano: 24/12, 25/12, 31/12 y 1/1 no hay rueda: no sale ninguna placa."""
+    from datetime import datetime
+    import napo_redes_diario as r
+    import napo_redes_movidas as m
+    filas = [{"symbol": s, "c": 1000, "v": 10**6, "pct_change": p} for s, p in [("NVDA", 4), ("AAPL", -2), ("AMD", 3), ("KO", -1)]]
+    for dia in (24, 31):
+        assert m.main(str(tmp_path / f"c{dia}"), filas, datetime(2026, 12, dia, 18, tzinfo=m.TZ)) == 1
+    pagina = "Actualizado 1/1, 17:00 Dólar oficial $ 1.600,00 $ 1.655,00 Dólar MEP $ 1.650,00 $ 1.663,10 Dólar blue $ 1.680,00 $ 1.705,00"
+    assert r.main(str(tmp_path), pagina, datetime(2027, 1, 1, 18, tzinfo=r.TZ), semana=True) == 1
+
+
+def test_historia_noticia_del_dia():
+    """23/12: historia de Instagram con la noticia más importante de hoy (si no hay de hoy, no se arma)."""
+    from datetime import datetime
+    import napo_redes_noticia as h
+    ahora = datetime(2026, 12, 23, 20, 7, tzinfo=h.TZ)
+    notas = [{"id": "a", "titular": "Vieja", "importancia": "alta", "preparado_en": "2026-12-22T10:00:00-03:00"},
+             {"id": "b", "titular": "Media de hoy", "importancia": "media", "preparado_en": "2026-12-23T15:00:00-03:00"},
+             {"id": "c", "titular": "Alta de hoy", "importancia": "alta", "preparado_en": "2026-12-23T09:00:00-03:00",
+              "fuentes": [{"nombre": "Infobae", "url": "https://infobae.com"}]}]
+    assert h.elegir(notas, ahora)["id"] == "c" and h.fuente_de(notas[2]) == "Infobae"
+    assert h.elegir(notas[:1], ahora) is None
+    assert len(h.primeras_oraciones("Uno dos. Tres cuatro. Cinco seis.")) <= 260
+    assert h.imagen_historia(notas[2], ahora)[:2] == b"\xff\xd8"
+
+
+def test_dias_no_laborables_cierran_el_sitio():
+    """23/12: el 24/12 y el 31/12 no hay rueda: el sitio lo dice como «día no laborable», no «el mercado de hoy»."""
+    from datetime import date, datetime
+    from napo_calendario import es_feriado_nacional, nombre_cierre
+    from napo_config import TZ_ARG
+    from napo_resumen import _saludo_resumen, mercado_cerrado_hoy
+    from napo_actualidad import motivo_cierre
+    assert es_feriado_nacional(date(2026, 12, 24)) and nombre_cierre(date(2026, 12, 24)) == "día no laborable"
+    assert nombre_cierre(date(2026, 12, 25)) == "feriado"
+    nochebuena = datetime(2026, 12, 24, 12, tzinfo=TZ_ARG)
+    assert mercado_cerrado_hoy(nochebuena) and "día no laborable" in _saludo_resumen(nochebuena)
+    assert motivo_cierre(nochebuena) == "Día no laborable"
+
+
+def test_grafico_yahoo_mismo_formato_que_yfinance():
+    """23/12: los precios bajan por la API de gráficos (2 s en vez de 70 s); mismo formato y precios ajustados."""
+    import napo_datos as d
+
+    class Resp:
+        status_code = 200
+        def json(self):
+            return {"chart": {"result": [{
+                "meta": {"gmtoffset": -10800},
+                "timestamp": [1797948000, 1798034400],  # 22/12 y 23/12, 11:00 hora Argentina
+                "indicators": {"quote": [{"open": [10, 11], "high": [12, 13], "low": [9, 10], "close": [11, 12],
+                                          "volume": [100, 200]}],
+                               "adjclose": [{"adjclose": [11, 12]}]}}]}}
+
+    class Sesion:
+        def get(self, *a, **k):
+            return Resp()
+
+    df = d._grafico_yahoo("YPFD.BA", sesion=Sesion())
+    assert list(df.columns) == ["Open", "High", "Low", "Close", "Volume"]
+    assert [x.strftime("%d/%m") for x in df.index] == ["22/12", "23/12"] and df["Close"].iloc[-1] == 12
+    junto = d.pd.concat({"YPFD.BA": df}, axis=1)
+    assert d._serie_simple(junto, "YPFD.BA")["Close"].tolist() == [11, 12]
+
+
+def test_iconos_en_vez_de_emojis():
+    """23/12, pedido de Emiliano («parece muy trucho»): los emojis pasan a íconos de línea, sin romper el HTML."""
+    import napo_iconos as i
+    assert i.a_etiqueta("🎧 Escuchá") == ":material/headphones: Escuchá"
+    assert i.a_etiqueta("🦄 Raro") == "Raro"
+    h = i.a_html('<div aria-label="🎧 Audio" title="x">⚡ Hoy ▲ 2% ✓</div>')
+    assert 'aria-label="Audio"' in h and '<span class="napo-mi" aria-hidden="true">bolt</span> Hoy ▲ 2% ✓' in h
+    assert i.a_html("<style>.x{content:'a'}</style>sin emoji") == "<style>.x{content:'a'}</style>sin emoji"
+    assert i.sin_emoji("🔎 Buscá una empresa") == "Buscá una empresa"
+
+
+def test_portadas_por_tema():
+    """23/12: cada noticia tiene su portada propia según el tema (sin fotos de agencia ni caras)."""
+    import napo_portadas as p
+    assert p.tema_de({"title": "El petróleo superó los 90 dólares"})[0] == "energia"
+    assert p.tema_de({"title": "El riesgo país bajó a 785 puntos"})[0] == "bonos"
+    assert p.tema_de({"title": "Algo sin tema claro"})[0] == "mercado"
+    b = p.imagen_portada({"id": "x", "title": "El dólar blue subió", "assets": [{"ticker": "YPF"}]}, 600)
+    assert b[:2] == b"\xff\xd8" and len(b) < 80_000
+    assert p.imagen_portada({"id": "x", "title": "El dólar blue subió", "assets": [{"ticker": "YPF"}]}, 600) == b
+
+
+def test_dato_principal_sale_del_titular():
+    """La cifra grande de la portada es la del titular, nunca calculada."""
+    from napo_portadas import dato_principal
+    assert dato_principal("El riesgo país volvió a acercarse a 800 puntos") == "800 pb"
+    assert dato_principal("El petróleo superó los 90 dólares") == "US$ 90"
+    assert dato_principal("La economía creció 4,3% en el trimestre") == "4,3%"
+    assert dato_principal("El BCRA compró 71 millones de dólares") == "US$ 71 M"
+    assert dato_principal("Eliminó 127 áreas del ministerio en 2026") == ""
+
+
+def test_portada_frase_completa_sin_puntos_suspensivos():
+    """23/12, pedido de Emiliano: el titular de la imagen termina en una frase completa, sin «…»."""
+    from PIL import Image, ImageDraw
+    import napo_portadas as p
+    d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    f = p._fuente("InterDisplay-ExtraBold.otf", 64)
+    t = "YPF anunció inversiones por 2.000 millones de dólares en Vaca Muerta para el año que viene"
+    lineas = p._frase_que_entra(d, t, f, 700, 3)
+    texto = " ".join(lineas)
+    assert len(lineas) <= 3 and "…" not in texto and t.startswith(texto) and texto.split()[-1] not in p._CORTAS
+
+
+def test_pagina_de_un_indice(app_sin_internet):
+    """24/12: tocar un índice abre su página propia (?s=indice&i=^GSPC) y «Volver» regresa a Mercado."""
+    from streamlit.testing.v1 import AppTest
+    from napo_componentes import indices_html
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.query_params["s"] = "indice"
+    at.query_params["i"] = "^GSPC"
+    at.run()
+    assert not at.exception and at.session_state["seccion"] == "Mercado"
+    assert any(b.key == "ix_volver" for b in at.button)
+    next(b for b in at.button if b.key == "ix_volver").click().run()
+    assert not at.exception and "_indice_pedido" not in at.session_state
+
+
+def test_logos_propios_en_buena_calidad():
+    """24/12: los logos revisados del repo (logos/) se usan antes que el servicio de favicons."""
+    from PIL import Image
+    from napo_logos import LOGOS_PROPIOS, logo_url
+    assert len(LOGOS_PROPIOS) >= 50 and "GGAL" in LOGOS_PROPIOS
+    assert logo_url("GGAL").endswith("/logos/GGAL.png") and "favicons" in logo_url("NVDA")
+    for t in LOGOS_PROPIOS:
+        assert Image.open(f"logos/{t}.png").size == (256, 256)

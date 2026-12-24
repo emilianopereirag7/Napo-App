@@ -1,0 +1,52 @@
+# Foto del sitio publicado (para revisar qué versión está mirando la gente). Se corre a mano.
+name: Foto del sitio
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Instalar Playwright
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Sacar fotos
+        run: |
+          cat > foto.js <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const b = await chromium.launch();
+            for (const [w, n] of [[1280, 'pc'], [390, 'cel']]) {
+              const p = await b.newPage({ viewport: { width: w, height: 2400 } });
+              const t0 = Date.now();
+              await p.goto('https://lepofinanzas.streamlit.app/?s=inicio&ref=despertador', { waitUntil: 'domcontentloaded', timeout: 120000 });
+              const btn = p.getByRole('button', { name: /get this app back up|wake/i });
+              await p.waitForTimeout(8000);
+              if (await btn.count()) { await btn.first().click(); console.log('dormida'); }
+              const f = p.frameLocator('iframe[title="streamlitApp"]');
+              try { await f.locator('.st-key-navprincipal').waitFor({ timeout: 150000 }); } catch (e) { console.log('sin menú'); }
+              console.log(n, 'menú en', (Date.now() - t0) / 1000, 's');
+              await p.waitForTimeout(40000);
+              const info = await f.locator('body').evaluate(d => ({
+                portadas: d.querySelectorAll('.napo-portada-img').length, minis: d.querySelectorAll('.napo-nota-mini').length, notas: d.querySelectorAll('.napo-nota').length, tapas: [...d.querySelectorAll('.napo-nota-cover')].slice(0,3).map(x => x.className + ' ' + (x.getAttribute('style') || '').slice(0, 120)),
+                menu: [...d.querySelectorAll('.st-key-navprincipal button')].map(x => x.innerText.replace(/\n/g, ' ')),
+                bienvenida: !!d.querySelector('[class*="st-key-bv_"]'),
+                texto: d.innerText.slice(600, 3500), error: [...d.querySelectorAll('[data-testid="stException"], [data-testid="stAlert"]')].map(x => x.innerText.slice(0, 600)), corriendo: !!d.querySelector('[data-testid="stStatusWidget"]'),
+              })).catch(e => String(e));
+              console.log(n, JSON.stringify(info));
+              await p.screenshot({ path: 'foto_' + n + '.png' });
+            }
+            await b.close();
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          node foto.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fotos
+          path: foto_*.png

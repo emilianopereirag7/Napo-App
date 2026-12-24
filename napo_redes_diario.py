@@ -80,29 +80,36 @@ def armar(precios: dict, anterior: dict | None) -> tuple[list, str]:
     return filas, brecha
 
 
-def textos(filas: list, ahora: datetime) -> dict:
-    """Texto de posteo para Instagram y TikTok. Informa, nunca recomienda."""
+def textos(filas: list, ahora: datetime, semana: str = "") -> dict:
+    """Texto de posteo para Instagram y TikTok. Informa, nunca recomienda. `semana` = «dd/mm» del viernes anterior
+    (23/12, pedido de Emiliano: la placa del dólar sale solo los viernes, con la variación de la semana)."""
     renglones = []
     for nombre, venta, var, _ in filas:
         renglones.append(f"• {nombre}: {venta}" + (f" ({var})" if var and var != "sin cambios" else ""))
     dia = ahora.strftime("%d/%m")
-    instagram = (f"💵 Así cerró el dólar hoy, {dia}\n\n" + "\n".join(renglones)
-                 + "\n\nPrecios de venta. Entre paréntesis, la variación contra la rueda anterior."
+    titulo = f"Así cerró el dólar en la semana, {dia}" if semana else f"Así cerró el dólar hoy, {dia}"
+    contra = f"contra el viernes {semana}" if semana else "contra la rueda anterior"
+    instagram = (f"💵 {titulo}\n\n" + "\n".join(renglones)
+                 + f"\n\nPrecios de venta. Entre paréntesis, la variación {contra}."
                  "\n\n🎧 El mercado del día, para escuchar en un minuto: link en la bio."
                  "\n\nFuente: DolarApi. Datos con posible demora. Lepo informa, no recomienda."
                  "\n\n#dolar #dolarhoy #dolarblue #dolarmep #finanzas #economia #argentina")
-    tiktok = (f"💵 Así cerró el dólar hoy, {dia}. " + " · ".join(r.lstrip("• ") for r in renglones)
+    tiktok = (f"💵 {titulo}. " + " · ".join(r.lstrip("• ") for r in renglones)
               + ". Todo el mercado, para escuchar en un minuto: lepofinanzas.com.ar · Lepo informa, no recomienda."
               " #dolar #dolarhoy #dolarblue #finanzas #argentina")
-    return {"instagram": instagram, "tiktok": tiktok, "titulo_tiktok": f"Así cerró el dólar hoy, {dia} 💵",
-            "alt": "Placa de Lepo: así cerró el dólar hoy. " + "; ".join(f"{n} {v}" for n, v, _, _ in filas) + "."}
+    return {"instagram": instagram, "tiktok": tiktok, "titulo_tiktok": f"{titulo} 💵",
+            "alt": f"Placa de Lepo: {titulo[0].lower() + titulo[1:]}. " + "; ".join(f"{n} {v}" for n, v, _, _ in filas) + "."}
 
 
-def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = None) -> int:
+def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = None, semana: bool = False) -> int:
     ahora = ahora or datetime.now(TZ)
     if texto_html is None:
         import requests
         texto_html = requests.get(URL, timeout=30).text
+    from napo_config import DIAS_SIN_RUEDA
+    if ahora.strftime("%Y-%m-%d") in DIAS_SIN_RUEDA:
+        print("No hay datos de hoy: feriado o día no laborable (sin rueda), no se arma la placa.")
+        return 1
     precios, fecha = leer_pagina(texto_html)
     if len(precios) < 3 or not es_de_hoy(fecha, ahora) or ahora.weekday() >= 5:
         print(f"No hay datos de hoy (actualizado «{fecha}», {len(precios)} dólares): no se arma la placa.")
@@ -110,17 +117,22 @@ def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = N
     ruta_hist = os.path.join(carpeta, HISTORIAL)
     historial = json.load(open(ruta_hist, encoding="utf-8")) if os.path.exists(ruta_hist) else {}
     hoy = ahora.strftime("%Y-%m-%d")
-    anteriores = sorted(k for k in historial if k < hoy)
+    if semana:  # contra el último dato de hace 5 días o más (el viernes anterior; si fue feriado, el jueves)
+        limite = (ahora - timedelta(days=5)).strftime("%Y-%m-%d")
+        anteriores = sorted(k for k in historial if k <= limite)
+    else:
+        anteriores = sorted(k for k in historial if k < hoy)
     anterior = historial[anteriores[-1]] if anteriores else None
+    desde = datetime.strptime(anteriores[-1], "%Y-%m-%d").strftime("%d/%m") if (semana and anteriores) else ""
     filas, brecha = armar(precios, anterior)
     from napo_imagen import imagen_dolares_dia
     with open(os.path.join(carpeta, "placa.jpg"), "wb") as f:
-        f.write(imagen_dolares_dia(filas, ahora, brecha))
+        f.write(imagen_dolares_dia(filas, ahora, brecha, semana=bool(desde)))
     with open(os.path.join(carpeta, "textos.json"), "w", encoding="utf-8") as f:
-        json.dump(textos(filas, ahora), f, ensure_ascii=False, indent=1)
+        json.dump(textos(filas, ahora, desde), f, ensure_ascii=False, indent=1)
     try:  # reel de ~8 s (21/12: los reels llegan 10 a 15 veces más lejos que las fotos); si no hay ffmpeg, queda la foto
         from napo_video import video_dolares
-        video_dolares(filas, ahora, brecha, os.path.join(carpeta, "reel.mp4"))
+        video_dolares(filas, ahora, brecha, os.path.join(carpeta, "reel.mp4"), semana=bool(desde))
     except Exception as e:
         print(f"Sin reel ({e}): se publica la foto.")
     historial[hoy] = {n: v for n, (_, v) in precios.items()}
@@ -131,4 +143,5 @@ def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = N
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "."))
+    args = [a for a in sys.argv[1:] if a != "--semana"]
+    sys.exit(main(args[0] if args else ".", semana="--semana" in sys.argv))

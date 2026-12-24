@@ -113,6 +113,7 @@ import json as _json
 def _titulo_pestana(seccion, sub: str = "") -> str:
     """Lo que dice la pestaña del navegador: la sección en la que estás («Mercado · Lepo»). Con `sub` (página de una
     noticia, solapa de Ayuda) dice esa página: «Glosario · Ayuda · Lepo» (lo primero que lee un lector de pantalla)."""
+    seccion = {"Actualidad": "Noticias", "Reportes en audio": "Reportes"}.get(seccion, seccion)  # el nombre que se ve
     sub = " ".join(str(sub or "").split())
     if sub:
         sub = sub if len(sub) <= 70 else sub[:69].rstrip() + "…"

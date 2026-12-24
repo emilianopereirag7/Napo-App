@@ -2041,13 +2041,13 @@ a.napo-mv:active { transform: scale(.97) !important; transition: transform .1s e
     background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent); animation: napo-barrido 6s ease-in-out 1.5s infinite; }
 
 /* Menú de abajo (celular): la sección elegida «salta» al tocarla */
-.st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] [data-testid="stIconEmoji"] { animation: napo-saltar .5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] :is([data-testid="stIconEmoji"], [data-testid="stIconMaterial"]) { animation: napo-saltar .5s cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes napo-saltar { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-6px) scale(1.18); } 100% { transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
     [data-testid="stMainBlockContainer"] [data-testid="stElementContainer"], .napo-nota, .napo-sector, .napo-rep2, .napo-ap, .napo-ix,
     .napo-gl, .napo-lista, .napo-act, .napo-resumen, .napo-noticiero, .napo-hv-tel, .napo-badge-up::after, .napo-badge-down::after,
-    .st-key-navprincipal [data-testid="stButtonGroup"] button [data-testid="stIconEmoji"], .stApp::before, .stApp::after { animation: none !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] button :is([data-testid="stIconEmoji"], [data-testid="stIconMaterial"]), .stApp::before, .stApp::after { animation: none !important; }
 }
 .napo-dia-sub { font-family: 'Manrope', 'Inter', sans-serif; font-weight: 800; font-size: 16px; color: var(--text); margin: 18px 0 8px;
     display: flex; align-items: baseline; gap: 8px; }
@@ -2131,7 +2131,7 @@ a.napo-apoyo-btn:hover { background: #1E2FB8; }
         clip: rect(0 0 0 0) !important; white-space: nowrap !important;
     }
     html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] { flex: 0 0 auto !important; padding: 5px 10px !important; }
-    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] [data-testid="stIconEmoji"] { font-size: 21px !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] :is([data-testid="stIconEmoji"], [data-testid="stIconMaterial"]) { font-size: 21px !important; }
     html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] p { font-size: 10.5px !important; }
 }
 @media (max-width: 640px) {
@@ -2150,7 +2150,7 @@ a.napo-apoyo-btn:hover { background: #1E2FB8; }
 @media (max-width: 375px) {
     html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="false"] { min-width: 30px !important; }
     html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] button[aria-checked="true"] { padding: 5px 7px !important; }
-    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] [data-testid="stIconEmoji"] { font-size: 19px !important; }
+    html body .stApp .st-key-navprincipal [data-testid="stButtonGroup"] :is([data-testid="stIconEmoji"], [data-testid="stIconMaterial"]) { font-size: 19px !important; }
 }
 
 /* ===== Redes de Lepo (@lepofinanzas), dic-2026 ===== */
@@ -2718,3 +2718,175 @@ a.napo-logo-link { min-width: 24px; min-height: 24px; align-items: center; justi
 .napo-fc-otra { display: block; font-style: normal; font-size: 13px; font-weight: 600; color: var(--text-2); margin-top: 2px;
     font-variant-numeric: tabular-nums; }
 .napo-td-usd { display: block; font-size: 11.5px; color: var(--text-2); font-variant-numeric: tabular-nums; margin-top: 1px; }
+
+/* ===== Íconos de línea en vez de emojis (23/12, napo_iconos) ===== */
+.napo-mi, html body .stApp .napo-mi, html body .stApp span.napo-mi { font-family: 'Material Symbols Rounded' !important; font-weight: normal; font-style: normal; font-size: 1.15em;
+    line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap;
+    direction: ltr; vertical-align: -0.2em; font-feature-settings: 'liga'; -webkit-font-smoothing: antialiased;
+    color: var(--klein, #4058F2); margin-right: 2px; }
+[data-testid="stIconMaterial"] { color: var(--klein, #4058F2); }
+button[kind="primary"] [data-testid="stIconMaterial"], .st-key-navprincipal button[aria-checked="true"] [data-testid="stIconMaterial"] { color: inherit; }
+
+/* ===== Portadas propias de las noticias (23/12, napo_portadas) ===== */
+.napo-nota-cover.con-portada { padding: 0 !important; min-height: 0 !important; height: auto !important; max-height: none !important;
+    aspect-ratio: auto !important; background: none !important; display: block; position: relative; overflow: hidden; }
+.napo-portada-img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.napo-nota-cover.con-portada .napo-chip { position: absolute; right: 12px; bottom: 12px; }
+html body .stApp .st-key-ini_notas_par .napo-nota.destacada .napo-nota-cover.con-portada { flex: 0 0 auto; }
+/* botón de escuchar encima de la imagen de la noticia (play) */
+[class*="st-key-nimg_"] { container-type: inline-size; position: relative; }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] {
+    position: absolute; z-index: 3; left: auto; right: 16px; top: calc(56.25cqw - 66px); width: auto; }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button {
+    border-radius: 999px !important;
+    background: rgba(255, 255, 255, 0.94) !important; color: #0B1030 !important; border: 0 !important;
+    box-shadow: 0 6px 22px rgba(11, 16, 48, 0.28) !important; backdrop-filter: blur(6px); }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child { flex: 0 0 0 !important; width: 0 !important;
+    min-width: 0 !important; padding: 0 !important; overflow: visible; }
+
+[class*="st-key-nimg_"] [class*="st-key-audshare_"], [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stHorizontalBlock"],
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"], [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stVerticalBlock"],
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stElementContainer"], [class*="st-key-nimg_"] [data-testid="stLayoutWrapper"] { position: static !important; }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] { top: calc(56.25cqw - 74px) !important; }
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button,
+[class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button * {
+    color: #0B1030 !important; font-weight: 700 !important; }
+@container (max-width: 520px) {
+    [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] { top: calc(56.25cqw - 62px) !important; right: 12px; }
+    [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button {
+        width: 52px !important; min-width: 52px !important; height: 52px !important; min-height: 52px !important; padding: 0 !important;
+        overflow: hidden; justify-content: center !important; }
+    [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stColumn"]:first-child [data-testid="stButton"] button::after { display: none !important; }
+}
+
+/* ===== Barra de secciones de la portada (23/12, estilo portal) ===== */
+.st-key-ini_secciones { flex-wrap: wrap !important; align-items: center; border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border); padding: 10px 0 !important; margin: 4px 0 18px; }
+.st-key-ini_secciones [data-testid="stElementContainer"] { width: auto !important; flex: 0 0 auto !important; }
+.napo-secciones-t { font-family: 'Manrope', 'Inter', sans-serif !important; font-weight: 800; font-size: 13px;
+    letter-spacing: .08em; text-transform: uppercase; color: var(--text-2); margin-right: 6px; }
+.st-key-ini_secciones button { border-radius: 999px !important; min-height: 38px !important; padding: 4px 14px !important;
+    font-weight: 700 !important; }
+html body .stApp .st-key-ini_secciones button { background: var(--card) !important; color: var(--text) !important;
+    border: 1px solid var(--border) !important; box-shadow: none !important; }
+html body .stApp .st-key-ini_secciones button:hover { border-color: var(--klein, #4058F2) !important; color: var(--klein, #4058F2) !important; }
+
+/* ===== Buscador tipo YouTube + búsqueda por voz (23/12) ===== */
+.st-key-buscador { position: relative; }
+.st-key-buscador [data-testid="stTextInputRootElement"], .st-key-buscador [data-baseweb="input"] { border-radius: 999px !important; }
+.st-key-buscador input { padding-left: 44px !important; padding-right: 52px !important; min-height: 46px; font-size: 15.5px !important;
+    background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238A94B8' d='M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E") 14px center / 20px no-repeat !important; }
+.st-key-buscador input::-webkit-search-cancel-button { display: none; }
+.napo-mic { position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 38px; height: 38px; border-radius: 50%;
+    border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; z-index: 2; }
+.napo-mic svg { width: 22px; height: 22px; fill: var(--text-2, #5A6488); }
+.napo-mic:hover { background: rgba(64, 88, 242, .10); }
+.napo-mic:hover svg { fill: #4058F2; }
+.napo-mic.on { background: #E5484D; animation: napo-mic-late 1.2s ease-in-out infinite; }
+.napo-mic.on svg { fill: white; }
+@keyframes napo-mic-late { 0%, 100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .45); } 50% { box-shadow: 0 0 0 8px rgba(229, 72, 77, 0); } }
+@media (prefers-reduced-motion: reduce) { .napo-mic.on { animation: none; } }
+
+/* ===== Fila de arriba: secciones + buscador chico (24/12, estilo portal) ===== */
+.st-key-barra_top { border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 10px; }
+.st-key-barra_top [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 10px !important; }
+.st-key-barra_top [data-testid="stColumn"] { min-width: 0 !important; }
+html body .stApp .st-key-ini_secciones { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none;
+    border: 0 !important; padding: 2px 0 !important; margin: 0 !important; }
+.st-key-ini_secciones::-webkit-scrollbar { display: none; }
+html body .stApp .st-key-ini_secciones button { min-height: 34px !important; padding: 2px 12px !important; white-space: nowrap;
+    font-size: 14px !important; }
+.st-key-buscador input { min-height: 38px !important; font-size: 14.5px !important; }
+@media (max-width: 640px) {
+    .st-key-barra_top [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child { flex: 1 1 auto !important; width: auto !important; }
+    .st-key-barra_top [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:last-child { flex: 0 0 132px !important; width: 132px !important; }
+    .st-key-buscador input { padding-right: 40px !important; }
+}
+/* Aviso de cookies: cartelito fijo abajo, no empuja la portada (24/12) */
+html body .stApp .st-key-aviso_cookies { position: fixed !important; z-index: 1000; left: 50%; translate: -50% 0; bottom: 18px;
+    width: min(680px, calc(100vw - 24px)) !important; background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: 0 10px 30px rgba(11,16,48,.18); padding: 8px 12px !important; }
+@media (max-width: 640px) {
+    html body .stApp .st-key-aviso_cookies { bottom: 96px; font-size: 13px; }
+    html body .stApp .st-key-aviso_cookies [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; }
+}
+/* Noticias chicas con miniatura de su portada (24/12) */
+.napo-nota.compacta.con-mini { display: flex; gap: 14px; align-items: flex-start; }
+.napo-nota.compacta.con-mini .napo-nota-body { flex: 1 1 auto; min-width: 0; }
+.napo-nota-mini { flex: 0 0 38%; max-width: 190px; width: 38%; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+    border-radius: 12px; margin: 12px 0 12px 12px; }
+@media (max-width: 640px) { .napo-nota-mini { flex-basis: 34%; } }
+/* Página de un índice (24/12) */
+a.napo-ix { text-decoration: none !important; color: inherit !important; cursor: pointer; }
+.napo-ixp { margin: 6px 0 14px; }
+.napo-ixp-v { font-family: 'Manrope', 'Inter', sans-serif !important; font-size: 40px; font-weight: 800; display: block; }
+.napo-ixp-fila { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.napo-ixp-c { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 8px 14px; display: grid; gap: 4px; }
+.napo-ixp-c small { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); }
+/* Buscador dentro del bloque del menú (24/12) */
+html body .stApp .st-key-navprincipal { flex-direction: row !important; align-items: center !important; flex-wrap: nowrap !important; }
+html body .stApp .st-key-navprincipal > [data-testid="stElementContainer"] { flex: 1 1 auto !important; width: auto !important; min-width: 0; }
+html body .stApp .st-key-navprincipal > [data-testid="stLayoutWrapper"]:has(.st-key-buscador),
+html body .stApp .st-key-navprincipal > [data-testid="stVerticalBlock"]:has(.st-key-buscador) { flex: 0 0 250px !important; width: 250px !important; }
+.st-key-navprincipal .st-key-buscador [data-testid="stElementContainer"]:has(iframe) { position: absolute; height: 0; }
+@media (max-width: 640px) {
+    html body .stApp .st-key-navprincipal { flex-direction: column !important; align-items: stretch !important; gap: 4px !important; }
+    html body .stApp .st-key-navprincipal > [data-testid="stLayoutWrapper"]:has(.st-key-buscador),
+    html body .stApp .st-key-navprincipal > [data-testid="stVerticalBlock"]:has(.st-key-buscador) { order: -1; flex: 0 0 auto !important; width: 100% !important; padding: 6px 8px 0; }
+    .st-key-navprincipal .st-key-buscador input { min-height: 36px !important; }
+}
+/* Reproductor encima de la imagen de la noticia al tocar ▶ (24/12) */
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] { position: absolute !important; z-index: 5; left: 10px; right: 10px;
+    top: calc(56.25cqw - 70px); width: auto !important; }
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] iframe { background: transparent !important; color-scheme: normal; }
+@container (max-width: 520px) {
+    html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] { top: calc(56.25cqw - 54px); left: auto; width: 62% !important; right: 10px; }
+}
+/* 24/12 (OK de Emiliano a la versión del celular): el reproductor mini va chiquito a la derecha también en compu */
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] { top: calc(56.25cqw - 54px); left: auto; right: 10px;
+    width: min(62%, 380px) !important; }
+/* Noticias chicas tipo lista de portal (24/12, captura de Emiliano: en celular la miniatura quedaba chica y con hueco) */
+.napo-nota.compacta.con-mini { align-items: center; padding: 10px !important; gap: 12px; }
+.napo-nota.compacta.con-mini .napo-nota-mini { margin: 0; align-self: center; }
+.napo-nota.compacta.con-mini .napo-nota-body { padding: 0 !important; }
+.napo-nota.compacta.con-mini .napo-nota-fila:not(:has(.napo-chip)) { display: none; }
+.napo-nota.compacta.con-mini .napo-nota-titulo { font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical; overflow: hidden; margin: 0 0 4px; }
+.napo-nota.compacta.con-mini .napo-nota-bajada { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.napo-nota.compacta.con-mini .napo-nota-meta { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+    .napo-nota.compacta.con-mini .napo-nota-mini { flex: 0 0 40%; width: 40%; max-width: none; border-radius: 10px; }
+    .napo-nota.compacta.con-mini .napo-nota-bajada { display: none !important; }
+    .napo-nota.compacta.con-mini .napo-nota-titulo { font-size: 15.5px !important; }
+}
+/* Debajo de las noticias chicas (sin imagen grande): play redondo chico + compartir, en una fila (24/12) */
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important; gap: 8px !important; align-items: center !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stColumn"]:first-child {
+    flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stColumn"]:last-child {
+    flex: 1 1 auto !important; width: auto !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stButton"] button {
+    width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; padding: 0 !important;
+    border-radius: 50% !important; justify-content: center !important; background: transparent !important; border: 0 !important;
+    box-shadow: none !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stButton"] button [data-testid="stMarkdownContainer"] {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stButton"] button::after { display: none !important; }
+html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) .napo-share.al-lado { translate: 0 -8px; }
+/* Portada más limpia en celular (24/12): la bajada de la principal en 3 renglones y el «↑» arriba de la barra */
+@media (max-width: 640px) {
+    .napo-nota.destacada:not(.pagina) .napo-nota-bajada { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    html body .stApp .st-key-btn_arriba { bottom: 168px !important; }
+}
+/* Noticias en celular (24/12): las secciones en una sola fila que se desliza, y el noticiero sin la lista de titulares */
+@media (max-width: 640px) {
+    html body .stApp [class*="st-key-actfiltros_"] [data-testid="stButtonGroup"] > div,
+    html body .stApp [class*="st-key-actfiltros_"] [data-testid="stButtonGroup"] [role="group"],
+    html body .stApp [class*="st-key-actfiltros_"] [data-testid="stButtonGroup"] { flex-wrap: nowrap !important; overflow-x: auto !important;
+        scrollbar-width: none; }
+    html body .stApp [class*="st-key-actfiltros_"] button { flex: 0 0 auto !important; white-space: nowrap; }
+    .napo-sem-lista { display: none; }
+}

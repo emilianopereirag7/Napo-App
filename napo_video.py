@@ -83,13 +83,13 @@ def video_carrusel(carpeta: str, salida: str) -> str:
     return video([(Image.open(a), segundos_de_lectura(a)) for a in archivos], salida)
 
 
-def video_dolares(filas: list, cuando, brecha: str, salida: str) -> str:
-    """Reel diario «Así cerró el dólar hoy»: título, los dólares aparecen de a uno y queda la placa completa (~8 s)."""
+def video_dolares(filas: list, cuando, brecha: str, salida: str, semana: bool = False) -> str:
+    """Reel «Así cerró el dólar hoy» (o «en la semana»): los dólares aparecen de a uno y queda la placa (~8 s)."""
     from napo_imagen import imagen_dolares_dia
-    escenas = [(Image.open(io.BytesIO(imagen_dolares_dia(filas, cuando, brecha, mostrar=0))), 0.9)]
+    escenas = [(Image.open(io.BytesIO(imagen_dolares_dia(filas, cuando, brecha, mostrar=0, semana=semana))), 0.9)]
     for i in range(1, len(filas) + 1):
-        escenas.append((Image.open(io.BytesIO(imagen_dolares_dia(filas, cuando, brecha, mostrar=i))), 0.7))
-    escenas.append((Image.open(io.BytesIO(imagen_dolares_dia(filas, cuando, brecha))), 3.5))
+        escenas.append((Image.open(io.BytesIO(imagen_dolares_dia(filas, cuando, brecha, mostrar=i, semana=semana))), 0.7))
+    escenas.append((Image.open(io.BytesIO(imagen_dolares_dia(filas, cuando, brecha, semana=semana))), 3.5))
     return video(escenas, salida, fundido=0.2, acercar=False)
 
 
