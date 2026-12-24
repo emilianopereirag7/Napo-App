@@ -2720,3 +2720,13 @@ def test_pagina_de_un_indice(app_sin_internet):
     assert any(b.key == "ix_volver" for b in at.button)
     next(b for b in at.button if b.key == "ix_volver").click().run()
     assert not at.exception and "_indice_pedido" not in at.session_state
+
+
+def test_logos_propios_en_buena_calidad():
+    """24/12: los logos revisados del repo (logos/) se usan antes que el servicio de favicons."""
+    from PIL import Image
+    from napo_logos import LOGOS_PROPIOS, logo_url
+    assert len(LOGOS_PROPIOS) >= 50 and "GGAL" in LOGOS_PROPIOS
+    assert logo_url("GGAL").endswith("/logos/GGAL.png") and "favicons" in logo_url("NVDA")
+    for t in LOGOS_PROPIOS:
+        assert Image.open(f"logos/{t}.png").size == (256, 256)
