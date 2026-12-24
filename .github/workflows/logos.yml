@@ -1,0 +1,28 @@
+# Baja los logos de las empresas en buena calidad y los deja en la rama «logos» para revisarlos. Se corre a mano.
+name: Logos de las empresas
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  logos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests pillow streamlit
+      - run: python bajar_logos.py logos
+      - name: Guardar en la rama logos
+        run: |
+          git config user.name "Lepo (logos)"
+          git config user.email "lepo-logos@users.noreply.github.com"
+          git checkout -B logos
+          git add logos
+          git commit -m "Logos de las empresas (bajados por GitHub Actions)" || echo "sin cambios"
+          git push -f origin logos

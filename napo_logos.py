@@ -17,6 +17,9 @@ DOMINIOS = {
     "MOLI": "molinos.com.ar", "PAMP": "pampaenergia.com", "SUPV": "supervielle.com.ar",
     "TECO2": "telecom.com.ar", "TGSU2": "tgs.com.ar", "TRAN": "transener.com.ar",
     "TXAR": "ternium.com.ar", "YPF": "ypf.com",
+    "AUSO": "autopistasdelsol.com.ar", "CAPX": "capex.com.ar", "CGPA2": "camuzzigas.com", "COME": "scp.com.ar",
+    "CVH": "cablevisionholding.com", "DGCU2": "ecogas.com.ar", "MORI": "morixe.com.ar", "OEST": "gcoeste.com.ar",
+    "SAMI": "sanmiguelglobal.com", "TGNO4": "tgn.com.ar", "VALO": "grupovalores.com.ar",
     # Exterior (CEDEARs)
     "AAPL": "apple.com", "AMD": "amd.com", "AMZN": "amazon.com", "BABA": "alibaba.com", "CVX": "chevron.com",
     "DIS": "disney.com", "GLOB": "globant.com", "GOOGL": "google.com", "JNJ": "jnj.com", "JPM": "jpmorganchase.com",
