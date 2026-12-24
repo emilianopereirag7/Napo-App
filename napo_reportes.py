@@ -293,7 +293,9 @@ def guion_audio(rep: dict) -> str:
 async def _sintetizar_edge(texto: str) -> bytes:
     import edge_tts
 
-    comunicar = edge_tts.Communicate(texto, VOZ_ARGENTINA, rate=VELOCIDAD_VOZ)
+    import os
+    proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy") or None  # en la sesión de Claude (redes)
+    comunicar = edge_tts.Communicate(texto, VOZ_ARGENTINA, rate=VELOCIDAD_VOZ, proxy=proxy)
     audio = bytearray()
     async for pedazo in comunicar.stream():
         if pedazo["type"] == "audio":

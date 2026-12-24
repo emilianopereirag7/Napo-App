@@ -2738,3 +2738,19 @@ def test_arrancar_mis_activos_con_un_grupo(app_sin_internet):
     boton.click().run()
     assert not at.exception
     assert {"GGAL", "BMA", "BBAR", "SUPV"} <= set(at.session_state["activos_seguidos"])
+
+
+def test_semana_en_5_numeros():
+    """24/12: «La semana en 5 números»: variación contra el último dato de 7 días antes o más; placa con lo que haya."""
+    from datetime import date
+    import napo_redes_semana as s
+    from napo_imagen import imagen_semana_numeros
+    serie = [(date(2026, 12, d), v) for d, v in [(16, 877), (17, 816), (22, 793), (23, 792)]]
+    fin, ultimo, var = s.semanal(serie)
+    assert fin == date(2026, 12, 23) and ultimo == 792 and round(var, 1) == -9.7
+    assert s.semanal(serie[-2:]) is None  # sin dato de una semana antes, no inventa
+    assert s.rango_de(date(2026, 12, 23)) == "Del 21 al 23 de diciembre"
+    items = [("Dólar MEP", "$ 1.663,10", "+0,6%", True, "venta"), ("Riesgo país", "792 puntos", "-9,7%", None, "")]
+    assert imagen_semana_numeros(items, "Del 21 al 23 de diciembre")[:2] == b"\xff\xd8"
+    t = s.textos(items, "Del 21 al 23 de diciembre")
+    assert "no recomienda" in t["instagram"] and "no recomienda" in t["tiktok"]
