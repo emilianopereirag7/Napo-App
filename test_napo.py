@@ -2599,13 +2599,13 @@ def test_cedears_no_repite_rueda_anterior(tmp_path):
 
 
 def test_sin_placas_en_dias_sin_rueda(tmp_path):
-    """23/12, pedido de Emiliano: 24/12, 25/12, 31/12 y 1/1 no hay rueda: no sale ninguna placa."""
+    """25/12 y 1/1 no hay rueda: no sale ninguna placa (el 24 y el 31, no laborables, sí: BYMA abre)."""
     from datetime import datetime
     import napo_redes_diario as r
     import napo_redes_movidas as m
     filas = [{"symbol": s, "c": 1000, "v": 10**6, "pct_change": p} for s, p in [("NVDA", 4), ("AAPL", -2), ("AMD", 3), ("KO", -1)]]
-    for dia in (24, 31):
-        assert m.main(str(tmp_path / f"c{dia}"), filas, datetime(2026, 12, dia, 18, tzinfo=m.TZ)) == 1
+    assert m.main(str(tmp_path / "c25"), filas, datetime(2026, 12, 25, 18, tzinfo=m.TZ)) == 1
+    assert m.main(str(tmp_path / "c24"), filas, datetime(2026, 12, 24, 18, tzinfo=m.TZ)) != 1
     pagina = "Actualizado 1/1, 17:00 Dólar oficial $ 1.600,00 $ 1.655,00 Dólar MEP $ 1.650,00 $ 1.663,10 Dólar blue $ 1.680,00 $ 1.705,00"
     assert r.main(str(tmp_path), pagina, datetime(2027, 1, 1, 18, tzinfo=r.TZ), semana=True) == 1
 
@@ -2625,18 +2625,15 @@ def test_historia_noticia_del_dia():
     assert h.imagen_historia(notas[2], ahora)[:2] == b"\xff\xd8"
 
 
-def test_dias_no_laborables_cierran_el_sitio():
-    """23/12: el 24/12 y el 31/12 no hay rueda: el sitio lo dice como «día no laborable», no «el mercado de hoy»."""
+def test_dias_no_laborables_con_rueda():
+    """24/12: el 24 y el 31 son no laborables pero BYMA abre: el sitio los trata como un día común; el 25, feriado."""
     from datetime import date, datetime
     from napo_calendario import es_feriado_nacional, nombre_cierre
     from napo_config import TZ_ARG
-    from napo_resumen import _saludo_resumen, mercado_cerrado_hoy
-    from napo_actualidad import motivo_cierre
-    assert es_feriado_nacional(date(2026, 12, 24)) and nombre_cierre(date(2026, 12, 24)) == "día no laborable"
-    assert nombre_cierre(date(2026, 12, 25)) == "feriado"
-    nochebuena = datetime(2026, 12, 24, 12, tzinfo=TZ_ARG)
-    assert mercado_cerrado_hoy(nochebuena) and "día no laborable" in _saludo_resumen(nochebuena)
-    assert motivo_cierre(nochebuena) == "Día no laborable"
+    from napo_resumen import mercado_cerrado_hoy
+    assert not es_feriado_nacional(date(2026, 12, 24)) and not es_feriado_nacional(date(2026, 12, 31))
+    assert es_feriado_nacional(date(2026, 12, 25)) and nombre_cierre(date(2026, 12, 25)) == "feriado"
+    assert not mercado_cerrado_hoy(datetime(2026, 12, 24, 12, tzinfo=TZ_ARG))
 
 
 def test_grafico_yahoo_mismo_formato_que_yfinance():
@@ -2730,3 +2727,14 @@ def test_logos_propios_en_buena_calidad():
     assert logo_url("GGAL").endswith("/logos/GGAL.png") and "favicons" in logo_url("NVDA")
     for t in LOGOS_PROPIOS:
         assert Image.open(f"logos/{t}.png").size == (256, 256)
+
+
+def test_arrancar_mis_activos_con_un_grupo(app_sin_internet):
+    """24/12: con la lista vacía, «🏦 Bancos argentinos» suma los cuatro bancos de un toque (Inicio)."""
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file("app.py", default_timeout=60)
+    at.run()
+    boton = next(b for b in at.button if b.key == "ini_grupo_GGAL")
+    boton.click().run()
+    assert not at.exception
+    assert {"GGAL", "BMA", "BBAR", "SUPV"} <= set(at.session_state["activos_seguidos"])

@@ -726,6 +726,26 @@ def _audio_noticia(evento: dict, lugar: str, compartir: bool = False):
                         unsafe_allow_html=True)
     else:
         st.button(etiqueta, key=f"btn{clave}", on_click=_cb_audio_noticia, args=(clave, titulo))
+    if compartir:
+        _boton_seguir_noticia(evento, lugar)
+
+
+def _cb_seguir_desde_noticia(ticker: str):
+    from napo_paginas import _cb_seguir
+    _cb_seguir(ticker)
+    st.session_state["_toast"] = f"⭐ Listo: {ticker} quedó en Mis activos. Ahí ves cómo le va y sus noticias."
+
+
+def _boton_seguir_noticia(evento: dict, lugar: str):
+    """24/12 (Mis activos casi no se usaba): en cada noticia de una empresa, «⭐ Seguir YPF» a un toque."""
+    seguidos = set(st.session_state.get("activos_seguidos", []))
+    tickers = [t for t in (_clave_ticker(x) for x in evento.get("related_tickers", [])) if t in ACTIVOS]
+    pendiente = next((t for t in tickers if t not in seguidos), None)
+    if not pendiente:
+        return
+    with st.container(key=f"seguirnota_{lugar}_{evento.get('id', '')}"):
+        st.button(f"⭐ Seguir {pendiente}", key=f"segnota_{lugar}_{evento.get('id', '')}", on_click=_cb_seguir_desde_noticia,
+                  args=(pendiente,), help=f"Sumá {ACTIVOS[pendiente]['nombre']} a Mis activos: te contamos cómo le va y sus noticias")
 
 
 def terminos_de(evento: dict, maximo: int = 3) -> list[tuple[str, str]]:

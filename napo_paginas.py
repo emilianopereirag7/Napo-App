@@ -416,13 +416,10 @@ def tab_explorador(precios, reportes, dolares=None):
                     st.button(otro, key="exp_mover", on_click=_cb_seguir, args=(ticker_sel, destino), width="stretch")
                     st.button("Dejar de seguir", key="exp_dejar", on_click=_cb_dejar_de_seguir, args=(ticker_sel,),
                               width="stretch")
-            else:
-                with st.popover(f"⭐ Seguir {ticker_sel}", width="stretch", type="primary"):
-                    st.caption("¿Dónde lo guardás?")
-                    st.button("💼 Mis activos", key="exp_seguir", on_click=_cb_seguir, args=(ticker_sel, MIS_ACTIVOS),
-                              type="primary", width="stretch", help="Los que tenés")
-                    st.button("👀 En seguimiento", key="exp_seguir_seg", on_click=_cb_seguir, args=(ticker_sel, EN_SEGUIMIENTO),
-                              width="stretch", help="Los que mirás sin tenerlos")
+            else:  # 24/12: un toque y queda en Mis activos (antes había que elegir la lista en un menú)
+                st.button(f"⭐ Seguir {ticker_sel}", key="exp_seguir", on_click=_cb_seguir, args=(ticker_sel, MIS_ACTIVOS),
+                          type="primary", width="stretch",
+                          help="Lo sumás a Mis activos: cómo le va cada día, sus noticias y un audio. Después lo podés pasar a «En seguimiento».")
         with col_noticias:
             boton_ir(f"🗞️ Noticias de {ticker_sel}", "Actualidad", "exp_ir_noticias",
                      {"actualidad_activo_publicado": ticker_sel}, ancho=True)
@@ -1141,7 +1138,14 @@ def inicializar_seguimiento():
             ss["listas"] = {}
 
 
-POPULARES = ["YPF", "GGAL", "PAMP", "MELI", "AAPL", "NVDA", "SPY", "KO"]  # accesos rápidos (siempre visibles en Mis activos)
+POPULARES = ["YPF", "GGAL", "PAMP", "MELI", "AAPL", "NVDA", "SPY", "KO"]
+# 24/12: para arrancar la lista de un toque, por grupo (agrupados por sector, no es una recomendación)
+GRUPOS_RAPIDOS = [
+    ("🏦 Bancos argentinos", ["GGAL", "BMA", "BBAR", "SUPV"]),
+    ("⚡ Energía argentina", ["YPF", "PAMP", "VIST", "TGSU2"]),
+    ("💻 Tecnología de EE. UU.", ["AAPL", "NVDA", "MSFT", "GOOGL"]),
+    ("📊 Índices (ETF)", ["SPY", "QQQ", "EWZ"]),
+]  # accesos rápidos (siempre visibles en Mis activos)
 
 
 EN_SEGUIMIENTO = "En seguimiento"  # lista fija: activos que mirás pero no tenés
@@ -1262,9 +1266,22 @@ def _form_agregar(prefijo: str, con_destino: bool = False, etiqueta: str = "Busc
     )
 
 
+def _cb_seguir_grupo(tickers: list[str], nombre: str):
+    for t in tickers:
+        _cb_seguir(t)
+    st.session_state["_toast"] = f"⭐ Listo: sumaste {', '.join(tickers)} a Mis activos."
+
+
 def _accesos_rapidos(prefijo: str, con_destino: bool = False):
     """Activos populares con un toque. Los que ya seguís se muestran con ✓ y no se pueden volver a agregar."""
     seguidos = set(st.session_state.get("activos_seguidos", []))
+    if not seguidos:  # lista vacía: también por grupo, de un toque
+        st.markdown('<div class="napo-etiqueta">Arrancá con un grupo</div>', unsafe_allow_html=True)
+        with st.container(key=f"{prefijo}_grupos", horizontal=True, gap="small"):
+            for nombre, tickers in GRUPOS_RAPIDOS:
+                validos = [t for t in tickers if t in ACTIVOS]
+                st.button(nombre, key=f"{prefijo}_grupo_{validos[0]}", on_click=_cb_seguir_grupo, args=(validos, nombre),
+                          help="Suma " + ", ".join(validos))
     st.markdown('<div class="napo-etiqueta">Los más seguidos</div>', unsafe_allow_html=True)
     with st.container(key=f"{prefijo}_populares"):
         cols = st.columns(len(POPULARES))
@@ -1560,24 +1577,25 @@ def tab_seguimiento(precios, reportes, dolares=None):
         "<p>Seguí las empresas, acciones, CEDEARs y ETF que te interesan. No hace falta informar cuántas unidades tenés ni cuánto pagaste.</p></div>",
         unsafe_allow_html=True,
     )
-    if ss.get("activos_seguidos"):
-        st.markdown(
-            '<div class="napo-tip">🔖 <b>Tu lista queda guardada en este navegador</b> y también en el link de esta página: '
-            'si compartís el link, compartís la lista. En otro celular o compu, abrí ese link para tenerla ahí.</div>',
-            unsafe_allow_html=True,
-        )
+    tiene_lista = bool(ss.get("activos_seguidos"))
+    if tiene_lista:
         _aviso_activos(ss.get("activos_seguidos", []))
-    if not ss.get("activos_seguidos"):  # lista vacía: primero, cómo se usa (en tres pasos)
+    else:  # lista vacía: primero, cómo se usa (en tres pasos)
         st.markdown(titulo_app("¿Cómo funciona Mis activos?"), unsafe_allow_html=True)
         st.markdown(como_funciona_html(PASOS_MIS_ACTIVOS), unsafe_allow_html=True)
-    with st.container(key="mis_barra"):
+    # 24/12 (UX): con la lista armada, primero tus activos; agregar más queda a un toque, en un desplegable
+    caja_agregar = st.expander("➕ Agregar activos a tu lista", expanded=False) if tiene_lista else st.container()
+    with caja_agregar, st.container(key="mis_barra"):
+        if tiene_lista:
+            st.caption("Tu lista queda guardada en este navegador y en el link de esta página: si compartís el link, "
+                       "compartís la lista.")
         c_bus, c_dest = st.columns([3, 2], vertical_alignment="bottom")
         with c_bus:
             _form_agregar("seguimiento", con_destino=True, etiqueta="🔎 Buscá un activo para agregar")
         with c_dest:
             st.segmented_control("Agregar a", ["💼 Mis activos", "👀 En seguimiento"], default="💼 Mis activos",
                                  key="seg_destino")
-    _accesos_rapidos("seg", con_destino=True)
+        _accesos_rapidos("seg", con_destino=True)
 
     zona_activos = st.container()
     zona_noticias = st.container()
@@ -2453,7 +2471,8 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     # («El mercado, para escuchar») se fue; arriba de todo van las noticias, después el mercado en un minuto, y
     # «Así funciona Lepo» queda al final.
     orden, ocultas = orden_inicio(_ajuste_inicio())
-    orden = ["noticias"] + [k for k in orden if k not in ("noticias", "como", "apoyo")] + ["apoyo", "como"]
+    # 24/12: «Mis activos» casi no se usaba: la invitación (o tus activos) va justo después de las noticias
+    orden = ["noticias", "mis"] + [k for k in orden if k not in ("noticias", "mis", "como", "apoyo")] + ["apoyo", "como"]
     if ss.get("cocina_ok"):
         _editor_inicio(orden, ocultas)
 
@@ -2477,9 +2496,10 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
                 _aviso_activos(tickers_seguidos, dentro=True)
         else:  # todavía no sigue nada: invitación con un toque (casi nadie descubría Mis activos)
             with st.container(key="inicio_mis_invita"):
-                st.markdown(titulo_app("⭐ Seguí tus empresas, en un toque"), unsafe_allow_html=True)
-                st.markdown('<div class="napo-tip">Tocá «+» en las que te interesan y Lepo te cuenta, en audio, cómo les fue '
-                            'y qué noticias tuvieron. Sin registrarte ni cargar montos.</div>', unsafe_allow_html=True)
+                st.markdown(titulo_app("⭐ Armá tu lista en 10 segundos"), unsafe_allow_html=True)
+                st.markdown('<div class="napo-tip"><b>Tocá las empresas que te interesan</b> y Lepo te arma tu propio resumen: '
+                            'cómo les fue hoy, sus noticias y un audio de 30 segundos. Sin registrarte, sin mail y sin cargar '
+                            'montos: queda guardado en tu celular.</div>', unsafe_allow_html=True)
                 _accesos_rapidos("ini")
                 boton_ir("Ver cómo funciona Mis activos →", "Mis activos", key="ini_ir_mis")
 
@@ -2557,7 +2577,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     for clave in orden:
         if clave not in ocultas:
             bloques[clave]()
-            if clave == "noticias":  # 24/12: «Descargá la app» va después de las noticias (arriba tapaba la principal)
+            if clave == "mis":  # 24/12: «Descargá la app» va después de las noticias y de tu lista (arriba tapaba la principal)
                 tip_app()
     st.caption(DISCLAIMER_CARTERA)
 
