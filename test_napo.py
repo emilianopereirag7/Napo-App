@@ -2677,7 +2677,7 @@ def test_grafico_yahoo_mismo_formato_que_yfinance():
         def json(self):
             return {"chart": {"result": [{
                 "meta": {"gmtoffset": -10800},
-                "timestamp": [1792152000, 1792238400],  # 22/12 y 23/12, 11:00 hora Argentina
+                "timestamp": [1797948000, 1798034400],  # 22/12 y 23/12, 11:00 hora Argentina
                 "indicators": {"quote": [{"open": [10, 11], "high": [12, 13], "low": [9, 10], "close": [11, 12],
                                           "volume": [100, 200]}],
                                "adjclose": [{"adjclose": [11, 12]}]}}]}}
