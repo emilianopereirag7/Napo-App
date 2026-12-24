@@ -2844,3 +2844,6 @@ html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] iframe { bac
 @container (max-width: 520px) {
     html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] { top: calc(56.25cqw - 54px); left: auto; width: 62% !important; right: 10px; }
 }
+/* 24/12 (OK de Emiliano a la versión del celular): el reproductor mini va chiquito a la derecha también en compu */
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] { top: calc(56.25cqw - 54px); left: auto; right: 10px;
+    width: min(62%, 380px) !important; }
