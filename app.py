@@ -21,9 +21,20 @@ La lógica está repartida en los archivos napo_*.py (todos en la misma carpeta,
   napo_estilos.css    estilos globales
 """
 
+import sys as _sys
 from pathlib import Path
 
 import streamlit as st
+
+# 24/12: Streamlit Cloud, al publicar, vuelve a correr app.py pero deja en memoria las versiones viejas de los napo_*.py
+# (los cambios de las noticias no se veían y un import nuevo dio ImportError). Si algún napo_*.py cambió desde la
+# última carga de este proceso, se olvidan todos y se vuelven a importar de cero.
+_aqui = Path(__file__).parent
+_firma = tuple(sorted((f.name, f.stat().st_mtime) for f in _aqui.glob("napo_*.py")))
+if getattr(_sys, "_lepo_firma", None) not in (None, _firma):
+    for _m in [m for m in list(_sys.modules) if m.startswith("napo_")]:
+        _sys.modules.pop(_m, None)
+_sys._lepo_firma = _firma
 
 import napo_iconos  # 23/12: íconos de línea en vez de emojis en todo el sitio
 
