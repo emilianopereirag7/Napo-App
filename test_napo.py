@@ -652,27 +652,14 @@ def test_colores_de_graficos_segun_tema(monkeypatch):
         assert grafico_comparacion(rend).layout.paper_bgcolor == fondo
 
 
-def test_bienvenida(app_sin_internet):
+def test_entra_directo_al_portal_sin_bienvenida(app_sin_internet):
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file("app.py", default_timeout=60)
-    at.run()  # primera visita: solo la bienvenida, con un dato real del día
+    at.run()  # 24/12: primera visita = portada directo, sin pantalla previa
     textos = " ".join(str(m.value) for m in at.markdown)
-    assert "para escuchar." in textos and "Dólar MEP hoy" in textos and "$ 1.490" in textos
-    assert "<div class=\"napo-ticker-wrap\"" not in textos  # el panel todavía no se dibuja
-    next(b for b in at.button if b.key == "bv_empezar").click().run()
-    assert at.session_state["_bienvenida"] is False and at.session_state["seccion"] == "Inicio"
-    assert any(t in str(m.value) for m in at.markdown for t in _TITULOS_RESUMEN)
-
-    escucha = AppTest.from_file("app.py", default_timeout=60)
-    escucha.run()  # el botón principal cierra la bienvenida y deja pedido el audio del resumen en Inicio
-    next(b for b in escucha.button if b.key == "bv_escuchar").click().run()
-    assert escucha.session_state["_bienvenida"] is False and escucha.session_state["portada_audio_pedido"] is True
-
-    directo = AppTest.from_file("app.py", default_timeout=60)
-    directo.query_params["s"] = "mercado"  # los links directos nunca muestran la bienvenida
-    directo.run()
-    assert directo.session_state["_bienvenida"] is False and directo.session_state["seccion"] == "Mercado"
+    assert not at.exception and "bv_empezar" not in [b.key for b in at.button]
+    assert at.session_state["seccion"] == "Inicio" and any(t in textos for t in _TITULOS_RESUMEN)
 
 
 def test_bienvenida_sin_datos_no_inventa():

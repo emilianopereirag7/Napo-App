@@ -283,6 +283,32 @@ def activos_que_coinciden(consulta: str, maximo: int = 6) -> list[str]:
     return (exactos + parciales)[:maximo]
 
 
+def secciones_con_noticias(eventos: list[dict], maximo: int = 8) -> list[tuple[str, int]]:
+    """Las secciones del portal con noticias (23/12, pedido de Emiliano: entrar directo a «Energía», «Argentina»…):
+    Argentina, Global y Tecnología primero, después los sectores con más noticias. Ninguna sale vacía."""
+    fijas = ["Argentina", "Global", "Tecnología"]
+    salida = [(f, len(filtrar_eventos(eventos, f))) for f in fijas]
+    sectores = {}
+    for e in eventos:
+        for x in _sectores_de(e):
+            sectores.setdefault(x, None)
+    nombres = {}
+    for a in ACTIVOS.values():
+        if a.get("sector"):
+            nombres.setdefault(_norm(a["sector"]), a["sector"])
+    for e in eventos:
+        for x in e.get("sectors", []):
+            nombres.setdefault(_norm(str(x)), str(x).strip())
+    for clave in sectores:
+        nombre = nombres.get(clave)
+        if not nombre or clave.startswith("tecnolog"):
+            continue
+        salida.append((nombre, len(filtrar_eventos(eventos, nombre))))
+    fijas_n = [x for x in salida[:3] if x[1]]
+    resto = sorted([x for x in salida[3:] if x[1]], key=lambda x: (-x[1], _norm(x[0])))
+    return (fijas_n + resto)[:maximo]
+
+
 def filtrar_eventos(
     eventos: list[dict], filtro: str = "Todo el mercado", tickers_seguidos: list[str] | None = None,
     busqueda: str = "",
@@ -826,7 +852,10 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     for x in sorted(todos_sectores, key=_norm):  # sin repetir 'Tecnología' (ya está arriba) ni variantes con/sin tilde
         if _norm(x) not in vistos and not _norm(x).startswith("tecnolog"):
             vistos.add(_norm(x)); sectores.append(x)
-    opciones = FILTROS
+    # 23/12: como un portal, las secciones con más noticias van en la barra; el resto, en el desplegable
+    destacados = [n for n, _ in secciones_con_noticias(eventos) if n not in FILTROS][:4]
+    opciones = FILTROS + destacados
+    sectores = [x for x in sectores if x not in destacados]
     clave_filtro = f"actualidad_filtro_{sufijo}"
     clave_sector = f"actualidad_sector_{sufijo}"
     icono = lambda o: {"Todo el mercado": "🌐", "Mis activos": "📌", "Global": "🌎", "Argentina": "🇦🇷", "Tecnología": "💻"}.get(
@@ -1235,6 +1264,28 @@ def _botones_importancia(evento: dict):
             st.button("Guardar título", key=f"tport_btn_{eid}", type="primary", on_click=_cb_titulo_portada, args=(eid,))
 
 
+def _cb_ir_seccion(nombre: str):
+    """Tocar una sección en la portada: abre Noticias ya filtrada por esa sección."""
+    st.session_state["seccion"] = "Actualidad"
+    st.session_state["actualidad_filtro_publicado"] = nombre
+    st.session_state["actualidad_sector_publicado"] = "Todos los sectores"
+    st.session_state["actualidad_activo_publicado"] = "Todos los activos"
+
+
+def _barra_secciones(eventos: list[dict]):
+    """Barra de secciones de la portada, como en un portal: Argentina · Global · Energía… (solo las que tienen notas)."""
+    secciones = secciones_con_noticias(eventos, maximo=7)
+    if len(secciones) < 2:
+        return
+    iconos = {"Argentina": "🇦🇷", "Global": "🌎", "Tecnología": "💻"}
+    with st.container(key="ini_secciones", horizontal=True, gap="small"):
+        st.markdown('<div class="napo-secciones-t">Secciones</div>', unsafe_allow_html=True)
+        for nombre, n in secciones:
+            st.button(f"{iconos.get(nombre) or _ICONO_SECTOR.get(_norm(nombre), '')} {nombre}".strip(),
+                      key=f"ini_sec_{_norm(nombre)}", on_click=_cb_ir_seccion, args=(nombre,),
+                      help=f"{_plural(n, 'noticia', 'noticias')} de {nombre}")
+
+
 def render_ultimas_noticias(limite: int = 3):
     """Portada del inicio: una nota destacada y las siguientes en tarjetas chicas."""
     resultado = cargar_actualidad_publicada()
@@ -1242,6 +1293,7 @@ def render_ultimas_noticias(limite: int = 3):
         st.caption("No pudimos consultar la actualidad en este momento. Probá de nuevo en unos minutos.")
         return
     todas = ordenar_eventos(resultado.get("events", []))
+    _barra_secciones(todas)
     semana = noticias_de_la_semana(todas, maximo=limite)  # sábado y domingo: lo más importante de la semana
     dia, _, _ = dia_vigente(todas)
     de_hoy = semana or [e for e in todas if dia_de_la_noticia(e) == dia]

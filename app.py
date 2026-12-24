@@ -72,8 +72,9 @@ precios = cargar_precios()
 reportes = listar_reportes()
 shorts = listar_shorts()
 
-# Primera visita: pantalla de bienvenida (no aparece en links directos ni para el operador)
-if napo_bienvenida.corresponde():
+# Primera visita: pantalla de bienvenida. APAGADA el 24/12 (pedido de Emiliano: «que entre directo al portal, sin
+# ninguna fase previa»). Para volver a prenderla: Secret BIENVENIDA = "1".
+if secreto("BIENVENIDA", "0") == "1" and napo_bienvenida.corresponde():
     napo_bienvenida.mostrar(dolares, riesgo_pais)
     ajustes_del_navegador()
     st.stop()

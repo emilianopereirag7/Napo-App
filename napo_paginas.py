@@ -133,24 +133,76 @@ def render_reportes(lista, prefijo: str):
                         unsafe_allow_html=True)
 
 
+_JS_BUSCAR_VOZ = """<script>
+(function(){
+  var doc = window.parent.document, win = window.parent;
+  var Rec = win.SpeechRecognition || win.webkitSpeechRecognition;
+  var caja = doc.querySelector('.st-key-buscador');
+  if (!caja) return;
+  var input = caja.querySelector('input');
+  if (input && !input.getAttribute('aria-label')) input.setAttribute('aria-label', 'Buscar una empresa, un ticker o un tema');
+  if (input) { input.setAttribute('type', 'search'); input.setAttribute('enterkeyhint', 'search'); }
+  if (!Rec || caja.querySelector('.napo-mic')) return;
+  var b = doc.createElement('button');
+  b.type = 'button'; b.className = 'napo-mic'; b.setAttribute('aria-label', 'Buscar por voz');
+  b.title = 'Buscar por voz';
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
+  caja.appendChild(b);
+  var escuchando = false, rec = null;
+  function escribir(txt){
+    var i = caja.querySelector('input'); if (!i) return;
+    var set = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set;
+    set.call(i, txt); i.dispatchEvent(new win.Event('input', {bubbles: true}));
+    i.focus();
+    i.dispatchEvent(new win.KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true}));
+  }
+  b.addEventListener('click', function(){
+    if (escuchando && rec) { rec.stop(); return; }
+    rec = new Rec(); rec.lang = 'es-AR'; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onstart = function(){ escuchando = true; b.classList.add('on'); b.setAttribute('aria-label', 'Escuchando… tocá para cortar'); };
+    rec.onend = function(){ escuchando = false; b.classList.remove('on'); b.setAttribute('aria-label', 'Buscar por voz'); };
+    rec.onerror = rec.onend;
+    rec.onresult = function(e){ var t = (e.results[0][0].transcript || '').replace(/[.¿?¡!]+$/, '').trim(); if (t) escribir(t); };
+    try { rec.start(); } catch (err) {}
+  });
+})();
+</script>"""
+
+
+def _cb_busqueda():
+    """23/12 (pedido de Emiliano): si se elige una empresa, se abre directo su página (cotización, gráfico, noticias y
+    audios). Un tema o una palabra suelta siguen mostrando los resultados (noticias, reportes, activos que coinciden)."""
+    eleccion = st.session_state.get("busqueda_global")
+    if not eleccion:
+        return
+    tipo, valor = buscador.interpretar(eleccion)
+    if tipo == "activo" and valor in ACTIVOS:
+        registrar_cambio("busqueda", str(eleccion)[:60], "_busqueda_medida")
+        st.session_state.update({"seccion": "Explorador", "exp_tipo": "Todos", "exp_ticker_Todos": valor,
+                                 "busqueda_global": ""})
+
+
 def _cb_cerrar_busqueda():
-    st.session_state["busqueda_global"] = None
+    st.session_state["busqueda_global"] = ""
 
 
 def _cb_abrir_reporte(reporte_id: int):
     st.session_state["_reporte_destacado"] = reporte_id
     st.session_state["seccion"] = "Reportes en audio"
-    st.session_state["busqueda_global"] = None
+    st.session_state["busqueda_global"] = ""
 
 
 def bloque_buscador(precios, reportes, dolares):
     """Buscador general debajo del menú: empresas, temas, noticias y reportes."""
+    # 23/12 (pedido de Emiliano: «una barra como la de YouTube, buscar y listo», y por voz): barra común, Enter para
+    # buscar; el micrófono (Web Speech API, en el navegador) escribe lo que se dice y busca solo.
     with st.container(key="buscador"):
-        eleccion = st.selectbox(
-            "Buscar en Lepo", buscador.opciones(), index=None, key="busqueda_global", accept_new_options=True,
-            placeholder="🔎 Buscá una empresa, un ticker o un tema: Nvidia, YPF, dólar, petróleo…",
-            label_visibility="collapsed",
+        eleccion = st.text_input(
+            "Buscar en Lepo", key="busqueda_global", on_change=_cb_busqueda, placeholder="Buscar",
+            label_visibility="collapsed", help=None,
         )
+    from napo_marco import marco_html
+    marco_html(_JS_BUSCAR_VOZ, 0)
     if not eleccion:
         return
     registrar_cambio("busqueda", str(eleccion)[:60], "_busqueda_medida")
@@ -176,7 +228,7 @@ def bloque_buscador(precios, reportes, dolares):
             c1, c2 = st.columns(2)
             with c1:
                 boton_ir("📊 Ver la ficha completa", "Explorador", "bus_ir_exp",
-                         {"exp_tipo": "Todos", "exp_ticker_Todos": valor, "busqueda_global": None}, ancho=True)
+                         {"exp_tipo": "Todos", "exp_ticker_Todos": valor, "busqueda_global": ""}, ancho=True)
             with c2:
                 if valor in st.session_state.get("activos_seguidos", []):
                     st.button(f"✓ Ya seguís {valor}", key="bus_seguido", disabled=True, width="stretch")
