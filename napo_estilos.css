@@ -2876,3 +2876,8 @@ html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [dat
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) [data-testid="stButton"] button::after { display: none !important; }
 html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) .napo-share.al-lado { translate: 0 -8px; }
+/* Portada más limpia en celular (24/12): la bajada de la principal en 3 renglones y el «↑» arriba de la barra */
+@media (max-width: 640px) {
+    .napo-nota.destacada:not(.pagina) .napo-nota-bajada { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    html body .stApp .st-key-btn_arriba { bottom: 168px !important; }
+}

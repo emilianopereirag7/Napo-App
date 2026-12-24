@@ -1333,8 +1333,6 @@ def render_ultimas_noticias(limite: int = 3):
             st.markdown(_nota_html(_en_portada(lista[0]), "destacada"), unsafe_allow_html=True)
             _audio_noticia(lista[0], "ini", compartir=True)
         _botones_importancia(lista[0])
-        if resto:  # en la columna de la principal, así no queda un hueco al lado de las secundarias
-            st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
     if resto:
         with col_resto:  # las siguientes, más chicas, una abajo de la otra
             for evento in resto:
@@ -1348,8 +1346,6 @@ def render_ultimas_noticias(limite: int = 3):
                     st.markdown(_nota_html(_en_portada(evento), "compacta"), unsafe_allow_html=True)
                     _audio_noticia(evento, "ini", compartir=True)
                     _botones_importancia(evento)
-    if not resto:
-        st.caption("Cada noticia muestra su fuente, con el link a la publicación original.")
     faltan = len(de_hoy) - len(lista) if de_hoy and not semana else 0
     if faltan > 0:
         st.markdown(f'<a class="napo-dia-link" href="?s=actualidad&ref=lepo" target="_self">📰 Ver las {len(de_hoy)} noticias '

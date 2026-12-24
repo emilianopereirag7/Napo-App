@@ -2447,7 +2447,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     # («El mercado, para escuchar») se fue; arriba de todo van las noticias, después el mercado en un minuto, y
     # «Así funciona Lepo» queda al final.
     orden, ocultas = orden_inicio(_ajuste_inicio())
-    orden = ["noticias"] + [k for k in orden if k not in ("noticias", "como")] + ["como"]
+    orden = ["noticias"] + [k for k in orden if k not in ("noticias", "como", "apoyo")] + ["apoyo", "como"]
     if ss.get("cocina_ok"):
         _editor_inicio(orden, ocultas)
 
