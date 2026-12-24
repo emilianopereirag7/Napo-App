@@ -181,6 +181,7 @@ with st.container(key="navprincipal"):
                  format_func=lambda x: ETIQUETAS_MENU.get(x, x))
     else:
         st.radio("Menú", MENU, key="menu_nav", horizontal=True, label_visibility="collapsed", on_change=_cb_menu)
+    caja_buscador = st.container()  # 24/12 (pedido de Emiliano): el buscador va en el mismo bloque que el menú
 seccion = st.session_state["seccion"]
 seccion = seccion if seccion in SECCIONES else "Inicio"
 if st.session_state.get("_ultima_seccion") not in (None, seccion):  # cambió de sección: la página vuelve arriba
@@ -194,14 +195,10 @@ registrar_cambio("seccion", seccion, "_seccion_medida")  # cuenta los cambios de
 inicializar_seguimiento()
 # 24/12 (pedido de Emiliano, «como Infobae o Clarín»): arriba, en una sola fila, las secciones del portal (en Inicio)
 # y un buscador chico al costado; abajo, directo, la noticia más importante.
-with st.container(key="barra_top"):
-    col_sec, col_bus = st.columns([4, 1.4], gap="small", vertical_alignment="center")
-with col_sec:
-    if seccion == "Inicio":
+if seccion == "Inicio":
+    with st.container(key="barra_top"):
         from napo_actualidad import barra_secciones_portada
         barra_secciones_portada()
-with col_bus:
-    caja_buscador = st.container()
 bloque_buscador(precios, reportes, dolares, caja=caja_buscador)
 from napo_paginas import aviso_cookies
 aviso_cookies()

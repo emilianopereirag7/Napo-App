@@ -2825,3 +2825,15 @@ a.napo-ix { text-decoration: none !important; color: inherit !important; cursor:
 .napo-ixp-fila { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .napo-ixp-c { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 8px 14px; display: grid; gap: 4px; }
 .napo-ixp-c small { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); }
+/* Buscador dentro del bloque del menú (24/12) */
+html body .stApp .st-key-navprincipal { flex-direction: row !important; align-items: center !important; flex-wrap: nowrap !important; }
+html body .stApp .st-key-navprincipal > [data-testid="stElementContainer"] { flex: 1 1 auto !important; width: auto !important; min-width: 0; }
+html body .stApp .st-key-navprincipal > [data-testid="stLayoutWrapper"]:has(.st-key-buscador),
+html body .stApp .st-key-navprincipal > [data-testid="stVerticalBlock"]:has(.st-key-buscador) { flex: 0 0 250px !important; width: 250px !important; }
+.st-key-navprincipal .st-key-buscador [data-testid="stElementContainer"]:has(iframe) { position: absolute; height: 0; }
+@media (max-width: 640px) {
+    html body .stApp .st-key-navprincipal { flex-direction: column !important; align-items: stretch !important; gap: 4px !important; }
+    html body .stApp .st-key-navprincipal > [data-testid="stLayoutWrapper"]:has(.st-key-buscador),
+    html body .stApp .st-key-navprincipal > [data-testid="stVerticalBlock"]:has(.st-key-buscador) { order: -1; flex: 0 0 auto !important; width: 100% !important; padding: 6px 8px 0; }
+    .st-key-navprincipal .st-key-buscador input { min-height: 36px !important; }
+}
