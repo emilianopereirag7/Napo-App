@@ -4,7 +4,7 @@
 // y a las personas las manda al sitio de siempre (lepofinanzas.streamlit.app), con el mismo link (?s=, ?n=, utm…).
 const APP = "https://lepofinanzas.streamlit.app";
 const IMAGEN = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/main/lepo_og.png";
-const ROBOTS = /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|skypeuripreview|pinterest|redditbot|embedly|googlebot|bingbot|applebot/i;
+const ROBOTS = /facebookexternalhit|facebot|whatsapp|twitterbot|linkedinbot|slackbot|telegrambot|discordbot|skypeuripreview|pinterest|redditbot|embedly|googlebot|google-|googleother|bingbot|applebot/i;
 const RAW = "https://raw.githubusercontent.com/emilianopereirag7/Napo-App/main/";
 const SECCIONES = {
   mercado: "Mercado", actualidad: "Noticias de hoy", explorador: "Explorador de activos",
@@ -710,6 +710,8 @@ export default {
     }
     const ico = url.pathname.match(/^\/icono-(180|192|512)\.png$/);
     if (ico) return icono(ico[1]);
+    // 24/12: el logo de Lepo en los resultados de Google (Google lo busca en /favicon.ico y en el <link rel="icon">)
+    if (url.pathname === "/favicon.ico" || url.pathname === "/favicon.png") return icono("192");
     const seo = await rutasSeo(url, env);
     if (seo) return seo;
     const destino = APP + url.pathname + url.search;
@@ -743,6 +745,9 @@ export default {
 <meta name="twitter:description" content="${esc(descripcion)}">
 <meta name="twitter:image" content="${IMAGEN}">
 <link rel="canonical" href="https://lepofinanzas.com.ar/">
+<link rel="icon" type="image/png" sizes="192x192" href="/icono-192.png"><link rel="shortcut icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/icono-180.png">
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", ...ORGANIZACION })}</script>
 <meta http-equiv="refresh" content="0; url=${esc(destino)}">
 </head><body><a href="${esc(destino)}">Abrir Lepo</a> · <a href="/dolar-hoy">Dólar hoy</a> · <a href="/glosario">Glosario</a> · <a href="/preguntas-frecuentes">Preguntas frecuentes</a> · <a href="/que-es-lepo">Qué es Lepo</a></body></html>`;
     return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=600" } });
