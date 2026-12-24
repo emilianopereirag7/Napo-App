@@ -152,6 +152,32 @@ def _cortar_lineas(d, texto: str, fuente, ancho: int) -> list[str]:
     return lineas
 
 
+_CORTES = re.compile(r",\s|:\s|;\s|\s—\s|\s(?=(?:y|e|pero|tras|mientras|para|por|en|con|aunque|luego|antes|después|"
+                     r"según|que|desde|hasta|ante|sobre|sin)\s)")
+
+
+def _frase_que_entra(d, texto: str, fuente, ancho: int, renglones: int) -> list[str]:
+    """Cortes naturales del titular (coma, dos puntos, antes de «y», «pero», «tras», «en»…): el más largo que entra
+    completo. Nunca deja puntos suspensivos ni termina en una palabra corta suelta."""
+    texto = texto.strip()
+    candidatos = [texto[:m.start()].rstrip(" ,;:—") for m in _CORTES.finditer(texto)]
+    mejor = []
+    for c in candidatos:
+        if len(c) < 18 or c.split(" ")[-1].lower() in _CORTAS:
+            continue
+        lineas = _cortar_lineas(d, c, fuente, ancho)
+        if len(lineas) <= renglones and len(c) > len(" ".join(mejor)):
+            mejor = lineas
+    if mejor:
+        return mejor
+    lineas = _cortar_lineas(d, texto, fuente, ancho)[:renglones]  # sin corte natural: las palabras enteras que entran
+    palabras = lineas[-1].split(" ")
+    while len(palabras) > 1 and palabras[-1].lower().strip(",.;:") in _CORTAS:
+        palabras.pop()
+    lineas[-1] = " ".join(palabras).rstrip(",;:")
+    return lineas
+
+
 def _fuente(nombre: str, tam: int):
     try:
         return ImageFont.truetype(os.path.join(_AQUI, nombre), tam)
@@ -226,13 +252,8 @@ def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple,
     tam = 64
     f_tit = _fuente("InterDisplay-ExtraBold.otf", tam)
     lineas = _cortar_lineas(d, titulo, f_tit, 700)
-    if len(lineas) > 3:
-        lineas = lineas[:3]
-        palabras = lineas[2].split(" ")
-        while palabras and (palabras[-1].lower().strip(",.;:") in _CORTAS or d.textlength(" ".join(palabras) + "…",
-                                                                                            font=f_tit) > 700):
-            palabras.pop()
-        lineas[2] = " ".join(palabras).rstrip(",.;:") + "…"
+    if len(lineas) > 3:  # sin «…»: la frase completa más larga del titular que entra en 3 renglones
+        lineas = _frase_que_entra(d, titulo, f_tit, 700, 3)
     alto_txt = len(lineas) * int(tam * 1.16)
     y = max(160, min(int((ALTO - alto_txt) / 2) + 10, ALTO - 175 - alto_txt))
     for linea in lineas:

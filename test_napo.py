@@ -2723,3 +2723,15 @@ def test_dato_principal_sale_del_titular():
     assert dato_principal("La economía creció 4,3% en el trimestre") == "4,3%"
     assert dato_principal("El BCRA compró 71 millones de dólares") == "US$ 71 M"
     assert dato_principal("Eliminó 127 áreas del ministerio en 2026") == ""
+
+
+def test_portada_frase_completa_sin_puntos_suspensivos():
+    """23/12, pedido de Emiliano: el titular de la imagen termina en una frase completa, sin «…»."""
+    from PIL import Image, ImageDraw
+    import napo_portadas as p
+    d = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    f = p._fuente("InterDisplay-ExtraBold.otf", 64)
+    t = "YPF anunció inversiones por 2.000 millones de dólares en Vaca Muerta para el año que viene"
+    lineas = p._frase_que_entra(d, t, f, 700, 3)
+    texto = " ".join(lineas)
+    assert len(lineas) <= 3 and "…" not in texto and t.startswith(texto) and texto.split()[-1] not in p._CORTAS
