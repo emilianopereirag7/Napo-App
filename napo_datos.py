@@ -197,7 +197,60 @@ FRESCURA_PRECIOS = 600  # segundos: pasado este tiempo, los precios se actualiza
 ESPERA_TRAS_FALLO = 60  # segundos sin reintentar después de que Yahoo no respondió
 
 
+def _grafico_yahoo(simbolo: str, rango: str = "1mo", sesion=None) -> pd.DataFrame | None:
+    """Cotizaciones diarias de UN símbolo, directo de la API de gráficos de Yahoo (23/12: 115 símbolos en ~2 s, contra
+    ~70 s con yf.download, que además pide cookies a otros servidores). Precios ajustados como `auto_adjust=True`
+    (OHLC × cierre ajustado ÷ cierre). None si falla."""
+    from urllib.parse import quote
+    try:
+        r = (sesion or requests).get(f"https://query1.finance.yahoo.com/v8/finance/chart/{quote(simbolo)}"
+                                     f"?range={rango}&interval=1d", headers={"User-Agent": "Mozilla/5.0"},
+                                     timeout=HTTP_TIMEOUT)
+        if r.status_code != 200:
+            return None
+        res = r.json()["chart"]["result"][0]
+        q = res["indicators"]["quote"][0]
+        tiempos = res.get("timestamp") or []
+        if not tiempos:
+            return None
+        df = pd.DataFrame({k.capitalize(): q.get(k) for k in ("open", "high", "low", "close", "volume")},
+                          index=pd.to_datetime(tiempos, unit="s"))
+        ajuste = ((res["indicators"].get("adjclose") or [{}])[0] or {}).get("adjclose")
+        if ajuste and len(ajuste) == len(df):
+            factor = pd.Series(ajuste, index=df.index, dtype="float64") / df["Close"].astype("float64")
+            factor = factor.where(factor.notna() & (factor > 0), 1.0)
+            for c in ("Open", "High", "Low", "Close"):
+                df[c] = df[c].astype("float64") * factor
+        desfase = int(res.get("meta", {}).get("gmtoffset") or 0)
+        df.index = (df.index + pd.Timedelta(seconds=desfase)).normalize()
+        df = df[~df.index.duplicated(keep="last")].dropna(subset=["Close"])
+        df.index.name = "Date"
+        return df if not df.empty else None
+    except Exception:
+        return None
+
+
+def _bajar_lote_rapido(lote) -> pd.DataFrame | None:
+    """El lote entero por la API de gráficos, 8 a la vez. Mismo formato que yf.download(group_by="ticker")."""
+    from concurrent.futures import ThreadPoolExecutor
+    sesion = requests.Session()
+    with ThreadPoolExecutor(max_workers=8) as ejecutor:
+        series = dict(zip(lote, ejecutor.map(lambda s_: _grafico_yahoo(s_, sesion=sesion), lote)))
+    series = {s_: df for s_, df in series.items() if df is not None}
+    if not series:
+        return None
+    return pd.concat(series, axis=1).sort_index()
+
+
 def _bajar_lote(lote):
+    rapido = _bajar_lote_rapido(lote)
+    # si vino la mitad o más, los que faltan son símbolos sin datos en Yahoo (yf.download tampoco los trae y tarda)
+    if rapido is not None and len(rapido.columns.get_level_values(0).unique()) >= max(1, len(lote) // 2):
+        return rapido
+    return _bajar_lote_yf(lote)  # si la API de gráficos no anda, el camino de siempre
+
+
+def _bajar_lote_yf(lote):
     try:
         datos = yf.download(lote, period="1mo", interval="1d", group_by="ticker", auto_adjust=True,
                             progress=False, threads=True)
@@ -216,6 +269,12 @@ def _descargar_precios():
     if not partes:
         raise ValueError("Yahoo Finance no devolvió datos")
     datos = pd.concat(partes, axis=1) if len(partes) > 1 else partes[0]
+    # 23/12: Bitcoin y otros que cotizan en hora UTC traen después de las 21 una fila de «mañana» y el sitio decía
+    # «Cierre del jue 24/12» el miércoles 23 a la noche. Nada con fecha posterior a hoy en Argentina.
+    try:
+        datos = datos[pd.to_datetime(datos.index).normalize() <= pd.Timestamp(hoy_argentina())]
+    except Exception:
+        pass
     return _sumar_nueva_york(datos)
 
 
@@ -319,7 +378,11 @@ def antiguedad_precios() -> float | None:
 
 @st.cache_data(ttl=600, show_spinner="Trayendo el historial del activo…")
 def _descargar_historial(simbolo: str):
-    """Un año de cotizaciones diarias de UN símbolo. Lanza error si falla."""
+    """Un año de cotizaciones diarias de UN símbolo. Lanza error si falla. Primero la API de gráficos (rápida); si no
+    responde, yf.download."""
+    rapido = _grafico_yahoo(simbolo, rango="1y")
+    if rapido is not None and len(rapido) >= 2:
+        return pd.concat({simbolo: rapido}, axis=1)
     datos = yf.download(
         [simbolo],
         period="1y",

@@ -2666,3 +2666,28 @@ def test_dias_no_laborables_cierran_el_sitio():
     nochebuena = datetime(2026, 12, 24, 12, tzinfo=TZ_ARG)
     assert mercado_cerrado_hoy(nochebuena) and "día no laborable" in _saludo_resumen(nochebuena)
     assert motivo_cierre(nochebuena) == "Día no laborable"
+
+
+def test_grafico_yahoo_mismo_formato_que_yfinance():
+    """23/12: los precios bajan por la API de gráficos (2 s en vez de 70 s); mismo formato y precios ajustados."""
+    import napo_datos as d
+
+    class Resp:
+        status_code = 200
+        def json(self):
+            return {"chart": {"result": [{
+                "meta": {"gmtoffset": -10800},
+                "timestamp": [1792152000, 1792238400],  # 22/12 y 23/12, 11:00 hora Argentina
+                "indicators": {"quote": [{"open": [10, 11], "high": [12, 13], "low": [9, 10], "close": [11, 12],
+                                          "volume": [100, 200]}],
+                               "adjclose": [{"adjclose": [11, 12]}]}}]}}
+
+    class Sesion:
+        def get(self, *a, **k):
+            return Resp()
+
+    df = d._grafico_yahoo("YPFD.BA", sesion=Sesion())
+    assert list(df.columns) == ["Open", "High", "Low", "Close", "Volume"]
+    assert [x.strftime("%d/%m") for x in df.index] == ["22/12", "23/12"] and df["Close"].iloc[-1] == 12
+    junto = d.pd.concat({"YPFD.BA": df}, axis=1)
+    assert d._serie_simple(junto, "YPFD.BA")["Close"].tolist() == [11, 12]
