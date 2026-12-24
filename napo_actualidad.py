@@ -1638,7 +1638,7 @@ def resumen_semanal(eventos: list[dict] | None = None, lugar: str = "act", compa
 
 def tab_actualidad(tickers_seguidos: list[str] | None = None):
     """Actualidad publicada desde Supabase, con aspecto de portal de noticias."""
-    st.markdown('<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Actualidad</div>'
+    st.markdown('<div class="napo-pagina-titulo"><div class="napo-pt" role="heading" aria-level="1">Noticias</div>'
                 '<p>Acontecimientos verificados, con fuentes identificadas e historial de cambios.</p></div>',
                 unsafe_allow_html=True)
 

@@ -263,7 +263,7 @@ _TITULOS_RESUMEN = ("El mercado hoy, en un minuto", "Así cerró el mercado, en 
 
 
 @pytest.mark.parametrize("enlace, texto", [
-    ("inicio", _TITULOS_RESUMEN), ("actualidad", "Actualidad"), ("explorador", "Explorador de activos"),
+    ("inicio", _TITULOS_RESUMEN), ("actualidad", "Noticias"), ("explorador", "Explorador de activos"),
     ("mercado", "Mercado hoy"), ("mis-activos", "Mis activos"), ("reportes", "Reportes en audio"),
     ("metodologia", "Nuestro método, en cuatro pasos"),
 ])
@@ -2441,7 +2441,7 @@ def test_titulo_pestana_con_pagina():
     assert _titulo_pestana("Inicio") == "Lepo · El mercado, para escuchar"
     assert _titulo_pestana("Ayuda", "Glosario") == "Glosario · Ayuda · Lepo"
     largo = _titulo_pestana("Actualidad", "x" * 200)
-    assert largo.endswith("… · Actualidad · Lepo") and len(largo) < 100
+    assert largo.endswith("… · Noticias · Lepo") and len(largo) < 100
 
 
 def test_marcos_por_un_solo_lugar(monkeypatch):

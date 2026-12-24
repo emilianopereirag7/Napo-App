@@ -109,7 +109,7 @@ if url_feedback:
 
 # Links directos a una sección, para compartir en redes: lepofinanzas.streamlit.app/?s=mercado
 ENLACES = {
-    "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "explorador": ("Explorador", None),
+    "inicio": ("Inicio", None), "actualidad": ("Actualidad", None), "noticias": ("Actualidad", None), "explorador": ("Explorador", None),
     "mercado": ("Mercado", None), "mis-activos": ("Mis activos", None), "reportes": ("Reportes en audio", None),
     "ayuda": ("Ayuda", None), "faq": ("Ayuda", "Preguntas frecuentes"), "glosario": ("Ayuda", "Glosario"), "metodologia": ("Ayuda", "Cómo trabajamos"),
     "nosotros": ("Ayuda", "Quiénes somos"), "legal": ("Ayuda", "Aviso legal"), "privacidad": ("Ayuda", "Privacidad"), "prensa": ("Ayuda", "Prensa"), "app": ("Ayuda", "📲 Instalar"), "instalar": ("Ayuda", "📲 Instalar"),
@@ -150,25 +150,33 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
 # Cómo se ve cada sección en el menú (el valor interno no cambia). El espacio duro de «Mis activos» la mantiene
 # en una línea cuando en el celular el menú pasa abajo, con el ícono arriba del nombre.
 ETIQUETAS_MENU = {
-    "Inicio": "🏠 Inicio", "Actualidad": "📰 Actualidad", "Explorador": "🔎 Explorador", "Mercado": "📊 Mercado",
+    "Inicio": "🏠 Inicio", "Actualidad": "📰 Noticias", "Explorador": "🔎 Explorador", "Mercado": "📊 Mercado",
     "Mis activos": "⭐ Mis\u00a0activos", "Reportes en audio": "🎧 Reportes", "Ayuda": "💬 Ayuda",
     "Noticias en Shorts": "▶️ Shorts", "Academia Lepo": "🎓 Academia", "Tu opinión": "✍️ Opinión",
 }
+# 23/12 (UX, pedido de Emiliano: «más simple, sin tantas solapas»): el menú muestra 5 secciones. El Explorador (la
+# ficha de cada activo) se abre al buscar o tocar un activo, y Reportes quedó adentro de cada noticia (su audio): las
+# dos siguen andando por link (?s=explorador, ?a=, ?s=reportes, ?r=) aunque no estén en el menú.
+MENU = [x for x in SECCIONES if x not in ("Explorador", "Reportes en audio")]
+if "seccion" not in st.session_state or st.session_state.get("seccion") not in SECCIONES:
+    st.session_state["seccion"] = seccion_inicial
 
 
-def _mantener_seccion():
-    """Si la persona toca la sección en la que ya está, st.pills la desmarca: la volvemos a marcar."""
-    if st.session_state.get("seccion") is None:
-        st.session_state["seccion"] = st.session_state.get("_ultima_seccion", "Inicio")
+def _cb_menu():
+    """Tocar el menú cambia la sección; si se toca la que ya está marcada (st.pills la desmarca), queda la misma."""
+    elegida = st.session_state.get("menu_nav")
+    st.session_state["seccion"] = elegida or st.session_state.get("_ultima_seccion", "Inicio")
 
 
 # Menú principal propio (no usa st.tabs): se ve igual en cualquier versión de Streamlit y solo ejecuta la sección elegida.
+st.session_state["menu_nav"] = st.session_state["seccion"] if st.session_state["seccion"] in MENU else None
 with st.container(key="navprincipal"):
     if hasattr(st, "pills"):
-        seccion = st.pills("Menú", SECCIONES, default=seccion_inicial, key="seccion", label_visibility="collapsed",
-                           on_change=_mantener_seccion, format_func=lambda x: ETIQUETAS_MENU.get(x, x))
+        st.pills("Menú", MENU, key="menu_nav", label_visibility="collapsed", on_change=_cb_menu,
+                 format_func=lambda x: ETIQUETAS_MENU.get(x, x))
     else:
-        seccion = st.radio("Menú", SECCIONES, index=SECCIONES.index(seccion_inicial), horizontal=True, key="seccion", label_visibility="collapsed")
+        st.radio("Menú", MENU, key="menu_nav", horizontal=True, label_visibility="collapsed", on_change=_cb_menu)
+seccion = st.session_state["seccion"]
 seccion = seccion if seccion in SECCIONES else "Inicio"
 if st.session_state.get("_ultima_seccion") not in (None, seccion):  # cambió de sección: la página vuelve arriba
     st.session_state.pop("_dia_pedido", None)  # el resumen de un día (?dia=) se olvida al cambiar de sección
