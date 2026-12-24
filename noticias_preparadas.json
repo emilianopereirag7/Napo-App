@@ -1,24 +1,24 @@
 {
- "preparado": "24/12/2026 15:45 (hora Argentina)",
+ "preparado": "24/12/2026 17:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Wall Street cerró en alza la rueda corta de Nochebuena y sumó su segunda semana de ganancias",
-   "resumen": "Las bolsas de Nueva York subieron el jueves en una sesión más corta por Nochebuena: el Dow Jones ganó 0,86% hasta 50.538,62 puntos, el S&P 500 0,71% hasta 7.431,10 y el Nasdaq 0,63% hasta 25.187,15, según Infobae. Fue la segunda semana seguida de subas. Según la misma fuente, el principal impulso fue la extensión por seis meses de la tregua comercial entre Estados Unidos y China, que ahora vence el 10 de julio. Entre los fabricantes de chips hubo resultados mixtos: Nvidia subió, mientras que AMD y Broadcom bajaron. Wall Street está cerrado este viernes por Navidad y vuelve a operar el lunes.",
-   "alcance": "global",
-   "paises": ["Estados Unidos", "China"],
+   "titular": "Nochebuena en la Bolsa porteña: el Merval subió 0,43% y el riesgo país quedó en 792 puntos",
+   "resumen": "En una rueda más corta por Nochebuena, el índice MSCI Merval de la Bolsa de Buenos Aires cerró este jueves con una suba del 0,43%, hasta 95.538,39 unidades, según la agencia EFE. El riesgo país se mantuvo en 792 puntos básicos, el mismo nivel que el miércoles. Según La Nación, los bonos en dólares Bonares subieron hasta 0,5% durante la jornada. El viernes 25 el mercado está cerrado por Navidad y la próxima rueda es el lunes 28.",
+   "alcance": "pais",
+   "paises": ["Argentina"],
    "importancia": "media",
    "fecha_hecho": "24/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "Infobae",
-   "fuente_titulo": "Wall Street completó su segunda semana con ganancias por el impulso de las tecnológicas y la tregua comercial",
-   "fuente_url": "https://www.infobae.com/estados-unidos/2026/12/24/wall-street-completa-su-segunda-semana-de-alzas-impulsada-por-las-tecnologicas-y-la-tregua-comercial/",
-   "nota_fuente": "Contraste: CNBC (https://www.cnbc.com/2026/12/23/stock-market-today-live-updates.html) da Dow 50.539,15 (+0,9%), S&P 500 7.430,93 (+0,7%) y Nasdaq 25.187,15 (+0,6%): diferencias mínimas en el Dow y el S&P. Verificá en la nota de Infobae lo de Nvidia, AMD y Broadcom. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (24/12/2026 15:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": ["NVDA", "AMD", "AVGO"],
-   "activos_justificacion": "La nota nombra el movimiento de Nvidia, AMD y Broadcom en la rueda.",
-   "activos_tipo": "directo",
-   "activos_relevancia": "media",
-   "por_que_importa": "Con el mercado local cerrado mañana, el cierre de Wall Street es la última referencia de la semana para los CEDEARs, que siguen el precio de las acciones en Nueva York y el dólar contado con liquidación."
+   "tipo_fuente": "mercado",
+   "fuente_nombre": "Infobae (EFE)",
+   "fuente_titulo": "La Bolsa de Buenos Aires cierra con una subida del 0,43 %",
+   "fuente_url": "https://www.infobae.com/america/agencias/2026/12/24/la-bolsa-de-buenos-aires-cierra-con-una-subida-del-043/",
+   "nota_fuente": "Contraste: La Nación (https://www.lanacion.com.ar/economia/las-acciones-argentinas-extienden-el-rebote-en-una-rueda-reducida-por-nochebuena-nid24122026/), con riesgo país estable en 792 y Bonares con subas de hasta 0,5% durante la rueda. El cierre del Merval sale solo del despacho de EFE: verificalo con otra fuente si podés. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (24/12/2026 17:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": [],
+   "activos_justificacion": "",
+   "activos_tipo": "",
+   "activos_relevancia": "",
+   "por_que_importa": "Es la última rueda antes del fin de semana largo de Navidad: estos precios quedan como referencia hasta el lunes 28 para quienes miran acciones y bonos argentinos."
   }
  ]
 }
