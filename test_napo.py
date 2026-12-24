@@ -2713,3 +2713,13 @@ def test_portadas_por_tema():
     b = p.imagen_portada({"id": "x", "title": "El dólar blue subió", "assets": [{"ticker": "YPF"}]}, 600)
     assert b[:2] == b"\xff\xd8" and len(b) < 80_000
     assert p.imagen_portada({"id": "x", "title": "El dólar blue subió", "assets": [{"ticker": "YPF"}]}, 600) == b
+
+
+def test_dato_principal_sale_del_titular():
+    """La cifra grande de la portada es la del titular, nunca calculada."""
+    from napo_portadas import dato_principal
+    assert dato_principal("El riesgo país volvió a acercarse a 800 puntos") == "800 pb"
+    assert dato_principal("El petróleo superó los 90 dólares") == "US$ 90"
+    assert dato_principal("La economía creció 4,3% en el trimestre") == "4,3%"
+    assert dato_principal("El BCRA compró 71 millones de dólares") == "US$ 71 M"
+    assert dato_principal("Eliminó 127 áreas del ministerio en 2026") == ""

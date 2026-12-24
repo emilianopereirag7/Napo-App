@@ -77,6 +77,35 @@ def _ticker_de(evento: dict) -> str:
     return ""
 
 
+_DATO = re.compile(
+    r"(?P<pre>US\$|u\$s|\$)?\s?(?P<num>\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)\s?(?P<suf>%|puntos(?: básicos)?|pb|mil millones|millones|"
+    r"dólares|pesos)?", re.I)
+
+
+def dato_principal(titulo: str) -> str:
+    """La cifra que resume la noticia, tal cual está en el titular («785 pb», «US$ 90», «4,3%»). Sin cifra con unidad, "".
+    Nunca se calcula ni se redondea: es el mismo número del titular."""
+    for m in _DATO.finditer(titulo or ""):
+        pre, num, suf = (m.group("pre") or ""), m.group("num"), (m.group("suf") or "").lower()
+        if not (pre or suf):
+            continue  # un número suelto (fecha, «127 áreas») no alcanza
+        if re.fullmatch(r"(19|20)\d\d", num) and not suf:
+            continue
+        if suf.startswith("puntos") or suf == "pb":
+            return f"{num} pb"
+        if suf == "%":
+            return f"{num}%"
+        if suf == "dólares" or pre.lower() in ("us$", "u$s"):
+            extra = " M" if "millones" in (titulo[m.end():m.end() + 14].lower()) else ""
+            return f"US$ {num}{extra}"
+        if suf in ("millones", "mil millones"):
+            moneda = "US$ " if "dólar" in titulo[m.end():m.end() + 14].lower() else ("$ " if pre == "$" else "")
+            return f"{moneda}{num} {'M' if suf == 'millones' else 'mil M'}"
+        if pre == "$" or suf == "pesos":
+            return f"$ {num}"
+    return ""
+
+
 @lru_cache(maxsize=4)
 def _fuente_iconos(tam: int):
     try:
@@ -95,7 +124,7 @@ def _fuente(nombre: str, tam: int):
         return ImageFont.load_default()
 
 
-def _grafico(d, semilla: int, color, ancho=ANCHO, alto=ALTO):
+def _grafico_linea(d, semilla: int, color, ancho=ANCHO, alto=ALTO):  # (versión 1, quedó de respaldo)
     """Una línea tipo cotización que sale del id (cada noticia tiene la suya) y su área suave debajo."""
     rnd = random.Random(semilla)
     puntos, y = [], alto * 0.62
@@ -107,57 +136,80 @@ def _grafico(d, semilla: int, color, ancho=ANCHO, alto=ALTO):
 
 
 @lru_cache(maxsize=256)
-def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple, ticker: str, ancho: int) -> bytes:
+def _portada(clave: str, etiqueta: str, icono: str, arriba: tuple, abajo: tuple, ticker: str, ancho: int,
+             dato: str = "") -> bytes:
     semilla = int(hashlib.md5(clave.encode()).hexdigest()[:8], 16)
     img = Image.new("RGB", (ANCHO, ALTO), abajo)
     d = ImageDraw.Draw(img)
-    for y in range(ALTO):  # degradé en diagonal suave
+    for y in range(ALTO):
         t = y / ALTO
         d.line([(0, y), (ANCHO, y)], fill=tuple(int(arriba[i] * (1 - t) + abajo[i] * t) for i in range(3)))
-    capa = Image.new("RGBA", (ANCHO, ALTO), (0, 0, 0, 0))
-    dc = ImageDraw.Draw(capa)
+    fondo = Image.new("RGBA", (ANCHO, ALTO), (0, 0, 0, 0))
+    df = ImageDraw.Draw(fondo)
     rnd = random.Random(semilla + 7)
-    for _ in range(2):  # manchas de luz, como el fondo del sitio
-        x, y, r = rnd.randint(500, 1200), rnd.randint(-200, 300), rnd.randint(260, 420)
-        dc.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, 38))
-    capa = capa.filter(ImageFilter.GaussianBlur(70))
-    dg = ImageDraw.Draw(capa)
-    for x in range(0, ANCHO, 80):  # grilla fina, estilo pantalla de broker
-        dg.line([(x, 0), (x, ALTO)], fill=(255, 255, 255, 14), width=1)
-    for y in range(0, ALTO, 80):
-        dg.line([(0, y), (ANCHO, y)], fill=(255, 255, 255, 14), width=1)
-    _grafico(dg, semilla, (255, 255, 255))
-    img = Image.alpha_composite(img.convert("RGBA"), capa)
-    frente = Image.new("RGBA", (ANCHO, ALTO), (0, 0, 0, 0))  # lo transparente va en su capa (si no, queda opaco)
+    x, y, r = rnd.randint(780, 1050), rnd.randint(-120, 120), rnd.randint(380, 520)
+    df.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, 34))
+    fondo = fondo.filter(ImageFilter.GaussianBlur(90))
+    df = ImageDraw.Draw(fondo)
+    for gx in range(0, ANCHO, 60):  # grilla fina, estilo pantalla de broker
+        df.line([(gx, 0), (gx, ALTO)], fill=(255, 255, 255, 12), width=1)
+    for gy in range(0, ALTO, 60):
+        df.line([(0, gy), (ANCHO, gy)], fill=(255, 255, 255, 12), width=1)
+    # gráfico de velas sutil a la derecha (sale del id: cada noticia tiene el suyo)
+    rv = random.Random(semilla)
+    base = ALTO * 0.55
+    for i in range(14):
+        cx = 640 + i * 38
+        cuerpo = rv.uniform(18, 60)
+        base += rv.uniform(-26, 22)
+        base = min(ALTO * 0.78, max(ALTO * 0.3, base))
+        sube = rv.random() > 0.42
+        col = (255, 255, 255, 70 if sube else 40)
+        df.line([(cx, base - cuerpo - 18), (cx, base + 18)], fill=col, width=3)
+        df.rounded_rectangle((cx - 11, base - cuerpo, cx + 11, base), radius=4, fill=col)
+    img = Image.alpha_composite(img.convert("RGBA"), fondo)
+    frente = Image.new("RGBA", (ANCHO, ALTO), (0, 0, 0, 0))
     d = ImageDraw.Draw(frente)
-    # ícono grande en un círculo de vidrio, a la derecha
-    cx, cy, r = 905, 250, 150
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 255, 255, 40), outline=(255, 255, 255, 90), width=3)
-    f_ic = _fuente_iconos(190)
-    if f_ic is not None:
-        d.text((cx, cy), icono, font=f_ic, fill=(255, 255, 255, 235), anchor="mm")
-    # etiqueta del tema y ticker, arriba a la izquierda
-    f_et = _fuente("Inter-Bold.otf", 30)
+    m = 72
+    # chip arriba: ícono + tema
+    f_et = _fuente("Inter-Bold.otf", 28)
+    f_ic_chico = _fuente_iconos(40)
     texto = etiqueta.upper()
-    w = d.textlength(texto, font=f_et)
-    d.rounded_rectangle((60, 60, 60 + w + 48, 112), radius=26, fill=(255, 255, 255, 235))
-    d.text((84, 70), texto, font=f_et, fill=abajo)
-    if ticker:
-        d.text((60, 140), ticker, font=_fuente("InterDisplay-ExtraBold.otf", 120), fill=(255, 255, 255, 245))
+    w = d.textlength(texto, font=f_et) + (54 if f_ic_chico else 0)
+    d.rounded_rectangle((m, m, m + w + 44, m + 56), radius=28, fill=(255, 255, 255, 240))
+    xt = m + 22
+    if f_ic_chico:
+        d.text((xt + 18, m + 28), icono, font=f_ic_chico, fill=abajo, anchor="mm")
+        xt += 50
+    d.text((xt, m + 13), texto, font=f_et, fill=abajo)
+    # protagonista: el dato del titular; si no hay, el ticker; si no, el ícono grande
+    protagonista = dato or ticker
+    if protagonista:
+        tam = 190
+        f_big = _fuente("InterDisplay-ExtraBold.otf", tam)
+        while d.textlength(protagonista, font=f_big) > ANCHO - 2 * m and tam > 90:
+            tam -= 10
+            f_big = _fuente("InterDisplay-ExtraBold.otf", tam)
+        d.text((m - 6, ALTO * 0.53), protagonista, font=f_big, fill=(255, 255, 255, 250), anchor="lm")
+        if dato and ticker:
+            d.text((m, ALTO * 0.53 + tam * 0.62), ticker, font=_fuente("Inter-Bold.otf", 40), fill=(255, 255, 255, 200))
+    else:
+        f_ic = _fuente_iconos(300)
+        if f_ic is not None:
+            d.text((m - 10, ALTO * 0.55), icono, font=f_ic, fill=(255, 255, 255, 235), anchor="lm")
     img = Image.alpha_composite(img, frente)
     d = ImageDraw.Draw(img)
-    # marca, abajo a la izquierda
     try:
-        logo = Image.open(os.path.join(_AQUI, "favicon.png")).convert("RGBA").resize((54, 54))
-        img.alpha_composite(logo, (60, ALTO - 96))
+        logo = Image.open(os.path.join(_AQUI, "favicon.png")).convert("RGBA").resize((50, 50))
+        img.alpha_composite(logo, (m, ALTO - m - 50))
     except Exception:
         pass
-    d.text((128, ALTO - 88), "LEPO", font=_fuente("InterDisplay-ExtraBold.otf", 38), fill="white")
+    d.text((m + 64, ALTO - m - 46), "LEPO", font=_fuente("InterDisplay-ExtraBold.otf", 36), fill="white")
     salida = io.BytesIO()
     final = img.convert("RGB")
     if ancho != ANCHO:
         final = final.resize((ancho, int(ALTO * ancho / ANCHO)), Image.LANCZOS)
-    final.save(salida, format="JPEG", quality=82, optimize=True, progressive=True)
+    final.save(salida, format="JPEG", quality=84, optimize=True, progressive=True)
     return salida.getvalue()
 
 
@@ -165,7 +217,8 @@ def imagen_portada(evento: dict, ancho: int = ANCHO) -> bytes:
     """JPEG de la portada de una noticia. Siempre la misma para la misma noticia (se guarda en memoria)."""
     _, etiqueta, icono, arriba, abajo, _ = tema_de(evento)
     clave = str(evento.get("id") or evento.get("title") or evento.get("titular") or "")
-    return _portada(clave, etiqueta, icono, arriba, abajo, _ticker_de(evento), ancho)
+    titulo = str(evento.get("title") or evento.get("titular") or "")
+    return _portada(clave, etiqueta, icono, arriba, abajo, _ticker_de(evento), ancho, dato_principal(titulo))
 
 
 def portada_data_uri(evento: dict, ancho: int = 640) -> str:
