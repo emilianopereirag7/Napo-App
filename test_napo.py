@@ -635,10 +635,10 @@ def test_modo_claro_y_oscuro(app_sin_internet):
     MODO_CLARO = css_de(Path("napo_estilos_claro.css"))[:300]  # el CSS va compactado: sin el comentario «MODO CLARO»
     assert at.session_state["tema"] == "claro" and MODO_CLARO in estilos()  # el claro es el de arranque
     boton = next(b for b in at.button if b.key == "btn_tema")
-    assert boton.label == "🌙" and "oscuro" in boton.help
+    assert boton.label in ("🌙", ":material/dark_mode:") and "oscuro" in boton.help
     boton.click().run()
     assert at.session_state["tema"] == "oscuro" and MODO_CLARO not in estilos()
-    assert next(b for b in at.button if b.key == "btn_tema").label == "☀️"
+    assert next(b for b in at.button if b.key == "btn_tema").label in ("☀️", ":material/light_mode:")
 
 
 def test_colores_de_graficos_segun_tema(monkeypatch):
@@ -2384,7 +2384,7 @@ def test_claves_en_feriado(app_sin_internet, monkeypatch):
     at.session_state["_bienvenida"] = False
     at.run()
     html = " ".join(str(m.value) for m in at.markdown if "napo-claves" in str(m.value))
-    assert "hoy es feriado" in html and "En la última rueda" in html
+    assert ("hoy es feriado" in html or "hoy es día no laborable" in html) and "En la última rueda" in html
 
 
 def test_descripcion_grafico_para_lectores():
@@ -2691,3 +2691,14 @@ def test_grafico_yahoo_mismo_formato_que_yfinance():
     assert [x.strftime("%d/%m") for x in df.index] == ["22/12", "23/12"] and df["Close"].iloc[-1] == 12
     junto = d.pd.concat({"YPFD.BA": df}, axis=1)
     assert d._serie_simple(junto, "YPFD.BA")["Close"].tolist() == [11, 12]
+
+
+def test_iconos_en_vez_de_emojis():
+    """23/12, pedido de Emiliano («parece muy trucho»): los emojis pasan a íconos de línea, sin romper el HTML."""
+    import napo_iconos as i
+    assert i.a_etiqueta("🎧 Escuchá") == ":material/headphones: Escuchá"
+    assert i.a_etiqueta("🦄 Raro") == "Raro"
+    h = i.a_html('<div aria-label="🎧 Audio" title="x">⚡ Hoy ▲ 2% ✓</div>')
+    assert 'aria-label="Audio"' in h and '<span class="napo-mi" aria-hidden="true">bolt</span> Hoy ▲ 2% ✓' in h
+    assert i.a_html("<style>.x{content:'a'}</style>sin emoji") == "<style>.x{content:'a'}</style>sin emoji"
+    assert i.sin_emoji("🔎 Buscá una empresa") == "Buscá una empresa"

@@ -25,6 +25,10 @@ from pathlib import Path
 
 import streamlit as st
 
+import napo_iconos  # 23/12: íconos de línea en vez de emojis en todo el sitio
+
+napo_iconos.activar()
+
 import napo_bienvenida
 import napo_tema
 

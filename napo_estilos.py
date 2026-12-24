@@ -53,10 +53,10 @@ CSS_NAV_INFERIOR = """
         flex: 1 0 auto !important; min-width: 42px !important; min-height: 52px !important;
         padding: 4px 3px !important; border-radius: 20px !important;
     }
-    .st-key-navprincipal [data-testid="stButtonGroup"] button span:has(> span > [data-testid="stIconEmoji"]) {
+    .st-key-navprincipal [data-testid="stButtonGroup"] button span:has(> span > :is([data-testid="stIconEmoji"], [data-testid="stIconMaterial"])) {
         display: flex !important; flex-direction: column !important; align-items: center !important; gap: 3px !important;
     }
-    .st-key-navprincipal [data-testid="stButtonGroup"] [data-testid="stIconEmoji"] { font-size: 19px !important; line-height: 1 !important; margin: 0 !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] :is([data-testid="stIconEmoji"], [data-testid="stIconMaterial"]) { font-size: 19px !important; line-height: 1 !important; margin: 0 !important; }
     .st-key-navprincipal [data-testid="stButtonGroup"] button p {
         font-size: 10px !important; line-height: 1.2 !important; letter-spacing: -0.2px !important;
         white-space: nowrap !important; text-align: center; margin: 0 !important;
@@ -66,7 +66,7 @@ CSS_NAV_INFERIOR = """
 @media (max-width: 375px) {
     .st-key-navprincipal [data-testid="stButtonGroup"] button { min-width: 40px !important; padding: 4px 2px !important; }
     .st-key-navprincipal [data-testid="stButtonGroup"] button p { font-size: 9px !important; letter-spacing: -0.3px !important; }
-    .st-key-navprincipal [data-testid="stButtonGroup"] [data-testid="stIconEmoji"] { font-size: 17px !important; }
+    .st-key-navprincipal [data-testid="stButtonGroup"] :is([data-testid="stIconEmoji"], [data-testid="stIconMaterial"]) { font-size: 17px !important; }
 }
 """
 
