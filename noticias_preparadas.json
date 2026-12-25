@@ -1,25 +1,24 @@
 {
- "preparado": "25/12/2026 13:45 (hora Argentina)",
+ "preparado": "25/12/2026 15:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Vaca Muerta cierra 2026 con récords de producción y exportaciones de petróleo",
-   "resumen": "Vaca Muerta cierra 2026 con un cuádruple récord en producción de crudo, fractura de pozos, inversiones y exportaciones, según la agencia EFE. Con datos de la Secretaría de Energía, la producción de petróleo del país llegó a 981.000 barriles diarios en octubre, 16,4% más que un año antes, y Vaca Muerta aportó el 74% de ese volumen. Entre enero y noviembre, las exportaciones de crudo sumaron 10.289 millones de dólares, un 68,7% más que en el mismo período del año anterior.",
-   "alcance": "sector",
+   "titular": "La semana del mercado: el Merval ganó 2,4% y las acciones y los bonos tocaron sus precios más altos en dos meses",
+   "resumen": "En una semana de cuatro ruedas, el índice MSCI Merval subió 2,4% hasta 95.438 puntos, según Infobae, y acumula un alza de 11,2% en diciembre. El martes 22 llegó a superar los 96.000 puntos, su nivel más alto desde el 27 de octubre. Entre las acciones argentinas en Nueva York, Mercado Libre subió 5% y YPF 4,6% en la semana. Los bonos en dólares avanzaron en promedio 1% en la última rueda y el riesgo país quedó en 791 puntos. En diciembre, los Globales suben cerca de 8% y los Bonares cerca de 7%. El mercado vuelve a operar el lunes 28.",
+   "alcance": "pais",
    "paises": ["Argentina"],
-   "sectores": ["Energía"],
    "importancia": "media",
    "fecha_hecho": "25/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "Infobae (EFE)",
-   "fuente_titulo": "Vaca Muerta cierra un 2026 de cuádruple récord y apuntala el perfil petrolero de Argentina",
-   "fuente_url": "https://www.infobae.com/america/agencias/2026/12/25/vaca-muerta-cierra-un-2026-de-cuadruple-record-y-apuntala-el-perfil-petrolero-de-argentina/",
-   "nota_fuente": "Contraste: Bloomberg Línea (https://www.bloomberglinea.com/latinoamerica/argentina/vaca-muerta-record-de-petroleo-mas-de-us100000-millones-en-inversiones-y-los-megaproyectos-exportadores-que-llegan-en-2027/) e iProfesional (https://www.iprofesional.com/energia/473030-los-numeros-que-confirman-la-lluvia-de-dolares-que-viene-de-vaca-muerta). Las cifras de 981.000 barriles y de exportaciones salen de los resúmenes de búsqueda: verificalas en la nota. No puse lo del millón de barriles diarios porque las fuentes no coinciden en si ya se alcanzó. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (25/12/2026 13:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Las exportaciones de petróleo son una de las principales fuentes de dólares del país: más producción en Vaca Muerta ayuda al superávit comercial y a las reservas del Banco Central."
+   "tipo_fuente": "mercado",
+   "fuente_nombre": "Infobae",
+   "fuente_titulo": "Las acciones y los bonos consolidaron el rebote de diciembre y anotaron sus precios más altos en dos meses",
+   "fuente_url": "https://www.infobae.com/economia/2026/12/25/las-acciones-y-los-bonos-consolidaron-el-rebote-de-diciembre-y-anotaron-sus-precios-mas-altos-en-dos-meses/",
+   "nota_fuente": "Ojo: el despacho de EFE del 24/12 (https://www.infobae.com/america/agencias/2026/12/24/la-bolsa-de-buenos-aires-cierra-con-una-subida-del-043/), cargado en la tanda del 24/12 17:45, dio cierre del Merval en 95.538,39 y riesgo país en 792. Esta nota da 95.438 y 791. Verificá cuál es el correcto antes de publicar las dos. No pude abrir la nota completa.",
+   "nota_interna": "Preparada con asistencia de IA (25/12/2026 15:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": ["MELI", "YPF"],
+   "activos_justificacion": "La nota nombra la suba semanal de Mercado Libre e YPF en Nueva York.",
+   "activos_tipo": "directo",
+   "activos_relevancia": "media",
+   "por_que_importa": "El resumen de la semana muestra cómo llegan las acciones y los bonos argentinos a las últimas ruedas del año, con el pago de deuda del 9 de enero cerca."
   }
  ]
 }
