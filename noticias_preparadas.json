@@ -1,24 +1,24 @@
 {
- "preparado": "25/12/2026 15:45 (hora Argentina)",
+ "preparado": "25/12/2026 17:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "La semana del mercado: el Merval ganó 2,4% y las acciones y los bonos tocaron sus precios más altos en dos meses",
-   "resumen": "En una semana de cuatro ruedas, el índice MSCI Merval subió 2,4% hasta 95.438 puntos, según Infobae, y acumula un alza de 11,2% en diciembre. El martes 22 llegó a superar los 96.000 puntos, su nivel más alto desde el 27 de octubre. Entre las acciones argentinas en Nueva York, Mercado Libre subió 5% y YPF 4,6% en la semana. Los bonos en dólares avanzaron en promedio 1% en la última rueda y el riesgo país quedó en 791 puntos. En diciembre, los Globales suben cerca de 8% y los Bonares cerca de 7%. El mercado vuelve a operar el lunes 28.",
+   "titular": "El Gobierno pagó US$ 332 millones al FMI, el último vencimiento del año, y en enero llega un pago de deuda de unos US$ 4.400 millones",
+   "resumen": "El Gobierno pagó el jueves 24 de diciembre 332 millones de dólares al Fondo Monetario Internacional, el último vencimiento que tenía en 2026, según iProfesional. El pago llegó días después de que el directorio del FMI aprobara un desembolso de 900 millones de dólares para la Argentina, en el marco de la tercera revisión del programa. Según el mismo medio, el primer gran vencimiento de 2027 será el 9 de enero, por cerca de 4.400 millones de dólares con bonistas, y en todo 2027 vencen unos 28.000 millones de dólares.",
    "alcance": "pais",
    "paises": ["Argentina"],
    "importancia": "media",
-   "fecha_hecho": "25/12/2026",
-   "tipo_fuente": "mercado",
-   "fuente_nombre": "Infobae",
-   "fuente_titulo": "Las acciones y los bonos consolidaron el rebote de diciembre y anotaron sus precios más altos en dos meses",
-   "fuente_url": "https://www.infobae.com/economia/2026/12/25/las-acciones-y-los-bonos-consolidaron-el-rebote-de-diciembre-y-anotaron-sus-precios-mas-altos-en-dos-meses/",
-   "nota_fuente": "Ojo: el despacho de EFE del 24/12 (https://www.infobae.com/america/agencias/2026/12/24/la-bolsa-de-buenos-aires-cierra-con-una-subida-del-043/), cargado en la tanda del 24/12 17:45, dio cierre del Merval en 95.538,39 y riesgo país en 792. Esta nota da 95.438 y 791. Verificá cuál es el correcto antes de publicar las dos. No pude abrir la nota completa.",
-   "nota_interna": "Preparada con asistencia de IA (25/12/2026 15:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": ["MELI", "YPF"],
-   "activos_justificacion": "La nota nombra la suba semanal de Mercado Libre e YPF en Nueva York.",
-   "activos_tipo": "directo",
-   "activos_relevancia": "media",
-   "por_que_importa": "El resumen de la semana muestra cómo llegan las acciones y los bonos argentinos a las últimas ruedas del año, con el pago de deuda del 9 de enero cerca."
+   "fecha_hecho": "24/12/2026",
+   "tipo_fuente": "periodistica",
+   "fuente_nombre": "iProfesional",
+   "fuente_titulo": "Gobierno pagó u$s332 millones al FMI: llegan vencimientos por u$s28.000 millones en 2027",
+   "fuente_url": "https://www.iprofesional.com/finanzas/473331-gobierno-pago-332-millones-de-dolares-al-fmi-y-venceran-28000-millones-de-dolares-en-2027",
+   "nota_fuente": "Contraste: Infobae del 21/12 (https://www.infobae.com/economia/2026/12/21/el-gobierno-enfrenta-esta-semana-el-ultimo-vencimiento-del-ano-con-el-fmi-cuanto-debera-pagar-y-como-lo-hara/) anticipaba cerca de 340 millones; la diferencia puede venir de la conversión de los DEG. El monto del pago de enero varía entre medios (4.370 a 4.524 millones) y el total de 2027 también (27.900 a 29.500). Solo una fuente confirma el pago: dejala En verificación si no lo podés chequear. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (25/12/2026 17:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": [],
+   "activos_justificacion": "",
+   "activos_tipo": "",
+   "activos_relevancia": "",
+   "por_que_importa": "Cumplir con el FMI y llegar al pago de enero con los dólares asegurados es una de las cosas que mira el mercado para medir el riesgo de la deuda argentina."
   }
  ]
 }
