@@ -1,43 +1,25 @@
 {
- "preparado": "25/12/2026 11:45 (hora Argentina)",
+ "preparado": "25/12/2026 13:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Las consultoras estiman que la economía argentina cerrará 2026 casi sin crecer y prevén un 2027 moderado",
-   "resumen": "Las consultoras privadas proyectan que el producto bruto argentino cerrará 2026 con una suba de entre 0,3% y 0,5%, según Infobae. Invecq llega a ese rango por el desempeño de los últimos meses y Econviews ubica su estimación cerca de 0,5%. Para 2027, Invecq espera una expansión cercana a 1%, la consultora de Piccardo cerca de 1,5% y J.P. Morgan 1,8%, todas por debajo de la meta oficial del Presupuesto 2027. Los analistas ven como motores al agro, Vaca Muerta y la minería, y señalan como riesgo la incertidumbre por la elección presidencial.",
-   "alcance": "pais",
+   "titular": "Vaca Muerta cierra 2026 con récords de producción y exportaciones de petróleo",
+   "resumen": "Vaca Muerta cierra 2026 con un cuádruple récord en producción de crudo, fractura de pozos, inversiones y exportaciones, según la agencia EFE. Con datos de la Secretaría de Energía, la producción de petróleo del país llegó a 981.000 barriles diarios en octubre, 16,4% más que un año antes, y Vaca Muerta aportó el 74% de ese volumen. Entre enero y noviembre, las exportaciones de crudo sumaron 10.289 millones de dólares, un 68,7% más que en el mismo período del año anterior.",
+   "alcance": "sector",
    "paises": ["Argentina"],
-   "importancia": "media",
-   "fecha_hecho": "25/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "Infobae",
-   "fuente_titulo": "La economía cerrará 2026 estancada y según especialistas afronta un 2027 de crecimiento acotado",
-   "fuente_url": "https://www.infobae.com/economia/2026/12/25/la-economia-cerrara-2026-estancada-y-segun-especialistas-afronta-un-2027-de-crecimiento-acotado/",
-   "nota_fuente": "Contraste: Infobae del 23/12 (https://www.infobae.com/economia/2026/12/23/la-actividad-economica-se-estanco-en-octubre-que-proyectan-las-consultoras-para-fin-de-ano-y-2027/). La meta oficial del Presupuesto 2027 aparece como 3% en una nota y 4% en otra: por eso el resumen no da la cifra. Son proyecciones de consultoras, no datos oficiales. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (25/12/2026 11:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Las proyecciones de crecimiento influyen en la recaudación, el empleo y las expectativas de las empresas. La distancia entre lo que esperan los privados y la meta oficial es uno de los temas que se van a seguir en 2027, un año electoral."
-  },
-  {
-   "titular": "China anunció que reforzará el gasto social en 2027 para impulsar el consumo",
-   "resumen": "El Ministerio de Finanzas de China anunció que en 2027 reforzará el gasto público en empleo, educación, pensiones y ayudas a la crianza, con el objetivo de reactivar la demanda interna, según la agencia EFE. El ministro Lan Fo'an presentó las prioridades en la Conferencia Nacional de Trabajo Fiscal. Entre las medidas figuran subsidios al empleo para graduados universitarios y trabajadores rurales migrantes, la gratuidad del último año de preescolar, subsidios a la crianza, un seguro de cuidados de larga duración y un aumento de las pensiones básicas. Según EFE, las ventas minoristas apenas subieron 0,5% interanual en noviembre.",
-   "alcance": "global",
-   "paises": ["China"],
+   "sectores": ["Energía"],
    "importancia": "media",
    "fecha_hecho": "25/12/2026",
    "tipo_fuente": "periodistica",
    "fuente_nombre": "Infobae (EFE)",
-   "fuente_titulo": "China avanza que reforzará en 2027 el gasto social ante la debilidad del consumo",
-   "fuente_url": "https://www.infobae.com/america/agencias/2026/12/25/china-avanza-que-reforzara-en-2027-el-gasto-social-ante-la-debilidad-del-consumo/",
-   "nota_fuente": "Contexto: Bloomberg del 14/12 sobre la promesa de mayor gasto fiscal en 2027 (https://www.bloomberg.com/news/articles/2026-12-14/china-pledges-bigger-fiscal-spending-in-2027-to-backstop-growth). Según los reportes, los analistas no esperan grandes paquetes de estímulo. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (25/12/2026 11:45). Abrí la fuente antes de publicar.",
+   "fuente_titulo": "Vaca Muerta cierra un 2026 de cuádruple récord y apuntala el perfil petrolero de Argentina",
+   "fuente_url": "https://www.infobae.com/america/agencias/2026/12/25/vaca-muerta-cierra-un-2026-de-cuadruple-record-y-apuntala-el-perfil-petrolero-de-argentina/",
+   "nota_fuente": "Contraste: Bloomberg Línea (https://www.bloomberglinea.com/latinoamerica/argentina/vaca-muerta-record-de-petroleo-mas-de-us100000-millones-en-inversiones-y-los-megaproyectos-exportadores-que-llegan-en-2027/) e iProfesional (https://www.iprofesional.com/energia/473030-los-numeros-que-confirman-la-lluvia-de-dolares-que-viene-de-vaca-muerta). Las cifras de 981.000 barriles y de exportaciones salen de los resúmenes de búsqueda: verificalas en la nota. No puse lo del millón de barriles diarios porque las fuentes no coinciden en si ya se alcanzó. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (25/12/2026 13:45). Abrí la fuente antes de publicar.",
    "activos_tickers": [],
    "activos_justificacion": "",
    "activos_tipo": "",
    "activos_relevancia": "",
-   "por_que_importa": "China es uno de los principales destinos de las exportaciones argentinas, como la soja. Cuánto consumen sus familias influye en la demanda y los precios de las materias primas."
+   "por_que_importa": "Las exportaciones de petróleo son una de las principales fuentes de dólares del país: más producción en Vaca Muerta ayuda al superávit comercial y a las reservas del Banco Central."
   }
  ]
 }
