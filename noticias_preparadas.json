@@ -1,24 +1,43 @@
 {
- "preparado": "24/12/2026 17:45 (hora Argentina)",
+ "preparado": "25/12/2026 11:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Nochebuena en la Bolsa porteña: el Merval subió 0,43% y el riesgo país quedó en 792 puntos",
-   "resumen": "En una rueda más corta por Nochebuena, el índice MSCI Merval de la Bolsa de Buenos Aires cerró este jueves con una suba del 0,43%, hasta 95.538,39 unidades, según la agencia EFE. El riesgo país se mantuvo en 792 puntos básicos, el mismo nivel que el miércoles. Según La Nación, los bonos en dólares Bonares subieron hasta 0,5% durante la jornada. El viernes 25 el mercado está cerrado por Navidad y la próxima rueda es el lunes 28.",
+   "titular": "Las consultoras estiman que la economía argentina cerrará 2026 casi sin crecer y prevén un 2027 moderado",
+   "resumen": "Las consultoras privadas proyectan que el producto bruto argentino cerrará 2026 con una suba de entre 0,3% y 0,5%, según Infobae. Invecq llega a ese rango por el desempeño de los últimos meses y Econviews ubica su estimación cerca de 0,5%. Para 2027, Invecq espera una expansión cercana a 1%, la consultora de Piccardo cerca de 1,5% y J.P. Morgan 1,8%, todas por debajo de la meta oficial del Presupuesto 2027. Los analistas ven como motores al agro, Vaca Muerta y la minería, y señalan como riesgo la incertidumbre por la elección presidencial.",
    "alcance": "pais",
    "paises": ["Argentina"],
    "importancia": "media",
-   "fecha_hecho": "24/12/2026",
-   "tipo_fuente": "mercado",
-   "fuente_nombre": "Infobae (EFE)",
-   "fuente_titulo": "La Bolsa de Buenos Aires cierra con una subida del 0,43 %",
-   "fuente_url": "https://www.infobae.com/america/agencias/2026/12/24/la-bolsa-de-buenos-aires-cierra-con-una-subida-del-043/",
-   "nota_fuente": "Contraste: La Nación (https://www.lanacion.com.ar/economia/las-acciones-argentinas-extienden-el-rebote-en-una-rueda-reducida-por-nochebuena-nid24122026/), con riesgo país estable en 792 y Bonares con subas de hasta 0,5% durante la rueda. El cierre del Merval sale solo del despacho de EFE: verificalo con otra fuente si podés. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (24/12/2026 17:45). Abrí la fuente antes de publicar.",
+   "fecha_hecho": "25/12/2026",
+   "tipo_fuente": "periodistica",
+   "fuente_nombre": "Infobae",
+   "fuente_titulo": "La economía cerrará 2026 estancada y según especialistas afronta un 2027 de crecimiento acotado",
+   "fuente_url": "https://www.infobae.com/economia/2026/12/25/la-economia-cerrara-2026-estancada-y-segun-especialistas-afronta-un-2027-de-crecimiento-acotado/",
+   "nota_fuente": "Contraste: Infobae del 23/12 (https://www.infobae.com/economia/2026/12/23/la-actividad-economica-se-estanco-en-octubre-que-proyectan-las-consultoras-para-fin-de-ano-y-2027/). La meta oficial del Presupuesto 2027 aparece como 3% en una nota y 4% en otra: por eso el resumen no da la cifra. Son proyecciones de consultoras, no datos oficiales. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (25/12/2026 11:45). Abrí la fuente antes de publicar.",
    "activos_tickers": [],
    "activos_justificacion": "",
    "activos_tipo": "",
    "activos_relevancia": "",
-   "por_que_importa": "Es la última rueda antes del fin de semana largo de Navidad: estos precios quedan como referencia hasta el lunes 28 para quienes miran acciones y bonos argentinos."
+   "por_que_importa": "Las proyecciones de crecimiento influyen en la recaudación, el empleo y las expectativas de las empresas. La distancia entre lo que esperan los privados y la meta oficial es uno de los temas que se van a seguir en 2027, un año electoral."
+  },
+  {
+   "titular": "China anunció que reforzará el gasto social en 2027 para impulsar el consumo",
+   "resumen": "El Ministerio de Finanzas de China anunció que en 2027 reforzará el gasto público en empleo, educación, pensiones y ayudas a la crianza, con el objetivo de reactivar la demanda interna, según la agencia EFE. El ministro Lan Fo'an presentó las prioridades en la Conferencia Nacional de Trabajo Fiscal. Entre las medidas figuran subsidios al empleo para graduados universitarios y trabajadores rurales migrantes, la gratuidad del último año de preescolar, subsidios a la crianza, un seguro de cuidados de larga duración y un aumento de las pensiones básicas. Según EFE, las ventas minoristas apenas subieron 0,5% interanual en noviembre.",
+   "alcance": "global",
+   "paises": ["China"],
+   "importancia": "media",
+   "fecha_hecho": "25/12/2026",
+   "tipo_fuente": "periodistica",
+   "fuente_nombre": "Infobae (EFE)",
+   "fuente_titulo": "China avanza que reforzará en 2027 el gasto social ante la debilidad del consumo",
+   "fuente_url": "https://www.infobae.com/america/agencias/2026/12/25/china-avanza-que-reforzara-en-2027-el-gasto-social-ante-la-debilidad-del-consumo/",
+   "nota_fuente": "Contexto: Bloomberg del 14/12 sobre la promesa de mayor gasto fiscal en 2027 (https://www.bloomberg.com/news/articles/2026-12-14/china-pledges-bigger-fiscal-spending-in-2027-to-backstop-growth). Según los reportes, los analistas no esperan grandes paquetes de estímulo. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (25/12/2026 11:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": [],
+   "activos_justificacion": "",
+   "activos_tipo": "",
+   "activos_relevancia": "",
+   "por_que_importa": "China es uno de los principales destinos de las exportaciones argentinas, como la soja. Cuánto consumen sus familias influye en la demanda y los precios de las materias primas."
   }
  ]
 }
