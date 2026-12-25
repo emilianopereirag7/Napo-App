@@ -564,10 +564,60 @@ def imagen_movidas_dia(suben: list, bajan: list, cuando: datetime, mostrar: int 
                 wp = d.textlength(precio, font=f_pr)
                 d.text((x2 - w - 56 - wp, y + paso / 2 - 20), precio, font=f_pr, fill=AZUL_OSC)
         y += paso
-    f_pie = _fuente("Inter-Regular.otf", 27)
+    f_pie = _fuente("Inter-Regular.otf", 25)
     d.text((m, ALTO_CAR - 140), "Entre los 30 más operados · BYMA vía Data912 · Lepo informa, no recomienda.",
            font=f_pie, fill="white")
     d.text((m, ALTO_CAR - 92), "Escuchalo en un minuto: lepofinanzas.com.ar", font=_fuente("Inter-Bold.otf", 40), fill="white")
     salida = io.BytesIO()
     img.convert("RGB").save(salida, format="JPEG", quality=92)
+    return salida.getvalue()
+
+
+def imagen_semana_numeros(items: list, rango: str, mostrar: int | None = None) -> bytes:
+    """Placa «La semana en 5 números» (24/12, pedido de Emiliano: video del domingo con la voz de Lepo).
+    `items` = [(etiqueta, valor, variación «+1,2%» o "", sube True/False/None, detalle)], hasta 5. Solo datos reales:
+    si falta uno, va con menos. `mostrar` = cuántos se ven (para el reel)."""
+    m = 80
+    img = Image.new("RGBA", (ANCHO_CAR, ALTO_CAR), NIEBLA)
+    _degrade(img, AZUL_OSC, AZUL)
+    d = ImageDraw.Draw(img)
+    _marca_chica(img, d, m, 70)
+    f_tit = _fuente("InterDisplay-ExtraBold.otf", 76)
+    d.text((m, 170), "La semana", font=f_tit, fill="white")
+    d.text((m, 256), f"en {len(items)} números", font=f_tit, fill="white")
+    d.text((m, 356), rango, font=_fuente("Inter-Bold.otf", 38), fill=DURAZNO)
+    caja = (m - 20, 430, ANCHO_CAR - m + 20, ALTO_CAR - 170)
+    d.rounded_rectangle(caja, radius=44, fill="white")
+    paso = (caja[3] - caja[1] - 30) / max(1, len(items))
+    f_n, f_et, f_val, f_det, f_var = (_fuente("InterDisplay-ExtraBold.otf", 46), _fuente("Inter-Bold.otf", 26),
+                                      _fuente("InterDisplay-ExtraBold.otf", 44), _fuente("Inter-Regular.otf", 25),
+                                      _fuente("Inter-Bold.otf", 32))
+    y = caja[1] + 15
+    for i, (etiqueta, valor, var, sube, detalle) in enumerate(items, 1):
+        if mostrar is not None and i > mostrar:
+            break
+        cy = y + paso / 2
+        d.ellipse((m + 6, cy - 32, m + 70, cy + 32), fill=AZUL)
+        w = d.textlength(str(i), font=f_n)
+        d.text((m + 38 - w / 2, cy - 28), str(i), font=f_n, fill="white")
+        x = m + 96
+        d.text((x, cy - 52), limpiar(etiqueta).upper(), font=f_et, fill=(90, 100, 130))
+        d.text((x, cy - 18), limpiar(valor), font=f_val, fill=NOCHE)
+        if detalle:
+            d.text((x, cy + 34), limpiar(detalle), font=f_det, fill=(110, 120, 150))
+        if var:
+            color = (16, 140, 70) if sube else (200, 40, 50) if sube is False else AZUL_OSC
+            fondo = (226, 245, 233) if sube else (252, 228, 230) if sube is False else (232, 236, 255)
+            wv = d.textlength(var, font=f_var)
+            x2 = ANCHO_CAR - m - 20
+            d.rounded_rectangle((x2 - wv - 32, cy - 26, x2, cy + 24), radius=25, fill=fondo)
+            d.text((x2 - wv - 16, cy - 21), var, font=f_var, fill=color)
+        if i < len(items):
+            d.line((m + 10, y + paso, ANCHO_CAR - m - 10, y + paso), fill=(228, 232, 245), width=2)
+        y += paso
+    d.text((m, ALTO_CAR - 140), "Fuentes: DolarApi, ArgentinaDatos, Yahoo y BYMA · Lepo informa, no recomienda.",
+           font=_fuente("Inter-Regular.otf", 24), fill="white")
+    d.text((m, ALTO_CAR - 92), "Escuchalo en un minuto: lepofinanzas.com.ar", font=_fuente("Inter-Bold.otf", 40), fill="white")
+    salida = io.BytesIO()
+    img.convert("RGB").save(salida, "JPEG", quality=92)
     return salida.getvalue()
