@@ -114,6 +114,15 @@ def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = N
     if len(precios) < 3 or not es_de_hoy(fecha, ahora) or ahora.weekday() >= 5:
         print(f"No hay datos de hoy (actualizado «{fecha}», {len(precios)} dólares): no se arma la placa.")
         return 1
+    # 26/12: DolarApi dio el MEP a $ 1.597 / $ 1.928,80 (20% entre compra y venta): dato roto → esos dólares no van
+    for nombre in ("Dólar MEP", "Dólar CCL"):
+        compra, venta = precios.get(nombre, (0, 0))
+        if compra and venta and abs(venta / compra - 1) > 0.08:
+            print(f"{nombre} con un dato roto (compra {compra}, venta {venta}): no va en la placa.")
+            precios.pop(nombre)
+    if len(precios) < 3:
+        print("Quedaron pocos dólares sanos: no se arma la placa.")
+        return 1
     ruta_hist = os.path.join(carpeta, HISTORIAL)
     historial = json.load(open(ruta_hist, encoding="utf-8")) if os.path.exists(ruta_hist) else {}
     hoy = ahora.strftime("%Y-%m-%d")

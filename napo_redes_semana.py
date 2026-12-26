@@ -49,7 +49,8 @@ def semanal(serie: list[tuple[date, float]]) -> tuple[date, float, float] | None
 
 
 def _ad(ruta: str, campo: str) -> list[tuple[date, float]]:
-    datos = requests.get(f"{AD}{ruta}", timeout=30).json()
+    from napo_datos import cotizacion_rota
+    datos = [x for x in requests.get(f"{AD}{ruta}", timeout=30).json() if not cotizacion_rota(x)]
     return [(date.fromisoformat(str(x["fecha"])[:10]), float(x[campo])) for x in datos[-60:] if x.get(campo)]
 
 

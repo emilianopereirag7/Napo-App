@@ -255,11 +255,32 @@ function pesos(v) {
   return v == null ? "—" : "$\u00a0" + Number(v).toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+// 26/12: DolarApi dio el MEP a $ 1.597 / $ 1.928,80 un sábado (20% entre compra y venta, imposible en MEP o CCL).
+// Si pasa, se usa el último cierre sano de ArgentinaDatos; si tampoco hay, ese dólar no se muestra (nunca un dato falso).
+function cotizacionRota(d) {
+  return d && d.compra > 0 && d.venta > 0 && Math.abs(d.venta / d.compra - 1) > 0.08;
+}
+
+async function dolaresSanos() {
+  const r = await fetch("https://dolarapi.com/v1/dolares", { cf: { cacheTtl: 300, cacheEverything: true } });
+  const datos = await r.json();
+  for (const casa of ["bolsa", "contadoconliqui"]) {
+    const i = datos.findIndex((x) => x.casa === casa);
+    if (i < 0 || !cotizacionRota(datos[i])) continue;
+    try {
+      const h = await (await fetch(`https://api.argentinadatos.com/v1/cotizaciones/dolares/${casa}`, { cf: { cacheTtl: 3600, cacheEverything: true } })).json();
+      const sano = h.filter((x) => !cotizacionRota(x)).pop();
+      if (sano) datos[i] = { ...datos[i], compra: sano.compra, venta: sano.venta, fechaActualizacion: sano.fecha + "T21:00:00Z" };
+      else datos.splice(i, 1);
+    } catch (e) { datos.splice(i, 1); }
+  }
+  return datos;
+}
+
 async function paginaDolar() {
   let filas = [], cuando = "";
   try {
-    const r = await fetch("https://dolarapi.com/v1/dolares", { cf: { cacheTtl: 300, cacheEverything: true } });
-    const datos = await r.json();
+    const datos = await dolaresSanos();
     for (const [casa, nombre] of CASAS) {
       const d = datos.find((x) => x.casa === casa);
       if (d && d.venta != null) {
@@ -531,8 +552,7 @@ async function paginaUnDolar(slug) {
   const dolarTxt = nombre.replace(/^Dólar/, "dólar");  // «el dólar MEP», en medio de una oración
   let d = null, oficial = null;
   try {
-    const r = await fetch("https://dolarapi.com/v1/dolares", { cf: { cacheTtl: 300, cacheEverything: true } });
-    const datos = await r.json();
+    const datos = await dolaresSanos();
     d = datos.find((x) => x.casa === casa); oficial = datos.find((x) => x.casa === "oficial");
   } catch (e) { /* sin datos: la página igual explica */ }
   const c = await contenido();
