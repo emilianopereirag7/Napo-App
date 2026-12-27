@@ -159,6 +159,7 @@ Principios innegociables:
 
 ## Trampas conocidas
 - **Probar también con «reducir movimiento»** (Playwright `reducedMotion: "reduce"`): una animación con `transform` puede tapar un `transform` del estado quieto (pasó con la tarjeta del dólar de la bienvenida, que quedaba corrida). Para flotar, usar la propiedad `translate`, no `transform`.
+- **Probar también SIN «reducir movimiento» (27/12):** la animación de entrada `napo-entrar` deja `transform: matrix(…)` en cada `stElementContainer`, y eso lo vuelve la caja de referencia de lo que tenga `position: absolute` adentro: el play sobre la imagen quedaba fuera de la tarjeta y solo se veía bien con «reducir movimiento». Adentro de `nimg_*` la animación está apagada. Medir posiciones con y sin `reducedMotion`.
 - **No usar `use_container_width`** (Streamlit lo va a eliminar y `requirements.txt` instala la última versión): usar `width="stretch"` (ancho completo) o `width="content"`. Se migraron las 98 llamadas el 18/12 (mismos anchos, verificado en el navegador); `streamlit>=1.50`.
 - Las versiones de Streamlit cambian el HTML interno: **evitar selectores `data-baseweb`**; preferir `st.container(key=...)` (clase `.st-key-<key>`), `role=`, y `[data-testid="stButtonGroup"]`.
 - `st.markdown(unsafe_allow_html=True)` sanea HTML: sin JS ni eventos. Los iframes (`components.html`) no pueden hacer clic en el resto de la página.
