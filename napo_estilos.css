@@ -2898,3 +2898,16 @@ html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) .nap
 [class*="st-key-"][class*="_grupos"] { flex-wrap: wrap !important; margin-bottom: 10px; }
 [class*="st-key-"][class*="_grupos"] [data-testid="stElementContainer"] { width: auto !important; flex: 0 0 auto !important; }
 [class*="st-key-"][class*="_grupos"] button { border-radius: 999px !important; min-height: 38px !important; font-weight: 700 !important; }
+/* «⭐ Seguir» en la misma fila que compartir, a la derecha (27/12) */
+[class*="st-key-seguirnota_"] { display: flex !important; flex-direction: row !important; justify-content: flex-end !important;
+    margin-top: -52px !important; margin-bottom: 6px; pointer-events: none; }
+[class*="st-key-seguirnota_"] [data-testid="stElementContainer"] { width: auto !important; }
+[class*="st-key-seguirnota_"] button { pointer-events: auto; }
+/* 27/12: las noticias chicas al lado de la principal, una pegada a la otra (antes se repartían el alto y quedaban huecos) */
+html body .stApp .st-key-ini_notas_par [data-testid="stColumn"]:last-child > [data-testid="stVerticalBlock"] { justify-content: flex-start !important; gap: 0.6rem !important; }
+/* 27/12: la animación de entrada (napo-entrar) dejaba un transform en el contenedor del botón y el play quedaba fuera de la
+   imagen (solo sin «reducir movimiento»). Adentro de la tarjeta con imagen, sin transform. */
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stElementContainer"],
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"],
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] [data-testid="stElementContainer"] {
+    animation: none !important; transform: none !important; translate: none !important; }
