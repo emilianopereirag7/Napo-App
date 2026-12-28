@@ -2781,3 +2781,24 @@ def test_dolar_roto_no_se_muestra():
     sin_cierre = d.corregir_dolares_rotos(dict(roto), ultimo_cierre=lambda c: None)
     assert "bolsa" not in sin_cierre and "blue" in sin_cierre
     assert not d.cotizacion_rota({"compra": 1655.9, "venta": 1663.1})
+
+
+def test_balance_del_anio():
+    """«El 2026 en números» (28/12): temporada, tarjetas solo con datos reales y la comparación inflación/dólar."""
+    from datetime import date
+
+    import napo_wrapped as w
+    assert w.temporada_balance(date(2026, 12, 28)) == 2026
+    assert w.temporada_balance(date(2027, 1, 10)) == 2026
+    assert w.temporada_balance(date(2027, 2, 1)) is None and w.temporada_balance(date(2026, 12, 10)) is None
+    d = {"inflacion": (28.3, "enero", "noviembre"), "dolares": {"Oficial": (1495, 1655, 10.7), "Blue": None},
+         "riesgo": (553, 791, 43.0), "indices": {"Merval": None, "S&P 500": (6845, 7419, 8.4)}}
+    items = w.items_balance(d)
+    assert [i[0] for i in items] == ["Inflación", "Dólar oficial", "Riesgo país", "S&P 500"]
+    assert items[0][1] == "28,3%" and items[1][1] == "+10,7%" and items[2][1] == "791"
+    frase = w.frase_balance(d)
+    assert "2,6 veces" in frase and "recom" not in frase.lower()
+    assert w.items_balance({}) == [] and w.frase_balance({}) == ""
+    from napo_paginas import balance_html
+    h = balance_html(2026, items, frase, "28/12")
+    assert "El 2026 en números" in h and "Lepo informa, no recomienda" in h and "napo-bal-n sube" in h

@@ -326,6 +326,82 @@ def calcular_cierre(anio: int | None = None) -> dict:
     return datos
 
 
+# ---------------------------------------------------------------- «El año en números» en Inicio (28/12)
+import threading as _threading
+import time as _time
+
+_BALANCE = {"datos": None, "anio": None, "ts": 0.0, "fallo_ts": 0.0, "corriendo": False, "candado": _threading.Lock()}
+FRESCURA_BALANCE = 6 * 3600
+
+
+def temporada_balance(hoy=None) -> int | None:
+    """Año del balance que se muestra en Inicio: del 15/12 al 31/12 el año en curso; del 1/1 al 15/1, el que terminó."""
+    hoy = hoy or datetime.now(TZ_ARG).date()
+    if hoy.month == 12 and hoy.day >= 15:
+        return hoy.year
+    if hoy.month == 1 and hoy.day <= 15:
+        return hoy.year - 1
+    return None
+
+
+def balance_en_fondo(anio: int) -> dict | None:
+    """Los datos del año (versión liviana, `calcular_cierre`), buscados en segundo plano: nunca hace esperar.
+    La primera vez devuelve None y la sección no aparece hasta que estén."""
+    b = _BALANCE
+    ahora = _time.time()
+    vencido = b["anio"] != anio or ahora - b["ts"] > FRESCURA_BALANCE
+    if vencido and ahora - b["fallo_ts"] > 600:
+        with b["candado"]:
+            if not b["corriendo"]:
+                b["corriendo"] = True
+
+                def correr():
+                    try:
+                        d = calcular_cierre(anio)
+                        if d.get("dolares") or d.get("inflacion") or d.get("riesgo"):
+                            b["datos"], b["anio"], b["ts"] = d, anio, _time.time()
+                        else:
+                            b["fallo_ts"] = _time.time()
+                    except Exception:
+                        b["fallo_ts"] = _time.time()
+                    finally:
+                        b["corriendo"] = False
+                _threading.Thread(target=correr, daemon=True).start()
+    return b["datos"] if b["anio"] == anio else None
+
+
+def items_balance(datos: dict) -> list[tuple[str, str, str, bool | None]]:
+    """(etiqueta, número grande, detalle, sube) para las tarjetas. Solo datos reales: lo que falta no aparece."""
+    items = []
+    if datos.get("inflacion"):
+        v, desde, hasta = datos["inflacion"]
+        items.append(("Inflación", _pct(v).lstrip("+"), f"Acumulada de {desde} a {hasta} (INDEC)", None))
+    for casa in ("Oficial", "MEP", "Blue"):
+        r = (datos.get("dolares") or {}).get(casa)
+        if r:
+            items.append((f"Dólar {casa.lower() if casa != 'MEP' else casa}", _pct(r[2]),
+                          f"De {_pesos(r[0])} a {_pesos(r[1])}", r[2] > 0))
+    if datos.get("riesgo"):
+        a, b, _ = datos["riesgo"]
+        items.append(("Riesgo país", f"{b:,.0f}".replace(",", "."), f"Arrancó el año en {a:,.0f} puntos".replace(",", "."), None))
+    for nombre, r in (datos.get("indices") or {}).items():
+        if r:
+            items.append((nombre, _pct(r[2]), "En el año, en su moneda", r[2] > 0))
+    return items
+
+
+def frase_balance(datos: dict) -> str:
+    """Una comparación simple entre la inflación y el dólar oficial (informativa, sin calificar)."""
+    inf, of = datos.get("inflacion"), (datos.get("dolares") or {}).get("Oficial")
+    if not inf or not of or of[2] <= 0:
+        return ""
+    veces = inf[0] / of[2]
+    if veces >= 1.5:
+        return (f"Los precios subieron {_pct(inf[0]).lstrip('+')} y el dólar oficial, {_pct(of[2]).lstrip('+')}: "
+                f"en el año, la inflación fue unas {f'{veces:.1f}'.replace('.', ',')} veces la suba del dólar.")
+    return f"Los precios subieron {_pct(inf[0]).lstrip('+')} y el dólar oficial, {_pct(of[2]).lstrip('+')}."
+
+
 if __name__ == "__main__":  # python napo_wrapped.py <carpeta>: placas JPG del cierre del año + resumen.txt
     import io
     import os

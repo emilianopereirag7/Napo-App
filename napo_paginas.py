@@ -2106,6 +2106,41 @@ def texto_vencimiento_aguinaldo(cuota: str, hoy=None) -> str:
     return f"{que} venció el {fecha}; la ley da hasta 4 días hábiles más para pagarla."
 
 
+def balance_html(anio: int, items: list, frase: str, hasta: str) -> str:
+    """Tarjetas de «El año en números»: número grande, etiqueta y de dónde a dónde. Verde/rojo solo para variación."""
+    tarjetas = []
+    for etiqueta, numero, detalle, sube in items:
+        clase = " sube" if sube is True else " baja" if sube is False else ""
+        tarjetas.append(f'<div class="napo-bal-t"><div class="napo-bal-e">{html.escape(etiqueta)}</div>'
+                        f'<div class="napo-bal-n{clase}">{html.escape(numero)}</div>'
+                        f'<div class="napo-bal-d">{html.escape(detalle)}</div></div>')
+    pie = f'<p class="napo-bal-f">{html.escape(frase)}</p>' if frase else ""
+    return (f'<div class="napo-bal" role="region" aria-label="El {anio} en números">'
+            f'<div class="napo-bal-g">{"".join(tarjetas)}</div>{pie}'
+            f'<div class="napo-bal-c">Datos hasta el {html.escape(hasta)}, contra el cierre de {anio - 1}. Fuentes: INDEC y '
+            'ArgentinaDatos (dólares y riesgo país), Yahoo Finance (índices). Lepo informa, no recomienda.</div></div>')
+
+
+def _balance_del_anio():
+    """«📊 El 2026 en números» (28/12): balance del año con datos reales, del 15/12 al 15/1. Se busca en segundo plano:
+    mientras no están los datos, la sección no aparece (nunca hace esperar ni inventa)."""
+    from napo_componentes import compartir_resumen_html
+    from napo_wrapped import balance_en_fondo, frase_balance, items_balance, temporada_balance
+    anio = temporada_balance()
+    if not anio:
+        return
+    datos = balance_en_fondo(anio)
+    items = items_balance(datos) if datos else []
+    if len(items) < 3:
+        return
+    frase = frase_balance(datos)
+    with st.container(key="ini_balance"):
+        st.markdown(titulo_app(f"📊 El {anio} en números"), unsafe_allow_html=True)
+        st.markdown(balance_html(anio, items, frase, datos.get("hasta", "")), unsafe_allow_html=True)
+        frases = [("", f"{e}: {n} ({d})") for e, n, d, _ in items] + ([("", frase)] if frase else [])
+        st.markdown(compartir_resumen_html(f"El {anio} en números, con Lepo", frases), unsafe_allow_html=True)
+
+
 def _calculadora_aguinaldo(dolares):
     """«💰 ¿Cuánto cobrás de aguinaldo?»: cuenta de referencia, solo en temporada (pedido de Emiliano, 14/12)."""
     cuota = temporada_aguinaldo()
@@ -2295,6 +2330,7 @@ SECCIONES_INICIO = [
     ("apoyo", "💙 Bancá a Lepo"),
     ("mercado", "💵 Dólares y lo que más se movió"),
     ("conversor", "💱 Conversor de dólares"),
+    ("balance", "📊 El año en números (del 15/12 al 15/1)"),
     ("aguinaldo", "💰 Calculadora de aguinaldo (junio y diciembre)"),
     ("reporte", "🎧 El último reporte"),
     ("agenda", "🗓️ Próximos días y canal"),
@@ -2541,6 +2577,9 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     def aguinaldo():
         _calculadora_aguinaldo(dolares)
 
+    def balance():
+        _balance_del_anio()
+
     def reporte():
         if reportes:
             st.markdown(titulo_app("🎧 El último reporte, para escuchar"), unsafe_allow_html=True)
@@ -2575,7 +2614,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
             c2.button("Ya la tengo", key="tip_app_listo", on_click=_cb_tip_app_listo, width="stretch")
 
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
-               "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "aguinaldo": aguinaldo, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
+               "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "balance": balance, "aguinaldo": aguinaldo, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
                "aprende": aprende, "pregunta": _pregunta_del_dia, "videos": videos_bloque}
     for clave in orden:
         if clave not in ocultas:
