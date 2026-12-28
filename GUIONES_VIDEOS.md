@@ -26,7 +26,7 @@ Para los de noticias, en TikTok usá el efecto **«Pantalla verde»** con la cap
 - **Cinco, la bolsa:** «Las acciones argentinas, medidas en dólares, bajaron 21,8% en el año, según GMA Capital. En Wall Street, el S&P 500 subió 8,4%.»
 - **Cierre:** «¿Cuál te sorprendió más? Contame. Y si querés seguir todo esto en 2027, en un minuto y para escuchar, está en Lepo. Feliz año.»
 - **Ojo:** el 30 o 31/12 mirá en Lepo el dólar y el riesgo país del día y, si cambiaron, decí los de ese día. Lepo informa, no recomienda.
-- **Texto en pantalla:** cada número grande cuando lo decís (28,3% · +11,8% · 571 → 790 · -21,8% · +8,4%). Son los mismos números de la sección «El 2026 en números» de Inicio..
+- **Texto en pantalla:** cada número grande cuando lo decís (28,3% · +11,8% · 571 → 790 · -21,8% · +8,4%). Son los mismos números de la sección «El 2026 en números» de Inicio.
 
 ## 1 · Para hoy o mañana · «Solo 4 de 19 ganaron en dólares»
 **Red:** TikTok + Reels · **Formato:** pantalla verde con la noticia de Lepo atrás
