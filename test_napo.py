@@ -2167,6 +2167,22 @@ def test_posteos_x():
     assert "twitter-tweet" in h and "twitter.com/a/status/1111111" in h and "widgets.js" in h
 
 
+def test_video_de_la_noticia():
+    from napo_actualidad import video_noticia_html
+    from napo_actualidad_datos import extraer_video, poner_video, video_valido
+    assert video_valido("https://youtube.com/shorts/AbCdEfGhIjK?si=x") == "https://www.youtube.com/shorts/AbCdEfGhIjK"
+    assert video_valido("https://youtu.be/AbCdEfGhIjK") == "https://www.youtube.com/watch?v=AbCdEfGhIjK"
+    assert video_valido("https://evil.com/youtu.be/AbCdEfGhIjK") == "" and video_valido("hola") == ""
+    nota = poner_video("[Preparada] 2026-12-28T10:00\n[Posteo X] https://x.com/a/status/1111111",
+                       "https://www.youtube.com/shorts/AbCdEfGhIjK")
+    assert extraer_video(nota) == "https://www.youtube.com/shorts/AbCdEfGhIjK"
+    assert "[Preparada]" in nota and "[Posteo X]" in nota  # no toca las otras marcas
+    assert extraer_video(poner_video(nota, "")) == ""
+    h = video_noticia_html("https://www.youtube.com/shorts/AbCdEfGhIjK", "Titular")
+    assert "embed/AbCdEfGhIjK" in h and "vertical" in h and "se abre en otra pestaña" in h
+    assert video_noticia_html("nada") == ""
+
+
 def test_web_contenido_al_dia():
     """web_contenido.json (lo que leen las páginas SEO del Worker) tiene que estar al día con el glosario y las FAQ.
     Si falla: correr «python web_seo.py» y commitear el JSON."""

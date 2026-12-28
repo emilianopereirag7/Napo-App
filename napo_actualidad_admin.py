@@ -503,6 +503,28 @@ def cambiar_posteos(evento_id: str, texto: str) -> tuple[bool, str]:
     return True, ("Posteos guardados: ya se ven en la página de la noticia." if renglones else "Listo: la noticia ya no muestra posteos.")
 
 
+def cambiar_video(evento_id: str, texto: str) -> tuple[bool, str]:
+    """Guarda el Short (o video) de YouTube de una noticia; vacío = lo saca."""
+    from napo_actualidad_datos import poner_video, video_valido
+    texto = str(texto or "").strip()
+    if texto and not video_valido(texto):
+        return False, f"Esto no es un link de YouTube: {texto[:80]} (tiene que ser youtube.com/shorts/… o youtu.be/…)."
+    ok, filas = _get("actualidad_eventos", {"select": "id,notas_editoriales_internas", "id": f"eq.{evento_id}"})
+    if not ok or not filas:
+        return False, "No se encontró la noticia."
+    nota = poner_video(filas[0].get("notas_editoriales_internas"), texto)
+    ok, res = _patch("actualidad_eventos", {"id": f"eq.{evento_id}", "select": "id"}, {"notas_editoriales_internas": nota})
+    if not ok or not res:
+        return False, f"No se pudo guardar el video ({str(res)[:120]})."
+    refrescar_sitio()
+    return True, ("Video guardado: ya se ve en la página de la noticia." if texto else "Listo: la noticia ya no muestra video.")
+
+
+def _cb_pub_video(eid: str):
+    ok, msg = cambiar_video(eid, st.session_state.get(f"pub_yt_{eid}", ""))
+    _flash("success" if ok else "error", msg)
+
+
 def _cb_pub_posteos(eid: str):
     ok, msg = cambiar_posteos(eid, st.session_state.get(f"pub_x_{eid}", ""))
     _flash("success" if ok else "error", msg)
@@ -971,7 +993,10 @@ def _editor_publicada(evento: dict, vinculos: list[str]):
     with c2:
         st.text_input("Título en Inicio (vacío = el titular)", value=extraer_titulo_portada(nota),
                       max_chars=MAX_TITULO_PORTADA, key=f"pub_port_{eid}", on_change=_cb_pub_portada, args=(eid,))
-    from napo_actualidad_datos import extraer_posteos
+    from napo_actualidad_datos import extraer_posteos, extraer_video
+    st.text_input("▶️ Short o video de YouTube para mostrar en la noticia", value=extraer_video(nota), key=f"pub_yt_{eid}",
+                  placeholder="https://www.youtube.com/shorts/…", on_change=_cb_pub_video, args=(eid,),
+                  help="Se guarda solo al salir del cuadro. Se ve adentro de la página de la noticia. Vacío = lo saca.")
     st.text_area("🐦 Posteos de X para mostrar en la noticia (un link por renglón, hasta 3)",
                  value="\n".join(extraer_posteos(nota)), height=70, key=f"pub_x_{eid}",
                  placeholder="https://x.com/BCRAoficial/status/…", on_change=_cb_pub_posteos, args=(eid,),
