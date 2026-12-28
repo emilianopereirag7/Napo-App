@@ -71,6 +71,15 @@ def textos(suben: list, bajan: list, ahora: datetime) -> dict:
     return {"instagram": instagram, "tiktok": tiktok, "titulo": f"Los CEDEARs que más se movieron hoy, {dia} 🌎", "alt": alt}
 
 
+def guion_voz(suben: list, bajan: list) -> str:
+    """Lo que dice la voz de Lepo en el reel (28/12: nada mudo en redes)."""
+    s = "; ".join(f"{n}, {v}" for _, n, _, v in suben)
+    b = "; ".join(f"{n}, {v}" for _, n, _, v in bajan)
+    return (f"Los CEDEARs que más se movieron hoy, con Lepo. Subieron más: {s}. Bajaron más: {b}. "
+            "Variación en pesos, en la bolsa argentina. Todo el mercado, para escuchar, en lepofinanzas punto com punto a erre. "
+            "Lepo informa, no recomienda.")
+
+
 def main(carpeta: str, filas: list | None = None, ahora: datetime | None = None) -> int:
     ahora = ahora or datetime.now(TZ)
     if ahora.weekday() >= 5:
@@ -123,7 +132,12 @@ def main(carpeta: str, filas: list | None = None, ahora: datetime | None = None)
         escenas = [(Image.open(io.BytesIO(imagen_movidas_dia(suben, bajan, ahora, mostrar=0))), 0.9)]
         escenas += [(Image.open(io.BytesIO(imagen_movidas_dia(suben, bajan, ahora, mostrar=i))), 0.45) for i in range(1, total)]
         escenas.append((Image.open(io.BytesIO(imagen_movidas_dia(suben, bajan, ahora))), 3.5))
-        video(escenas, os.path.join(carpeta, "reel.mp4"), fundido=0.15, acercar=False)
+        reel = os.path.join(carpeta, "reel.mp4")
+        video(escenas, reel, fundido=0.15, acercar=False)
+        from napo_video import poner_voz
+        falta = poner_voz(reel, guion_voz(suben, bajan), reel)
+        if falta:
+            print(f"Ojo: sin voz ({falta}); el reel va mudo.")
     except Exception as e:
         print(f"Sin reel ({e}): se publica la foto.")
     print("Listo: " + " · ".join(f"{t} {v}" for t, _, _, v in suben + bajan))

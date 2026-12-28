@@ -93,6 +93,40 @@ def video_dolares(filas: list, cuando, brecha: str, salida: str, semana: bool = 
     return video(escenas, salida, fundido=0.2, acercar=False)
 
 
+
+def poner_voz(video_mudo: str, guion: str, salida: str, velocidad: str = "+20%") -> str:
+    """Le pone la voz de Lepo (la del sitio) a un video mudo (28/12, pedido de Emiliano: «hay publicaciones que salen sin
+    música»). Si la voz dura más que el video, la última imagen queda quieta hasta que termina. Devuelve "" si salió bien
+    o el motivo si no hubo voz (el video queda como estaba)."""
+    import os
+    import tempfile
+
+    import napo_reportes
+    from napo_voz import preparar_para_voz
+    antes = napo_reportes.VELOCIDAD_VOZ
+    napo_reportes.VELOCIDAD_VOZ = velocidad
+    try:
+        audio, error = napo_reportes.generar_audio(preparar_para_voz(guion))
+    finally:
+        napo_reportes.VELOCIDAD_VOZ = antes
+    if not audio:
+        return error or "sin voz"
+    with tempfile.TemporaryDirectory() as tmp:
+        voz = os.path.join(tmp, "voz.mp3")
+        with open(voz, "wb") as f:
+            f.write(audio)
+        dur = lambda a: float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a],
+                                             capture_output=True, text=True, check=True).stdout.strip())
+        extra = max(0.0, dur(voz) - dur(video_mudo) + 0.8)
+        final = os.path.join(tmp, "final.mp4")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video_mudo, "-i", voz, "-map", "0:v", "-map", "1:a",
+                        "-vf", f"tpad=stop_mode=clone:stop_duration={extra:.2f}", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        "-preset", "veryfast", "-crf", "22", "-c:a", "aac", "-b:a", "128k", "-af", "apad", "-shortest",
+                        "-movflags", "+faststart", final], check=True)
+        os.replace(final, salida)
+    return ""
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "carrusel":
         print(video_carrusel(sys.argv[2], sys.argv[3]))
