@@ -1,43 +1,24 @@
 {
- "preparado": "28/12/2026 13:45 (hora Argentina)",
+ "preparado": "28/12/2026 17:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Cuba rompió relaciones diplomáticas con Estados Unidos tras el ataque en La Habana",
-   "resumen": "El gobierno de Cuba anunció la ruptura de las relaciones diplomáticas con Estados Unidos después del ataque militar contra instalaciones en el puerto de La Habana, según La Nación e Infobae. El canciller Bruno Rodríguez hizo el anuncio en conferencia de prensa: el personal diplomático estadounidense tendrá un plazo para salir del país y se suspenden los vuelos de repatriación de migrantes cubanos previstos en los acuerdos migratorios. Rodríguez negó que la medida sea una escalada. Según EFE, el ataque fue condenado por la mayoría de los gobiernos europeos y dividió a América Latina: Argentina y Colombia lo respaldaron, mientras que México y Brasil lo condenaron.",
-   "alcance": "global",
-   "paises": ["Cuba", "Estados Unidos"],
-   "importancia": "alta",
-   "fecha_hecho": "28/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "La Nación",
-   "fuente_titulo": "Cuba rompió relaciones diplomáticas con Estados Unidos tras el ataque ordenado por Trump",
-   "fuente_url": "https://www.lanacion.com.ar/estados-unidos/cuba-rompio-relaciones-diplomaticas-con-estados-unidos-tras-el-ataque-ordenado-por-trump-nid28122026/",
-   "nota_fuente": "Contraste: Infobae/EFE (https://www.infobae.com/america/agencias/2026/12/28/cuba-rompe-relaciones-diplomaticas-con-eeuu-tras-el-ataque-militar-en-la-habana/), Bloomberg (https://www.bloomberg.com/news/articles/2026-12-28/cuba-severs-diplomatic-ties-with-us-after-airstrike-on-havana) y la reacción regional de EFE (https://www.infobae.com/america/agencias/2026/12/28/condena-mayoritaria-desde-europa-al-ataque-de-eeuu-a-cuba-y-una-latinoamerica-dividida/). Hecho en desarrollo; no se conoce el plazo exacto para el personal diplomático. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (28/12/2026 13:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "La ruptura suma tensión en la región después del ataque. Los mercados siguen de cerca si el conflicto escala, porque eso suele llevar a los inversores hacia el dólar y los activos más seguros."
-  },
-  {
-   "titular": "Milei respaldó el ataque de Estados Unidos a Cuba y viaja a Florida para una cena con Trump",
-   "resumen": "El presidente Javier Milei respaldó el ataque de Estados Unidos contra Cuba: compartió en X un mensaje de su asesor Santiago Caputo, que calificó la caída del gobierno cubano como un \"imperativo categórico\" para el continente, y le agregó la palabra \"EXCELENTE\", según La Nación y El Cronista. Milei también dijo que apoyar la liberación del pueblo cubano es una \"obligación moral\". Según EFE, el Presidente viaja este lunes a la noche a Palm Beach para una cena de líderes del Escudo de las Américas que ofrece Trump en Mar-a-Lago, y regresará el miércoles. Dirigentes de la oposición condenaron el ataque y cuestionaron el respaldo de Milei.",
+   "titular": "Las acciones argentinas cayeron por la tensión entre Estados Unidos y Cuba y Telecom bajó cerca de 9%",
+   "resumen": "Las acciones argentinas operaron en baja este lunes, en una rueda marcada por el ataque de Estados Unidos a Cuba: durante la tarde el MSCI Merval caía cerca de 2% y las acciones de Telecom bajaban alrededor de 9%, por toma de ganancias, según iProfesional. El riesgo país subía a unos 795 puntos, después de haber cerrado el viernes en 791. Según los analistas consultados por iProfesional, el episodio no cambia por ahora el escenario para los activos argentinos y su impacto sería pasajero.",
    "alcance": "pais",
-   "paises": ["Argentina", "Estados Unidos", "Cuba"],
+   "paises": ["Argentina"],
    "importancia": "media",
    "fecha_hecho": "28/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "La Nación",
-   "fuente_titulo": "Milei respaldó el ataque a Cuba y viaja esta noche a Estados Unidos",
-   "fuente_url": "https://www.lanacion.com.ar/politica/convocado-por-trump-milei-analiza-viajar-a-estados-unidos-para-la-cumbre-del-escudo-de-las-americas-nid27122026/",
-   "nota_fuente": "Contraste: El Cronista (https://www.cronista.com/economia-politica/a-horas-de-viajar-a-estados-unidos-milei-apoyo-el-ataque-de-trump-a-cuba-imperativo-categorico/), Infobae/EFE sobre el viaje (https://www.infobae.com/america/agencias/2026/12/28/milei-viaja-a-eeuu-para-participar-en-una-cena-con-trump-tras-el-ataque-contra-cuba/) y sobre la oposición (https://www.infobae.com/america/agencias/2026/12/28/la-oposicion-argentina-condena-el-ataque-de-eeuu-a-cuba-y-cuestiona-el-respaldo-de-milei/). La frase «imperativo categórico» es de Santiago Caputo, no de Milei. Los medios no coinciden en el número de viaje a EE.UU. (21 o 22), por eso no va. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (28/12/2026 13:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "La relación con Estados Unidos es central para el programa económico, que incluye el respaldo financiero del Tesoro estadounidense. El alineamiento del Gobierno también genera debate político dentro del país."
+   "tipo_fuente": "mercado",
+   "fuente_nombre": "iProfesional",
+   "fuente_titulo": "Acciones argentinas caen pero la City no prevé graves sacudones por efecto Cuba",
+   "fuente_url": "https://www.iprofesional.com/finanzas/473537-que-pasara-con-acciones-argentinas-tras-la-caida-por-crisis-eeuu-cuba",
+   "nota_fuente": "Contraste: iProfesional (https://www.iprofesional.com/finanzas/473456-caen-acciones-y-el-riesgo-pais-se-acerca-a-los-800-puntos-tras-ataque-de-eeuu-a-cuba) e Infobae a media mañana (https://www.infobae.com/economia/2026/12/28/las-acciones-y-los-bonos-argentinos-operan-con-leves-bajas-en-una-rueda-pendiente-de-la-renovada-tension-internacional-por-cuba/: Merval -0,4%, Telecom -8,6%, riesgo país 797). Son cifras de durante la rueda, NO de cierre: si ya salió el cierre, actualizalas antes de publicar. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (28/12/2026 17:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": ["TECO2"],
+   "activos_justificacion": "La nota nombra la baja de Telecom, la más fuerte de la rueda.",
+   "activos_tipo": "directo",
+   "activos_relevancia": "alta",
+   "por_que_importa": "Muestra cómo un conflicto internacional puede mover a los activos argentinos en un día. Según los analistas, por ahora no cambia el escenario de fondo, que sigue atado al pago de deuda de enero."
   }
  ]
 }
