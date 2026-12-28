@@ -101,6 +101,15 @@ def textos(filas: list, ahora: datetime, semana: str = "") -> dict:
             "alt": f"Placa de Lepo: {titulo[0].lower() + titulo[1:]}. " + "; ".join(f"{n} {v}" for n, v, _, _ in filas) + "."}
 
 
+def guion_voz(filas: list, semana: bool = False) -> str:
+    """Lo que dice la voz de Lepo en el reel (28/12: nada mudo en redes)."""
+    partes = [f"dólar {n}, {v}" + (f", {var} en la semana" if semana and var and var != "sin cambios" else
+                            f", {var}" if var and var != "sin cambios" else "") for n, v, var, _ in filas]
+    titulo = "Así cerró el dólar en la semana" if semana else "Así cerró el dólar hoy"
+    return (f"{titulo}, con Lepo. Precio de venta. " + ". ".join(partes)
+            + ". Todo el mercado, para escuchar, en lepofinanzas punto com punto a erre. Lepo informa, no recomienda.")
+
+
 def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = None, semana: bool = False) -> int:
     ahora = ahora or datetime.now(TZ)
     if texto_html is None:
@@ -141,7 +150,12 @@ def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = N
         json.dump(textos(filas, ahora, desde), f, ensure_ascii=False, indent=1)
     try:  # reel de ~8 s (21/12: los reels llegan 10 a 15 veces más lejos que las fotos); si no hay ffmpeg, queda la foto
         from napo_video import video_dolares
-        video_dolares(filas, ahora, brecha, os.path.join(carpeta, "reel.mp4"), semana=bool(desde))
+        reel = os.path.join(carpeta, "reel.mp4")
+        video_dolares(filas, ahora, brecha, reel, semana=bool(desde))
+        from napo_video import poner_voz
+        falta = poner_voz(reel, guion_voz(filas, bool(desde)), reel)
+        if falta:
+            print(f"Ojo: sin voz ({falta}); el reel va mudo.")
     except Exception as e:
         print(f"Sin reel ({e}): se publica la foto.")
     historial[hoy] = {n: v for n, (_, v) in precios.items()}
