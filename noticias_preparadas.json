@@ -1,24 +1,43 @@
 {
- "preparado": "25/12/2026 17:45 (hora Argentina)",
+ "preparado": "28/12/2026 09:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "El Gobierno pagó US$ 332 millones al FMI, el último vencimiento del año, y en enero llega un pago de deuda de unos US$ 4.400 millones",
-   "resumen": "El Gobierno pagó el jueves 24 de diciembre 332 millones de dólares al Fondo Monetario Internacional, el último vencimiento que tenía en 2026, según iProfesional. El pago llegó días después de que el directorio del FMI aprobara un desembolso de 900 millones de dólares para la Argentina, en el marco de la tercera revisión del programa. Según el mismo medio, el primer gran vencimiento de 2027 será el 9 de enero, por cerca de 4.400 millones de dólares con bonistas, y en todo 2027 vencen unos 28.000 millones de dólares.",
-   "alcance": "pais",
-   "paises": ["Argentina"],
-   "importancia": "media",
-   "fecha_hecho": "24/12/2026",
+   "titular": "Estados Unidos atacó instalaciones militares en el puerto de La Habana",
+   "resumen": "Estados Unidos lanzó un ataque contra objetivos militares en el puerto de La Habana, anunciado por el presidente Donald Trump, que lo definió como un \"ataque de precisión\" contra el programa cubano de drones y misiles, según Infobae y La Nación. Según Trump, la operación destruyó una instalación militar y el astillero naval del puerto. La prensa estatal cubana confirmó el ataque a instalaciones militares, y el gobierno cubano lo calificó como una agresión que viola el derecho internacional. Trump dijo que no se esperan nuevos ataques, pero advirtió que eso podría cambiar si Cuba responde, y afirmó que el gobierno cubano se contactó para dialogar.",
+   "alcance": "global",
+   "paises": ["Estados Unidos", "Cuba"],
+   "importancia": "alta",
+   "fecha_hecho": "28/12/2026",
    "tipo_fuente": "periodistica",
-   "fuente_nombre": "iProfesional",
-   "fuente_titulo": "Gobierno pagó u$s332 millones al FMI: llegan vencimientos por u$s28.000 millones en 2027",
-   "fuente_url": "https://www.iprofesional.com/finanzas/473331-gobierno-pago-332-millones-de-dolares-al-fmi-y-venceran-28000-millones-de-dolares-en-2027",
-   "nota_fuente": "Contraste: Infobae del 21/12 (https://www.infobae.com/economia/2026/12/21/el-gobierno-enfrenta-esta-semana-el-ultimo-vencimiento-del-ano-con-el-fmi-cuanto-debera-pagar-y-como-lo-hara/) anticipaba cerca de 340 millones; la diferencia puede venir de la conversión de los DEG. El monto del pago de enero varía entre medios (4.370 a 4.524 millones) y el total de 2027 también (27.900 a 29.500). Solo una fuente confirma el pago: dejala En verificación si no lo podés chequear. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (25/12/2026 17:45). Abrí la fuente antes de publicar.",
+   "fuente_nombre": "Infobae",
+   "fuente_titulo": "Estados Unidos lanzó una operación en La Habana contra objetivos militares del régimen cubano",
+   "fuente_url": "https://www.infobae.com/estados-unidos/2026/12/28/estados-unidos-lanzo-una-operacion-militar-en-la-habana-contra-objetivos-militares-del-regimen-cubano/",
+   "nota_fuente": "Contraste: La Nación (https://www.lanacion.com.ar/el-mundo/estados-unidos-lanzo-una-operacion-militar-en-la-habana-contra-objetivos-militares-del-regimen-nid28122026/), Infobae sobre la confirmación de la prensa estatal cubana (https://www.infobae.com/cuba/2026/12/28/la-prensa-estatal-cubana-confirmo-que-eeuu-ataco-instalaciones-militares-en-el-puerto-de-la-habana/) y CNBC. Los daños los describe Trump; no hay confirmación independiente. Es un hecho en desarrollo: conviene marcarla En desarrollo. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (28/12/2026 09:45). Abrí la fuente antes de publicar.",
    "activos_tickers": [],
    "activos_justificacion": "",
    "activos_tipo": "",
    "activos_relevancia": "",
-   "por_que_importa": "Cumplir con el FMI y llegar al pago de enero con los dólares asegurados es una de las cosas que mira el mercado para medir el riesgo de la deuda argentina."
+   "por_que_importa": "Un conflicto militar en la región suele mover a los mercados: los inversores tienden a buscar refugio en el dólar y eso puede pesar sobre activos de países emergentes como la Argentina."
+  },
+  {
+   "titular": "Caen los futuros de Wall Street por el ataque a Cuba y las restricciones a los chips; el petróleo se calmó tras una suba inicial",
+   "resumen": "Los futuros de las bolsas de Nueva York bajaban este lunes antes de la apertura: los del Dow Jones cedían 0,4%, los del S&P 500 0,6% y los del Nasdaq 100 1,1%, según CNBC. Pesaban el ataque de Estados Unidos a Cuba y las restricciones a la venta de chips a China: Trump dijo que no firmará la ley que endurece esos controles, pero que la dejará entrar en vigencia sin su firma. Nvidia caía casi 3% antes de la apertura y también bajaban Micron y AMD. El petróleo subió al principio y después se estabilizó: el Brent cotizaba cerca de 90,97 dólares y el WTI de 81,19. El oro bajaba 1% y el dólar se fortalecía.",
+   "alcance": "global",
+   "paises": ["Estados Unidos", "China", "Cuba"],
+   "importancia": "alta",
+   "fecha_hecho": "28/12/2026",
+   "tipo_fuente": "mercado",
+   "fuente_nombre": "CNBC",
+   "fuente_titulo": "Dow futures fall as traders weigh U.S. strike on Cuba; chip stocks decline: Live updates",
+   "fuente_url": "https://www.cnbc.com/2026/12/27/stock-market-today-live-updates.html",
+   "nota_fuente": "Contraste: CNBC sobre el petróleo (https://www.cnbc.com/2026/12/28/oil-futures-stabilize-after-spike-following-us-strike-on-cuba.html), Nasdaq sobre el oro (https://www.nasdaq.com/articles/gold-tumbles-after-trump-announces-strikes-cuba) y Ámbito (https://www.ambito.com/finanzas/el-ataque-eeuu-cuba-sacude-los-mercados-caen-los-futuros-wall-street-y-se-fortalece-el-dolar-n6360118). Son cifras de antes de la apertura y cambian durante el día; la caída de los futuros del Dow figura entre 190 y 218 puntos según la hora. El live blog de CNBC lleva la fecha del 27/12 en la URL. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (28/12/2026 09:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": ["NVDA", "MU", "AMD"],
+   "activos_justificacion": "La nota nombra la baja de Nvidia, Micron y AMD antes de la apertura por las restricciones a los chips.",
+   "activos_tipo": "directo",
+   "activos_relevancia": "alta",
+   "por_que_importa": "Muchos CEDEARs que se operan en la Argentina son de empresas tecnológicas, y siguen lo que pasa con sus acciones en Nueva York y con el dólar contado con liquidación."
   }
  ]
 }
