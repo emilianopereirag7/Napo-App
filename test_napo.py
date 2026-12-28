@@ -2754,3 +2754,14 @@ def test_semana_en_5_numeros():
     assert imagen_semana_numeros(items, "Del 21 al 23 de diciembre")[:2] == b"\xff\xd8"
     t = s.textos(items, "Del 21 al 23 de diciembre")
     assert "no recomienda" in t["instagram"] and "no recomienda" in t["tiktok"]
+
+
+def test_dolar_roto_no_se_muestra():
+    """26/12: DolarApi dio el MEP a $ 1.597 / $ 1.928,80 un sábado: se usa el último cierre sano o no se muestra."""
+    import napo_datos as d
+    roto = {"bolsa": {"casa": "bolsa", "compra": 1597, "venta": 1928.8}, "blue": {"casa": "blue", "compra": 1685, "venta": 1705}}
+    sano = d.corregir_dolares_rotos(dict(roto), ultimo_cierre=lambda c: {"compra": 1655.9, "venta": 1663.1, "fecha": "2026-12-23"})
+    assert sano["bolsa"]["venta"] == 1663.1 and sano["bolsa"]["corregido"] and sano["blue"]["venta"] == 1705
+    sin_cierre = d.corregir_dolares_rotos(dict(roto), ultimo_cierre=lambda c: None)
+    assert "bolsa" not in sin_cierre and "blue" in sin_cierre
+    assert not d.cotizacion_rota({"compra": 1655.9, "venta": 1663.1})

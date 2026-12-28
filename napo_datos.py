@@ -16,9 +16,45 @@ def obtener_dolares():
     try:
         resp = requests.get(DOLARAPI_URL, timeout=HTTP_TIMEOUT)
         resp.raise_for_status()
-        return {item["casa"]: item for item in resp.json()}
+        return corregir_dolares_rotos({item["casa"]: item for item in resp.json()})
     except Exception:
         return None
+
+
+def cotizacion_rota(item: dict | None) -> bool:
+    """26/12: DolarApi dio el MEP a $ 1.597 compra / $ 1.928,80 venta un sábado (20% de diferencia, imposible en el
+    MEP o el CCL, donde compra y venta van casi pegadas). Más de 8% entre compra y venta = dato roto."""
+    try:
+        compra, venta = float(item.get("compra")), float(item.get("venta"))
+        return compra > 0 and venta > 0 and abs(venta / compra - 1) > 0.08
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
+def corregir_dolares_rotos(dolares: dict, ultimo_cierre=None) -> dict:
+    """Si el MEP o el CCL vienen rotos, usa el último cierre de ArgentinaDatos (compra y venta) y lo marca
+    (`corregido`). Si tampoco hay cierre, la casa se saca: mejor no mostrar el dato que mostrar uno falso."""
+    for casa in ("bolsa", "contadoconliqui"):
+        item = dolares.get(casa)
+        if not cotizacion_rota(item):
+            continue
+        try:
+            cierre = ultimo_cierre(casa) if ultimo_cierre else _ultimo_cierre_ad(casa)
+        except Exception:
+            cierre = None
+        if cierre and not cotizacion_rota(cierre):
+            dolares[casa] = {**item, "compra": cierre["compra"], "venta": cierre["venta"],
+                             "fechaActualizacion": cierre.get("fecha") or item.get("fechaActualizacion"), "corregido": True}
+        else:
+            dolares.pop(casa, None)
+    return dolares
+
+
+def _ultimo_cierre_ad(casa: str) -> dict | None:
+    r = requests.get(f"https://api.argentinadatos.com/v1/cotizaciones/dolares/{casa}", timeout=HTTP_TIMEOUT)
+    r.raise_for_status()
+    validos = [x for x in r.json() if not cotizacion_rota(x)]  # el 24 y 25/12 ArgentinaDatos también traía el dato roto
+    return validos[-1] if validos else None
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -47,7 +83,7 @@ def historial_dolares(dias: int = 800) -> pd.DataFrame:
         try:
             resp = requests.get(HISTORIAL_DOLAR_URL.format(casa=casa), timeout=HTTP_TIMEOUT)
             resp.raise_for_status()
-            datos = pd.DataFrame(resp.json())
+            datos = pd.DataFrame([x for x in resp.json() if not cotizacion_rota(x)])  # sin días rotos (24-25/12)
             datos["fecha"] = pd.to_datetime(datos["fecha"], errors="coerce")
             datos["venta"] = pd.to_numeric(datos["venta"], errors="coerce")
             return datos.dropna(subset=["fecha", "venta"]).groupby("fecha")["venta"].last().sort_index()

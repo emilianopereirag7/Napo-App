@@ -49,16 +49,20 @@ def semanal(serie: list[tuple[date, float]]) -> tuple[date, float, float] | None
 
 
 def _ad(ruta: str, campo: str) -> list[tuple[date, float]]:
-    datos = requests.get(f"{AD}{ruta}", timeout=30).json()
+    from napo_datos import cotizacion_rota
+    datos = [x for x in requests.get(f"{AD}{ruta}", timeout=30).json() if not cotizacion_rota(x)]
     return [(date.fromisoformat(str(x["fecha"])[:10]), float(x[campo])) for x in datos[-60:] if x.get(campo)]
 
 
-def _yahoo(simbolo: str) -> list[tuple[date, float]]:
+def _yahoo(simbolo: str, con_volumen: bool = False) -> list:
     r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{simbolo}", params={"range": "1mo", "interval": "1d"},
                      headers={"User-Agent": "Mozilla/5.0"}, timeout=20).json()["chart"]["result"][0]
     off = r.get("meta", {}).get("gmtoffset", 0)
-    cierres = r["indicators"]["quote"][0]["close"]
-    return [(datetime.fromtimestamp(t + off, timezone.utc).date(), c) for t, c in zip(r["timestamp"], cierres) if c]
+    q = r["indicators"]["quote"][0]
+    dias = [datetime.fromtimestamp(t + off, timezone.utc).date() for t in r["timestamp"]]
+    if con_volumen:
+        return [(f, c, v or 0) for f, c, v in zip(dias, q["close"], q.get("volume") or [0] * len(dias)) if c]
+    return [(f, c) for f, c in zip(dias, q["close"]) if c]
 
 
 def cedears_de_la_semana(activos: dict, filas: list[dict], top: int = 30) -> list[tuple[str, str, float]]:
@@ -76,16 +80,28 @@ def cedears_de_la_semana(activos: dict, filas: list[dict], top: int = 30) -> lis
                 operados.append((float(f["c"]) * float(f["v"]), t))
         except (TypeError, ValueError):
             pass
-    elegidos = [t for _, t in sorted(operados, reverse=True)[:top]]
+    if operados:
+        elegidos = [t for _, t in sorted(operados, reverse=True)[:top]]
+        con_monto = False
+    else:  # 27/12: sábado y domingo Data912 da volumen 0 → se ordena por lo operado en la semana según Yahoo
+        elegidos = list(de_lepo.values())
+        con_monto = True
 
     def uno(t):
         try:
-            s = semanal(_yahoo(activos[t]["yahoo"]))
-            return (t, activos[t]["nombre"], s[2]) if s and abs(s[2]) < 40 else None
+            serie = _yahoo(activos[t]["yahoo"], con_volumen=True)
+            s = semanal([(f, c) for f, c, _ in serie])
+            if not s or abs(s[2]) >= 40:
+                return None
+            monto = sum(c * v for f, c, v in serie if f > s[0] - timedelta(days=7))
+            return (monto, (t, activos[t]["nombre"], s[2]))
         except Exception:
             return None
     with ThreadPoolExecutor(8) as ex:
-        return [x for x in ex.map(uno, elegidos) if x]
+        resultados = [x for x in ex.map(uno, elegidos) if x]
+    if con_monto:
+        resultados = sorted(resultados, key=lambda x: x[0], reverse=True)[:top]
+    return [x[1] for x in resultados]
 
 
 def juntar(ahora: datetime) -> tuple[list, list[str], date | None]:
@@ -110,6 +126,7 @@ def juntar(ahora: datetime) -> tuple[list, list[str], date | None]:
         pass
     try:
         sp, nq = semanal(_yahoo("^GSPC")), semanal(_yahoo("^IXIC"))
+        ultimo_dia = max(ultimo_dia, sp[0]) if ultimo_dia else sp[0]  # la última rueda (el MEP puede venir atrasado)
         items.append(("Wall Street", f"S&P 500 {pct(sp[2])}", f"Nasdaq {pct(nq[2])}", sube(sp[2] + nq[2]),
                       "variación de la semana"))
         frases.append(f"Tres. Wall Street: el S&P 500 {'sube' if sp[2] > 0 else 'baja'} {num(abs(sp[2]), 1)}% y el Nasdaq "

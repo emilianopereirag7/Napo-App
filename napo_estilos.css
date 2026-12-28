@@ -2898,3 +2898,28 @@ html body .stApp [class*="st-key-audshare_"]:not([class*="st-key-nimg_"] *) .nap
 [class*="st-key-"][class*="_grupos"] { flex-wrap: wrap !important; margin-bottom: 10px; }
 [class*="st-key-"][class*="_grupos"] [data-testid="stElementContainer"] { width: auto !important; flex: 0 0 auto !important; }
 [class*="st-key-"][class*="_grupos"] button { border-radius: 999px !important; min-height: 38px !important; font-weight: 700 !important; }
+/* «⭐ Seguir» en la misma fila que compartir, a la derecha (27/12) */
+[class*="st-key-seguirnota_"] { display: flex !important; flex-direction: row !important; justify-content: flex-end !important;
+    margin-top: -52px !important; margin-bottom: 6px; pointer-events: none; }
+[class*="st-key-seguirnota_"] [data-testid="stElementContainer"] { width: auto !important; }
+[class*="st-key-seguirnota_"] button { pointer-events: auto; }
+/* 27/12: las noticias chicas al lado de la principal, una pegada a la otra (antes se repartían el alto y quedaban huecos) */
+html body .stApp .st-key-ini_notas_par [data-testid="stColumn"]:last-child > [data-testid="stVerticalBlock"] { justify-content: flex-start !important; gap: 0.6rem !important; }
+/* 27/12: la animación de entrada (napo-entrar) dejaba un transform en el contenedor del botón y el play quedaba fuera de la
+   imagen (solo sin «reducir movimiento»). Adentro de la tarjeta con imagen, sin transform. */
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audshare_"] [data-testid="stElementContainer"],
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"],
+html body .stApp [class*="st-key-nimg_"] [class*="st-key-audplay_"] [data-testid="stElementContainer"] {
+    animation: none !important; transform: none !important; translate: none !important; }
+/* 27/12: filas que se deslizan de costado en el celular: el borde derecho se desvanece, así se nota que hay más */
+@media (max-width: 640px) {
+    html body .stApp .st-key-ini_secciones,
+    html body .stApp [class*="st-key-actfiltros_"] [data-testid="stButtonGroup"],
+    html body .stApp .napo-ixs {
+        -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent);
+        mask-image: linear-gradient(90deg, #000 82%, transparent); }
+}
+/* 27/12: la lupa del buscador (el fondo del input lo pisaba otra regla): va como dibujo propio, a la izquierda */
+html body .stApp .st-key-buscador::before { content: ""; position: absolute; z-index: 2; left: 14px; top: 50%; translate: 0 -50%;
+    width: 20px; height: 20px; pointer-events: none; background: no-repeat center / 20px
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238A94B8' d='M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3C/svg%3E"); }
