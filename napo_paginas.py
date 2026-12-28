@@ -2473,6 +2473,9 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     orden, ocultas = orden_inicio(_ajuste_inicio())
     # 24/12: «Mis activos» casi no se usaba: la invitación (o tus activos) va justo después de las noticias
     orden = ["noticias", "mis"] + [k for k in orden if k not in ("noticias", "mis", "como", "apoyo")] + ["apoyo", "como"]
+    # 28/12 (pedido de Emiliano: «quedó abajo de todo, lo quiero arriba de todo»): los Shorts cargados en La Cocina
+    # van primero, antes de las noticias, para que la gente los toque y los vea.
+    orden = ["shorts"] + [k for k in orden if k != "shorts"]
     if ss.get("cocina_ok"):
         _editor_inicio(orden, ocultas)
 
