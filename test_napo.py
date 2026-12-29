@@ -2642,12 +2642,15 @@ def test_historia_noticia_del_dia():
 
 
 def test_dias_no_laborables_con_rueda():
-    """24/12: el 24 y el 31 son no laborables pero BYMA abre: el sitio los trata como un día común; el 25, feriado."""
+    """24/12: no laborable pero BYMA abre (día común). 31/12/2026: no laborable y BYMA NO opera (calendario de BYMA):
+    el sitio dice «día no laborable» y mercado cerrado. El 25, feriado."""
     from datetime import date, datetime
     from napo_calendario import es_feriado_nacional, nombre_cierre
     from napo_config import TZ_ARG
     from napo_resumen import mercado_cerrado_hoy
-    assert not es_feriado_nacional(date(2026, 12, 24)) and not es_feriado_nacional(date(2026, 12, 31))
+    assert not es_feriado_nacional(date(2026, 12, 24))
+    assert es_feriado_nacional(date(2026, 12, 31)) and nombre_cierre(date(2026, 12, 31)) == "día no laborable"
+    assert mercado_cerrado_hoy(datetime(2026, 12, 31, 12, tzinfo=TZ_ARG))
     assert es_feriado_nacional(date(2026, 12, 25)) and nombre_cierre(date(2026, 12, 25)) == "feriado"
     assert not mercado_cerrado_hoy(datetime(2026, 12, 24, 12, tzinfo=TZ_ARG))
 
