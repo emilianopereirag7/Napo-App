@@ -1,43 +1,24 @@
 {
- "preparado": "29/12/2026 09:45 (hora Argentina)",
+ "preparado": "29/12/2026 12:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Cierre del lunes: el Merval cayó cerca de 2% por la tensión con Cuba y el riesgo país subió a 794 puntos",
-   "resumen": "El índice MSCI Merval cerró el lunes con una baja de 1,93%, en 93.456,58 puntos, según la agencia EFE, en una rueda marcada por el ataque de Estados Unidos a Cuba. Infobae informó una caída de 2,1%, a 93.475 puntos. El riesgo país subió tres unidades y cerró en 794 puntos, según Infobae y El Cronista. Telecom fue la acción más castigada, con una baja de alrededor de 9%, y también cayó Cresud. En Wall Street, las acciones argentinas llegaron a bajar hasta 9,2%.",
+   "titular": "El riesgo país sube por tercer día seguido y vuelve a superar los 800 puntos",
+   "resumen": "El riesgo país que elabora JP Morgan subía este martes a 803 puntos, en su tercera suba consecutiva, y volvía a superar los 800 puntos, según Infobae. El lunes había cerrado en 794. Según la nota, influyen la aversión al riesgo en los mercados globales, tras el ataque de Estados Unidos a Cuba, y las dudas locales sobre los vencimientos de deuda de enero, cuando el Tesoro tiene que pagar unos 4.370 millones de dólares a los bonistas.",
    "alcance": "pais",
    "paises": ["Argentina"],
    "importancia": "media",
-   "fecha_hecho": "28/12/2026",
+   "fecha_hecho": "29/12/2026",
    "tipo_fuente": "mercado",
    "fuente_nombre": "Infobae",
-   "fuente_titulo": "Los activos argentinos acompañaron la cautela externa: subió el riesgo país y cayeron las acciones",
-   "fuente_url": "https://www.infobae.com/economia/2026/12/28/los-activos-argentinos-acompanaron-la-cautela-externa-subio-el-riesgo-pais-y-cayeron-las-acciones/",
-   "nota_fuente": "Contraste: EFE en Infobae (https://www.infobae.com/america/agencias/2026/12/28/la-bolsa-de-buenos-aires-cierra-con-una-bajada-del-193/: -1,93%, 93.456,58; trae un riesgo país de «75 puntos» que es un error), El Cronista (https://www.cronista.com/finanzas-mercados/acciones-argentinas-sufren-la-aversion-al-riesgo-global-y-caen-hasta-9-en-wall-street/) y Ámbito (Telecom -9,3%; EFE dice -8,9%). Esta noticia trae el CIERRE: reemplaza a la de ayer 17:45, que tenía cifras de durante la rueda. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (29/12/2026 09:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": ["TECO2", "CRES"],
-   "activos_justificacion": "La nota nombra las bajas de Telecom y Cresud en la rueda.",
-   "activos_tipo": "directo",
-   "activos_relevancia": "media",
-   "por_que_importa": "Muestra cómo el conflicto entre Estados Unidos y Cuba se trasladó a los activos argentinos en el inicio de la última semana del año, a pocos días del pago de deuda de enero."
-  },
-  {
-   "titular": "Wall Street cerró con bajas leves el lunes, pese a recuperar terreno tras el ataque a Cuba",
-   "resumen": "Las bolsas de Nueva York abrieron en baja el lunes por el ataque de Estados Unidos a Cuba y por la ley que restringe la venta de chips a China, pero recuperaron terreno durante la rueda y cerraron con caídas leves, según CNBC. El Dow Jones bajó 0,11% hasta 50.481,92 puntos, el S&P 500 0,16% hasta 7.418,97 y el Nasdaq 0,38% hasta 25.090,63. Este martes, antes de la apertura, los futuros volvían a operar levemente en baja. Wall Street estará cerrado el viernes 1 de enero por Año Nuevo.",
-   "alcance": "global",
-   "paises": ["Estados Unidos"],
-   "importancia": "media",
-   "fecha_hecho": "28/12/2026",
-   "tipo_fuente": "mercado",
-   "fuente_nombre": "CNBC",
-   "fuente_titulo": "S&P 500 futures are lower after major averages kick off final trading week of 2026 on a losing note: Live updates",
-   "fuente_url": "https://www.cnbc.com/2026/12/28/stock-market-today-live-updates.html",
-   "nota_fuente": "Contraste: Nasdaq (https://www.nasdaq.com/articles/stock-market-news-dec-28-2026). Los futuros del martes son de temprano y cambian. El live blog de CNBC lleva la fecha del 28/12 en la URL. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (29/12/2026 09:45). Abrí la fuente antes de publicar.",
+   "fuente_titulo": "El riesgo país de Argentina sube por tercer día consecutivo y vuelve a superar los 800 puntos",
+   "fuente_url": "https://www.infobae.com/economia/2026/12/29/el-riesgo-pais-de-argentina-sube-por-tercer-dia-consecutivo-y-vuelve-a-superar-los-800-puntos/",
+   "nota_fuente": "Dato de durante la rueda (mañana del martes), no de cierre: el cierre va en la tanda de las 19:40. El monto de enero (4.370 millones) sale de otras notas de la búsqueda; verificalo en la nota de Infobae. No pude abrir la nota completa.",
+   "nota_interna": "Preparada con asistencia de IA (29/12/2026 12:45). Abrí la fuente antes de publicar.",
    "activos_tickers": [],
    "activos_justificacion": "",
    "activos_tipo": "",
    "activos_relevancia": "",
-   "por_que_importa": "El cierre de Wall Street es la referencia para los CEDEARs que se operan hoy en Buenos Aires, en una semana corta por el feriado de Año Nuevo."
+   "por_que_importa": "El riesgo país mide cuánto más que Estados Unidos le piden los inversores a la Argentina para prestarle. Volver a pasar los 800 puntos a días del pago de enero es una de las cosas que sigue el mercado."
   }
  ]
 }
