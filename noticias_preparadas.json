@@ -1,62 +1,24 @@
 {
- "preparado": "29/12/2026 14:30 (hora Argentina)",
+ "preparado": "29/12/2026 15:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Desde el 1 de enero, Nvidia no podrá venderle sus chips más avanzados a China",
-   "resumen": "El presidente Donald Trump dijo el domingo que no firmará la ley que endurece los controles a la venta de chips de inteligencia artificial a China, pero que la dejará convertirse en ley sin su firma, según CNBC. La norma entra en vigencia el 1 de enero: prohíbe venderle a China los chips Blackwell, los más avanzados de Nvidia, y exige que los envíos incluyan tecnología para verificar su destino. Además, según CNBC, S&P Global bajó la calificación crediticia de largo plazo de Nvidia de AA a AA-, por posibles violaciones a los controles de exportación e investigaciones en curso. China advirtió que podría tomar contramedidas.",
-   "alcance": "empresa",
-   "paises": [
-    "Estados Unidos",
-    "China"
-   ],
-   "sectores": [
-    "Tecnología"
-   ],
-   "importancia": "alta",
-   "fecha_hecho": "29/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "CNBC",
-   "fuente_titulo": "Trump says he will let export control bill become law without his signature",
-   "fuente_url": "https://www.cnbc.com/2026/12/27/trump-chip-export-control-bill.html",
-   "nota_fuente": "Contraste: CNBC, «Tougher U.S. chip curbs put Washington and Beijing's trade truce to test» (29/12).",
-   "nota_interna": "Preparada con asistencia de IA (29/12/2026 14:30), a pedido de Emiliano para el video del día. Abrí la fuente antes de publicar.",
-   "activos_tickers": [
-    "NVDA",
-    "AMD",
-    "MU",
-    "TSM"
-   ],
-   "activos_justificacion": "La ley afecta directamente a Nvidia (chips Blackwell) y, de costado, a otras empresas de chips con negocios en China.",
-   "activos_tipo": "directo",
-   "activos_relevancia": "alta",
-   "por_que_importa": "Nvidia es de los CEDEARs más operados en Argentina: las restricciones de venta a China y la rebaja de su calificación son temas que sigue el mercado para la empresa en 2027."
-  },
-  {
-   "titular": "Las acciones argentinas repuntan este martes pese a las bajas en Wall Street",
-   "resumen": "El índice MSCI Merval subía este martes 0,8% en pesos, a 94.280 puntos, y los ADR argentinos operaban con subas leves, con Vista (+1,8%) e YPF (+1,5%) entre las mejores, mientras los índices de Nueva York mostraban bajas leves, según Infobae. Wall Street operaba con cautela por las restricciones a la venta de tecnología a China, en una semana corta y sin datos económicos relevantes.",
+   "titular": "Fin de año: la Bolsa porteña no opera el jueves 31 ni el viernes 1, y Wall Street abre el 31",
+   "resumen": "BYMA no tendrá negociación ni liquidación el jueves 31 de diciembre ni el viernes 1 de enero, según su calendario bursátil y un comunicado sobre la actividad de fin de año; tampoco opera Caja de Valores. Así, el miércoles 30 es la última rueda del año en el mercado local, según Ámbito. Wall Street, en cambio, opera el 31 y cierra el viernes 1 por Año Nuevo. El Banco Central había dado asueto a su personal el 31 e invitado a los bancos a sumarse.",
    "alcance": "pais",
-   "paises": [
-    "Argentina"
-   ],
-   "sectores": [
-    "Energía"
-   ],
+   "paises": ["Argentina"],
    "importancia": "media",
    "fecha_hecho": "29/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "Infobae",
-   "fuente_titulo": "Las acciones argentinas repuntan a pesar de la tendencia negativa de Wall Street",
-   "fuente_url": "https://www.infobae.com/economia/2026/12/29/las-acciones-argentinas-repuntan-a-pesar-de-la-tendencia-negativa-de-wall-street/",
-   "nota_fuente": "Datos intradiarios: revisá el cierre antes de publicar.",
-   "nota_interna": "Preparada con asistencia de IA (29/12/2026 14:30), a pedido de Emiliano para el video del día. Abrí la fuente antes de publicar.",
-   "activos_tickers": [
-    "YPF",
-    "VIST"
-   ],
-   "activos_justificacion": "La nota nombra a Vista e YPF entre las que más subían.",
-   "activos_tipo": "directo",
-   "activos_relevancia": "media",
-   "por_que_importa": "Muestra que el mercado argentino se despegó de la cautela externa en el inicio de la última semana del año, tras la caída del lunes."
+   "tipo_fuente": "primaria",
+   "fuente_nombre": "BYMA",
+   "fuente_titulo": "Actividad de BYMA durante el 24 y 31 de diciembre",
+   "fuente_url": "https://www.byma.com.ar/en/newsroom/24-y-31-de-diciembre-en-byma",
+   "nota_fuente": "Contraste: calendario bursátil de BYMA (https://www.byma.com.ar/en/market/calendario-bursatil) y Ámbito (https://www.ambito.com/finanzas/sin-movimiento-local-pero-actividad-wall-street-como-sera-la-operatoria-del-mercado-el-ultimo-dia-del-ano-n6360343). No pude abrir las páginas completas: confirmá en el comunicado de BYMA que habla del 31 de 2026.",
+   "nota_interna": "Preparada con asistencia de IA (29/12/2026 15:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": [],
+   "activos_justificacion": "",
+   "activos_tipo": "",
+   "activos_relevancia": "",
+   "por_que_importa": "Quien opere acciones, bonos o CEDEARs en el mercado local tiene hasta el miércoles 30 para hacerlo en 2026. Los precios del cierre del 30 quedan como referencia hasta el lunes 4 de enero."
   }
  ]
 }
