@@ -1,24 +1,26 @@
 {
- "preparado": "29/12/2026 15:45 (hora Argentina)",
+ "preparado": "29/12/2026 16:23 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Fin de año: la Bolsa porteña no opera el jueves 31 ni el viernes 1, y Wall Street abre el 31",
-   "resumen": "BYMA no tendrá negociación ni liquidación el jueves 31 de diciembre ni el viernes 1 de enero, según su calendario bursátil y un comunicado sobre la actividad de fin de año; tampoco opera Caja de Valores. Así, el miércoles 30 es la última rueda del año en el mercado local, según Ámbito. Wall Street, en cambio, opera el 31 y cierra el viernes 1 por Año Nuevo. El Banco Central había dado asueto a su personal el 31 e invitado a los bancos a sumarse.",
+   "titular": "Fin de año: el miércoles 30 es la última rueda en la Bolsa porteña; el 31 y el 1 no hay operaciones",
+   "resumen": "BYMA no tendrá negociación ni liquidación de operaciones el jueves 31 de diciembre ni el viernes 1 de enero, según su calendario bursátil; tampoco habrá actividad de fondos comunes de inversión. Así, el miércoles 30 es la última rueda del año en el mercado local: la operatoria es la habitual, pero las operaciones con liquidación a 24 horas se liquidarán el lunes 4 de enero de 2027, según informaron a sus clientes brokers como Balanz. Wall Street, en cambio, opera el 31 y cierra el viernes 1 por Año Nuevo. El Banco Central había dado asueto a su personal el 31.",
    "alcance": "pais",
-   "paises": ["Argentina"],
-   "importancia": "media",
+   "paises": [
+    "Argentina"
+   ],
+   "importancia": "alta",
    "fecha_hecho": "29/12/2026",
    "tipo_fuente": "primaria",
    "fuente_nombre": "BYMA",
    "fuente_titulo": "Actividad de BYMA durante el 24 y 31 de diciembre",
    "fuente_url": "https://www.byma.com.ar/en/newsroom/24-y-31-de-diciembre-en-byma",
-   "nota_fuente": "Contraste: calendario bursátil de BYMA (https://www.byma.com.ar/en/market/calendario-bursatil) y Ámbito (https://www.ambito.com/finanzas/sin-movimiento-local-pero-actividad-wall-street-como-sera-la-operatoria-del-mercado-el-ultimo-dia-del-ano-n6360343). No pude abrir las páginas completas: confirmá en el comunicado de BYMA que habla del 31 de 2026.",
-   "nota_interna": "Preparada con asistencia de IA (29/12/2026 15:45). Abrí la fuente antes de publicar.",
+   "nota_fuente": "Contraste: calendario bursátil de BYMA (https://www.byma.com.ar/en/market/calendario-bursatil) y Ámbito (https://www.ambito.com/finanzas/sin-movimiento-local-pero-actividad-wall-street-como-sera-la-operatoria-del-mercado-el-ultimo-dia-del-ano-n6360343). No pude abrir las páginas completas: confirmá en el comunicado de BYMA que habla del 31 de 2026. 29/12: Emiliano lo confirmó con el aviso de su broker (Balanz) a clientes.",
+   "nota_interna": "Preparada con asistencia de IA (29/12/2026 16:23), corregida con el aviso del broker de Emiliano. Reemplaza al borrador «Fin de año: la Bolsa porteña no opera el jueves 31…» (descartá ese). Abrí la fuente antes de publicar.",
    "activos_tickers": [],
    "activos_justificacion": "",
    "activos_tipo": "",
    "activos_relevancia": "",
-   "por_que_importa": "Quien opere acciones, bonos o CEDEARs en el mercado local tiene hasta el miércoles 30 para hacerlo en 2026. Los precios del cierre del 30 quedan como referencia hasta el lunes 4 de enero."
+   "por_que_importa": "Para quien opera acciones, bonos o CEDEARs en el mercado local, el 30 es la última rueda de 2026 y lo que se opere a 24 horas se liquida recién el 4 de enero. Los fondos comunes tampoco tienen actividad el 31 ni el 1."
   }
  ]
 }
