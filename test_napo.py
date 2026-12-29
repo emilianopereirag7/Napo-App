@@ -2834,3 +2834,10 @@ def test_agenda_dias_sin_rueda(monkeypatch):
     items = cal.agenda([])
     assert [i["fecha"] for i in items] == [date(2026, 12, 31), date(2027, 1, 1)]
     assert items[0]["titulo"] == "La Bolsa porteña no opera" and "no laborable" in items[0]["detalle"].lower()
+
+
+def test_canal_de_lepo_confiable():
+    """29/12: los videos del canal propio de Lepo no tienen que dar el aviso de fuente no confiable."""
+    from napo_shorts import canal_confiable
+    assert canal_confiable("Lepo") and canal_confiable("Lepo Finanzas") and canal_confiable("lepofinanzas")
+    assert not canal_confiable("Leporino") and not canal_confiable("Otro canal")

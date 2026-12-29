@@ -158,6 +158,7 @@ ACTIVOS = {t: {"nombre": n, "sector": s, "tipo": tp, "yahoo": y} for t, n, s, tp
 CANALES_CONFIABLES = (
     "Bloomberg Línea", "Bloomberg", "Reuters", "Ámbito", "El Cronista", "Infobae", "iProfesional",
     "Clarín", "La Nación", "CNBC", "Financial Times", "BBC News Mundo", "TN",
+    "Lepo", "lepofinanzas",  # 29/12, pedido de Emiliano: el canal propio de Lepo (los videos de él a cámara)
 )
 
 # Índices y commodities de la marquesina: (nombre, símbolo Yahoo, prefijo, decimales)
