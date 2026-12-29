@@ -2076,12 +2076,13 @@ def calcular_aguinaldo(mejor_sueldo: float, meses: int) -> dict:
 
 
 def temporada_aguinaldo(hoy=None) -> str | None:
-    """«diciembre» del 25/11 al 31/12 y «junio» del 15/6 al 15/7 (cuando la gente lo busca); si no, None."""
+    """«diciembre» del 25/11 al 23/12 y «junio» del 15/6 al 6/7 (cuando la gente lo busca: hasta que vence el pago más
+    los 4 días hábiles); si no, None. 29/12, pedido de Emiliano: «ya pasó el aguinaldo, sacalo»."""
     from datetime import datetime as _dt
     hoy = hoy or _dt.now(TZ_ARG).date()
-    if (hoy.month == 11 and hoy.day >= 25) or hoy.month == 12:
+    if (hoy.month == 11 and hoy.day >= 25) or (hoy.month == 12 and hoy.day <= 23):
         return "diciembre"
-    if (hoy.month == 6 and hoy.day >= 15) or (hoy.month == 7 and hoy.day <= 15):
+    if (hoy.month == 6 and hoy.day >= 15) or (hoy.month == 7 and hoy.day <= 6):
         return "junio"
     return None
 
