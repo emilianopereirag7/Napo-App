@@ -14,6 +14,32 @@ Para los de noticias, en TikTok usá el efecto **«Pantalla verde»** con la cap
 
 ---
 
+## HOY 29/12 · «Desde el 1 de enero, Nvidia no puede venderle sus mejores chips a China»
+**Red:** TikTok + Reels + Shorts · **Formato:** pantalla verde con la noticia atrás · **Grabar:** 15 h
+
+- **Gancho:** «Desde el 1 de enero, Nvidia no le va a poder vender sus chips más potentes a China. ¿Qué pasó?»
+- «Según CNBC, Trump dijo el domingo que no va a firmar la ley que endurece la venta de chips a China, pero que la va a dejar entrar en vigencia igual.»
+- «La ley prohíbe venderle a China los chips Blackwell, los más avanzados de Nvidia, y obliga a verificar a dónde va cada envío.»
+- «Y hay más: según CNBC, S&P Global le bajó la calificación de deuda a Nvidia, de AA a AA menos, por posibles violaciones a estos controles y por investigaciones en curso.»
+- «China ya avisó que podría responder.»
+- «¿Y la acción? El lunes llegó a caer casi 3% antes de abrir, según CNBC, pero terminó casi sin cambios. Hoy se mueve apenas, según Yahoo Finance.»
+- **¿Por qué te importa?** «Nvidia es de los CEDEARs más operados en Argentina. Lo que pase con China y los chips se siente en su precio en pesos.»
+- **Cierre:** «Seguí a Nvidia todos los días en lepofinanzas.com.ar, con su precio en pesos y en dólares. Lepo informa, no recomienda.»
+- **Texto en pantalla:** «🚫 Chips a China desde el 1/1» · «S&P: AA → AA-» · «NVDA, de los CEDEARs más operados».
+- **Ojo:** antes de grabar mirá en Lepo cómo viene Nvidia hoy (ficha NVDA) y decí ese dato.
+
+## HOY 29/12 (2) · «Las acciones argentinas se despegan de Wall Street» (corto, 25 segundos)
+**Red:** TikTok + Reels + Shorts · **Formato:** a cámara o pantalla verde · **Grabar:** junto con el de Nvidia
+
+- **Gancho:** «Wall Street en baja, pero las acciones argentinas suben. ¿Qué pasa?»
+- «Según Infobae, el Merval subía este martes 0,8%, a 94.280 puntos.»
+- «Entre los ADR argentinos en Nueva York, Vista subía 1,8% e YPF 1,5%.»
+- «Mientras tanto, Wall Street operaba con bajas leves, con cautela por la ley de chips a China.»
+- **¿Por qué te importa?** «Después de la caída del lunes, el mercado argentino se despegó del de afuera en la última semana del año.»
+- **Cierre:** «Mirá cómo cerró en lepofinanzas.com.ar. Lepo informa, no recomienda.»
+- **Texto en pantalla:** «MERVAL +0,8%» · «VIST +1,8% · YPF +1,5%» · «Wall Street ↓».
+- **Ojo:** son datos de la tarde. Si grabás después del cierre (17 h), mirá en Lepo cómo terminó y decí «cerró…».
+
 ## 0 · Para el 30 o 31/12 · «El 2026 en 5 números» (el de fin de año)
 **Red:** TikTok + Reels + Shorts · **Formato:** a cámara, contando con los dedos (1, 2, 3…)
 **Datos (chequeados el 28/12 con ArgentinaDatos, INDEC, Yahoo Finance y el informe de GMA Capital):**
