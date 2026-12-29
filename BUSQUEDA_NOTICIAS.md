@@ -5,6 +5,13 @@ El resultado NO se publica solo: queda en un archivo que Emiliano trae desde La 
 📦 Cargar varias › «📥 Traer las noticias preparadas», revisa abriendo cada fuente y publica. Al publicar,
 La Cocina crea sola el reporte en audio de cada noticia.
 
+## Horarios y qué cubre cada tanda (29/12)
+Lunes a viernes 7:40, 9:40, 11:40, 13:40, 15:40, 17:40 y 19:40 (hora Argentina). Normalmente, las últimas ~4 horas.
+- **7:40 (antes de la apertura):** todo desde las 19:40 del día hábil anterior: lo que pasó a la noche, Asia y Europa,
+  los futuros de Wall Street antes de abrir y la agenda del día (datos que salen, licitaciones, resultados).
+- **19:40 (después del cierre):** cómo cerró el mercado (Merval, S&P 500/Nasdaq, dólar, riesgo país) y lo que salió
+  después de las 17:40. Así el sitio no queda con la última noticia de las 17 hasta el otro día.
+
 ## Reglas (no negociables)
 1. **Solo fuentes aprobadas**: las de `napo_fuentes.py` (`FUENTES`) y los sitios oficiales de las empresas de
    `napo_logos.DOMINIOS`. Buscá restringiendo a esos dominios. Si un hecho solo aparece en otras fuentes, no va.
