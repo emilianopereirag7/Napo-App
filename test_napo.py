@@ -560,6 +560,8 @@ def test_calendario_lectura_y_agenda(monkeypatch):
     for t in cal.EMPRESAS_DESTACADAS + ["YPF"]:
         almacen["resultados_ts"][t] = 9e12  # todo «fresco»: no sale a buscar nada
     almacen["resultados"] = {"AAPL": hoy + timedelta(days=10), "MSFT": hoy + timedelta(days=200)}
+    import napo_config
+    monkeypatch.setattr(napo_config, "DIAS_SIN_RUEDA", set())  # los días cargados a mano tienen su propio test
     items = cal.agenda(["YPF"])
     assert [(i["tipo"], i["titulo"]) for i in items] == [("feriado", "Feriado X"), ("resultados", "Apple presenta resultados")]
     assert "estimada" in items[1]["detalle"].lower()
@@ -2820,3 +2822,15 @@ def test_texto_canal_whatsapp(monkeypatch):
     assert "martes 29/12" in t and "*Sube el dólar* (Infobae)" in t and "?n=x1&utm_source=whatsapp" in t
     assert "Vieja" not in t and "recomendación" in t.lower()
     assert r.texto_canal_whatsapp([], datetime(2026, 12, 29)) == ""
+
+
+def test_agenda_dias_sin_rueda(monkeypatch):
+    """29/12: el 31/12 no es feriado nacional pero BYMA no opera: tiene que aparecer en «Próximos días»."""
+    from datetime import date
+    import napo_calendario as cal
+    monkeypatch.setattr(cal, "hoy", lambda: date(2026, 12, 29))
+    monkeypatch.setattr(cal, "feriados_proximos", lambda dias=60: [{"fecha": date(2027, 1, 1), "nombre": "Año Nuevo", "tipo": "Feriado nacional"}])
+    monkeypatch.setattr(cal, "resultados_proximos", lambda t, dias=60: {})
+    items = cal.agenda([])
+    assert [i["fecha"] for i in items] == [date(2026, 12, 31), date(2027, 1, 1)]
+    assert items[0]["titulo"] == "La Bolsa porteña no opera" and "no laborable" in items[0]["detalle"].lower()

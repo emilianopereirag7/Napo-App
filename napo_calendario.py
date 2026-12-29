@@ -183,6 +183,14 @@ def agenda(tickers_seguidos: list[str], dias: int = 45, maximo: int = 7) -> list
     """Lista ordenada de lo que viene: [{fecha, titulo, detalle, tipo («feriado» | «resultados»), ticker}]."""
     items = [{"fecha": f["fecha"], "titulo": f["nombre"], "detalle": f["tipo"], "tipo": "feriado", "ticker": ""}
              for f in feriados_proximos(dias)]
+    # 29/12: días sin rueda cargados a mano que no son feriado nacional (31/12/2026: BYMA no opera)
+    from napo_config import DIAS_SIN_RUEDA
+    ya = {i["fecha"] for i in items}
+    for txt in sorted(DIAS_SIN_RUEDA):
+        f = date.fromisoformat(txt)
+        if hoy() <= f <= hoy() + timedelta(days=dias) and f not in ya and f.weekday() < 5:
+            items.append({"fecha": f, "titulo": "La Bolsa porteña no opera",
+                          "detalle": nombre_cierre(f).capitalize() + " · sin rueda en BYMA", "tipo": "feriado", "ticker": ""})
     tickers = list(dict.fromkeys(list(tickers_seguidos) + EMPRESAS_DESTACADAS))
     for ticker, fecha in resultados_proximos(tickers, dias).items():
         seguido = ticker in tickers_seguidos
