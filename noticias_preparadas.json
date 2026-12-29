@@ -1,24 +1,62 @@
 {
- "preparado": "29/12/2026 12:45 (hora Argentina)",
+ "preparado": "29/12/2026 14:30 (hora Argentina)",
  "noticias": [
   {
-   "titular": "El riesgo país sube por tercer día seguido y vuelve a superar los 800 puntos",
-   "resumen": "El riesgo país que elabora JP Morgan subía este martes a 803 puntos, en su tercera suba consecutiva, y volvía a superar los 800 puntos, según Infobae. El lunes había cerrado en 794. Según la nota, influyen la aversión al riesgo en los mercados globales, tras el ataque de Estados Unidos a Cuba, y las dudas locales sobre los vencimientos de deuda de enero, cuando el Tesoro tiene que pagar unos 4.370 millones de dólares a los bonistas.",
+   "titular": "Desde el 1 de enero, Nvidia no podrá venderle sus chips más avanzados a China",
+   "resumen": "El presidente Donald Trump dijo el domingo que no firmará la ley que endurece los controles a la venta de chips de inteligencia artificial a China, pero que la dejará convertirse en ley sin su firma, según CNBC. La norma entra en vigencia el 1 de enero: prohíbe venderle a China los chips Blackwell, los más avanzados de Nvidia, y exige que los envíos incluyan tecnología para verificar su destino. Además, según CNBC, S&P Global bajó la calificación crediticia de largo plazo de Nvidia de AA a AA-, por posibles violaciones a los controles de exportación e investigaciones en curso. China advirtió que podría tomar contramedidas.",
+   "alcance": "empresa",
+   "paises": [
+    "Estados Unidos",
+    "China"
+   ],
+   "sectores": [
+    "Tecnología"
+   ],
+   "importancia": "alta",
+   "fecha_hecho": "29/12/2026",
+   "tipo_fuente": "periodistica",
+   "fuente_nombre": "CNBC",
+   "fuente_titulo": "Trump says he will let export control bill become law without his signature",
+   "fuente_url": "https://www.cnbc.com/2026/12/27/trump-chip-export-control-bill.html",
+   "nota_fuente": "Contraste: CNBC, «Tougher U.S. chip curbs put Washington and Beijing's trade truce to test» (29/12).",
+   "nota_interna": "Preparada con asistencia de IA (29/12/2026 14:30), a pedido de Emiliano para el video del día. Abrí la fuente antes de publicar.",
+   "activos_tickers": [
+    "NVDA",
+    "AMD",
+    "MU",
+    "TSM"
+   ],
+   "activos_justificacion": "La ley afecta directamente a Nvidia (chips Blackwell) y, de costado, a otras empresas de chips con negocios en China.",
+   "activos_tipo": "directo",
+   "activos_relevancia": "alta",
+   "por_que_importa": "Nvidia es de los CEDEARs más operados en Argentina: las restricciones de venta a China y la rebaja de su calificación son temas que sigue el mercado para la empresa en 2027."
+  },
+  {
+   "titular": "Las acciones argentinas repuntan este martes pese a las bajas en Wall Street",
+   "resumen": "El índice MSCI Merval subía este martes 0,8% en pesos, a 94.280 puntos, y los ADR argentinos operaban con subas leves, con Vista (+1,8%) e YPF (+1,5%) entre las mejores, mientras los índices de Nueva York mostraban bajas leves, según Infobae. Wall Street operaba con cautela por las restricciones a la venta de tecnología a China, en una semana corta y sin datos económicos relevantes.",
    "alcance": "pais",
-   "paises": ["Argentina"],
+   "paises": [
+    "Argentina"
+   ],
+   "sectores": [
+    "Energía"
+   ],
    "importancia": "media",
    "fecha_hecho": "29/12/2026",
-   "tipo_fuente": "mercado",
+   "tipo_fuente": "periodistica",
    "fuente_nombre": "Infobae",
-   "fuente_titulo": "El riesgo país de Argentina sube por tercer día consecutivo y vuelve a superar los 800 puntos",
-   "fuente_url": "https://www.infobae.com/economia/2026/12/29/el-riesgo-pais-de-argentina-sube-por-tercer-dia-consecutivo-y-vuelve-a-superar-los-800-puntos/",
-   "nota_fuente": "Dato de durante la rueda (mañana del martes), no de cierre: el cierre va en la tanda de las 19:40. El monto de enero (4.370 millones) sale de otras notas de la búsqueda; verificalo en la nota de Infobae. No pude abrir la nota completa.",
-   "nota_interna": "Preparada con asistencia de IA (29/12/2026 12:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "El riesgo país mide cuánto más que Estados Unidos le piden los inversores a la Argentina para prestarle. Volver a pasar los 800 puntos a días del pago de enero es una de las cosas que sigue el mercado."
+   "fuente_titulo": "Las acciones argentinas repuntan a pesar de la tendencia negativa de Wall Street",
+   "fuente_url": "https://www.infobae.com/economia/2026/12/29/las-acciones-argentinas-repuntan-a-pesar-de-la-tendencia-negativa-de-wall-street/",
+   "nota_fuente": "Datos intradiarios: revisá el cierre antes de publicar.",
+   "nota_interna": "Preparada con asistencia de IA (29/12/2026 14:30), a pedido de Emiliano para el video del día. Abrí la fuente antes de publicar.",
+   "activos_tickers": [
+    "YPF",
+    "VIST"
+   ],
+   "activos_justificacion": "La nota nombra a Vista e YPF entre las que más subían.",
+   "activos_tipo": "directo",
+   "activos_relevancia": "media",
+   "por_que_importa": "Muestra que el mercado argentino se despegó de la cautela externa en el inicio de la última semana del año, tras la caída del lunes."
   }
  ]
 }
