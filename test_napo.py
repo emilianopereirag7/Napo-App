@@ -560,6 +560,8 @@ def test_calendario_lectura_y_agenda(monkeypatch):
     for t in cal.EMPRESAS_DESTACADAS + ["YPF"]:
         almacen["resultados_ts"][t] = 9e12  # todo «fresco»: no sale a buscar nada
     almacen["resultados"] = {"AAPL": hoy + timedelta(days=10), "MSFT": hoy + timedelta(days=200)}
+    import napo_config
+    monkeypatch.setattr(napo_config, "DIAS_SIN_RUEDA", set())  # los días cargados a mano tienen su propio test
     items = cal.agenda(["YPF"])
     assert [(i["tipo"], i["titulo"]) for i in items] == [("feriado", "Feriado X"), ("resultados", "Apple presenta resultados")]
     assert "estimada" in items[1]["detalle"].lower()
@@ -2642,12 +2644,15 @@ def test_historia_noticia_del_dia():
 
 
 def test_dias_no_laborables_con_rueda():
-    """24/12: el 24 y el 31 son no laborables pero BYMA abre: el sitio los trata como un día común; el 25, feriado."""
+    """24/12: no laborable pero BYMA abre (día común). 31/12/2026: no laborable y BYMA NO opera (calendario de BYMA):
+    el sitio dice «día no laborable» y mercado cerrado. El 25, feriado."""
     from datetime import date, datetime
     from napo_calendario import es_feriado_nacional, nombre_cierre
     from napo_config import TZ_ARG
     from napo_resumen import mercado_cerrado_hoy
-    assert not es_feriado_nacional(date(2026, 12, 24)) and not es_feriado_nacional(date(2026, 12, 31))
+    assert not es_feriado_nacional(date(2026, 12, 24))
+    assert es_feriado_nacional(date(2026, 12, 31)) and nombre_cierre(date(2026, 12, 31)) == "día no laborable"
+    assert mercado_cerrado_hoy(datetime(2026, 12, 31, 12, tzinfo=TZ_ARG))
     assert es_feriado_nacional(date(2026, 12, 25)) and nombre_cierre(date(2026, 12, 25)) == "feriado"
     assert not mercado_cerrado_hoy(datetime(2026, 12, 24, 12, tzinfo=TZ_ARG))
 
@@ -2817,3 +2822,22 @@ def test_texto_canal_whatsapp(monkeypatch):
     assert "martes 29/12" in t and "*Sube el dólar* (Infobae)" in t and "?n=x1&utm_source=whatsapp" in t
     assert "Vieja" not in t and "recomendación" in t.lower()
     assert r.texto_canal_whatsapp([], datetime(2026, 12, 29)) == ""
+
+
+def test_agenda_dias_sin_rueda(monkeypatch):
+    """29/12: el 31/12 no es feriado nacional pero BYMA no opera: tiene que aparecer en «Próximos días»."""
+    from datetime import date
+    import napo_calendario as cal
+    monkeypatch.setattr(cal, "hoy", lambda: date(2026, 12, 29))
+    monkeypatch.setattr(cal, "feriados_proximos", lambda dias=60: [{"fecha": date(2027, 1, 1), "nombre": "Año Nuevo", "tipo": "Feriado nacional"}])
+    monkeypatch.setattr(cal, "resultados_proximos", lambda t, dias=60: {})
+    items = cal.agenda([])
+    assert [i["fecha"] for i in items] == [date(2026, 12, 31), date(2027, 1, 1)]
+    assert items[0]["titulo"] == "La Bolsa porteña no opera" and "no laborable" in items[0]["detalle"].lower()
+
+
+def test_canal_de_lepo_confiable():
+    """29/12: los videos del canal propio de Lepo no tienen que dar el aviso de fuente no confiable."""
+    from napo_shorts import canal_confiable
+    assert canal_confiable("Lepo") and canal_confiable("Lepo Finanzas") and canal_confiable("lepofinanzas")
+    assert not canal_confiable("Leporino") and not canal_confiable("Otro canal")

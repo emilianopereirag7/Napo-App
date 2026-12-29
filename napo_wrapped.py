@@ -383,7 +383,7 @@ def items_balance(datos: dict) -> list[tuple[str, str, str, bool | None]]:
                           f"De {_pesos(r[0])} a {_pesos(r[1])}", r[2] > 0))
     if datos.get("riesgo"):
         a, b, _ = datos["riesgo"]
-        items.append(("Riesgo país", f"{b:,.0f}".replace(",", "."), f"Arrancó el año en {a:,.0f} puntos".replace(",", "."), None))
+        items.append(("Riesgo país", f"{b:,.0f}".replace(",", "."), f"Cerró {(datos.get('anio') or datetime.now(TZ_ARG).year) - 1} en {a:,.0f} puntos".replace(",", "."), None))
     for nombre, r in (datos.get("indices") or {}).items():
         if r:
             items.append((nombre, _pct(r[2]), "En el año, en su moneda", r[2] > 0))
