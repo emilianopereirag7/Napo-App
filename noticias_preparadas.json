@@ -1,26 +1,43 @@
 {
- "preparado": "29/12/2026 16:23 (hora Argentina)",
+ "preparado": "29/12/2026 19:45 (hora Argentina)",
  "noticias": [
   {
-   "titular": "Fin de año: el miércoles 30 es la última rueda en la Bolsa porteña; el 31 y el 1 no hay operaciones",
-   "resumen": "BYMA no tendrá negociación ni liquidación de operaciones el jueves 31 de diciembre ni el viernes 1 de enero, según su calendario bursátil; tampoco habrá actividad de fondos comunes de inversión. Así, el miércoles 30 es la última rueda del año en el mercado local: la operatoria es la habitual, pero las operaciones con liquidación a 24 horas se liquidarán el lunes 4 de enero de 2027, según informaron a sus clientes brokers como Balanz. Wall Street, en cambio, opera el 31 y cierra el viernes 1 por Año Nuevo. El Banco Central había dado asueto a su personal el 31.",
+   "titular": "El riesgo país cerró arriba de los 800 puntos y el Banco Central no compró dólares por tercer día seguido",
+   "resumen": "El riesgo país subió 1,1% este martes y cerró en 803 puntos, por encima de los 800 por primera vez en varios días, según la agencia EFE e Infobae. El MSCI Merval bajó 0,33%, hasta 93.027,10 puntos, según EFE, y los bonos en dólares cayeron en promedio 0,2%, según Infobae. Según Infobae, el Banco Central no compró dólares por tercer día consecutivo. El dólar contado con liquidación bajó 0,1%, a 1.740,18 pesos, según EFE. El miércoles 30 es la última rueda del año en el mercado local.",
    "alcance": "pais",
-   "paises": [
-    "Argentina"
-   ],
-   "importancia": "alta",
+   "paises": ["Argentina"],
+   "importancia": "media",
    "fecha_hecho": "29/12/2026",
-   "tipo_fuente": "primaria",
-   "fuente_nombre": "BYMA",
-   "fuente_titulo": "Actividad de BYMA durante el 24 y 31 de diciembre",
-   "fuente_url": "https://www.byma.com.ar/en/newsroom/24-y-31-de-diciembre-en-byma",
-   "nota_fuente": "Contraste: calendario bursátil de BYMA (https://www.byma.com.ar/en/market/calendario-bursatil) y Ámbito (https://www.ambito.com/finanzas/sin-movimiento-local-pero-actividad-wall-street-como-sera-la-operatoria-del-mercado-el-ultimo-dia-del-ano-n6360343). No pude abrir las páginas completas: confirmá en el comunicado de BYMA que habla del 31 de 2026. 29/12: Emiliano lo confirmó con el aviso de su broker (Balanz) a clientes.",
-   "nota_interna": "Preparada con asistencia de IA (29/12/2026 16:23), corregida con el aviso del broker de Emiliano. Reemplaza al borrador «Fin de año: la Bolsa porteña no opera el jueves 31…» (descartá ese). Abrí la fuente antes de publicar.",
+   "tipo_fuente": "mercado",
+   "fuente_nombre": "Infobae",
+   "fuente_titulo": "El riesgo país volvió a superar los 800 puntos y el Banco Central no compró dólares por tercer día consecutivo",
+   "fuente_url": "https://www.infobae.com/economia/2026/12/29/el-riesgo-pais-volvio-a-superar-los-800-puntos-y-el-banco-central-no-compro-dolares-por-tercer-dia-consecutivo/",
+   "nota_fuente": "Contraste: EFE en Infobae (https://www.infobae.com/america/agencias/2026/12/29/la-bolsa-de-buenos-aires-cierra-con-una-bajada-del-033/: Merval -0,33% a 93.027,10, riesgo país 803, CCL 1.740,18) e iProfesional (https://www.iprofesional.com/finanzas/473635-como-cotizan-hoy-29-de-diciembre-el-merval-adrs-bonos-y-riesgo-pais). Infobae dio el Merval -0,1% a 93.366 en otra medición: usé el cierre de EFE. Reemplaza a la de las 12:45, que tenía el dato de la mañana. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (29/12/2026 19:45). Abrí la fuente antes de publicar.",
    "activos_tickers": [],
    "activos_justificacion": "",
    "activos_tipo": "",
    "activos_relevancia": "",
-   "por_que_importa": "Para quien opera acciones, bonos o CEDEARs en el mercado local, el 30 es la última rueda de 2026 y lo que se opere a 24 horas se liquida recién el 4 de enero. Los fondos comunes tampoco tienen actividad el 31 ni el 1."
+   "por_que_importa": "Las compras de dólares del Banco Central sostienen las reservas antes del pago de deuda de enero. Que se frenen mientras sube el riesgo país es uno de los datos que sigue el mercado en el cierre del año."
+  },
+  {
+   "titular": "Wall Street cerró en baja el martes por las tecnológicas y la suba de las tasas de los bonos",
+   "resumen": "Las bolsas de Nueva York cerraron en baja este martes: el S&P 500 cayó 0,34% hasta 7.393,40 puntos, el Nasdaq 0,61% hasta 24.936,33 y el Dow Jones apenas 0,05%, según CNBC y EFE. Pesaron los fabricantes de chips, con Micron en baja de alrededor de 4,5%, y la suba del rendimiento del bono del Tesoro a 10 años, que llegó a cerca de 5,06%, según EFE. Los inversores esperan las minutas de la Reserva Federal. Wall Street opera el jueves 31 y cierra el viernes 1 por Año Nuevo.",
+   "alcance": "global",
+   "paises": ["Estados Unidos"],
+   "importancia": "media",
+   "fecha_hecho": "29/12/2026",
+   "tipo_fuente": "mercado",
+   "fuente_nombre": "CNBC",
+   "fuente_titulo": "S&P 500 books back-to-back losses as long-dated Treasury yields climb",
+   "fuente_url": "https://www.cnbc.com/2026/12/28/stock-market-today-live-updates.html",
+   "nota_fuente": "Contraste: EFE en Infobae (https://infobae.com/america/agencias/2026/12/29/wall-street-cierra-en-rojo-tras-bajar-las-tecnologicas-y-subir-el-rendimiento-de-los-bonos: Dow -0,05% cerca de 50.456, Nasdaq -0,62%, Micron -4,5%, bono a 10 años 5,06%). El live blog de CNBC lleva la fecha del 28/12 en la URL. No pude abrir las notas completas.",
+   "nota_interna": "Preparada con asistencia de IA (29/12/2026 19:45). Abrí la fuente antes de publicar.",
+   "activos_tickers": ["MU"],
+   "activos_justificacion": "La nota nombra la baja de Micron.",
+   "activos_tipo": "directo",
+   "activos_relevancia": "media",
+   "por_que_importa": "Tasas más altas en Estados Unidos encarecen el financiamiento para países emergentes como la Argentina, y el cierre de Wall Street es la referencia para los CEDEARs en la última rueda local del año."
   }
  ]
 }
