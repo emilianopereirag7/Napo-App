@@ -14,6 +14,20 @@ Para los de noticias, en TikTok usá el efecto **«Pantalla verde»** con la cap
 
 ---
 
+## HOY 29/12 · «El riesgo país volvió a pasar los 800»
+**Red:** TikTok + Reels + Shorts · **Formato:** pantalla verde con la noticia de Lepo atrás · **Grabar:** 15 h
+
+- **Gancho:** «El riesgo país volvió a pasar los 800 puntos. ¿Qué pasa?»
+- «Según Infobae, el riesgo país de JP Morgan subía este martes a 803 puntos.»
+- «Es la tercera suba seguida. El lunes había cerrado en 794.»
+- «Ese mismo lunes, el Merval cayó cerca de 2%, según EFE.»
+- «¿Por qué sube? Dos cosas. Una: el mundo está más cauteloso después del ataque de Estados Unidos a Cuba.»
+- «Dos: en enero el Tesoro tiene que pagar unos 4.370 millones de dólares a los bonistas, según Infobae.»
+- **¿Por qué te importa?** «El riesgo país mide cuánto más que a Estados Unidos le cobran a la Argentina para prestarle. Cuanto más alto, más caro le sale endeudarse al país y a las empresas.»
+- **Cierre:** «Seguilo todos los días en lepofinanzas.com.ar. Lepo informa, no recomienda.»
+- **Texto en pantalla:** «RIESGO PAÍS: 803» · «3.ª suba seguida» · «Enero: US$ 4.370 M a pagar».
+- **Ojo:** a las 15 mirá en Lepo el riesgo país del momento; si cambió, decí el número de ese momento.
+
 ## 0 · Para el 30 o 31/12 · «El 2026 en 5 números» (el de fin de año)
 **Red:** TikTok + Reels + Shorts · **Formato:** a cámara, contando con los dedos (1, 2, 3…)
 **Datos (chequeados el 28/12 con ArgentinaDatos, INDEC, Yahoo Finance y el informe de GMA Capital):**
