@@ -149,6 +149,10 @@ if "_enlace_leido" not in st.session_state:  # solo al entrar: después manda el
     elif reporte.isdigit():  # link a un reporte puntual
         pedido = pedido or "reportes"
         st.session_state["_reporte_destacado"] = int(reporte)
+    _red = {"tiktok": "TikTok", "tt": "TikTok", "instagram": "Instagram", "ig": "Instagram", "youtube": "YouTube",
+            "yt": "YouTube", "linkedin": "LinkedIn"}.get(origen)
+    if _red:  # 28/12: quien llega desde una red ve una bienvenida corta arriba de Inicio
+        st.session_state["_vino_de_redes"] = _red
     if (origen or pedido) and origen != "lepo":  # de dónde llega la gente (los links internos, ref=lepo, no cuentan) (por ejemplo, ?s=mercado&utm_source=instagram)
         que = ("noticia compartida" if noticia else "reporte compartido" if reporte.isdigit()
                else "resumen de un día" if "dia" in st.query_params else (pedido or "inicio"))

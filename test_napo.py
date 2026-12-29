@@ -1136,7 +1136,7 @@ def test_videos_para_aprender():
     v = leer_videos("¿Qué es un CEDEAR? | https://youtu.be/dQw4w9WgXcQ | Canal X\nsin link | nada\n")
     assert v == [("¿Qué es un CEDEAR?", "dQw4w9WgXcQ", "Canal X")]
     h = videos_html(v)
-    assert "i.ytimg.com/vi/dQw4w9WgXcQ" in h and 'target="_blank"' in h and "Canal X" in h
+    assert "youtube-nocookie.com/embed/dQw4w9WgXcQ" in h and 'target="_blank"' not in h and "Canal X" in h  # se ve adentro de Lepo
 
 
 def test_quitar_activos_y_lista_corta(monkeypatch):

@@ -826,13 +826,13 @@ def leer_videos(texto: str) -> list[tuple[str, str, str]]:
 
 
 def videos_html(videos: list[tuple[str, str, str]]) -> str:
-    """Carrusel de videos: miniatura de YouTube + título; abre el video en YouTube (pestaña nueva)."""
+    """Carrusel de videos que se reproducen adentro de Lepo (28/12, pedido de Emiliano: «es rechoto si apretás y se va a
+    YouTube»): el reproductor de YouTube (sin cookies) en cada tarjeta, cargado recién cuando se acerca a la pantalla."""
     tarjetas = "".join(
-        f'<a class="napo-vid" href="https://www.youtube.com/watch?v={vid}" target="_blank" rel="noopener noreferrer" '
-        f'aria-label="Ver en YouTube: {html.escape(t, quote=True)} (se abre en otra pestaña)">'
-        f'<span class="napo-vid-img" style="background-image:url(\'https://i.ytimg.com/vi/{vid}/hqdefault.jpg\')">'
-        f'<i aria-hidden="true">▶</i></span><b>{html.escape(t)}</b>'
-        + (f'<small>{html.escape(c)}</small>' if c else "") + '</a>'
+        f'<div class="napo-vid"><div class="napo-vid-img"><iframe src="https://www.youtube-nocookie.com/embed/{vid}?rel=0&playsinline=1&modestbranding=1" '
+        f'title="Video: {html.escape(t, quote=True)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" '
+        f'allowfullscreen></iframe></div><b>{html.escape(t)}</b>'
+        + (f'<small>{html.escape(c)}</small>' if c else "") + '</div>'
         for t, vid, c in videos)
     return f'<div class="napo-vids" role="region" aria-label="Videos para aprender" tabindex="0">{tarjetas}</div>'
 

@@ -2106,6 +2106,32 @@ def texto_vencimiento_aguinaldo(cuota: str, hoy=None) -> str:
     return f"{que} venció el {fecha}; la ley da hasta 4 días hábiles más para pagarla."
 
 
+def _cb_cerrar_redes():
+    st.session_state["_vino_de_redes"] = None
+
+
+def _bienvenida_redes():
+    """28/12: quien llega desde TikTok, Instagram o YouTube (link de la bio con ?utm_source=…) ve, una vez, qué es Lepo y
+    por dónde empezar. Los videos de Emiliano empezaron a traer gente que no conoce el sitio."""
+    red = st.session_state.get("_vino_de_redes")
+    if not red:
+        return
+    with st.container(key="ini_redes"):
+        st.markdown(f'<div class="napo-redes-hola"><b>👋 ¡Hola! Llegaste desde nuestro {html.escape(red)}.</b> '
+                    "Lepo es gratis y no te pide registrarte: las noticias del mercado con su fuente, para leer o escuchar. "
+                    "Empezá por acá:</div>", unsafe_allow_html=True)
+        c1, c2, c3, c4 = st.columns([3, 3, 3, 2])
+        with c1:
+            boton_ir("📰 Las noticias de hoy", "Actualidad", "redes_noticias", ancho=True)
+        with c2:
+            boton_ir("⭐ Seguí tus empresas", "Mis activos", "redes_mis", ancho=True)
+        with c3:
+            boton_ir("💵 Dólar y acciones", "Mercado", "redes_mercado", ancho=True)
+        with c4:
+            st.button("Entendido", key="redes_cerrar", on_click=_cb_cerrar_redes, width="stretch")
+    st.session_state["_vino_de_redes"] = None  # se ve una sola vez: al tocar cualquier cosa ya no aparece
+
+
 def balance_html(anio: int, items: list, frase: str, hasta: str) -> str:
     """Tarjetas de «El año en números»: número grande, etiqueta y de dónde a dónde. Verde/rojo solo para variación."""
     tarjetas = []
@@ -2603,7 +2629,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
         if videos:
             st.markdown(titulo_app("▶️ Videos para aprender"), unsafe_allow_html=True)
             st.markdown(videos_html(videos), unsafe_allow_html=True)
-            st.caption("Videos de creadores de contenido, elegidos por Lepo. Se abren en YouTube.")
+            st.caption("Videos de creadores de contenido, elegidos por Lepo. Se miran acá mismo.")
 
     def tip_app():  # «📲 Descargá la app» para todos (dic-2026: antes solo a quien volvía y no se encontraba)
         if ss.get("_en_app") or _cookie("napo_tip_app") or ss.get("_tip_app_visto"):
@@ -2616,6 +2642,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     bloques = {"claves": claves, "como": como, "resumen": resumen, "mis": mis, "video": video, "noticias": noticias,
                "apoyo": apoyo, "mercado": mercado_bloque, "conversor": conversor, "balance": balance, "aguinaldo": aguinaldo, "reporte": reporte, "agenda": agenda, "shorts": shorts_bloque,
                "aprende": aprende, "pregunta": _pregunta_del_dia, "videos": videos_bloque}
+    _bienvenida_redes()
     for clave in orden:
         if clave not in ocultas:
             bloques[clave]()
