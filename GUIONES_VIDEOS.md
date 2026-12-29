@@ -14,19 +14,19 @@ Para los de noticias, en TikTok usá el efecto **«Pantalla verde»** con la cap
 
 ---
 
-## HOY 29/12 · «El riesgo país volvió a pasar los 800»
-**Red:** TikTok + Reels + Shorts · **Formato:** pantalla verde con la noticia de Lepo atrás · **Grabar:** 15 h
+## HOY 29/12 · «Desde el 1 de enero, Nvidia no puede venderle sus mejores chips a China»
+**Red:** TikTok + Reels + Shorts · **Formato:** pantalla verde con la noticia atrás · **Grabar:** 15 h
 
-- **Gancho:** «El riesgo país volvió a pasar los 800 puntos. ¿Qué pasa?»
-- «Según Infobae, el riesgo país de JP Morgan subía este martes a 803 puntos.»
-- «Es la tercera suba seguida. El lunes había cerrado en 794.»
-- «Ese mismo lunes, el Merval cayó cerca de 2%, según EFE.»
-- «¿Por qué sube? Dos cosas. Una: el mundo está más cauteloso después del ataque de Estados Unidos a Cuba.»
-- «Dos: en enero el Tesoro tiene que pagar unos 4.370 millones de dólares a los bonistas, según Infobae.»
-- **¿Por qué te importa?** «El riesgo país mide cuánto más que a Estados Unidos le cobran a la Argentina para prestarle. Cuanto más alto, más caro le sale endeudarse al país y a las empresas.»
-- **Cierre:** «Seguilo todos los días en lepofinanzas.com.ar. Lepo informa, no recomienda.»
-- **Texto en pantalla:** «RIESGO PAÍS: 803» · «3.ª suba seguida» · «Enero: US$ 4.370 M a pagar».
-- **Ojo:** a las 15 mirá en Lepo el riesgo país del momento; si cambió, decí el número de ese momento.
+- **Gancho:** «Desde el 1 de enero, Nvidia no le va a poder vender sus chips más potentes a China. ¿Qué pasó?»
+- «Según CNBC, Trump dijo el domingo que no va a firmar la ley que endurece la venta de chips a China, pero que la va a dejar entrar en vigencia igual.»
+- «La ley prohíbe venderle a China los chips Blackwell, los más avanzados de Nvidia, y obliga a verificar a dónde va cada envío.»
+- «Y hay más: según CNBC, S&P Global le bajó la calificación de deuda a Nvidia, de AA a AA menos, por posibles violaciones a estos controles y por investigaciones en curso.»
+- «China ya avisó que podría responder.»
+- «¿Y la acción? El lunes llegó a caer casi 3% antes de abrir, según CNBC, pero terminó casi sin cambios. Hoy se mueve apenas, según Yahoo Finance.»
+- **¿Por qué te importa?** «Nvidia es de los CEDEARs más operados en Argentina. Lo que pase con China y los chips se siente en su precio en pesos.»
+- **Cierre:** «Seguí a Nvidia todos los días en lepofinanzas.com.ar, con su precio en pesos y en dólares. Lepo informa, no recomienda.»
+- **Texto en pantalla:** «🚫 Chips a China desde el 1/1» · «S&P: AA → AA-» · «NVDA, de los CEDEARs más operados».
+- **Ojo:** antes de grabar mirá en Lepo cómo viene Nvidia hoy (ficha NVDA) y decí ese dato.
 
 ## 0 · Para el 30 o 31/12 · «El 2026 en 5 números» (el de fin de año)
 **Red:** TikTok + Reels + Shorts · **Formato:** a cámara, contando con los dedos (1, 2, 3…)
