@@ -28,6 +28,18 @@ Para los de noticias, en TikTok usá el efecto **«Pantalla verde»** con la cap
 - **Texto en pantalla:** «🚫 Chips a China desde el 1/1» · «S&P: AA → AA-» · «NVDA, de los CEDEARs más operados».
 - **Ojo:** antes de grabar mirá en Lepo cómo viene Nvidia hoy (ficha NVDA) y decí ese dato.
 
+## HOY 29/12 (2) · «Las acciones argentinas se despegan de Wall Street» (corto, 25 segundos)
+**Red:** TikTok + Reels + Shorts · **Formato:** a cámara o pantalla verde · **Grabar:** junto con el de Nvidia
+
+- **Gancho:** «Wall Street en baja, pero las acciones argentinas suben. ¿Qué pasa?»
+- «Según Infobae, el Merval subía este martes 0,8%, a 94.280 puntos.»
+- «Entre los ADR argentinos en Nueva York, Vista subía 1,8% e YPF 1,5%.»
+- «Mientras tanto, Wall Street operaba con bajas leves, con cautela por la ley de chips a China.»
+- **¿Por qué te importa?** «Después de la caída del lunes, el mercado argentino se despegó del de afuera en la última semana del año.»
+- **Cierre:** «Mirá cómo cerró en lepofinanzas.com.ar. Lepo informa, no recomienda.»
+- **Texto en pantalla:** «MERVAL +0,8%» · «VIST +1,8% · YPF +1,5%» · «Wall Street ↓».
+- **Ojo:** son datos de la tarde. Si grabás después del cierre (17 h), mirá en Lepo cómo terminó y decí «cerró…».
+
 ## 0 · Para el 30 o 31/12 · «El 2026 en 5 números» (el de fin de año)
 **Red:** TikTok + Reels + Shorts · **Formato:** a cámara, contando con los dedos (1, 2, 3…)
 **Datos (chequeados el 28/12 con ArgentinaDatos, INDEC, Yahoo Finance y el informe de GMA Capital):**
