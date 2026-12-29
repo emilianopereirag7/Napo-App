@@ -2841,3 +2841,11 @@ def test_canal_de_lepo_confiable():
     from napo_shorts import canal_confiable
     assert canal_confiable("Lepo") and canal_confiable("Lepo Finanzas") and canal_confiable("lepofinanzas")
     assert not canal_confiable("Leporino") and not canal_confiable("Otro canal")
+
+
+def test_seguir_desde_noticia_prefiere_la_nombrada():
+    """29/12: la noticia de Nvidia ofrecía «Seguir AMD» (los vínculos vienen en orden alfabético)."""
+    from napo_actualidad import _por_mencion
+    ev = {"title": "Desde el 1 de enero, Nvidia no podrá venderle sus chips más avanzados a China", "summary": "También AMD."}
+    assert _por_mencion(["AMD", "MU", "NVDA", "TSM"], ev)[0] == "NVDA"
+    assert _por_mencion(["GGAL", "YPF"], {"title": "YPF anunció…", "summary": ""})[0] == "YPF"
