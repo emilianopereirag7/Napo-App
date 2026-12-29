@@ -1136,7 +1136,7 @@ def test_videos_para_aprender():
     v = leer_videos("¿Qué es un CEDEAR? | https://youtu.be/dQw4w9WgXcQ | Canal X\nsin link | nada\n")
     assert v == [("¿Qué es un CEDEAR?", "dQw4w9WgXcQ", "Canal X")]
     h = videos_html(v)
-    assert "i.ytimg.com/vi/dQw4w9WgXcQ" in h and 'target="_blank"' in h and "Canal X" in h
+    assert "youtube-nocookie.com/embed/dQw4w9WgXcQ" in h and 'target="_blank"' not in h and "Canal X" in h  # se ve adentro de Lepo
 
 
 def test_quitar_activos_y_lista_corta(monkeypatch):
@@ -2167,6 +2167,22 @@ def test_posteos_x():
     assert "twitter-tweet" in h and "twitter.com/a/status/1111111" in h and "widgets.js" in h
 
 
+def test_video_de_la_noticia():
+    from napo_actualidad import video_noticia_html
+    from napo_actualidad_datos import extraer_video, poner_video, video_valido
+    assert video_valido("https://youtube.com/shorts/AbCdEfGhIjK?si=x") == "https://www.youtube.com/shorts/AbCdEfGhIjK"
+    assert video_valido("https://youtu.be/AbCdEfGhIjK") == "https://www.youtube.com/watch?v=AbCdEfGhIjK"
+    assert video_valido("https://evil.com/youtu.be/AbCdEfGhIjK") == "" and video_valido("hola") == ""
+    nota = poner_video("[Preparada] 2026-12-28T10:00\n[Posteo X] https://x.com/a/status/1111111",
+                       "https://www.youtube.com/shorts/AbCdEfGhIjK")
+    assert extraer_video(nota) == "https://www.youtube.com/shorts/AbCdEfGhIjK"
+    assert "[Preparada]" in nota and "[Posteo X]" in nota  # no toca las otras marcas
+    assert extraer_video(poner_video(nota, "")) == ""
+    h = video_noticia_html("https://www.youtube.com/shorts/AbCdEfGhIjK", "Titular")
+    assert "embed/AbCdEfGhIjK" in h and "vertical" in h and "se abre en otra pestaña" in h
+    assert video_noticia_html("nada") == ""
+
+
 def test_web_contenido_al_dia():
     """web_contenido.json (lo que leen las páginas SEO del Worker) tiene que estar al día con el glosario y las FAQ.
     Si falla: correr «python web_seo.py» y commitear el JSON."""
@@ -2765,3 +2781,24 @@ def test_dolar_roto_no_se_muestra():
     sin_cierre = d.corregir_dolares_rotos(dict(roto), ultimo_cierre=lambda c: None)
     assert "bolsa" not in sin_cierre and "blue" in sin_cierre
     assert not d.cotizacion_rota({"compra": 1655.9, "venta": 1663.1})
+
+
+def test_balance_del_anio():
+    """«El 2026 en números» (28/12): temporada, tarjetas solo con datos reales y la comparación inflación/dólar."""
+    from datetime import date
+
+    import napo_wrapped as w
+    assert w.temporada_balance(date(2026, 12, 28)) == 2026
+    assert w.temporada_balance(date(2027, 1, 10)) == 2026
+    assert w.temporada_balance(date(2027, 2, 1)) is None and w.temporada_balance(date(2026, 12, 10)) is None
+    d = {"inflacion": (28.3, "enero", "noviembre"), "dolares": {"Oficial": (1495, 1655, 10.7), "Blue": None},
+         "riesgo": (553, 791, 43.0), "indices": {"Merval": None, "S&P 500": (6845, 7419, 8.4)}}
+    items = w.items_balance(d)
+    assert [i[0] for i in items] == ["Inflación", "Dólar oficial", "Riesgo país", "S&P 500"]
+    assert items[0][1] == "28,3%" and items[1][1] == "+10,7%" and items[2][1] == "791"
+    frase = w.frase_balance(d)
+    assert "2,6 veces" in frase and "recom" not in frase.lower()
+    assert w.items_balance({}) == [] and w.frase_balance({}) == ""
+    from napo_paginas import balance_html
+    h = balance_html(2026, items, frase, "28/12")
+    assert "El 2026 en números" in h and "Lepo informa, no recomienda" in h and "napo-bal-n sube" in h

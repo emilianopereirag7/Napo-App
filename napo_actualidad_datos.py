@@ -242,7 +242,8 @@ def normalizar_registros(
             "importance": str(fila.get("importancia") or "media"),
             "home_title": extraer_titulo_portada(fila.get("notas_editoriales_internas")),  # de la nota interna solo salen
             "why": _por_que(fila.get("notas_editoriales_internas")),
-            "posts": extraer_posteos(fila.get("notas_editoriales_internas")),  # el título de portada y «¿Por qué importa?» (ya público en el reporte)
+            "posts": extraer_posteos(fila.get("notas_editoriales_internas")),
+            "video": extraer_video(fila.get("notas_editoriales_internas")),  # 28/12: Short de YouTube de la noticia  # el título de portada y «¿Por qué importa?» (ya público en el reporte)
             "created_at": fila.get("publicado_en") or fila.get("creado_en"),
             "event_date": fila.get("fecha_acontecimiento"),
             "updated_at": fila.get("actualizado_en") or fila.get("creado_en"),
@@ -291,6 +292,34 @@ def poner_posteos(nota: Any, urls: list[str]) -> str:
     resto = [l for l in str(nota or "").splitlines() if not l.startswith(MARCA_POSTEO)]
     limpios = list(dict.fromkeys(u for u in (posteo_valido(x) for x in urls) if u))[:3]
     return "\n".join(resto + [f"{MARCA_POSTEO} {u}" for u in limpios]).strip()
+
+
+MARCA_VIDEO = "[Video YouTube]"  # 28/12: un Short o video de YouTube que se ve adentro de la página de la noticia
+_ID_YT = re.compile(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})")
+
+
+def video_valido(url: str) -> str:
+    """El link limpio de un video de YouTube (los Shorts quedan como /shorts/ID, el resto como watch?v=ID), o vacío."""
+    texto = str(url or "").strip()
+    m = _ID_YT.search(texto)
+    if not m or not re.match(r"^https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/", texto, re.I):
+        return ""
+    return (f"https://www.youtube.com/shorts/{m.group(1)}" if "/shorts/" in texto
+            else f"https://www.youtube.com/watch?v={m.group(1)}")
+
+
+def extraer_video(nota: Any) -> str:
+    for linea in str(nota or "").splitlines():
+        if linea.startswith(MARCA_VIDEO):
+            return video_valido(linea[len(MARCA_VIDEO):])
+    return ""
+
+
+def poner_video(nota: Any, url: str) -> str:
+    """La nota interna con el video nuevo (reemplaza el anterior; vacío o link inválido = lo saca)."""
+    resto = [l for l in str(nota or "").splitlines() if not l.startswith(MARCA_VIDEO)]
+    limpio = video_valido(url)
+    return "\n".join(resto + ([f"{MARCA_VIDEO} {limpio}"] if limpio else [])).strip()
 
 
 MARCA_PORTADA = "[Título de portada]"

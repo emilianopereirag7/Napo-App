@@ -14,6 +14,20 @@ Para los de noticias, en TikTok usá el efecto **«Pantalla verde»** con la cap
 
 ---
 
+## 0 · Para el 30 o 31/12 · «El 2026 en 5 números» (el de fin de año)
+**Red:** TikTok + Reels + Shorts · **Formato:** a cámara, contando con los dedos (1, 2, 3…)
+**Datos (chequeados el 28/12 con ArgentinaDatos, INDEC, Yahoo Finance y el informe de GMA Capital):**
+
+- **Gancho:** «Se termina el 2026. Te lo resumo en 5 números, y el tercero te va a sorprender.»
+- **Uno, la inflación:** «Entre enero y noviembre, los precios subieron 28,3%, según el INDEC. Falta el dato de diciembre, que sale en enero.»
+- **Dos, el dólar:** «El dólar oficial cerró 2025 en 1.480 pesos y hoy está en 1.655: subió 11,8%. El blue, 11,4%, y el MEP, 10,9%.»
+- **Tres, la sorpresa:** «O sea: los precios subieron más del doble que el dólar. Medido en dólares, vivir en Argentina salió más caro.»
+- **Cuatro, el riesgo país:** «Cerró 2025 en 571 puntos y hoy está cerca de 790.»
+- **Cinco, la bolsa:** «Las acciones argentinas, medidas en dólares, bajaron 21,8% en el año, según GMA Capital. En Wall Street, el S&P 500 subió 8,4%.»
+- **Cierre:** «¿Cuál te sorprendió más? Contame. Y si querés seguir todo esto en 2027, en un minuto y para escuchar, está en Lepo. Feliz año.»
+- **Ojo:** el 30 o 31/12 mirá en Lepo el dólar y el riesgo país del día y, si cambiaron, decí los de ese día. Lepo informa, no recomienda.
+- **Texto en pantalla:** cada número grande cuando lo decís (28,3% · +11,8% · 571 → 790 · -21,8% · +8,4%). Son los mismos números de la sección «El 2026 en números» de Inicio.
+
 ## 1 · Para hoy o mañana · «Solo 4 de 19 ganaron en dólares»
 **Red:** TikTok + Reels · **Formato:** pantalla verde con la noticia de Lepo atrás
 

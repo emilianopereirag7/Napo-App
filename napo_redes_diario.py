@@ -110,6 +110,29 @@ def guion_voz(filas: list, semana: bool = False) -> str:
             + ". Todo el mercado, para escuchar, en lepofinanzas punto com punto a erre. Lepo informa, no recomienda.")
 
 
+def guardar_historia(placa: str, salida: str) -> None:
+    """La placa 4:5 dentro de un fondo 9:16 para la historia de Instagram (28/12: subida directa, Instagram la agrandaba y
+    cortaba los costados). Queda lejos de la barra de arriba y del «Enviar mensaje» de abajo."""
+    try:
+        from PIL import Image, ImageDraw, ImageFilter
+
+        import napo_video as v
+        fondo = v._fondo().convert("RGBA")
+        img = Image.open(placa).convert("RGB")
+        ancho = int(v.ANCHO * 0.9); alto = int(img.height * ancho / img.width)
+        img = img.resize((ancho, alto), Image.LANCZOS)
+        x, y = (v.ANCHO - ancho) // 2, (v.ALTO - alto) // 2 - 30
+        sombra = Image.new("RGBA", fondo.size, (0, 0, 0, 0))
+        ImageDraw.Draw(sombra).rounded_rectangle((x + 6, y + 16, x + ancho - 6, y + alto + 10), 44, fill=(0, 0, 0, 120))
+        fondo.alpha_composite(sombra.filter(ImageFilter.GaussianBlur(18)))
+        mascara = Image.new("L", (ancho, alto), 0)
+        ImageDraw.Draw(mascara).rounded_rectangle((0, 0, ancho - 1, alto - 1), 44, fill=255)
+        fondo.paste(img, (x, y), mascara)
+        fondo.convert("RGB").save(salida, quality=92)
+    except Exception as e:
+        print(f"Sin historia vertical ({e}).")
+
+
 def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = None, semana: bool = False) -> int:
     ahora = ahora or datetime.now(TZ)
     if texto_html is None:
@@ -148,6 +171,7 @@ def main(carpeta: str, texto_html: str | None = None, ahora: datetime | None = N
         f.write(imagen_dolares_dia(filas, ahora, brecha, semana=bool(desde)))
     with open(os.path.join(carpeta, "textos.json"), "w", encoding="utf-8") as f:
         json.dump(textos(filas, ahora, desde), f, ensure_ascii=False, indent=1)
+    guardar_historia(os.path.join(carpeta, "placa.jpg"), os.path.join(carpeta, "historia.jpg"))
     try:  # reel de ~8 s (21/12: los reels llegan 10 a 15 veces más lejos que las fotos); si no hay ffmpeg, queda la foto
         from napo_video import video_dolares
         reel = os.path.join(carpeta, "reel.mp4")

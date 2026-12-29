@@ -1417,6 +1417,12 @@ def _cb_actualizacion(eid: str):
                                   else "⚠️ " + (res if isinstance(res, str) else "No se pudo guardar la actualización."))
 
 
+def _cb_video(eid: str):
+    from napo_actualidad_admin import cambiar_video
+    ok, msg = cambiar_video(eid, st.session_state.get(f"cn_yt_{eid}", ""))
+    st.session_state["_toast"] = ("✅ " if ok else "⚠️ ") + msg
+
+
 def _cb_posteos(eid: str):
     from napo_actualidad_admin import cambiar_posteos
     ok, msg = cambiar_posteos(eid, st.session_state.get(f"cn_x_{eid}", ""))
@@ -1460,6 +1466,12 @@ def _editor_cocina_noticia(evento: dict):
             st.text_input("Fuente: link", key=f"cn_fu_{eid}")
             st.button("Publicar la actualización", key=f"cn_up_{eid}", type="primary", width="stretch",
                       on_click=_cb_actualizacion, args=(eid,))
+        with st.popover("▶️ Short de YouTube", width="stretch"):
+            st.text_input("Link del Short o video de YouTube", value=evento.get("video") or "", key=f"cn_yt_{eid}",
+                          placeholder="https://www.youtube.com/shorts/…")
+            st.caption("Se ve adentro de la página de la noticia. Dejalo vacío y guardá para sacarlo.")
+            st.button("💾 Guardar el video", key=f"cn_ytok_{eid}", type="primary", width="stretch",
+                      on_click=_cb_video, args=(eid,))
         with st.popover("🐦 Posteos de X", width="stretch"):
             st.text_area("Links de posteos de X (uno por renglón, hasta 3)", value="\n".join(evento.get("posts") or []),
                          height=90, key=f"cn_x_{eid}", placeholder="https://x.com/BCRAoficial/status/…")
@@ -1477,6 +1489,22 @@ def posteo_x_html(url: str, oscuro: bool = False) -> str:
             f'<a href="{seguro}">Ver el posteo en X</a></blockquote>'
             '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>'
             '<style>body{margin:0;font-family:Inter,sans-serif}a{color:#4058F2}</style>')
+
+
+def video_noticia_html(url: str, titular: str = "") -> str:
+    """El Short (vertical) o video de YouTube de la noticia, para verlo ahí mismo, con link escrito a YouTube."""
+    from napo_actualidad_datos import video_valido
+    limpio = video_valido(url)
+    if not limpio:
+        return ""
+    vid = limpio.rsplit("/", 1)[-1].split("=")[-1]
+    clase = "napo-video vertical" if "/shorts/" in limpio else "napo-video"
+    titulo = html.escape(f"Video: {titular}" if titular else "Video de la noticia", quote=True)
+    return (f'<div class="napo-pag-t">En video</div><div class="{clase}">'
+            f'<iframe src="https://www.youtube-nocookie.com/embed/{vid}?rel=0&playsinline=1" title="{titulo}" loading="lazy" '
+            'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>'
+            f'<a class="napo-x-link" href="{html.escape(limpio, quote=True)}" target="_blank" rel="noopener">'
+            'Ver el video en YouTube ↗<span class="napo-sr"> (se abre en otra pestaña)</span></a>')
 
 
 def _posteos_x(urls: list[str]):
@@ -1512,6 +1540,8 @@ def _noticia_compartida(eventos: list[dict]) -> bool:
         with _caja_play(evento, "comp"):
             st.markdown(_nota_html(evento, "pagina"), unsafe_allow_html=True)
             _audio_noticia(evento, "comp", compartir=True)
+        if evento.get("video"):  # 28/12: el Short de la noticia, integrado arriba de «¿Por qué importa?»
+            st.markdown(video_noticia_html(evento["video"], evento.get("title") or ""), unsafe_allow_html=True)
         if evento.get("why"):
             st.markdown('<div class="napo-porque"><small>¿Por qué importa? · interpretación</small>'
                         f'<p>{html.escape(str(evento["why"]))}</p></div>', unsafe_allow_html=True)
