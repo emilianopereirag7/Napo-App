@@ -5,6 +5,18 @@ El resultado NO se publica solo: queda en un archivo que Emiliano trae desde La 
 📦 Cargar varias › «📥 Traer las noticias preparadas», revisa abriendo cada fuente y publica. Al publicar,
 La Cocina crea sola el reporte en audio de cada noticia.
 
+## Horarios y qué cubre cada tanda (29/12, pedido de Emiliano: menos tandas, sin gastar de más)
+Lunes a viernes 9:40, 12:40, 15:40 y 19:40 (hora Argentina). Cada tanda cubre desde la anterior:
+- **9:40:** todo desde las 19:40 del día hábil anterior: la noche, Asia y Europa, los futuros de Wall Street y la
+  agenda del día. Es la que Emiliano publica a la mañana.
+- **12:40 y 15:40:** lo del día (apertura, datos, anuncios, empresas).
+- **19:40 (después del cierre):** cómo cerró el mercado (Merval, S&P 500/Nasdaq, dólar, riesgo país) y lo que salió
+  después de las 15:40.
+
+**Ahorro (primero, siempre):** antes de buscar a fondo, hacé UNA búsqueda rápida en las fuentes principales y mirá los
+últimos titulares preparados (`git log -3`). Si no hay nada nuevo e importante desde la tanda anterior, terminá ahí,
+sin subir nada y sin más búsquedas: una tanda vacía tiene que costar lo mínimo. Máximo 3 noticias por tanda.
+
 ## Reglas (no negociables)
 1. **Solo fuentes aprobadas**: las de `napo_fuentes.py` (`FUENTES`) y los sitios oficiales de las empresas de
    `napo_logos.DOMINIOS`. Buscá restringiendo a esos dominios. Si un hecho solo aparece en otras fuentes, no va.

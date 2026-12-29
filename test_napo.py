@@ -2802,3 +2802,18 @@ def test_balance_del_anio():
     from napo_paginas import balance_html
     h = balance_html(2026, items, frase, "28/12")
     assert "El 2026 en números" in h and "Lepo informa, no recomienda" in h and "napo-bal-n sube" in h
+
+
+def test_texto_canal_whatsapp(monkeypatch):
+    """29/12: mensaje del día para el canal de WhatsApp: solo noticias de hoy, con fuente y link con utm."""
+    from datetime import datetime
+
+    import napo_actualidad as a
+    import napo_redes as r
+    monkeypatch.setattr(a, "es_de_hoy", lambda e: e.get("hoy", True))
+    evs = [{"id": "x1", "title": "Sube el dólar", "importance": "alta", "sources": [{"name": "Infobae"}]},
+           {"id": "x2", "title": "Vieja", "importance": "alta", "hoy": False, "sources": []}]
+    t = r.texto_canal_whatsapp(evs, datetime(2026, 12, 29, 20, 0))
+    assert "martes 29/12" in t and "*Sube el dólar* (Infobae)" in t and "?n=x1&utm_source=whatsapp" in t
+    assert "Vieja" not in t and "recomendación" in t.lower()
+    assert r.texto_canal_whatsapp([], datetime(2026, 12, 29)) == ""

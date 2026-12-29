@@ -67,6 +67,29 @@ def texto_noticia(evento: dict, red: str = "instagram") -> str:
     return "\n".join(partes)
 
 
+def texto_canal_whatsapp(eventos: list[dict], cuando=None, maximo: int = 3) -> str:
+    """El mensaje del día para el canal de WhatsApp (29/12): las noticias más importantes de hoy, con fuente y link.
+    WhatsApp no deja publicar solo en los canales: Emiliano lo copia y lo pega."""
+    try:
+        from napo_actualidad import es_de_hoy, ordenar_por_importancia
+    except Exception:
+        return ""
+    hoy = [e for e in eventos or [] if es_de_hoy(e)]
+    if not hoy:
+        return ""
+    cuando = cuando or datetime.now(TZ_ARG)
+    dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+    lineas = [f"*Lo más importante de hoy, {dias[cuando.weekday()]} {cuando:%d/%m}* 📰", ""]
+    for e in ordenar_por_importancia(hoy)[:maximo]:
+        fuente = next((str(f.get("name") or "").strip() for f in e.get("sources") or [] if isinstance(f, dict)), "")
+        lineas.append(f"• *{str(e.get('title') or '').strip()}*" + (f" ({fuente})" if fuente else ""))
+        lineas.append(f"{SITIO}/?n={e.get('id')}&utm_source=whatsapp&utm_campaign=canal")
+        lineas.append("")
+    lineas += ["🎧 Todo el mercado, para escuchar en un minuto:", f"{SITIO}/?utm_source=whatsapp&utm_campaign=canal",
+               "", AVISO]
+    return "\n".join(lineas)
+
+
 def texto_pregunta(pregunta: tuple) -> tuple[str, str]:
     """(guion del desafío, respuesta para el final) de la pregunta del día."""
     texto, opciones, correcta, explicacion = pregunta
@@ -159,6 +182,15 @@ def seccion_redes():
             st.text_area("Para Instagram / TikTok", texto_noticia(principal, "instagram"), height=260, key="redes_not_ig")
         with r2:
             st.text_area("Para X / LinkedIn", texto_noticia(principal, "x"), height=260, key="redes_not_x")
+
+    st.markdown("#### 💬 Para el canal de WhatsApp")
+    canal = texto_canal_whatsapp(eventos, ahora)
+    if not canal:
+        st.info("Todavía no hay noticias de hoy publicadas.")
+    else:
+        st.code(canal, language=None)
+        st.caption("Tocá el ícono de copiar (arriba a la derecha del cuadro) y pegalo en el canal. "
+                   "Cada link lleva a la noticia en Lepo y cuenta como visita desde WhatsApp.")
 
     st.markdown("#### 🧠 ¿Sabías…? (la pregunta del día)")
     from napo_paginas import pregunta_de_hoy

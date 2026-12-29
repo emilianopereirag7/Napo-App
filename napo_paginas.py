@@ -2076,12 +2076,13 @@ def calcular_aguinaldo(mejor_sueldo: float, meses: int) -> dict:
 
 
 def temporada_aguinaldo(hoy=None) -> str | None:
-    """«diciembre» del 25/11 al 31/12 y «junio» del 15/6 al 15/7 (cuando la gente lo busca); si no, None."""
+    """«diciembre» del 25/11 al 23/12 y «junio» del 15/6 al 6/7 (cuando la gente lo busca: hasta que vence el pago más
+    los 4 días hábiles); si no, None. 29/12, pedido de Emiliano: «ya pasó el aguinaldo, sacalo»."""
     from datetime import datetime as _dt
     hoy = hoy or _dt.now(TZ_ARG).date()
-    if (hoy.month == 11 and hoy.day >= 25) or hoy.month == 12:
+    if (hoy.month == 11 and hoy.day >= 25) or (hoy.month == 12 and hoy.day <= 23):
         return "diciembre"
-    if (hoy.month == 6 and hoy.day >= 15) or (hoy.month == 7 and hoy.day <= 15):
+    if (hoy.month == 6 and hoy.day >= 15) or (hoy.month == 7 and hoy.day <= 6):
         return "junio"
     return None
 
@@ -2535,9 +2536,9 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
     orden, ocultas = orden_inicio(_ajuste_inicio())
     # 24/12: «Mis activos» casi no se usaba: la invitación (o tus activos) va justo después de las noticias
     orden = ["noticias", "mis"] + [k for k in orden if k not in ("noticias", "mis", "como", "apoyo")] + ["apoyo", "como"]
-    # 28/12 (pedido de Emiliano: «quedó abajo de todo, lo quiero arriba de todo»): los Shorts cargados en La Cocina
-    # van primero, antes de las noticias, para que la gente los toque y los vea.
-    orden = ["shorts"] + [k for k in orden if k != "shorts"]
+    # 29/12 (pedido de Emiliano: «los videos arriba de todo quedan raros»): arriba la noticia principal y las 2 chicas,
+    # y enseguida la tira de videos (fijo); se miran adentro de Lepo.
+    orden = ["noticias", "shorts"] + [k for k in orden if k not in ("noticias", "shorts")]
     if ss.get("cocina_ok"):
         _editor_inicio(orden, ocultas)
 
@@ -2617,7 +2618,7 @@ def _contenido_inicio(precios, reportes, shorts, dolares, riesgo_pais):
 
     def shorts_bloque():
         if shorts:
-            st.markdown(titulo_app("Las noticias, en 1 minuto"), unsafe_allow_html=True)
+            st.markdown(titulo_app("▶️ En video: las noticias, en 1 minuto"), unsafe_allow_html=True)
             st.markdown(carrusel_shorts_html(shorts[:5]), unsafe_allow_html=True)
 
     def aprende():

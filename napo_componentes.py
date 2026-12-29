@@ -177,17 +177,20 @@ def _tarjeta_short(s: dict) -> str:
     if fecha:
         detalle += f" · {fecha.strftime('%d/%m')}"
     nota = f'<div class="napo-short-nota">{html.escape(str(s["nota"]))}</div>' if s.get("nota") else ""
+    titulo = html.escape(str(s.get("titulo", "")))
+    # 29/12 (pedido de Emiliano): el Short se mira adentro de Lepo, en su tarjeta vertical, sin ir a YouTube
     return (
-        f'<a class="napo-short" href="{url_short(video_id)}" target="_blank" rel="noopener noreferrer">'
-        f'<div class="napo-short-thumb"><img src="{url_miniatura(video_id)}" alt="" loading="lazy">'
-        f'<span class="napo-short-play">▶</span></div>'
-        f'<div class="napo-short-titulo">{html.escape(str(s.get("titulo", "")))}<span class="napo-sr"> (se abre en otra pestaña)</span></div>'
-        f'<div class="napo-short-canal">{detalle}</div>{nota}</a>'
+        f'<div class="napo-short"><div class="napo-short-thumb">'
+        f'<iframe src="https://www.youtube-nocookie.com/embed/{video_id}?rel=0&playsinline=1&modestbranding=1" '
+        f'title="Video: {titulo}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" '
+        f'allowfullscreen></iframe></div>'
+        f'<div class="napo-short-titulo">{titulo}</div>'
+        f'<div class="napo-short-canal">{detalle}</div>{nota}</div>'
     )
 
 
 def shorts_html(shorts, clase: str = "napo-shorts-grid") -> str:
-    """Tarjetas con miniatura vertical (grilla o carrusel). Cada tarjeta abre el Short en YouTube."""
+    """Tarjetas verticales (grilla o carrusel) con el Short adentro: se reproduce sin salir de Lepo."""
     return f'<div class="{clase}">' + "".join(_tarjeta_short(s) for s in shorts) + "</div>"
 
 
