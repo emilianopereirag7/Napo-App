@@ -46,13 +46,13 @@ Para los de noticias, en TikTok usá el efecto **«Pantalla verde»** con la cap
 
 - **Gancho:** «Se termina el 2026. Te lo resumo en 5 números, y el tercero te va a sorprender.»
 - **Uno, la inflación:** «Entre enero y noviembre, los precios subieron 28,3%, según el INDEC. Falta el dato de diciembre, que sale en enero.»
-- **Dos, el dólar:** «El dólar oficial cerró 2025 en 1.480 pesos y hoy está en 1.655: subió 11,8%. El blue, 11,4%, y el MEP, 10,9%.»
+- **Dos, el dólar:** «El dólar oficial cerró 2025 en 1.480 pesos y hoy está en 1.655: subió 11,8%. El blue, 12,4%, y el MEP, 10,1%.»
 - **Tres, la sorpresa:** «O sea: los precios subieron más del doble que el dólar. Medido en dólares, vivir en Argentina salió más caro.»
-- **Cuatro, el riesgo país:** «Cerró 2025 en 571 puntos y hoy está cerca de 790.»
-- **Cinco, la bolsa:** «Las acciones argentinas, medidas en dólares, bajaron 21,8% en el año, según GMA Capital. En Wall Street, el S&P 500 subió 8,4%.»
+- **Cuatro, el riesgo país:** «Cerró 2025 en 571 puntos y hoy está arriba de los 800.»
+- **Cinco, la bolsa:** «Las acciones argentinas, medidas en dólares, bajaron 21,8% en el año, según GMA Capital. En Wall Street, el S&P 500 sube 7,3% en el año.»
 - **Cierre:** «¿Cuál te sorprendió más? Contame. Y si querés seguir todo esto en 2027, en un minuto y para escuchar, está en Lepo. Feliz año.»
 - **Ojo:** el 30 o 31/12 mirá en Lepo el dólar y el riesgo país del día y, si cambiaron, decí los de ese día. Lepo informa, no recomienda.
-- **Texto en pantalla:** cada número grande cuando lo decís (28,3% · +11,8% · 571 → 790 · -21,8% · +8,4%). Son los mismos números de la sección «El 2026 en números» de Inicio.
+- **Texto en pantalla:** cada número grande cuando lo decís (28,3% · +11,8% · 571 → 803 · -21,8% · +7,3%; números del 30/12). Son los mismos números de la sección «El 2026 en números» de Inicio.
 
 ## 1 · Para hoy o mañana · «Solo 4 de 19 ganaron en dólares»
 **Red:** TikTok + Reels · **Formato:** pantalla verde con la noticia de Lepo atrás
@@ -190,3 +190,24 @@ Mandame el video crudo por acá, adjunto en el chat, o en una carpeta de Google 
 - con el texto en pantalla del guion.
 
 Los subtítulos automáticos con lo que decís necesitan una herramienta de transcripción. La habilitamos cuando me mandes el primer video.
+
+---
+
+## HOY 30/12 · Último día del año para operar en la bolsa (≈40 s)
+Fuente: calendario de BYMA y aviso de los brokers (Balanz) a sus clientes. Verificado por Emiliano el 29/12.
+
+1. **Gancho:** «Si tenés acciones, bonos o CEDEARs, prestá atención: hoy es el último día del año para operar en la bolsa argentina.»
+2. «Mañana jueves 31 y el viernes 1 no hay operaciones en BYMA. Y tampoco funcionan los fondos comunes de inversión.»
+3. «Ojo con esto: lo que se opere hoy a 24 horas se liquida recién el lunes 4 de enero. O sea, la plata o los títulos llegan el lunes.»
+4. «Wall Street, en cambio, abre mañana 31 y cierra el 1 por Año Nuevo.»
+5. «Así que el cierre de hoy queda como el último precio del año en la bolsa porteña.»
+6. **Cierre:** «Cómo termina el año la bolsa te lo cuento en Lepo. Link en la bio.»
+
+## HOY 30/12 (opcional) · Las minutas de la Fed (≈45 s)
+Fuente: CNBC (no pude abrir la nota completa: chequeá los números antes de grabar).
+
+1. **Gancho:** «Hoy a las 4 de la tarde, Wall Street mira un solo papel: las minutas de la Reserva Federal.»
+2. «Son las notas de la reunión de diciembre, en la que subió la tasa 0,25 punto, a un rango de 4 a 4,25%. Hoy no deciden nada nuevo, pero ahí se ve qué piensan los que la votan, y el mercado busca pistas sobre si la vuelven a subir en enero.»
+3. «Y el mercado ya le da 85% de chances a otra suba en enero, según la herramienta FedWatch.»
+4. «¿Y a vos qué te importa? Tasas más altas en Estados Unidos hacen más fuerte al dólar en el mundo y encarecen el financiamiento para países como la Argentina, que tiene un pago de deuda grande el 9 de enero.»
+5. **Cierre:** «Qué dicen las minutas te lo cuento en Lepo. Link en la bio.»
