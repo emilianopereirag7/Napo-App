@@ -63,9 +63,10 @@ def _saludo_resumen(ahora: datetime | None = None) -> str:
     ahora = (ahora or datetime.now(TZ_ARG)).astimezone(TZ_ARG)
     if not mercado_cerrado_hoy(ahora):
         return "Hola. Este es el mercado de hoy, en un minuto. "
-    from napo_calendario import nombre_cierre
+    from napo_calendario import nombre_cierre, vuelve_la_rueda
     motivo = "fin de semana" if ahora.weekday() >= 5 else nombre_cierre(ahora.date())
-    return f"Hola. Es {motivo} y los mercados están cerrados. Así quedó todo en la última rueda, en un minuto. "
+    return (f"Hola. Es {motivo} y los mercados están cerrados: vuelven a operar {vuelve_la_rueda(ahora.date(), voz=True)}. "
+            "Así quedó todo en la última rueda, en un minuto. ")
 
 
 def armar_resumen(precios, dolares, riesgo_pais, eventos: list[dict] | None) -> dict:
