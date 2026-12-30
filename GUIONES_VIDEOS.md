@@ -207,7 +207,7 @@ Fuente: calendario de BYMA y aviso de los brokers (Balanz) a sus clientes. Verif
 Fuente: CNBC (no pude abrir la nota completa: chequeá los números antes de grabar).
 
 1. **Gancho:** «Hoy a las 4 de la tarde, Wall Street mira un solo papel: las minutas de la Reserva Federal.»
-2. «Son las notas de su última reunión, la de diciembre, en la que subió la tasa 0,25 punto, a un rango de 4 a 4,25%.»
+2. «Son las notas de la reunión de diciembre, en la que subió la tasa 0,25 punto, a un rango de 4 a 4,25%. Hoy no deciden nada nuevo, pero ahí se ve qué piensan los que la votan, y el mercado busca pistas sobre si la vuelven a subir en enero.»
 3. «Y el mercado ya le da 85% de chances a otra suba en enero, según la herramienta FedWatch.»
 4. «¿Y a vos qué te importa? Tasas más altas en Estados Unidos hacen más fuerte al dólar en el mundo y encarecen el financiamiento para países como la Argentina, que tiene un pago de deuda grande el 9 de enero.»
 5. **Cierre:** «Qué dicen las minutas te lo cuento en Lepo. Link en la bio.»
