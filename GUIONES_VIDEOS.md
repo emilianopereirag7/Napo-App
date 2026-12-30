@@ -190,3 +190,24 @@ Mandame el video crudo por acá, adjunto en el chat, o en una carpeta de Google 
 - con el texto en pantalla del guion.
 
 Los subtítulos automáticos con lo que decís necesitan una herramienta de transcripción. La habilitamos cuando me mandes el primer video.
+
+---
+
+## HOY 30/12 · Último día del año para operar en la bolsa (≈40 s)
+Fuente: calendario de BYMA y aviso de los brokers (Balanz) a sus clientes. Verificado por Emiliano el 29/12.
+
+1. **Gancho:** «Si tenés acciones, bonos o CEDEARs, prestá atención: hoy es el último día del año para operar en la bolsa argentina.»
+2. «Mañana jueves 31 y el viernes 1 no hay operaciones en BYMA. Y tampoco funcionan los fondos comunes de inversión.»
+3. «Ojo con esto: lo que se opere hoy a 24 horas se liquida recién el lunes 4 de enero. O sea, la plata o los títulos llegan el lunes.»
+4. «Wall Street, en cambio, abre mañana 31 y cierra el 1 por Año Nuevo.»
+5. «Así que el cierre de hoy queda como el último precio del año en la bolsa porteña.»
+6. **Cierre:** «Cómo termina el año la bolsa te lo cuento en Lepo. Link en la bio.»
+
+## HOY 30/12 (opcional) · Las minutas de la Fed (≈45 s)
+Fuente: CNBC (no pude abrir la nota completa: chequeá los números antes de grabar).
+
+1. **Gancho:** «Hoy a las 4 de la tarde, Wall Street mira un solo papel: las minutas de la Reserva Federal.»
+2. «Son las notas de su última reunión, la de diciembre, en la que subió la tasa 0,25 punto, a un rango de 4 a 4,25%.»
+3. «Y el mercado ya le da 85% de chances a otra suba en enero, según la herramienta FedWatch.»
+4. «¿Y a vos qué te importa? Tasas más altas en Estados Unidos hacen más fuerte al dólar en el mundo y encarecen el financiamiento para países como la Argentina, que tiene un pago de deuda grande el 9 de enero.»
+5. **Cierre:** «Qué dicen las minutas te lo cuento en Lepo. Link en la bio.»
