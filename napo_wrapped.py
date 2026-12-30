@@ -237,7 +237,7 @@ def placas(datos: dict) -> list[tuple[str, bytes]]:
     if datos.get("riesgo"):
         a, b, v = datos["riesgo"]
         piezas.append((f"El riesgo país en {anio}", f"{b:,.0f}".replace(",", ".") + " pb",
-                       [f"Arrancó el año en {a:,.0f} puntos.".replace(",", "."), f"Variación: {_pct(v)}."], None))
+                       [f"Cerró {anio - 1} en {a:,.0f} puntos.".replace(",", "."), f"Variación: {_pct(v)}."], None))
     todos = {k: v for k, v in (datos.get("indices") or {}).items() if v}
     idx = {k: v for k, v in todos.items() if k in dict(INDICES)}
     if idx:
