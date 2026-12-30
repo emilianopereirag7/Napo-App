@@ -68,14 +68,28 @@ def textos(suben: list, bajan: list, ahora: datetime) -> dict:
               "en un minuto: lepofinanzas.com.ar · Lepo informa, no recomienda. #cedears #acciones #bolsa #argentina")
     alt = ("Placa de Lepo: los CEDEARs que más se movieron hoy. Subieron: " + "; ".join(f"{n} {v}" for _, n, _, v in suben)
            + ". Bajaron: " + "; ".join(f"{n} {v}" for _, n, _, v in bajan) + ".")
-    return {"instagram": instagram, "tiktok": tiktok, "titulo": f"Los CEDEARs que más se movieron hoy, {dia} 🌎", "alt": alt}
+    # 29/12: el Short de YouTube sale a la mañana siguiente (a la noche Metricool se queda sin cupo de subidas): sin «hoy»
+    dia_largo = _dia_largo(ahora)
+    youtube = (f"🌎 Los CEDEARs que más se movieron el {dia_largo}: {corto}. En pesos, en BYMA. Todo el mercado, para "
+               "escuchar en un minuto: lepofinanzas.com.ar · Lepo informa, no recomienda. #cedears #acciones #bolsa #argentina #shorts")
+    return {"instagram": instagram, "tiktok": tiktok, "titulo": f"Los CEDEARs que más se movieron hoy, {dia} 🌎", "alt": alt,
+            "youtube": youtube, "youtube_titulo": f"Los CEDEARs que más se movieron el {dia_largo} 🌎"}
 
 
-def guion_voz(suben: list, bajan: list) -> str:
-    """Lo que dice la voz de Lepo en el reel (28/12: nada mudo en redes)."""
+def _dia_largo(ahora: datetime) -> str:
+    dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+    meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+             "noviembre", "diciembre"]
+    return f"{dias[ahora.weekday()]} {ahora.day} de {meses[ahora.month - 1]}"
+
+
+def guion_voz(suben: list, bajan: list, ahora: datetime | None = None) -> str:
+    """Lo que dice la voz de Lepo en el reel (28/12: nada mudo en redes). Con fecha (29/12) dice «el martes 29 de
+    diciembre» en vez de «hoy», porque el Short de YouTube sale a la mañana siguiente."""
     s = "; ".join(f"{n}, {v}" for _, n, _, v in suben)
     b = "; ".join(f"{n}, {v}" for _, n, _, v in bajan)
-    return (f"Los CEDEARs que más se movieron hoy, con Lepo. Subieron más: {s}. Bajaron más: {b}. "
+    cuando = f"el {_dia_largo(ahora)}" if ahora else "hoy"
+    return (f"Los CEDEARs que más se movieron {cuando}, con Lepo. Subieron más: {s}. Bajaron más: {b}. "
             "Variación en pesos, en la bolsa argentina. Todo el mercado, para escuchar, en lepofinanzas punto com punto a erre. "
             "Lepo informa, no recomienda.")
 
@@ -159,7 +173,7 @@ def main(carpeta: str, filas: list | None = None, ahora: datetime | None = None)
         reel = os.path.join(carpeta, "reel.mp4")
         video(escenas, reel, fundido=0.15, acercar=False)
         from napo_video import poner_voz
-        falta = poner_voz(reel, guion_voz(suben, bajan), reel)
+        falta = poner_voz(reel, guion_voz(suben, bajan, ahora), reel)
         if falta:
             print(f"Ojo: sin voz ({falta}); el reel va mudo.")
     except Exception as e:

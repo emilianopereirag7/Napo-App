@@ -736,11 +736,25 @@ def _cb_seguir_desde_noticia(ticker: str):
     st.session_state["_toast"] = f"⭐ Listo: {ticker} quedó en Mis activos. Ahí ves cómo le va y sus noticias."
 
 
+def _por_mencion(tickers: list[str], evento: dict) -> list[str]:
+    """29/12: primero la empresa que nombra el titular (y después el resumen); los vínculos vienen en orden alfabético
+    y la noticia de Nvidia ofrecía «Seguir AMD»."""
+    import re
+    texto = f"{evento.get('title', '')} \n {evento.get('summary', '')}".lower()
+
+    def lugar(t):
+        nombre = ACTIVOS[t]["nombre"].split("(")[0].split()[0].lower()
+        pos = [m.start() for clave in {t.lower(), nombre} if len(clave) > 1
+               for m in [re.search(rf"\b{re.escape(clave)}\b", texto)] if m]
+        return min(pos) if pos else len(texto) + 1
+    return sorted(tickers, key=lugar)
+
+
 def _boton_seguir_noticia(evento: dict, lugar: str):
     """24/12 (Mis activos casi no se usaba): en cada noticia de una empresa, «⭐ Seguir YPF» a un toque."""
     seguidos = set(st.session_state.get("activos_seguidos", []))
     tickers = [t for t in (_clave_ticker(x) for x in evento.get("related_tickers", [])) if t in ACTIVOS]
-    pendiente = next((t for t in tickers if t not in seguidos), None)
+    pendiente = next((t for t in _por_mencion(tickers, evento) if t not in seguidos), None)
     if not pendiente:
         return
     with st.container(key=f"seguirnota_{lugar}_{evento.get('id', '')}"):
