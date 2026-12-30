@@ -1,43 +1,26 @@
 {
- "preparado": "30/12/2026 15:45 (hora Argentina)",
+ "preparado": "30/12/2026 18:48 (hora Argentina)",
  "noticias": [
   {
-   "titular": "El Gobierno oficializó un préstamo de Fonplata por US$ 250 millones antes del pago de deuda de enero",
-   "resumen": "El Gobierno oficializó con el Decreto 1535/2026, publicado el martes en el Boletín Oficial, un préstamo de 250 millones de dólares de Fonplata, que se desembolsaría en los primeros días de enero, según Bloomberg Línea y El Cronista. También oficializó, con el Decreto 1516/2026, un crédito de la CAF, según El Cronista. Los fondos se suman a los dólares que el Tesoro reúne para el pago de bonos del 9 de enero, de unos 4.400 millones de dólares.",
-   "alcance": "pais",
-   "paises": ["Argentina"],
-   "importancia": "media",
-   "fecha_hecho": "29/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "Bloomberg Línea",
-   "fuente_titulo": "Caputo suma US$250 millones de Fonplata antes de pagar US$4.400 millones de deuda: cuánto llegó en diciembre",
-   "fuente_url": "https://www.bloomberglinea.com/latinoamerica/argentina/caputo-suma-us250-millones-de-fonplata-antes-de-pagar-us4400-millones-de-deuda-cuanto-llego-en-diciembre/",
-   "nota_fuente": "Contraste: El Cronista (https://www.cronista.com/economia-politica/caputo-consigue-us-250-millones-y-suma-aire-al-vencimiento-de-enero/) y sobre la CAF (https://www.cronista.com/economia-politica/caputo-suma-dolares-antes-de-fin-de-ano-el-gobierno-oficializo-el-credito-de-la-caf-y-detallo-a-que-tasa-lo-pagara/). La Nación ubica el giro de Fonplata el 6 de enero. El monto del crédito de la CAF no lo pude confirmar: por eso no va. Verificá los números de decreto en el Boletín Oficial. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (30/12/2026 15:45). Abrí la fuente antes de publicar.",
+   "titular": "Minutas de la Fed: todos votaron la suba de diciembre y la mayoría ve probable que haya más aumentos de tasas",
+   "alcance": "global",
+   "paises": [
+    "Estados Unidos"
+   ],
+   "importancia": "alta",
+   "fecha_hecho": "30/12/2026",
+   "tipo_fuente": "primaria",
+   "fuente_nombre": "Reserva Federal (Fed)",
+   "fuente_titulo": "Minutes of the Federal Open Market Committee, December 8-9, 2026",
+   "fuente_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261230a.htm",
+   "resumen": "La Reserva Federal publicó este miércoles las minutas de su reunión del 8 y 9 de diciembre, en la que subió la tasa a un rango de 4% a 4,25%. Según las minutas, la decisión fue unánime y los funcionarios consideraron que probablemente harán falta más subas; un par de participantes vieron algún mérito en una suba de 0,5 punto, aunque apoyaron la de 0,25, según CNBC y Bloomberg. La mayoría remarcó que la inflación es generalizada y la mayor parte consideró que el avance hacia la meta se frenó. La próxima reunión es el 26 y 27 de enero.",
+   "por_que_importa": "Más subas de tasas en Estados Unidos suelen fortalecer al dólar en el mundo y encarecer el financiamiento de países emergentes como la Argentina, que tiene un pago de deuda grande el 9 de enero.",
+   "nota_fuente": "Contraste: CNBC (https://www.cnbc.com/2026/12/30/fed-officials-see-more-rate-hikes-ahead-with-some-open-to-bigger-moves-minutes-show.html) y Bloomberg (https://www.bloomberg.com/news/articles/2026-12-30/fed-minutes-show-all-officials-supported-december-rate-hike). No pude abrir las notas completas: el resumen sale de los titulares y extractos. Abrí el comunicado de la Fed antes de publicar.",
+   "nota_interna": "Preparada con asistencia de IA (30/12/2026 18:48), para el video de Emiliano de las 20 («qué dicen las minutas te lo contamos en Lepo»). Abrí la fuente antes de publicar.",
    "activos_tickers": [],
    "activos_justificacion": "",
    "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Los préstamos de organismos internacionales son una de las fuentes de dólares que el Gobierno anunció para pagar el vencimiento de enero sin usar el swap con China."
-  },
-  {
-   "titular": "El Gobierno habilitó descuentos de hasta 25% en las tarifas de luz y gas para 2027",
-   "resumen": "El Gobierno habilitó con el Decreto 1541/2026, publicado el lunes en el Boletín Oficial, una bonificación adicional de hasta 25% sobre las tarifas de electricidad y gas para 2027, según Infobae. La Secretaría de Energía decidirá en cada período a qué servicios alcanza y en qué condiciones. El decreto lleva las firmas del presidente Javier Milei, el jefe de Gabinete y el ministro de Economía, Luis Caputo.",
-   "alcance": "pais",
-   "paises": ["Argentina"],
-   "importancia": "media",
-   "fecha_hecho": "28/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "Infobae",
-   "fuente_titulo": "El Gobierno anunció que aplicará descuentos de hasta 25% en luz y gas para 2027: quiénes podrán acceder",
-   "fuente_url": "https://infobae.com/economia/2026/12/29/el-gobierno-anuncio-que-aplicara-descuentos-de-hasta-25-en-luz-y-gas-para-2027-quienes-podran-acceder",
-   "nota_fuente": "Una sola fuente en la búsqueda: verificá el Decreto 1541/2026 en el Boletín Oficial (y quiénes pueden acceder, que la nota detalla) antes de publicar; si no, dejala En verificación. No pude abrir la nota completa.",
-   "nota_interna": "Preparada con asistencia de IA (30/12/2026 15:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Las tarifas de luz y gas pesan en el gasto de los hogares y en la inflación. Cuánto se aplique el descuento depende de lo que defina la Secretaría de Energía en cada período."
+   "activos_relevancia": ""
   }
  ]
 }
