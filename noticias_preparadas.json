@@ -1,43 +1,27 @@
 {
- "preparado": "30/12/2026 19:45 (hora Argentina)",
- "noticias": [
-  {
-   "titular": "Cierre de 2026: el Merval perdió 24% en dólares en el año y el riesgo país terminó arriba de los 800 puntos",
-   "resumen": "En la última rueda del año, el MSCI Merval cerró 2026 con una baja de 12,3% en pesos y de 24,1% en dólares, según Infobae, aunque en diciembre ganó 9,6% en pesos. El riesgo país terminó el año por encima de los 800 puntos: 801 según Ámbito, La Nación e iProfesional, y 810 según Infobae. En todo 2026 subió unos 250 puntos, según Infobae, cerca de 40% según La Nación. El mercado local no opera el jueves 31 ni el viernes 1 y vuelve el lunes 4 de enero.",
-   "alcance": "pais",
-   "paises": ["Argentina"],
-   "importancia": "alta",
-   "fecha_hecho": "30/12/2026",
-   "tipo_fuente": "mercado",
-   "fuente_nombre": "Infobae",
-   "fuente_titulo": "El riesgo país subió 250 puntos en 2026 y los activos argentinos cerraron el año con caídas",
-   "fuente_url": "https://www.infobae.com/economia/2026/12/30/el-riesgo-pais-subio-250-puntos-en-2026-y-los-activos-argentinos-cerraron-el-ano-con-caidas/",
-   "nota_fuente": "Contraste: La Nación (https://www.lanacion.com.ar/economia/el-riesgo-pais-trepo-un-40-mientras-que-el-dolar-subio-por-debajo-de-la-inflacion-nid30122026/), Ámbito (https://ambito.com/finanzas/los-bonos-operan-estables-y-el-riesgo-pais-supera-los-800-puntos-la-ultima-rueda-del-ano-n6360918) e iProfesional (https://www.iprofesional.com/finanzas/473771-como-cotizan-hoy-30-de-diciembre-el-merval-adrs-bonos-y-riesgo-pais). El cierre del riesgo país no coincide (801 vs. 810): verificá antes de publicar. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (30/12/2026 19:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Es el balance del año para las acciones y los bonos argentinos: muestra cómo llega el mercado a 2027, con el pago de deuda del 9 de enero y un año electoral por delante."
-  },
-  {
-   "titular": "Wall Street cayó por tercer día seguido tras las minutas de la Reserva Federal",
-   "resumen": "Las bolsas de Nueva York cerraron en baja por tercera rueda consecutiva: el Dow Jones cayó 0,98% hasta 49.962,51 puntos, el S&P 500 0,84% hasta 7.331,44 y el Nasdaq 0,83% hasta 24.729,82, según CNBC. Las minutas de la reunión de diciembre de la Reserva Federal, en la que subió la tasa, mostraron que casi todos sus miembros ven riesgos de inflación elevados y con sesgo al alza, según CNBC, y un amplio apoyo a nuevas subas, según Bloomberg. Wall Street opera el jueves 31 y cierra el viernes 1 por Año Nuevo.",
-   "alcance": "global",
-   "paises": ["Estados Unidos"],
-   "importancia": "media",
-   "fecha_hecho": "30/12/2026",
-   "tipo_fuente": "mercado",
-   "fuente_nombre": "CNBC",
-   "fuente_titulo": "Dow drops nearly 500 points as tech weakness drags market to a third losing day",
-   "fuente_url": "https://www.cnbc.com/2026/12/29/stock-market-today-live-updates.html",
-   "nota_fuente": "Contraste: Bloomberg (https://www.bloomberg.com/news/articles/2026-12-29/stock-market-today-dow-s-p-live-updates). El live blog de CNBC lleva la fecha del 29/12 en la URL pero es la rueda del miércoles 30. No pude abrir las notas completas.",
-   "nota_interna": "Preparada con asistencia de IA (30/12/2026 19:45). Abrí la fuente antes de publicar.",
-   "activos_tickers": [],
-   "activos_justificacion": "",
-   "activos_tipo": "",
-   "activos_relevancia": "",
-   "por_que_importa": "Más subas de tasas en Estados Unidos encarecen el crédito para países emergentes como la Argentina. Como el mercado local no opera el 31, los CEDEARs van a reflejar estos movimientos recién el lunes 4."
-  }
- ]
+  "preparado": "2026-12-31T09:45:00-03:00",
+  "noticias": [
+    {
+      "titular": "Las personas compraron USD 4.618 millones en noviembre, el monto más alto del año",
+      "resumen": "Según el informe de balance cambiario del Banco Central, las personas humanas hicieron compras netas de dólares por USD 4.618 millones en noviembre, la cifra más alta de 2026 y la mayor desde las elecciones de 2025. Unos 1,8 millones de personas compraron billetes por USD 4.106 millones brutos, mientras que unas 780.000 vendieron por USD 440 millones. En el mismo mes, el Banco Central compró USD 519 millones en el mercado de cambios.",
+      "alcance": "pais",
+      "paises": [
+        "Argentina"
+      ],
+      "sectores": [],
+      "importancia": "alta",
+      "fecha_hecho": "30/12/2026",
+      "tipo_fuente": "periodistica",
+      "fuente_nombre": "Infobae",
+      "fuente_titulo": "Se aceleró la demanda de dólares: los argentinos compraron en noviembre el monto más elevado desde las elecciones de 2025",
+      "fuente_url": "https://www.infobae.com/economia/2026/12/30/se-acelero-la-demanda-de-dolares-los-argentinos-compraron-en-noviembre-el-monto-mas-elevado-desde-las-elecciones-de-2025/",
+      "nota_fuente": "No pude abrir las notas completas: cifras tomadas de los extractos de Infobae (30/12 y 31/12), coinciden con El Cronista (USD 4.600 millones) y La Nación (1,8 millones de personas, USD 4.106 millones brutos). Los medios difieren en el destino de los dólares: por eso no va en el resumen. Conviene chequear el informe del BCRA.",
+      "nota_interna": "Preparada con asistencia de IA (31/12/2026 09:45). Abrí la fuente antes de publicar.",
+      "activos_tickers": [],
+      "activos_justificacion": "",
+      "activos_tipo": "directo",
+      "activos_relevancia": "",
+      "por_que_importa": "Cuántos dólares adquieren las personas muestra cuánto buscan cubrirse los ahorristas. Infobae lo vincula con la tensión electoral y con la suba de cerca del 5% del tipo de cambio en el mes. Es un dato que se sigue mes a mes para entender la demanda de divisas."
+    }
+  ]
 }
