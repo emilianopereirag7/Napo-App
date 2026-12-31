@@ -1,31 +1,25 @@
 {
- "preparado": "31/12/2026 16:26 (hora Argentina)",
- "noticias": [
-  {
-   "titular": "El 2026 en 10 números: inflación, dólar, riesgo país, Merval y Wall Street",
-   "alcance": "pais",
-   "paises": [
-    "Argentina"
-   ],
-   "importancia": "alta",
-   "fecha_hecho": "31/12/2026",
-   "tipo_fuente": "periodistica",
-   "fuente_nombre": "Infobae",
-   "fuente_titulo": "El riesgo país subió 250 puntos en 2026 y los activos argentinos cerraron el año con caídas",
-   "fuente_url": "https://www.infobae.com/economia/2026/12/30/el-riesgo-pais-subio-250-puntos-en-2026-y-los-activos-argentinos-cerraron-el-ano-con-caidas/",
-   "resumen": "El año del mercado, en 10 datos. 1) Inflación: 28,3% de enero a noviembre, según el INDEC (diciembre se conoce a mediados de enero). 2) Dólar oficial: subió 11,8%, de $ 1.480 a $ 1.655. 3) Dólar blue: +12,4%, de $ 1.530 a $ 1.720. 4) Dólar MEP: +10,1%, y contado con liqui: +14,3%. 5) Los precios subieron unas 2,4 veces más que el dólar oficial. 6) Riesgo país: cerró 2025 en 571 puntos y terminó 2026 arriba de los 800. 7) Merval: -12,3% en pesos y -24,1% en dólares en el año, según Infobae. 8) Las acciones argentinas en Wall Street que más subieron en dólares: Adecoagro (+8,7%), YPF (+7%) y Vista (+7%), según GMA Capital. 9) Las que más bajaron: Supervielle (-50,8%) y BBVA Argentina (-41,5%). 10) En Wall Street, el S&P 500 subió 7,1% y el Nasdaq 6,4% hasta el 30/12.",
-   "por_que_importa": "Es la foto del año para quien ahorra o invierte en la Argentina: cuánto subieron los precios frente al dólar y cómo terminaron el riesgo país, la bolsa local y Wall Street.",
-   "nota_fuente": "Fuentes por dato: inflación, INDEC; dólares y riesgo país al 30/12, ArgentinaDatos (mismos números de «El 2026 en números» en Inicio); Merval, Infobae (30/12); acciones en Wall Street, informe de GMA Capital con datos de Bloomberg citado por Infobae el 28/12 (https://www.infobae.com/economia/2026/12/28/solo-4-de-las-19-empresas-argentinas-que-cotizan-en-wall-street-cierran-el-ano-con-subas-cuales-son/; Telecom quedó afuera porque el 28/12 cayó cerca de 9%); S&P 500 y Nasdaq, Yahoo Finance hasta el 30/12 (Wall Street operó el 31). El cierre exacto del riesgo país difiere entre medios (801 a 810).",
-   "nota_interna": "Preparada con asistencia de IA (31/12/2026 16:26), pedido de Emiliano: el resumen del año como noticia principal. Para que quede arriba de todo: importancia alta; si hace falta, «Título en Inicio»: «El 2026 en 10 números».",
-   "activos_tickers": [
-    "YPF",
-    "VIST",
-    "SUPV",
-    "BBAR"
-   ],
-   "activos_justificacion": "Nombradas en los datos 8 y 9 del resumen.",
-   "activos_tipo": "directo",
-   "activos_relevancia": "media"
-  }
- ]
+  "preparado": "2026-12-31T19:45:00-03:00",
+  "noticias": [
+    {
+      "titular": "Wall Street cerró 2026 con cuatro bajas seguidas: el S&P 500 ganó 6,1% en el año",
+      "resumen": "Las bolsas de Nueva York cerraron en baja la última rueda de 2026. El Dow Jones cayó 0,88% hasta 49.520,78 puntos, el S&P 500 bajó 0,9% hasta 7.265,61 y el Nasdaq perdió 1% hasta 24.493,17. Fue la cuarta caída seguida. En el año, el S&P 500 subió 6,1%, el Nasdaq 5,4% y el Dow Jones 3%; según CNBC, para el S&P 500 fue la suba anual más débil desde 2022. Este viernes 1 de enero Wall Street no opera.",
+      "alcance": "global",
+      "paises": ["Estados Unidos"],
+      "sectores": [],
+      "importancia": "alta",
+      "fecha_hecho": "31/12/2026",
+      "tipo_fuente": "mercado",
+      "fuente_nombre": "CNBC",
+      "fuente_titulo": "Stocks end 2026 on 4-day losing streak, cutting S&P 500's gain for the year to 6%",
+      "fuente_url": "https://www.cnbc.com/2026/12/30/stock-market-today-live-updates.html",
+      "nota_fuente": "No pude abrir las notas completas. Puntos y variaciones del día de La Nación (AP), coinciden con CNBC: https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-thursday-12312026-nid31122026/ (las caídas en puntos cierran con los cierres del 30/12 que ya habíamos preparado). Ámbito publicó otros números anuales (S&P +6,8%, Nasdaq +6%, Dow +3,6%); usé los de CNBC/La Nación. El link del vivo de CNBC lleva la fecha del día anterior.",
+      "nota_interna": "Preparada con asistencia de IA (31/12/2026 19:45). Abrí la fuente antes de publicar.",
+      "activos_tickers": [],
+      "activos_justificacion": "",
+      "activos_tipo": "directo",
+      "activos_relevancia": "",
+      "por_que_importa": "Es el balance del año de la bolsa de EE. UU., la referencia de los CEDEARs que se operan en la Argentina. En la última semana pesaron la suba del petróleo por Irán, los aranceles al cobre y las tasas de los bonos del Tesoro."
+    }
+  ]
 }
