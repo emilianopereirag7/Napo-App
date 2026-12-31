@@ -215,11 +215,16 @@ def agenda(tickers_seguidos: list[str], dias: int = 45, maximo: int = 7) -> list
         if hoy() <= f <= hoy() + timedelta(days=dias) and f not in ya and f.weekday() < 5:
             items.append({"fecha": f, "titulo": "La Bolsa porteña no opera",
                           "detalle": nombre_cierre(f).capitalize() + " · sin rueda en BYMA", "tipo": "feriado", "ticker": ""})
+    from napo_config import EVENTOS_MERCADO
+    for txt, titulo, detalle in EVENTOS_MERCADO:
+        f = date.fromisoformat(txt)
+        if hoy() <= f <= hoy() + timedelta(days=dias):
+            items.append({"fecha": f, "titulo": titulo, "detalle": detalle, "tipo": "evento", "ticker": ""})
     tickers = list(dict.fromkeys(list(tickers_seguidos) + EMPRESAS_DESTACADAS))
     for ticker, fecha in resultados_proximos(tickers, dias).items():
         seguido = ticker in tickers_seguidos
         items.append({"fecha": fecha, "titulo": f"{ACTIVOS[ticker]['nombre']} presenta resultados",
                       "detalle": "Seguís este activo · fecha estimada" if seguido else "Fecha estimada",
                       "tipo": "resultados", "ticker": ticker})
-    items.sort(key=lambda i: (i["fecha"], i["tipo"] != "feriado", i["ticker"] not in tickers_seguidos))
+    items.sort(key=lambda i: (i["fecha"], i["tipo"] == "resultados", i["ticker"] not in tickers_seguidos))
     return items[:maximo]

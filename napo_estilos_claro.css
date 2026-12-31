@@ -189,3 +189,6 @@ input:focus-visible, textarea:focus-visible, [role="slider"]:focus-visible {
 /* Título de los avisos legales en el modo claro (18/12, axe): el amarillo #FBBF24 del oscuro daba 1,7:1 sobre blanco.
    Ámbar #B45309: 5,0:1. */
 .napo-legal b { color: #B45309 !important; }
+
+/* 31/12: fechas clave del mercado */
+.napo-agenda-fila.evento .napo-agenda-dia { color: #1E2FB8 !important; background: #EEF1FF !important; }
