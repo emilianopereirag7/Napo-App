@@ -244,4 +244,10 @@ REDES = [
 # operaciones) el 24. El 31 de 2026 BYMA NO opera ni liquida (calendario bursátil de BYMA, Ámbito 29/12): va acá.
 DIAS_SIN_RUEDA = {"2026-12-25", "2026-12-31", "2027-01-01"}  # 29/12: el 31 BYMA no opera (calendario de BYMA)
 # De esos, los que no son feriado sino «día no laborable» (para que el sitio lo diga bien)
+# 31/12: fechas clave del mercado que se ven en «Próximos días» (cargadas a mano, con su fuente; las pasadas no se muestran)
+EVENTOS_MERCADO = [
+    ("2027-01-09", "Pago de bonos soberanos", "Vencen cupón y amortización de Bonares y Globales"),
+    ("2027-01-26", "Reunión de la Reserva Federal", "26 y 27 de enero: decide la tasa de EE. UU. (Fed)"),
+]
+
 DIAS_NO_LABORABLES = {"2026-12-24", "2026-12-31"}

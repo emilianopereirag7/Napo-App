@@ -562,6 +562,7 @@ def test_calendario_lectura_y_agenda(monkeypatch):
     almacen["resultados"] = {"AAPL": hoy + timedelta(days=10), "MSFT": hoy + timedelta(days=200)}
     import napo_config
     monkeypatch.setattr(napo_config, "DIAS_SIN_RUEDA", set())  # los días cargados a mano tienen su propio test
+    monkeypatch.setattr(napo_config, "EVENTOS_MERCADO", [])
     items = cal.agenda(["YPF"])
     assert [(i["tipo"], i["titulo"]) for i in items] == [("feriado", "Feriado X"), ("resultados", "Apple presenta resultados")]
     assert "estimada" in items[1]["detalle"].lower()
@@ -2831,6 +2832,8 @@ def test_agenda_dias_sin_rueda(monkeypatch):
     monkeypatch.setattr(cal, "hoy", lambda: date(2026, 12, 29))
     monkeypatch.setattr(cal, "feriados_proximos", lambda dias=60: [{"fecha": date(2027, 1, 1), "nombre": "Año Nuevo", "tipo": "Feriado nacional"}])
     monkeypatch.setattr(cal, "resultados_proximos", lambda t, dias=60: {})
+    import napo_config
+    monkeypatch.setattr(napo_config, "EVENTOS_MERCADO", [])
     items = cal.agenda([])
     assert [i["fecha"] for i in items] == [date(2026, 12, 31), date(2027, 1, 1)]
     assert items[0]["titulo"] == "La Bolsa porteña no opera" and "no laborable" in items[0]["detalle"].lower()
@@ -2860,3 +2863,17 @@ def test_vuelve_la_rueda():
     assert vuelve_la_rueda(date(2026, 12, 31), voz=True) == "el lunes 4 de enero"
     assert vuelve_la_rueda(date(2026, 12, 29)) == "mañana"
     assert vuelve_la_rueda(date(2027, 1, 9)) == "el lunes 11/1"
+
+
+def test_agenda_eventos_del_mercado(monkeypatch):
+    """31/12: las fechas clave cargadas a mano (pago de bonos, Fed) aparecen en «Próximos días»; las pasadas no."""
+    from datetime import date
+    import napo_calendario as cal
+    import napo_config
+    monkeypatch.setattr(cal, "hoy", lambda: date(2027, 1, 2))
+    monkeypatch.setattr(cal, "feriados_proximos", lambda dias=60: [])
+    monkeypatch.setattr(cal, "resultados_proximos", lambda t, dias=60: {})
+    monkeypatch.setattr(napo_config, "DIAS_SIN_RUEDA", set())
+    monkeypatch.setattr(napo_config, "EVENTOS_MERCADO", [("2026-12-20", "Viejo", "x"), ("2027-01-09", "Pago de bonos soberanos", "y")])
+    items = cal.agenda([])
+    assert [(i["tipo"], i["titulo"]) for i in items] == [("evento", "Pago de bonos soberanos")]

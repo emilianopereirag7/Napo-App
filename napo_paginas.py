@@ -1878,9 +1878,10 @@ def _bloque_agenda(tickers_seguidos: list[str]):
         st.markdown(titulo_app("Se vienen balances"), unsafe_allow_html=True)
         st.markdown(resultados_html(resultados), unsafe_allow_html=True)
     if feriados:
-        st.markdown(titulo_app("Próximos feriados"), unsafe_allow_html=True)
+        hay_eventos = any(i["tipo"] == "evento" for i in feriados)
+        st.markdown(titulo_app("Próximos días" if hay_eventos else "Próximos feriados"), unsafe_allow_html=True)
         st.markdown(_agenda_html(feriados), unsafe_allow_html=True)
-    st.caption("Feriados: ArgentinaDatos. Resultados: fechas estimadas por Yahoo Finance, pueden cambiar.")
+    st.caption("Feriados: ArgentinaDatos. Fechas clave: cargadas por Lepo. Resultados: fechas estimadas por Yahoo Finance, pueden cambiar.")
 
 
 def _cb_pedir_audio(clave: str, detalle: str):
