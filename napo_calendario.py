@@ -149,6 +149,30 @@ def es_feriado_nacional(dia: date) -> bool:
     return any(f["fecha"] == dia and f["tipo"] == "Feriado nacional" for f in (_almacen()["feriados"] or []))
 
 
+_MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
+_DIAS_LARGOS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+
+
+def proxima_rueda(dia: date) -> date:
+    """30/12: el próximo día con rueda después de `dia` (saltea fin de semana, feriados y DIAS_SIN_RUEDA)."""
+    d = dia + timedelta(days=1)
+    for _ in range(15):
+        if d.weekday() < 5 and not es_feriado_nacional(d):
+            return d
+        d += timedelta(days=1)
+    return d
+
+
+def vuelve_la_rueda(dia: date, voz: bool = False) -> str:
+    """«el lunes 4/1» (o «el lunes 4 de enero» para la voz): cuándo vuelven a operar los mercados."""
+    p = proxima_rueda(dia)
+    if p == dia + timedelta(days=1):
+        cuando = "mañana"
+    else:
+        cuando = f"el {_DIAS_LARGOS[p.weekday()]} " + (f"{p.day} de {_MESES[p.month - 1]}" if voz else f"{p.day}/{p.month}")
+    return cuando
+
+
 def nombre_cierre(dia: date) -> str:
     """«feriado» o «día no laborable», para los avisos de mercado cerrado de un día de semana."""
     from napo_config import DIAS_NO_LABORABLES

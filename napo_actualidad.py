@@ -956,7 +956,9 @@ def _render_feed(eventos: list[dict], tickers: list[str], sufijo: str, es_demo: 
     hoy = [e for e in filtrados if dia_de_la_noticia(e) == dia] if not es_demo else filtrados
     anteriores = [e for e in filtrados if e not in hoy]
     if not es_hoy:
-        st.caption(f"🗓️ {motivo_cierre()}: los mercados están cerrados. Estas son las noticias del último día hábil.")
+        from napo_calendario import vuelve_la_rueda
+        st.caption(f"🗓️ {motivo_cierre()}: los mercados están cerrados y vuelven a operar {vuelve_la_rueda(datetime.now(TZ_ARG).date())}. "
+                   "Estas son las noticias del último día hábil.")
     if hoy:
         st.markdown(f'<div class="napo-dia-t">{titulo_dia} <span>{_plural(len(hoy), "noticia", "noticias")}</span></div>',
                     unsafe_allow_html=True)

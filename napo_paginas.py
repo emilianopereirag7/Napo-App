@@ -1745,7 +1745,10 @@ def tab_reportes(reportes):
             de_hoy = [r for r in anteriores if parse_iso(r.get("creado")) and parse_iso(r.get("creado")).astimezone(TZ_ARG).date() == ultimo]
             anteriores = [r for r in anteriores if r not in de_hoy]
             dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-            st.caption(f"🗓️ {motivo_cierre()}: los mercados están cerrados. Estos son los reportes del último día hábil.")
+            from datetime import datetime as _dt
+            from napo_calendario import vuelve_la_rueda
+            st.caption(f"🗓️ {motivo_cierre()}: los mercados están cerrados y vuelven a operar {vuelve_la_rueda(_dt.now(TZ_ARG).date())}. "
+                       "Estos son los reportes del último día hábil.")
             st.markdown(f'<div class="napo-dia-t">Del {dias[ultimo.weekday()]} {ultimo.day}/{ultimo.month} '
                         f'<span>{len(de_hoy)} {"reporte" if len(de_hoy) == 1 else "reportes"}</span></div>', unsafe_allow_html=True)
             render_reportes(de_hoy, "hoy")

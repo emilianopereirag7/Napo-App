@@ -2849,3 +2849,14 @@ def test_seguir_desde_noticia_prefiere_la_nombrada():
     ev = {"title": "Desde el 1 de enero, Nvidia no podrá venderle sus chips más avanzados a China", "summary": "También AMD."}
     assert _por_mencion(["AMD", "MU", "NVDA", "TSM"], ev)[0] == "NVDA"
     assert _por_mencion(["GGAL", "YPF"], {"title": "YPF anunció…", "summary": ""})[0] == "YPF"
+
+
+def test_vuelve_la_rueda():
+    """30/12: los avisos de mercado cerrado dicen cuándo vuelve a operar la bolsa (31/12 y 1/1 sin rueda → lunes 4/1)."""
+    from datetime import date
+    from napo_calendario import proxima_rueda, vuelve_la_rueda
+    assert proxima_rueda(date(2026, 12, 31)) == date(2027, 1, 4)
+    assert vuelve_la_rueda(date(2026, 12, 31)) == "el lunes 4/1"
+    assert vuelve_la_rueda(date(2026, 12, 31), voz=True) == "el lunes 4 de enero"
+    assert vuelve_la_rueda(date(2026, 12, 29)) == "mañana"
+    assert vuelve_la_rueda(date(2027, 1, 9)) == "el lunes 11/1"
