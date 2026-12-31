@@ -1,45 +1,31 @@
 {
-  "preparado": "2026-12-31T12:45:00-03:00",
-  "noticias": [
-    {
-      "titular": "El petróleo salta 6% por versiones de nuevos ataques de EE. UU. contra Irán",
-      "resumen": "El precio del petróleo subió alrededor de 6% este jueves 31 de diciembre después de que The New York Times informara que el presidente Donald Trump evalúa nuevos ataques de gran escala contra Irán, aunque todavía no tomó una decisión. Según CNBC, el crudo va camino a su mayor suba anual en cinco años. La suba del petróleo también empujó la tasa del bono del Tesoro de EE. UU. a 10 años por encima del 5,1%.",
-      "alcance": "global",
-      "paises": ["Estados Unidos", "Irán"],
-      "sectores": [],
-      "importancia": "alta",
-      "fecha_hecho": "31/12/2026",
-      "tipo_fuente": "periodistica",
-      "fuente_nombre": "CNBC",
-      "fuente_titulo": "Oil prices jump 6% on report Trump is weighing major new strikes on Iran, heads for biggest annual gain in 5 years",
-      "fuente_url": "https://www.cnbc.com/2026/12/31/oil-price-trump-iran-war-2026.html",
-      "nota_fuente": "No pude abrir las notas completas: datos de los extractos de CNBC (petróleo y bonos del Tesoro, 31/12). Los precios por barril que aparecen en el buscador (Brent cerca de US$ 89, WTI cerca de US$ 81) no los puse porque no sé a qué hora corresponden. Tasa a 10 años: https://www.cnbc.com/2026/12/31/treasury-yields-iran-war.html",
-      "nota_interna": "Preparada con asistencia de IA (31/12/2026 12:45). Abrí la fuente antes de publicar.",
-      "activos_tickers": [],
-      "activos_justificacion": "",
-      "activos_tipo": "directo",
-      "activos_relevancia": "",
-      "por_que_importa": "El petróleo pesa en los costos de la energía y del transporte en todo el mundo, y en la Argentina toca de cerca a las petroleras de Vaca Muerta. Además, una tasa más alta en los bonos de EE. UU. suele encarecer el financiamiento de los países emergentes."
-    },
-    {
-      "titular": "Wall Street baja en la última rueda de 2026 por el petróleo y los aranceles al cobre",
-      "resumen": "Las bolsas de Nueva York operan en baja en la última rueda del año: según CNBC, el S&P 500 va camino a su cuarta caída seguida y su ganancia de 2026 quedó por debajo del 7%. Bloomberg Línea atribuye la presión a la disparada del petróleo por el riesgo de una nueva ofensiva contra Irán y al anuncio de nuevos aranceles de EE. UU. al cobre. Mañana, 1 de enero, Wall Street no opera.",
-      "alcance": "global",
-      "paises": ["Estados Unidos"],
-      "sectores": [],
-      "importancia": "media",
-      "fecha_hecho": "31/12/2026",
-      "tipo_fuente": "periodistica",
-      "fuente_nombre": "Bloomberg Línea",
-      "fuente_titulo": "Wall Street cae en la última sesión de 2026 tras la disparada del cobre y el petróleo",
-      "fuente_url": "https://www.bloomberglinea.com/mercados/wall-street-cae-en-la-ultima-sesion-de-2026-tras-la-disparada-del-cobre-y-el-petroleo/",
-      "nota_fuente": "No pude abrir las notas completas. Datos del S&P 500 del extracto de CNBC (https://www.cnbc.com/2026/12/30/stock-market-today-live-updates.html, el link del vivo lleva la fecha del día anterior). Las caídas a media rueda difieren entre medios (CNBC: S&P −0,7%; Ámbito: −0,30%), por eso no van en el resumen. Revisar el cierre antes de publicar.",
-      "nota_interna": "Preparada con asistencia de IA (31/12/2026 12:45). Abrí la fuente antes de publicar.",
-      "activos_tickers": [],
-      "activos_justificacion": "",
-      "activos_tipo": "directo",
-      "activos_relevancia": "",
-      "por_que_importa": "Hoy la bolsa porteña está cerrada, así que Wall Street es la única referencia del día para quienes siguen CEDEARs. El cierre de hoy define cómo termina el año para los índices de EE. UU."
-    }
-  ]
+ "preparado": "31/12/2026 16:26 (hora Argentina)",
+ "noticias": [
+  {
+   "titular": "El 2026 en 10 números: inflación, dólar, riesgo país, Merval y Wall Street",
+   "alcance": "pais",
+   "paises": [
+    "Argentina"
+   ],
+   "importancia": "alta",
+   "fecha_hecho": "31/12/2026",
+   "tipo_fuente": "periodistica",
+   "fuente_nombre": "Infobae",
+   "fuente_titulo": "El riesgo país subió 250 puntos en 2026 y los activos argentinos cerraron el año con caídas",
+   "fuente_url": "https://www.infobae.com/economia/2026/12/30/el-riesgo-pais-subio-250-puntos-en-2026-y-los-activos-argentinos-cerraron-el-ano-con-caidas/",
+   "resumen": "El año del mercado, en 10 datos. 1) Inflación: 28,3% de enero a noviembre, según el INDEC (diciembre se conoce a mediados de enero). 2) Dólar oficial: subió 11,8%, de $ 1.480 a $ 1.655. 3) Dólar blue: +12,4%, de $ 1.530 a $ 1.720. 4) Dólar MEP: +10,1%, y contado con liqui: +14,3%. 5) Los precios subieron unas 2,4 veces más que el dólar oficial. 6) Riesgo país: cerró 2025 en 571 puntos y terminó 2026 arriba de los 800. 7) Merval: -12,3% en pesos y -24,1% en dólares en el año, según Infobae. 8) Las acciones argentinas en Wall Street que más subieron en dólares: Adecoagro (+8,7%), YPF (+7%) y Vista (+7%), según GMA Capital. 9) Las que más bajaron: Supervielle (-50,8%) y BBVA Argentina (-41,5%). 10) En Wall Street, el S&P 500 subió 7,1% y el Nasdaq 6,4% hasta el 30/12.",
+   "por_que_importa": "Es la foto del año para quien ahorra o invierte en la Argentina: cuánto subieron los precios frente al dólar y cómo terminaron el riesgo país, la bolsa local y Wall Street.",
+   "nota_fuente": "Fuentes por dato: inflación, INDEC; dólares y riesgo país al 30/12, ArgentinaDatos (mismos números de «El 2026 en números» en Inicio); Merval, Infobae (30/12); acciones en Wall Street, informe de GMA Capital con datos de Bloomberg citado por Infobae el 28/12 (https://www.infobae.com/economia/2026/12/28/solo-4-de-las-19-empresas-argentinas-que-cotizan-en-wall-street-cierran-el-ano-con-subas-cuales-son/; Telecom quedó afuera porque el 28/12 cayó cerca de 9%); S&P 500 y Nasdaq, Yahoo Finance hasta el 30/12 (Wall Street operó el 31). El cierre exacto del riesgo país difiere entre medios (801 a 810).",
+   "nota_interna": "Preparada con asistencia de IA (31/12/2026 16:26), pedido de Emiliano: el resumen del año como noticia principal. Para que quede arriba de todo: importancia alta; si hace falta, «Título en Inicio»: «El 2026 en 10 números».",
+   "activos_tickers": [
+    "YPF",
+    "VIST",
+    "SUPV",
+    "BBAR"
+   ],
+   "activos_justificacion": "Nombradas en los datos 8 y 9 del resumen.",
+   "activos_tipo": "directo",
+   "activos_relevancia": "media"
+  }
+ ]
 }
