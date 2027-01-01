@@ -6,6 +6,8 @@
 - Entregá incrementos chicos que funcionen. Al terminar, resumí en 3–5 líneas qué cambió y qué tiene que probar él.
 - **Nunca subas secretos al repositorio** (claves de Supabase, COCINA_CLAVE, etc.). Viven en los Secrets de Streamlit Cloud.
 
+- **Equipo de agentes (1/1/2027, pedido de Emiliano):** roles en `.claude/agents/` (marketing, comercial, administracion, video, desarrollo) y reglas comunes en `EQUIPO.md`. Emiliano pide la tarea a Claude y se resuelve con ese rol. Único reporte automático: marketing, los lunes 10:17 (tarea «Lepo: reporte semanal de marketing», guarda en `reportes_marketing/`).
+
 ## Qué es el producto
 **Nombre: Lepo** (dic-2026), por Leli y Pole, los abuelos de Emiliano; su abuela tenía una discapacidad visual muy grande (NO decir «no vidente» ni «ciega»: no es exacto), y pensando en ella el audio y la accesibilidad son parte de la misión (el proyecto no nació solo de eso: no decir «por eso hice Lepo»). El nombre de marca vive en `napo_config.MARCA`; los archivos `napo_*.py`, las clases `napo-*` y la cookie `napo_v` son nombres internos y no se renombran.
 Panel informativo y educativo del mercado argentino, en Streamlit Community Cloud (`lepofinanzas.streamlit.app`), con Supabase y GitHub. Panel operador oculto en `?cocina=1` ("La Cocina").
