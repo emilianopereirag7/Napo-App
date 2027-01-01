@@ -1,25 +1,53 @@
 {
-  "preparado": "2026-12-31T19:45:00-03:00",
+  "preparado": "2027-01-01T09:45:00-03:00",
   "noticias": [
     {
-      "titular": "Wall Street cerró 2026 con cuatro bajas seguidas: el S&P 500 ganó 6,1% en el año",
-      "resumen": "Las bolsas de Nueva York cerraron en baja la última rueda de 2026. El Dow Jones cayó 0,88% hasta 49.520,78 puntos, el S&P 500 bajó 0,9% hasta 7.265,61 y el Nasdaq perdió 1% hasta 24.493,17. Fue la cuarta caída seguida. En el año, el S&P 500 subió 6,1%, el Nasdaq 5,4% y el Dow Jones 3%; según CNBC, para el S&P 500 fue la suba anual más débil desde 2022. Este viernes 1 de enero Wall Street no opera.",
-      "alcance": "global",
-      "paises": ["Estados Unidos"],
+      "titular": "Ciberataque a Prisma: bancos bloquearon miles de tarjetas de crédito para compras por internet",
+      "resumen": "Prisma Medios de Pago reconoció el jueves 31 de diciembre un acceso no autorizado a sus sistemas, que detectó la semana anterior y comunicó al Banco Central el miércoles 30. Los bancos bloquearon de forma preventiva, sobre todo para compras por internet, las tarjetas Visa, Mastercard y American Express identificadas como comprometidas; no todos los clientes están afectados. La reposición de las tarjetas empezó el miércoles a la noche. Prisma no precisó cuántos usuarios ni qué datos quedaron expuestos.",
+      "alcance": "pais",
+      "paises": [
+        "Argentina"
+      ],
       "sectores": [],
       "importancia": "alta",
       "fecha_hecho": "31/12/2026",
-      "tipo_fuente": "mercado",
-      "fuente_nombre": "CNBC",
-      "fuente_titulo": "Stocks end 2026 on 4-day losing streak, cutting S&P 500's gain for the year to 6%",
-      "fuente_url": "https://www.cnbc.com/2026/12/30/stock-market-today-live-updates.html",
-      "nota_fuente": "No pude abrir las notas completas. Puntos y variaciones del día de La Nación (AP), coinciden con CNBC: https://www.lanacion.com.ar/usa/how-major-us-stock-indexes-fared-thursday-12312026-nid31122026/ (las caídas en puntos cierran con los cierres del 30/12 que ya habíamos preparado). Ámbito publicó otros números anuales (S&P +6,8%, Nasdaq +6%, Dow +3,6%); usé los de CNBC/La Nación. El link del vivo de CNBC lleva la fecha del día anterior.",
-      "nota_interna": "Preparada con asistencia de IA (31/12/2026 19:45). Abrí la fuente antes de publicar.",
+      "tipo_fuente": "periodistica",
+      "fuente_nombre": "La Nación",
+      "fuente_titulo": "Un ciberataque a Prisma obligó a bloquear miles de tarjetas de crédito Visa, Mastercard y American Express en la Argentina",
+      "fuente_url": "https://www.lanacion.com.ar/economia/un-ciberataque-a-prisma-obligo-a-bloquear-miles-de-tarjetas-de-credito-visa-mastercard-y-american-nid31122026/",
+      "nota_fuente": "No pude abrir las notas completas: datos de los extractos de La Nación, Ámbito, iProfesional e Infobae (31/12 y 1/1). Circuló la cifra de 1 millón de tarjetas, pero Ámbito dice que no la pudo corroborar: no va. Qué hacer si te afecta (contactar al banco por canales oficiales, desconfiar de mensajes que pidan claves): https://www.infobae.com/economia/2027/01/01/hackeo-a-la-empresa-que-controla-las-principales-tarjetas-de-credito-del-pais-que-hacer-si-aparece-un-consumo-desconocido/",
+      "nota_interna": "Preparada con asistencia de IA (01/01/2027 09:45). Abrí la fuente antes de publicar.",
       "activos_tickers": [],
       "activos_justificacion": "",
       "activos_tipo": "directo",
       "activos_relevancia": "",
-      "por_que_importa": "Es el balance del año de la bolsa de EE. UU., la referencia de los CEDEARs que se operan en la Argentina. En la última semana pesaron la suba del petróleo por Irán, los aranceles al cobre y las tasas de los bonos del Tesoro."
+      "por_que_importa": "Prisma procesa buena parte de los pagos con tarjeta del país, así que el incidente puede tocar a muchos usuarios. Los medios coinciden en que, ante un consumo desconocido, lo primero es hablar con el banco por sus canales oficiales y no dar claves ni códigos a nadie."
+    },
+    {
+      "titular": "El Gobierno autorizó la compra del 70% de Metrogas por parte de Edenor por US$ 780 millones",
+      "resumen": "El ente regulador del gas y la electricidad (ENReGE) aprobó con la Resolución 1177/2026, publicada el 31 de diciembre en el Boletín Oficial, la compra a YPF del 70% de Metrogas por parte de Edenor, por US$ 780 millones. El contrato se había firmado el 10 de agosto. El organismo fijó que ni el precio ni los costos de su financiamiento podrán trasladarse a las facturas de luz y gas, y que las distribuidoras deben conservar su independencia patrimonial, financiera y operativa.",
+      "alcance": "empresa",
+      "paises": [
+        "Argentina"
+      ],
+      "sectores": [],
+      "importancia": "media",
+      "fecha_hecho": "31/12/2026",
+      "tipo_fuente": "periodistica",
+      "fuente_nombre": "Infobae",
+      "fuente_titulo": "El Gobierno autorizó la compra del 70% de Metrogas por parte de Edenor por USD 780 millones",
+      "fuente_url": "https://www.infobae.com/economia/2026/12/31/el-gobierno-autorizo-la-compra-del-70-de-metrogas-por-parte-de-edenor-por-usd-780-millones/",
+      "nota_fuente": "No pude abrir las notas completas: datos de los extractos de Infobae, La Nación, Ámbito e iProfesional (31/12), coinciden en monto, fecha y resolución. No encontré el link directo del Boletín Oficial.",
+      "nota_interna": "Preparada con asistencia de IA (01/01/2027 09:45). Abrí la fuente antes de publicar.",
+      "activos_tickers": [
+        "EDN",
+        "METR",
+        "YPF"
+      ],
+      "activos_justificacion": "Edenor compra, Metrogas es la empresa vendida y YPF la vendedora.",
+      "activos_tipo": "directo",
+      "activos_relevancia": "alta",
+      "por_que_importa": "Con el aval oficial, la mayor distribuidora de electricidad del país pasa a controlar la principal distribuidora de gas. La condición de no pasar el costo de la operación a las tarifas apunta a los usuarios, y para YPF es parte de su salida de negocios que no son el petróleo y el gas."
     }
   ]
 }
