@@ -1,45 +1,25 @@
 {
-  "preparado": "2027-01-01T12:45:00-03:00",
+  "preparado": "2027-01-01T15:45:00-03:00",
   "noticias": [
     {
-      "titular": "Empezó la baja de retenciones al campo: la soja pasa de 24% a 23,75%",
-      "resumen": "Desde este viernes 1 de enero rige el cronograma de reducción gradual de las retenciones a las exportaciones agropecuarias. La alícuota de la soja bajó de 24% a 23,75% y seguirá bajando 0,25 puntos por mes durante 2027, hasta 21% en diciembre; en 2028 la baja será de medio punto por mes, hasta 15% en diciembre de 2028. Según la Secretaría de Agricultura, la reducción de 2027 mejora los ingresos de los productores en alrededor de US$ 15 por tonelada, con un costo fiscal estimado de US$ 415 millones.",
-      "alcance": "pais",
-      "paises": ["Argentina"],
-      "sectores": [],
-      "importancia": "alta",
-      "fecha_hecho": "01/01/2027",
-      "tipo_fuente": "periodistica",
-      "fuente_nombre": "Infobae",
-      "fuente_titulo": "Retenciones al campo: entró en vigencia el nuevo esquema de reducción y así quedarán las alícuotas",
-      "fuente_url": "https://www.infobae.com/economia/2027/01/01/retenciones-al-campo-entro-en-vigencia-el-nuevo-esquema-de-reduccion-y-asi-quedaran-las-alicuotas/",
-      "nota_fuente": "No pude abrir las notas completas: datos de los extractos de Infobae, Ámbito e iProfesional (1/1). Costo fiscal e ingreso por tonelada: iProfesional (https://www.iprofesional.com/economia/473944-cuantos-millones-de-dolares-resigna-el-gobierno-por-baja-de-retenciones-al-agro). Los medios difieren en el cronograma del girasol (julio o diciembre de 2027): no va. Conviene chequear el Decreto 423/2026.",
-      "nota_interna": "Preparada con asistencia de IA (01/01/2027 12:45). Abrí la fuente antes de publicar.",
-      "activos_tickers": [],
-      "activos_justificacion": "",
-      "activos_tipo": "directo",
-      "activos_relevancia": "",
-      "por_que_importa": "La soja es el principal producto de exportación del país y las retenciones definen cuánto recibe el productor por cada tonelada. Para el Estado es recaudación que resigna, y el ritmo de la baja queda atado a un cronograma fijo."
-    },
-    {
-      "titular": "Milei abrió el año electoral: dijo que ganará «sin plan platita» y habló de crecer hasta 8% anual",
-      "resumen": "En un streaming de Año Nuevo, el presidente Javier Milei defendió el plan económico y afirmó que ganará las elecciones de 2027 sin recurrir a un «plan platita». Proyectó que la economía podría crecer entre 7% y 8% anual si el contexto internacional se normaliza, y reconoció que en 2026 el crecimiento fue de entre 1% y 2%, con una inflación cercana al 30%. En su mensaje de fin de año también prometió menos inflación y recuperación de salarios y jubilaciones en 2027.",
-      "alcance": "pais",
-      "paises": ["Argentina"],
+      "titular": "Trump dijo que «no hay nada inminente» sobre nuevos ataques contra Irán",
+      "resumen": "El presidente de EE. UU., Donald Trump, afirmó que «no hay nada inminente» sobre nuevos ataques contra Irán, aunque acusó a Teherán de «portarse mal», sin precisar qué le reprocha. La frase llega después de que The New York Times informara que evaluaba una nueva ronda de ataques, una versión que el 31 de diciembre hizo subir cerca de 6% el petróleo. Según Axios, Trump prevé tratar el tema con sus asesores de seguridad.",
+      "alcance": "global",
+      "paises": ["Estados Unidos", "Irán"],
       "sectores": [],
       "importancia": "media",
       "fecha_hecho": "01/01/2027",
       "tipo_fuente": "periodistica",
-      "fuente_nombre": "Ámbito",
-      "fuente_titulo": "Javier Milei prometió ganar las elecciones sin “plan platita” y proyectó un crecimiento de hasta el 8% anual",
-      "fuente_url": "https://www.ambito.com/politica/javier-milei-prometio-ganar-las-elecciones-plan-platita-y-proyecto-un-crecimiento-el-8-anual-n6361643",
-      "nota_fuente": "No pude abrir las notas completas: datos de los extractos de Ámbito, Infobae y El Cronista (1/1). Las cifras de crecimiento e inflación son dichos del Presidente, no datos oficiales del INDEC. Mensaje de fin de año: https://www.infobae.com/politica/2027/01/01/en-su-saludo-de-fin-de-ano-milei-prometio-menos-inflacion-y-recuperacion-de-salarios-y-jubilaciones-lo-mas-dificil-ya-lo-hicimos-juntos/",
-      "nota_interna": "Preparada con asistencia de IA (01/01/2027 12:45). Abrí la fuente antes de publicar.",
+      "fuente_nombre": "Infobae",
+      "fuente_titulo": "Trump: \"Nada inminente\", pero Irán \"se está portando mal\"",
+      "fuente_url": "https://www.infobae.com/america/mundo/2027/01/01/donald-trump-afirmo-que-no-hay-nada-inminente-sobre-ataques-contra-iran-pero-lo-acuso-de-portarse-mal/",
+      "nota_fuente": "No pude abrir las notas completas: datos de los extractos de Infobae y La Nación (https://www.lanacion.com.ar/estados-unidos/trump-dice-que-no-hay-nada-inminente-sobre-ataques-contra-iran-pero-lo-acusa-de-portarse-mal-nid31122026/). La suba del petróleo del 31/12 sale de CNBC (ya preparada el 31/12 12:45). Lo de Axios: https://www.infobae.com/america/agencias/2027/01/01/trump-preve-abordar-iran-con-sus-asesores-tras-llamada-con-eisenkot-segun-axios/",
+      "nota_interna": "Preparada con asistencia de IA (01/01/2027 15:45). Abrí la fuente antes de publicar.",
       "activos_tickers": [],
       "activos_justificacion": "",
       "activos_tipo": "directo",
       "activos_relevancia": "",
-      "por_que_importa": "2027 es año electoral y el mercado sigue de cerca si el Gobierno mantiene el ajuste del gasto. Son proyecciones del Presidente: el dato de crecimiento de 2026 lo va a dar el INDEC."
+      "por_que_importa": "La tensión con Irán fue lo que más movió al petróleo en el cierre del año. Como hoy los mercados están cerrados, el efecto de estas palabras recién se va a ver el lunes 4, cuando vuelvan a operar Wall Street y BYMA."
     }
   ]
 }
