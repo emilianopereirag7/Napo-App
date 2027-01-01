@@ -2367,7 +2367,6 @@ SECCIONES_INICIO = [
     ("agenda", "🗓️ Próximos días y canal"),
     ("shorts", "Las noticias, en 1 minuto"),
     ("aprende", "🎓 Lo básico, sin vueltas"),
-    ("pregunta", "🧠 La pregunta del día"),
     ("videos", "▶️ Videos para aprender"),
 ]
 _IDS_INICIO = [k for k, _ in SECCIONES_INICIO]
