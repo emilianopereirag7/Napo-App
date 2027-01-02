@@ -19,6 +19,15 @@ El rol de **video** lee este archivo ANTES de editar cualquier video (los que gr
 9. **Portada:** cara de Emiliano + 3–5 palabras del gancho.
 10. **Copy:** la primera línea repite el gancho; 3–5 hashtags que la gente busca (#dolar #inversiones #argentina + el tema).
 
+## Pedidos de Emiliano sobre la edición (2/1/2027)
+- **Nunca tapar la cara:** carteles, datos y tarjetas van a la altura del pecho o los brazos (las letras gigantes DETRÁS de él sí pueden ir a la altura de la cabeza).
+- **Encuadre de la remera para arriba:** zoom mínimo ~1,08 recortando abajo, que no se vea el short.
+- **Sin barrido de color** entre frases (no le cerró el azul): usar golpe de zoom y destello.
+- Sumar las **tarjetas de las noticias de Lepo** cuando el video habla de una noticia publicada.
+- Audio: limpiar ruido, sacar «caja» de la pieza (−3 dB en 250 Hz), más presencia (+3 dB en 3,2 kHz), de-esser, compresión y volumen parejo.
+- Graba con la cámara de atrás en 4K y pasa el original por Google Drive: se ve mucho mejor.
+- Si en la toma dice algo que las fuentes no dicen (ej.: «suben los combustibles»), se corta esa parte.
+
 ## Reglas para el video automático «La noticia del día» (prueba hasta el 15/1, solo Instagram como Trial Reel)
 - Misma regla del gancho: pregunta o consecuencia en el cuadro 1, escrita grande.
 - 25–35 s, 5–6 escenas con animación (sello, línea de tiempo, chips, números), cierre con la fuente.
