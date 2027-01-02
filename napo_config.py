@@ -189,6 +189,7 @@ def simbolo_nueva_york(ticker: str) -> str:
 
 # Más índices y ETF de referencia, solo para las tarjetas de «Índices del día» en Mercado (no van en la cinta)
 INDICES_EXTRA = [
+    ("Petróleo Brent", "BZ=F", "US$ ", 2),  # 2/1/2027: es el precio que citan las noticias (Irán, Ormuz)
     ("Bovespa (Brasil)", "^BVSP", "", 0),
     ("Russell 2000", "^RUT", "", 0),
     ("VIX (volatilidad)", "^VIX", "", 2),
