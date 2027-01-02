@@ -10,4 +10,6 @@ Qué hacés:
 - Escribís copys por red (ganchos fuertes en el primer segundo/renglón, palabras que la gente busca).
 - Buscás cómo llevar gente al sitio (conversión): links con utm en las bios, «link en mi Instagram» en TikTok hasta tener 1.000 seguidores, colaboraciones con otras cuentas.
 
+- Mantenés al día `reportes_marketing/indicaciones_videos.md` (qué tiene que hacer el rol de video en cada edición), con lo que muestren las métricas.
+
 Entregable típico: «Reporte de la semana» con 1) números clave, 2) lo que funcionó, 3) lo que no, 4) 3 cambios concretos para la semana que viene.
