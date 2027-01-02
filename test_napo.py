@@ -2877,3 +2877,19 @@ def test_agenda_eventos_del_mercado(monkeypatch):
     monkeypatch.setattr(napo_config, "EVENTOS_MERCADO", [("2026-12-20", "Viejo", "x"), ("2027-01-09", "Pago de bonos soberanos", "y")])
     items = cal.agenda([])
     assert [(i["tipo"], i["titulo"]) for i in items] == [("evento", "Pago de bonos soberanos")]
+
+
+def test_tema_del_momento():
+    """2/1/2027: con 3 noticias de Irán en 48 h aparece el tema; las palabras de siempre no cuentan."""
+    from datetime import datetime, timedelta
+    import napo_actualidad as a
+    ahora = datetime(2027, 1, 2, 18, 0, tzinfo=a.TZ_ARG)
+    def ev(t, h):
+        return {"title": t, "sort_at": (ahora - timedelta(hours=h)).isoformat()}
+    eventos = [ev("EE. UU. e Israel lanzaron una nueva ofensiva contra Irán", 2),
+               ev("Por los ataques a Irán, el petróleo subió cerca de 8%", 3),
+               ev("Trump dijo que no hay nada inminente sobre Irán", 20),
+               ev("Milei habló del Gobierno", 1), ev("Milei y el Gobierno", 2), ev("Milei otra vez", 3),
+               ev("Irán, noticia vieja", 60)]
+    assert a.tema_del_momento(eventos, ahora) == ("Irán", 3)
+    assert a.tema_del_momento(eventos[3:], ahora) is None

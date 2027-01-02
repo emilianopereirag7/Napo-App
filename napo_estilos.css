@@ -2953,3 +2953,12 @@ html body .stApp .napo-shorts-row .napo-short { min-width: 210px; max-width: 210
 
 /* 31/12: fechas clave del mercado en «Próximos días» (pago de bonos, reunión de la Fed) */
 .napo-agenda-fila.evento .napo-agenda-dia { color: #93C5FD; background: rgba(64, 88, 242, 0.16); }
+
+/* 2/1/2027 · Tema del momento (franja arriba de Inicio) */
+.st-key-ini_tema { background: var(--card); border: 1px solid var(--border); border-left: 4px solid #DC2626;
+  border-radius: 14px; padding: 8px 12px; margin: 4px 0 10px; }
+.napo-tema { font-size: 14.5px; color: var(--text); line-height: 1.35; }
+.napo-tema-vivo { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #DC2626;
+  margin-right: 8px; vertical-align: 1px; animation: napo-tema-late 1.6s ease-in-out infinite; }
+@keyframes napo-tema-late { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .napo-tema-vivo { animation: none; } }

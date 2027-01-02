@@ -1338,11 +1338,65 @@ def _barra_secciones(eventos: list[dict]):
                       help=f"{_plural(n, 'noticia', 'noticias')} de {nombre}")
 
 
+# 2/1/2027: «Tema del momento». Cuando un tema aparece en 3 o más noticias de las últimas 48 h (ej.: los ataques a Irán),
+# arriba de Inicio va una franja con un botón que junta todas. Palabras con mayúscula del titular (4 letras o más);
+# se dejan afuera las que están siempre (Gobierno, Milei, Trump…) para que la franja solo salga con algo puntual.
+_NO_TEMA = {"gobierno", "milei", "trump", "caputo", "estados", "unidos", "wall", "street", "banco", "central", "lepo",
+            "mercado", "mercados", "argentina", "nacion", "hoy", "lunes", "martes", "miercoles", "jueves", "viernes",
+            "sabado", "domingo", "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+            "octubre", "noviembre", "diciembre", "merval", "nasdaq", "dolar", "bolsa", "tesoro", "reserva", "federal"}
+
+
+def tema_del_momento(eventos: list[dict], ahora: datetime | None = None, minimo: int = 3) -> tuple[str, int] | None:
+    """(tema, cantidad de noticias) o None. Cuenta cada noticia una sola vez por tema."""
+    ahora = ahora or _ahora()
+    desde = ahora - timedelta(hours=48)
+    cuenta, forma = {}, {}
+    for e in eventos:
+        if e.get("is_demo") or not e.get("title"):
+            continue
+        cuando = momento(e)
+        if cuando.year == datetime.min.year or cuando < desde:
+            continue
+        palabras = re.findall(r"[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{3,}", str(e["title"]))
+        vistas = set()
+        for w in palabras:
+            clave = _norm(w)
+            if clave in _NO_TEMA or clave in vistas:
+                continue
+            vistas.add(clave)
+            cuenta[clave] = cuenta.get(clave, 0) + 1
+            forma.setdefault(clave, w)
+    if not cuenta:
+        return None
+    clave, n = max(cuenta.items(), key=lambda x: x[1])
+    return (forma[clave], n) if n >= minimo else None
+
+
+def _cb_ver_tema(tema: str):
+    st.session_state["busqueda_global"] = tema
+    registrar_cambio("tema", tema[:40], "_tema_medido")
+
+
+def _franja_tema(eventos: list[dict]):
+    tema = tema_del_momento(eventos)
+    if not tema:
+        return
+    palabra, n = tema
+    with st.container(key="ini_tema", horizontal=True, gap="small", vertical_alignment="center"):
+        st.markdown(f'<div class="napo-tema"><span class="napo-tema-vivo" aria-hidden="true"></span>'
+                    f'<b>Tema del momento:</b> {html.escape(palabra)} · {n} noticias en 48 h</div>',
+                    unsafe_allow_html=True)
+        st.button(f"Ver todo sobre {palabra} →", key="ini_tema_ver", on_click=_cb_ver_tema, args=(palabra,))
+
+
 def barra_secciones_portada():
     """La barra de secciones de arriba de Inicio (app.py), con las noticias publicadas."""
     resultado = cargar_actualidad_publicada()
     if resultado.get("status") == "ok":
-        _barra_secciones(ordenar_eventos(resultado.get("events", [])))
+        eventos = ordenar_eventos(resultado.get("events", []))
+        _barra_secciones(eventos)
+        _franja_tema(eventos)
 
 
 def render_ultimas_noticias(limite: int = 3):
