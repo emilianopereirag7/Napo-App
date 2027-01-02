@@ -8,7 +8,8 @@
 
 1. **«La noticia del día en 30 segundos» con la voz de Lepo** (nuevo). A las 19:00, la noticia más importante publicada en Lepo se arma sola como video vertical: portada de la noticia, titular grande, 2-3 datos animados, la voz de Lepo y subtítulos. Sale en:
    - Instagram como **Trial Reel** (Metricool lo permite: Instagram se lo muestra primero a gente que NO te sigue; con 17 seguidores es la única forma de que lo vea gente nueva).
-   - YouTube como Short (a la mañana siguiente, 9:00, por el cupo de Metricool).
+   - (2/1, Emiliano: en YouTube al día siguiente no tiene sentido: la noticia va solo a Instagram.)
+   - Estilo en definición: primera prueba del 2/1 con la noticia de Prisma (gancho con pregunta, sello, línea de tiempo, chips, cierre con la fuente).
 2. **Short del dólar en YouTube** (vuelve, porque era lo automático que mejor rendía): «Así cerró el dólar hoy» todos los días hábiles, 9:00 del día siguiente, con título buscable («dólar blue hoy», «dólar MEP hoy»).
 3. **TikTok: nada automático.** Queda solo para los videos de Emiliano (hoy todo da lo mismo, ~130 vistas, y no vale la pena llenarlo).
 
